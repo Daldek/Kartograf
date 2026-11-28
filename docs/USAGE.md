@@ -3671,7 +3671,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 0 | `ok` | Operation completed for every unit. |
 | 1 | `internal_error` | Defect in the tool or an unexpected exception. |
 | 2 | `validation_error` | Unknown command or option, wrong type, value out of range or not allowed, missing required option, violated exclusion rule. |
-| 4 | `conflict` | Operation conflicts with current state: version collision, lock held, identifier taken. |
+| 4 | `conflict` | Operation conflicts with current state: version collision, lock held, identifier taken; a job's result asked before the job ended (details.reason job_running), a command a server runs only as a job (run_as_job), a flow over a service of another version (other_version). |
 | 5 | `source_unavailable` | Remote service failed: timeout, connection error, HTTP error, download failure. |
 | 6 | `missing_dependency` | Feature needs an extra or an external program that is not installed; hint names the install command. |
 | 7 | `data_error` | Data read by the tool (input file, archive, sidecar, stored series) is malformed or violates its format. |
@@ -3679,7 +3679,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 9 | `io_error` | Reading or writing files failed: permissions, no space, path missing. |
 | 10 | `partial` | Batch operation completed for some units; per-unit status in items[]. |
 | 11 | `failed` | Batch operation ran but no unit succeeded; per-unit codes in items[]. |
-| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role. |
+| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials). |
 | 13 | `calculation_error` | Input is valid but no result can be computed: no convergence, series too short, numerical failure, transformation failed. |
 | 14 | `no_data` | Request is valid but the source has no data for the area, period or product requested. |
 | 15 | `unsupported` | Request is valid but this combination is not supported: no safe CRS transformation, product not offered for the country, operation outside the tool's scope. |
