@@ -1,11 +1,11 @@
 {
-  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6; ADR-063 decision 9). tokens.css and the marks are listed here, each byte-identical to its source at the commit except where 'modified' says otherwise; the kit's files (design/kit/: the command form, the base maps and their catalogue, the sources strip, the app menu, the regulamin and the rest of kit 1.3.0) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
+  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6; ADR-063 decision 9). tokens.css and the marks are listed here, each byte-identical to its source at the commit except where 'modified' says otherwise; the kit's files (design/kit/: the command form, the base maps and their catalogue, the sources strip, the app menu, the regulamin and the rest of kit 1.4.0) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
   "source": "https://github.com/Daldek/Nogat",
   "commit": "1a68cc727df26302fe5e49afee51d12df1546a47",
   "kit": {
     "manifest": "nogat-kit.json",
-    "version": "1.3.0",
-    "sha256": "e35db9b35d87faf8fe32a0d5d1b6e135e8e03b82deacb28f5e82eb9e08076f19"
+    "version": "1.4.0",
+    "sha256": "3f19abf7a9f381ee29df4cee0995e32cbb58f0fd5b9bc05ece06692d91e0548a"
   },
   "files": {
     "tokens.css": {

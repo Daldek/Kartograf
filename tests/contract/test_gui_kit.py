@@ -47,8 +47,8 @@ def test_gui_kit_file_is_the_kit_its_manifest_names(name):
     assert _sha256(KIT / name) == MANIFEST["files"][name]
 
 
-def test_gui_kit_is_version_1_3_with_every_file_the_page_loads():
-    assert MANIFEST["version"] == "1.3.0"
+def test_gui_kit_is_version_1_4_with_every_file_the_page_loads():
+    assert MANIFEST["version"] == "1.4.0"
     assert set(USED) <= set(MANIFEST["files"])
     beside = {path.name for path in KIT.iterdir() if path.is_file()}
     assert beside == {*MANIFEST["files"], "nogat-kit.json", "nogat.json", "tokens.css"}

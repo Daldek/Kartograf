@@ -290,6 +290,14 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Nogat kit 1.4.0 copied into `src/kartograf/gui/web/nogat/` (DEV-15.6; `nogat.json` names the
+  kit's version and manifest SHA-256): the chart readout steps over every series' x values and
+  the readout box re-picks its side from its measured width (ECO-099); `nogat-command-form.js`
+  carries the K1 fix. `schemas/nogat/error_registry.json` follows Nogat standard 1.4 (the
+  meanings of `not_found`, `conflict` and `forbidden` name their `details.reason`s) and
+  `kartograf._errors` is regenerated. `.github/workflows/ci.yml` and `live.yml` are the Nogat
+  templates again: Windows runs and is reported but does not block (ECO-097), `setup-uv`
+  v10.4.0, the dependency audit's list of ecosystem packages.
 - The sidecar `license.attribution` of a GUGiK, SoilGrids (the HSG raster too) or ČÚZK file is
   its filled line G, SG or Z, no longer Kartograf's ASCII text of the source; `license.id` and
   `url` stay. Version sidecars written before are never rewritten and keep the old text (so
