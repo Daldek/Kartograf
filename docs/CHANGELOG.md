@@ -368,6 +368,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Accept-Language: pl`) keeps its Polish letters; an English hint stays ASCII, another
   character escaped as before. The Polish notice of sources off the pixel grid agrees in
   number with its count („leżą” for 2 to 4).
+- Tests of the GUI plan's step K7 (offline): `tests/contract/test_parity_rest.py`, REST = API =
+  CLI of every served `GET` example, of `script generate` and of its error, and the detached plan
+  of a LAZ request through the server against recorded WFS answers.
 
 ## [0.9.0] - 2026-11-25
 
