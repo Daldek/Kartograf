@@ -251,8 +251,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `details.method`, `details.allowed`) and `RateLimitedError` (`rate_limited`); the last two have
   no exit code in the registry. `ForbiddenError` gains the reasons `writes_disabled`,
   `path_option` and `not_served`.
-- The extras `server` and `gui` (the same two packages; `gui` for the page of a later step);
-  `httpx2` in `dev` for Starlette's `TestClient`.
+- The extras `server` and `gui` (the same two packages; `gui` for `kartograf gui serve`);
+  `httpx2` in `dev` for Starlette's `TestClient` and `playwright>=1.64,<2` for the browser
+  tests of the page (`tests/e2e/`, marker `e2e`).
 
 #### The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK (ADR-064)
 
@@ -368,6 +369,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Accept-Language: pl`) keeps its Polish letters; an English hint stays ASCII, another
   character escaped as before. The Polish notice of sources off the pixel grid agrees in
   number with its count („leżą” for 2 to 4).
+- Documentation of the GUI, plans and scripts: ADR-063 (step K1; errata 1 and 2, amendment 1), then
+  step K6 (of the plan `docs/plans/2026-11-24-kartograf-gui.md`): USAGE 1.16 (`kartograf gui serve`: options, the page,
+  the settings `basemaps`, `basemap_mirrors`, `basemap_extra`, `[nogat.gui]`, `[nogat.operator]`)
+  and 4.3 (the keys `source`, `fetch`, `fetch_reason`, `archive` and `sources` of a plan); README
+  (the GUI, `script generate` among the capabilities); ARCHITECTURE (the packages `gui` and
+  `script` in the layer graph and the module tree, the GUI in 4.11); SCOPE 3.33 (`kartograf gui
+  serve` and the read-only `kartograf server` are no longer 1.0+ or Archiwista's alone, the counts
+  of commands and documents, Starlette and uvicorn); `CLAUDE.md` (the release state, `gui/` in the
+  code map); ADR-063's status names its errata, its amendment and what is implemented; PROGRESS and
+  the plan's results. `AGENTS.md`, `llms.txt`, `_output_schema.py` and the USAGE tables needed no
+  change.
 - Tests of the GUI plan's step K7 (offline): `tests/contract/test_parity_rest.py`, REST = API =
   CLI of every served `GET` example, of `script generate` and of its error, and the detached plan
   of a LAZ request through the server against recorded WFS answers.

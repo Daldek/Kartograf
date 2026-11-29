@@ -161,23 +161,30 @@ kartograf ──> core, download, providers, landcover, hydrology, cache,
         sources, transport, notices, store, store_geometry,
         transform, catalog, commands, error_report, sheet_info,
         source_info, cache_info, store_documents,
-        stored_command, config, marker, envelope, guide  # re-export of the public API
+        stored_command, config, marker, envelope, guide, script,
+        gui  # re-export of the public API
 __main__ ──> cli
 cli ──> catalog, error_report, sheet_info, source_info, cache_info,
         store_documents, download, landcover, hydrology, notices, sources,
-        interrupt, config, marker, output, envelope, guide, server
+        interrupt, config, marker, output, envelope, guide, server, script, gui
 mcp_server ──> catalog, commands, error_report, download, cache, config,
-        envelope, kartograf
+        envelope, script, kartograf
         # SDK `mcp`, `anyio`, `jsonschema`: lazily only, inside functions
         # (create_server, _serve and their helpers)
 server ──> catalog, commands, script, download, cache, config, error_report,
         envelope, _errors, _output_schema, _version
         # Starlette and uvicorn: server.app at module level, server.serving
         # lazily inside serve; the rest of server imports neither
+gui ──> server, download, config, kartograf (_clock)
+        # Starlette: gui.app at module level, imported by serve_gui inside the
+        # function; gui/__init__, site, basemaps and terms import neither
+script ──> catalog, commands, download, cache, attribution, source_info, notices,
+        _version, kartograf (l)
 commands ──> catalog, data_commands, download, cache, notices, envelope,
         output, kartograf (l)
 catalog ──> sources, download, landcover, hydrology, providers, core,
-        _version, _output_schema, error_report (l), guide (l), kartograf (l)
+        _version, _output_schema, server (`server.serving`: the defaults of
+        `gui serve`), error_report (l), guide (l), kartograf (l)
 error_report ──> transform, interrupt, _errors, catalog (l)
 envelope ──> download, landcover, hydrology, notices, _errors, attribution, kartograf (l)
 guide ──> catalog, commands, error_report, kartograf (l)
@@ -371,13 +378,15 @@ Notes that are easy to overlook:
   helpers): `import kartograf` and `import
   kartograf.mcp_server` work without `mcp`. Tools as data are provided by
   `catalog.tools` (without `mcp`), execution by `commands`, errors by `error_report`.
-- `server` (`kartograf server`, ADR-063) is the only package that touches Starlette and
-  uvicorn (the extra `server`): `server.app` imports Starlette, `server.serving` imports
-  uvicorn and the app lazily inside `serve`, so `cli.server_cmd` imports `server.serving` at
-  module level and `kartograf --help` works without the extra. Routes are read from `catalog`,
-  calls run through `commands` (`validate_command`, `check_command(..., detached=True)`,
-  `run_command`), errors are written by `error_report`; nothing in the library imports
-  `server`.
+- `server` (`kartograf server`, ADR-063) and `gui` (`kartograf gui serve`) are the only
+  packages that touch Starlette and uvicorn (the extras `server` and `gui`): `server.app` and
+  `gui.app` import Starlette, `server.serving` imports uvicorn and the app lazily inside
+  `serve`, and `serve_gui` imports `gui.app` inside the function, so `cli.server_cmd`,
+  `cli.gui_cmd` and `import kartograf` work without the extras. Routes are read from
+  `catalog`, calls run through `commands` (`validate_command`, `check_command(...,
+  detached=True)`, `run_command`), errors are written by `error_report`; besides `cli`, only
+  `gui` (`run_app`, `create_app` with a `Page`) and `catalog` (`DEFAULT_HOST`, `DEFAULT_PORT`
+  of `server.serving`) import `server`.
 - `transport ──> transform`: `transport/mosaic.py` wraps the mosaic sources
   in a VRT through `transform.raster` (`vrt_xml`, `VRT_TYPES`; module-level
   import). `transform` reaches for `transport` and `sources` only under
@@ -685,6 +694,20 @@ kartograf/
 │   ├── limits.py        # RateLimiter (window per client), client_address (X-Forwarded-For, AGI-6.9)
 │   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
 │   └── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
+├── gui/                 # kartograf gui serve (extra `gui`, ADR-063 decision 9, section 4.11): the page
+│   │                    # of plans and scripts with the server's /api/v1 in one process
+│   ├── __init__.py      # serve_gui -> GuiServed (kartograf-gui/1): settings first, run_app, browser
+│   ├── app.py           # create_gui_app: create_app with a Page (web/ at /, site.json, /regulamin.html,
+│   │                    # the CSP and security headers, counted pages); the only gui module on Starlette
+│   ├── site.py          # GuiSite.from_config: base maps, [nogat.gui] app menu, [nogat.operator] terms
+│   ├── basemaps.py      # deployment_basemaps: basemaps, basemap_mirrors, basemap_extra of the kit catalogue
+│   ├── terms.py         # build_terms: the kit's nogat-terms.html filled for a public GUI (DEV-15.7)
+│   └── web/             # the static page, ES modules without a build step (DEV-15.1): index.html,
+│                        # src/ (api.js: the base from GET /api/v1/server; form.js: <nogat-command-form>,
+│                        # commands format/parse; area.js, sheets.js, projection.js: the area and the
+│                        # footprints; plan.js: the plan table; outputs.js: (a), (b), (c); map.js,
+│                        # i18n.js, main.js), css/, nogat/ (Nogat's kit, copied byte for byte, recorded in
+│                        # nogat.json), vendor/ (MapLibre GL JS 6.14.0, Noto Sans glyphs; vendor.json)
 ├── guide.py             # guide for agents from the catalog (AGI 8): agent_guide -> AgentGuide
 │                        # (kartograf-guide/1), inject_block; templates in _data/agents/*.md
 ├── testing.py           # Offline fixtures of the written formats for consumers: build_fixture_store
@@ -824,6 +847,7 @@ kartograf/
                          # overview/entries/sidecar/init: store_documents, marker), script_cmd.py
                          # (script generate: generate_script, the plan file of --plan),
                          # server_cmd.py (kartograf server: outside the catalog, server.serving),
+                         # gui_cmd.py (gui serve: serve_gui),
                          # commands.py (main entry point: exceptions -> error_report, the exit codes of the registry)
 ```
 
@@ -4523,8 +4547,31 @@ lifecycle records `start` and `stop` of `ServerLog` and stops on `SIGINT` or `SI
 raising, so the command ends with 0. The lifespan of the app writes `stats.jsonl` every 300 s
 and at shutdown and closes the metadata cache. Tests: `tests/integration/test_server_app.py`
 (TestClient), `tests/contract/test_server_contract.py` (the OpenAPI document against the OAS 3.1
-schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_server_cli.py`,
+schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_parity_rest.py`
+(REST = API = CLI: every served `GET` example, `script generate`, and the detached LAZ plan
+against recorded WFS answers), `tests/contract/test_server_cli.py`,
 `tests/unit/test_server_limits.py`, `tests/unit/test_server_stats.py`. Usage: USAGE 8.8.
+
+**GUI (`src/kartograf/gui/`, ADR-063 decision 9).** `kartograf gui serve` is a catalog command
+(group `gui`, `rest` `null`, no MCP tool; `cli/gui_cmd.py` -> `serve_gui` -> `GuiServed`,
+`kartograf-gui/1`). `serve_gui` reads the deployment's settings first (`GuiSite.from_config`:
+the base maps of the kit's catalogue, the app menu of `[nogat.gui]`, the regulamin of
+`[nogat.operator]`; a wrong base map setting is `invalid_config` before anything listens), then
+runs `create_gui_app` through the server's `serving.run_app`: the application of `kartograf
+server` with a `Page`, whose routes (`web/` at `/`, `site.json`, `/regulamin.html`) come after
+the API's, whose headers (the CSP naming only the base maps' origins) go on every answer and
+whose HTML pages count in the request limit and the daily totals (`page_views`); `gui` and
+`terms` join its entry in `nogat-server/1`. The page is static ES modules (`web/src/`): it finds
+its API as its tool's entry in `GET /api/v1/server`, builds the form with the kit's
+`<nogat-command-form>` from `commands schema --form`, writes and reads the line through
+`commands format` and `commands parse`, checks the plan with `POST <group>/download?check=true`
+and asks `POST script/generate` for (b) and (c); it holds no data logic of its own beyond the
+footprints of PL-1992 sheets, computed from the code as `core/sheet_parser.py` does. The kit
+files and the vendored MapLibre are copied byte for byte and pinned by hash
+(`tests/contract/test_gui_kit.py`). Tests: `tests/unit/test_gui_app.py`,
+`tests/contract/test_parity_gui.py` and the browser tests `tests/e2e/test_gui_flow.py`
+(Playwright, marker `e2e`, plans recorded in `tests/fixtures/gui/real_2026_11_25/`). Usage:
+USAGE 1.16.
 
 **New command through the catalog.** Six steps:
 

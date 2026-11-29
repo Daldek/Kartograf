@@ -3,7 +3,8 @@
 Approved: 2026-11-24, the author (in session: „Ok, podoba mi się ten plan. Zapisz to.”; the answers to the open questions: „GUI Kartografa: wszystkie podkłady mapowe powinny być wspólne między projektami. Wciąż jest to pewna niejednolitość, którą trzeba załatwić. Jako wzór: Hydrograf. Reszta ok.”)
 
 Status: approved on 2026-11-24, its open questions answered the same day (below); N1 done in Nogat on 2026-11-25;
-K1 (ADR-063) and the steps after it on `feat/gui` from `develop` (results below).
+K1 (ADR-063) to K5 on `develop`; K6 and K7's offline tests on `docs/gui-k6-k7`; K7's live part and the author's
+review open (results below).
 
 The author asked for a Kartograf GUI that „pozwalał na pobieranie danych przestrzennych wprost ze źródeł, generując
 skrypt do basha/powershella lub dając ich treść. Wszystkie ewentualne klucze API byłyby po stronie użytkownika”; after
@@ -363,3 +364,36 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   `i18n.pl` beside its English `message`, and the plan shows it on a Polish page (the LAZ notice „pominięto … kafli
   LAZ”). Checked: each file folds back to its former ASCII text byte for byte, a dictionary check, a CLI contract
   test with the catalog accented and folded, and the page in Chromium.
+- K6 (2026-11-29, branch `docs/gui-k6-k7` from `develop` `cfb19275`): the documents. USAGE 1.16 (`kartograf gui
+  serve`: options, the page, the settings `basemaps`, `basemap_mirrors`, `basemap_extra`, `[nogat.gui]`,
+  `[nogat.operator]`) and 4.3 (the plan's `source`, `fetch`, `fetch_reason`, `archive`, `sources`; section 1.15
+  pointed there and 4.3 did not have them); README (a section on the GUI, `script generate` among the capabilities);
+  ARCHITECTURE (`gui` and `script`, missing since K3 and K5, in the layer graph with their edges, `catalog ──>
+  server` for the defaults of `gui serve`, the rule that `server` and `gui` alone touch Starlette, `gui/` and
+  `cli/gui_cmd.py` in the module tree, the GUI in 4.11); SCOPE 3.33 (the page and the read-only server out of the
+  1.0+ list and the „web GUI = Archiwista” lines of 3.1 and 3.3, `gui serve` in the command list, 43 commands and
+  21 documents in 2.17, the modules, Starlette and uvicorn in 4.2, the status of 0.9.0); `CLAUDE.md` (the release
+  line, which still said 0.9.0 was `0.9.0.dev0`, and `gui/` in the code map; its deviation DEV-12.4 to DEV-12.9
+  was already narrowed to the Auth Proxy in K4, and no line says any more that no command answers HTTP); ADR-063's
+  status names its errata 1 and 2, its amendment 1 and what is implemented (the index of `docs/DECISIONS.md`
+  already did); the CHANGELOG `[Unreleased]` already covered K1 to K5, and gains the Playwright dependency, the
+  `gui` extra's purpose and this step; PROGRESS (0.9.0 released, CAMELS-PL done, ADR-064 on `develop`, item 36).
+  `AGENTS.md`, `llms.txt`, `_output_schema.py`, `_errors.py` and the USAGE tables were regenerated and did not
+  change.
+- K7, offline part (2026-11-29): of the tests the step names, the scripts' text (`tests/unit/test_script.py`), the
+  limits (`tests/unit/test_server_limits.py`, `tests/integration/test_server_app.py`), the routes' refusals and
+  problems (`test_server_app.py`, against a stubbed `check_command`) and CLI = API of `script generate`
+  (`tests/contract/test_parity_script.py`) existed, as did the 7 Playwright tests of K5. New,
+  `tests/contract/test_parity_rest.py`: every served `GET` example of the catalog answers the envelope of
+  `run_command` (a query read otherwise than the JSON form gives a valid but different answer); `POST
+  script/generate` answers the envelope of the CLI's `--json` and of the library, for the Kartograf script of a
+  line and the direct script of a plan, in bash and PowerShell, and its `unsupported` error the code and details
+  of `error_report` and the CLI's error line, with the registry's 422; and `POST elevation/download?check=true` of
+  a LAZ request, planned by the real `check_command` against the recorded WFS answers of the LAZ tests, is the
+  library's detached plan (`output_dir` `.`, relative paths, every file `write`, the tiles' `fetch.url`; only
+  `checked_at` differs) and fetches no `.laz`. Smoke: `kartograf server` on a free port answered `GET
+  /api/v1/server` and a live GUGiK plan of `N-34-130-D-d-2-4` (the sheet's `fetch.url` on opendata, the G line,
+  `ATTRIBUTION.txt` `built`), and `script generate` wrote both bash scripts of the sheet, which `bash -n` reads; no
+  script was run. Open (the author's): the live plan and the run of (b) and (c) on his machine into a directory
+  outside `/tmp`, PowerShell where `pwsh` or Windows is at hand, and his review; the release of the minor after
+  0.9.0, whose tag (b) pins.
