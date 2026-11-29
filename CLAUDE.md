@@ -6,7 +6,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 
 ## Critical rules
 
-- **0.9.0, the next minor release, at `0.9.0.dev0`.** `v0.8.1` and `v0.8.2` (2026-11-18) are released; 0.9.0 opens with the catchments and gauging stations of CAMELS-PL (`hydro download --product camels`; Nogat plan `docs/plans/2026-11-22-camels-pl.md` step 2, approved by the author on 2026-11-22), prepared on `feat/camels-pl-catchments` from `develop` and not merged until the author approves. `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`).
+- **`v0.9.0` (2026-11-25) is released; `develop` is past it.** `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`); `v0.8.1`, `v0.8.2` (2026-11-18) and `v0.9.0`, with the catchments and gauging stations of CAMELS-PL (ADR-062), followed. `develop` holds, under CHANGELOG `[Unreleased]`, the GUI, plans and scripts of the plan `docs/plans/2026-11-24-kartograf-gui.md` (ADR-063: `script generate`, `kartograf server`, `kartograf gui serve`) and the provider lines G, SG and Z (ADR-064), for the minor after 0.9.0 (the author's answer of 2026-11-24); its version is still `0.9.0`, and opening the next `.dev0` is a release step for the author (REL-1.1).
 - Python only from the project environment: `uv sync --locked --all-extras`, then `uv run ...` or `.venv/bin/python` (DEV-6.2, DEV-6.3).
 - `scripts/gate.sh` (ruff format, ruff check, mypy, offline tests with coverage, commit checks; also works from a worktree) is green before every commit (DEV-7.6). Tests are offline (`-m "not live"`, no network: `tests/conftest.py` fails a test that opens a socket); `live` tests only on purpose (DEV-10.1 to DEV-10.3).
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
@@ -79,6 +79,8 @@ mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGE
 server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,
                    problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); nogat_logging.py is
                    Nogat's reference module, copied byte for byte: never edit it
+gui/               kartograf gui serve (extra gui): the page of plans and scripts (web/: ES modules, Nogat's kit
+                   and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)
 exceptions.py  error_report.py  envelope.py  notices.py  serialization.py  config.py
 attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; the products of G and Z in
                    _data/line_products.json): sidecars, reports, plans, ATTRIBUTION.txt (ADR-064)

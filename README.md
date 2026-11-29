@@ -159,6 +159,7 @@ The CLI group is `kartograf <group> download` and `product` selects the data; `k
 | Geodetic control networks, quasi-geoid models | `geodesy` | `download_collection` | GUGiK, CUZK |
 | Sheet codes: parse one, find the sheets of an area | `sheet parse`, `sheet find` | `describe_sheet`, `find_sheets` | none (offline) |
 | Read a store without writing | `store overview`, `store entries`, `store sidecar` | `describe_store`, `list_store_entries`, `read_store_sidecar`; `command_for_file` (the command that selects a stored file again) | none (offline) |
+| A bash or PowerShell script of a request for another machine: the line with the pinned release, or `curl`/`Invoke-WebRequest` of the URLs of its plan | `script generate` | `generate_script` | the sources of the plan (only the direct script reads their index) |
 
 The full list is `kartograf commands list --json`. Python names are keyword-only functions of the top-level package (`kartograf.__all__`).
 
@@ -224,6 +225,10 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local
 ```
 
 Use is counted only in daily totals, one line per UTC day in `<data_dir>/kartograf/stats.jsonl`: `visitors` the distinct clients of the day's API requests (an HMAC of the address and the User-Agent under a salt kept in memory only), `page_views` the HTML pages of the GUI (0 from the server alone), `stations_opened` always 0 (Kartograf has no stations), `analyses_run` the plans answered and the scripts generated, `downloads` always 0 (the data go from the source to the user, never through the server).
+
+### GUI: `kartograf gui serve`
+
+`kartograf gui serve` (extra `gui`) serves a page of plans and scripts with the same read-only API on `http://127.0.0.1:8065/` and opens it in a browser (`--port`, `--host`, `--no-browser`). A person draws a rectangle or picks a sheet on a map over the ecosystem's shared base maps, fills the form of `elevation download` (NMT, NMPT, LAZ) or `imagery download` (orthophoto) generated from the catalog, sees the plan first (files, sizes, sources, licences, footprints) and leaves with the command line, the Kartograf script or the direct script for bash or PowerShell, to copy or to save. The page downloads and stores nothing and never asks for a key; the deployment's base maps and the regulamin of a public GUI are settings of `nogat.toml` ([USAGE 1.16](https://github.com/Daldek/Kartograf/blob/main/docs/USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve)).
 
 ## Related tools
 

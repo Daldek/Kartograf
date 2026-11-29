@@ -27,6 +27,7 @@ list of the public API: `src/kartograf/__init__.py` (`__all__`).
    - [1.13 PGW water management plans: the geodatabase and the layers of an area (Poland)](#113-pgw-water-management-plans-the-geodatabase-and-the-layers-of-an-area-poland)
    - [1.14 CAMELS-PL: catchments and gauging stations (Poland)](#114-camels-pl-catchments-and-gauging-stations-poland)
    - [1.15 Scripts for another machine (`script generate`)](#115-scripts-for-another-machine-script-generate)
+   - [1.16 The GUI: plans and scripts in a browser (`gui serve`)](#116-the-gui-plans-and-scripts-in-a-browser-gui-serve)
 2. [Python library](#2-python-library)
 3. [Download result](#3-download-result)
 4. [GUGiK campaigns](#4-gugik-campaigns)
@@ -65,7 +66,8 @@ Commands are grouped by data type (`kartograf <group> <command>`, ADR-039):
 | `store` | `overview`, `entries`, `sidecar`, `init` | store reads (no network, no writes): segments, entries with sidecars, the sidecar of one file; `init` writes the marker `kartograf-store.json` of a store (section 1.12) |
 
 Outside the data groups there are `kartograf sheet parse` and `kartograf sheet find` (group `sheet`), `kartograf cache`, `kartograf config` (settings, section 9),
-`kartograf script generate` (group `script`: a bash or PowerShell script of a data command for another machine, section 1.15)
+`kartograf script generate` (group `script`: a bash or PowerShell script of a data command for another machine, section 1.15),
+`kartograf gui serve` (group `gui`: the page of plans and scripts with the read-only server, section 1.16)
 and `kartograf commands list`, `kartograf commands schema`, `kartograf commands guide`, `kartograf commands parse` and `kartograf commands format` (group `commands`: the command catalog, the guide for agents and the line of a call, sections 8.4 and 8.7). `kartograf <group>
 --help` prints the group's commands, `<group> <command> --help` — options and command
 examples, `list-sources` — the group's sources from the registry (no network): `WYBOR` (the complete
@@ -2193,6 +2195,68 @@ without a BOM. In the library: `generate_script(shell=..., command=... | plan=..
 returns `ScriptResult`. The MCP tool `kartograf_script_generate` is read-only; the input paths of a line it plans
 with `direct: true` (`geometry`) are held to the rule of its own paths (absolute, inside `--allow-dir`).
 
+### 1.16 The GUI: plans and scripts in a browser (`gui serve`)
+
+`kartograf gui serve` (extra `gui`, ADR-063 decision 9) serves a page of plans and scripts and the read-only API of
+`kartograf server` (section 8.8) in one process on this computer, and opens the page in a browser. The page downloads
+and stores nothing: a person picks an area and a product, sees the plan of the request and leaves with something to
+run on their own machine.
+
+```text
+kartograf gui serve                          # http://127.0.0.1:8065/, opens the browser
+kartograf gui serve --port 8066 --no-browser # another port, no browser
+```
+
+| Option | Meaning |
+|---|---|
+| `--host HOST` | the address to listen on; default `127.0.0.1` |
+| `--port PORT` | the TCP port, 0 to 65535; default `8065` |
+| `--no-browser` | do not open the page in a browser |
+
+It serves until Ctrl+C or `SIGTERM` and ends with 0; text mode prints nothing on stdout, `--json` prints
+`kartograf-gui/1` (`url`, `started_at`, `stopped_at`) after the stop. A port in use ends with 4 (`conflict`, reason
+`port_in_use`), a missing extra with 6 (`missing_dependency`), an unusable base map setting with 2 before anything
+listens. It is a catalog command without an MCP tool, and `kartograf server` does not serve it (`rest` `null`).
+
+**The page** (Polish or English, light or dark theme; ES modules, no build step):
+
+1. **The form** of `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), Nogat's
+   `<nogat-command-form>` generated from `commands schema --form`. Each product starts with its usual choices (`pl`,
+   the 1992 sheets, 1 m, EVRF2007; LAZ without a resolution or a sheet system). A line pasted into the form is read by
+   `commands parse` (a line of the other command switches the form); the line of the form is written by `commands
+   format`. The target directory (`-o` or `--root`) is text the page never resolves.
+2. **The area**: a rectangle drawn on the map (`--bbox … --bbox-crs EPSG:4326`), a 1:10 000 PL-1992 sheet picked
+   among the sheets of the view (`sheet find`, from zoom 11) or a sheet typed. A drawn polygon is not offered yet.
+3. **„Sprawdź plan”** sends the options of the line to `POST <group>/download?check=true` and shows the detached plan
+   before anything else: its notices (in the page's language, from their `i18n`), a table of its files (unit and
+   file, size where known, source with provider and licence, state with the `fetch_reason` of a file that has no
+   URL of its own), the sources' lines, and the footprints of its units on the map. A plan that is not `ok`, has a
+   failed check or holds a keyed source (CLMS) is marked incomplete; an error stands under the option it names, and
+   an edit after the check marks the plan stale and hides the outputs.
+4. **The outputs** of a checked plan, for bash or PowerShell, each to copy or to save: (a) the line
+   (`kartograf.txt`); (b) the Kartograf script of the line (`POST script/generate`, `kartograf.sh` or `kartograf.ps1`;
+   section 1.15); (c) the direct script of the checked plan with its count of files and the reasons for those left
+   out.
+
+The page has no field for a key and sends none: a keyed source is planned without its key and run by (a) or (b) on
+the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit catalogue: `openfreemap`, the default,
+`gugik-osm`, `gugik-ortho`). The settings of a deployment are read once at the start (section 9: `nogat.toml`):
+
+| Setting | Meaning |
+|---|---|
+| `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
+| `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
+| `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
+| `[nogat.gui]` | the addresses of the deployment's other GUIs by registry name, listed in the app menu |
+| `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/regulamin.html` (DEV-15.7) |
+
+A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
+or an unfilled regulamin is logged and the page goes without the menu or the regulamin. Every answer carries a
+Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
+/api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
+The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
+`page_views`. In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
+
 ---
 
 ## 2. Python library
@@ -3103,6 +3167,24 @@ up to date or already executed) says so with an `Info:` line (not in `--json`).
 `--force` downloads
 again and refreshes the metadata cache, but does not overwrite: the same content =
 `bez zmian`, different = a new version.
+
+**Where the files of a plan come from (ADR-063 decisions 3 and 4, errata 1 and 2).** Every item of
+`kartograf-plan/1`, in a store plan and a plain plan alike, says where its file comes from, from what the
+check already reads and with no request more (no `HEAD` for a size):
+
+| Key | Value |
+|---|---|
+| `source` | the registry key of the file's source (`pl.gugik.nmt_1m`); `null` for the position of the track `store` |
+| `fetch` | `{url, size_bytes, sha256}` when the file is the bytes at `url` unchanged; a field is `null` when the check does not know it (the size comes from the probe of an `http` channel in a store plan or the length in an ATOM feed; `sha256` only where the registry pins it, none yet); otherwise `null` |
+| `fetch_reason` | why there is no usable `fetch`: `credentials` (a source whose `auth` is not `none`: CORINE of CLMS), `built` (Kartograf builds the file: a cutout, an unpacked, merged or reprojected file, HSG, a GeoPackage written from features, a member of an archive, `ATTRIBUTION.txt`) or `feed_not_cached` (a plain plan names the file of an ATOM feed from the feed the metadata cache holds; without it the `fetch` has no `url`) |
+| `archive` | for a member of a ZIP the registry pins (the files of CAMELS-PL): `{url, size_bytes, member, sha256}`, the ZIP, the member's path in it and the SHA-256 of its bytes; `null` for every other file |
+
+At the top, `sources` lists one `{key, provider, license: {id, attribution, url}, auth}` per source of the items,
+as `<group> list-sources` writes them, and `attribution` and `terms_notice` the provider lines of the plan (ADR-064).
+A plan written by 0.9.0 without these keys still loads. The detached plan (`check_command(..., detached=True)`, used
+by `kartograf server` and the direct script) is the plain write into `.`: `output_dir` `"."`, each `path` relative,
+every file `write`. The direct script of section 1.15 downloads the files with a `fetch` URL and leaves out the
+others with their `fetch_reason`.
 
 `--check` behaves like a download of the same area with regard to data
 (since 0.8.0): a sheet without data in the sheet index (sea, area abroad, no
