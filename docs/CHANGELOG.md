@@ -290,7 +290,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Nogat kit 1.4.0 copied into `src/kartograf/gui/web/nogat/` (DEV-15.6; `nogat.json` names the
+- Nogat kit 1.4.0 of Nogat `3d68439` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6; `nogat.json` names the
   kit's version and manifest SHA-256): the chart readout steps over every series' x values and
   the readout box re-picks its side from its measured width (ECO-099); `nogat-command-form.js`
   carries the K1 fix. `schemas/nogat/error_registry.json` follows Nogat standard 1.4 (the

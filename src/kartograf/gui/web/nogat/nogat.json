@@ -5,7 +5,7 @@
   "kit": {
     "manifest": "nogat-kit.json",
     "version": "1.4.0",
-    "sha256": "3f19abf7a9f381ee29df4cee0995e32cbb58f0fd5b9bc05ece06692d91e0548a"
+    "sha256": "b6eb323f1de48251af05831fd397dfb41eda50347b6414daa72cfc3ec42a512d"
   },
   "files": {
     "tokens.css": {
