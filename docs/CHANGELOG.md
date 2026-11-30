@@ -291,14 +291,19 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Nogat kit 1.4.0 of Nogat `3d68439` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6; `nogat.json` names the
-  kit's version and manifest SHA-256): the chart readout steps over every series' x values and
-  the readout box re-picks its side from its measured width (ECO-099); `nogat-command-form.js`
-  carries the K1 fix. `schemas/nogat/error_registry.json` follows Nogat standard 1.4 (the
-  meanings of `not_found`, `conflict` and `forbidden` name their `details.reason`s) and
-  `kartograf._errors` is regenerated. `.github/workflows/ci.yml` and `live.yml` are the Nogat
-  templates again: Windows runs and is reported but does not block (ECO-097), `setup-uv`
-  v10.4.0, the dependency audit's list of ecosystem packages.
+- Nogat kit 1.4.1 of Nogat `1fc158e` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6;
+  `nogat.json` names the kit's version and manifest SHA-256): the chart readout steps over every
+  series' x values and the readout box re-picks its side from its measured width (ECO-099);
+  `nogat-command-form.js` carries the K1 fix; `nogat-basemaps.js` watches a base map's first
+  tiles by their own states (MapLibre's `areTilesLoaded`, at each failure and when the map is
+  idle), so a base map whose first tile fails while its other tiles still load is no longer
+  marked „Podkład nie odpowiada” (kit 1.4.1). `schemas/nogat/error_registry.json` is the
+  registry of Nogat `develop` `1fc158e` (`standard_version` 1.5; since 1.4 the meanings of
+  `not_found`, `conflict` and `forbidden` name their `details.reason`s) and `kartograf._errors`
+  is regenerated; the copy is taken again from the release set's commit, which sets the
+  standard's version. `.github/workflows/ci.yml` and `live.yml` are the Nogat templates again:
+  Windows runs and is reported but does not block (ECO-097), `setup-uv` v10.4.0, the dependency
+  audit's list of ecosystem packages.
 - The sidecar `license.attribution` of a GUGiK, SoilGrids (the HSG raster too) or ČÚZK file is
   its filled line G, SG or Z, no longer Kartograf's ASCII text of the source; `license.id` and
   `url` stay. Version sidecars written before are never rewritten and keep the old text (so
