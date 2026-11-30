@@ -21,15 +21,20 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the page views (a page over the limit gets a short `429` page with `Retry-After`), and
   `gui` and `terms` in its entry of `nogat-server/1`.
 - The page (ES modules, no build step): Nogat's shell with Kartograf's mark, Polish and
-  English, the light and the dark theme, the app menu of `[nogat] gui`, the regulamin of a
-  public GUI (`[nogat.operator]`: the kit's `nogat-terms.html` filled at the start with the
-  blocks `gugik`, `cuzk` and those of the base maps offered, at `/regulamin.html`, linked at
-  the foot of the rail and in the app menu) and a map on MapLibre GL JS 6.14.0 over the
-  shared base maps of the kit (`basemaps`, `basemap_mirrors`, `basemap_extra` of
-  `nogat.toml` or `KARTOGRAF_BASEMAPS`/`NOGAT_BASEMAPS`; a wrong value stops the start with
-  `validation_error`, `invalid_config`). The settings of the page are `site.json` beside it;
-  the page finds its API by `GET /api/v1/server`. Every answer carries a
-  Content-Security-Policy that names no remote origin but those of the base maps offered.
+  English, the light and the dark theme (kept in the browser as `nogat-theme`), the app menu
+  of `[nogat] gui`, the regulamin of a public GUI (`[nogat.operator]`: the kit's
+  `nogat-terms.html` filled at the start with the blocks `gugik`, `cuzk` and those of the base
+  maps offered, at `/regulamin.html`, linked at the foot of the rail and in the app menu) and
+  a map on MapLibre GL JS 6.14.0 over the shared base maps of the kit (`basemaps`,
+  `basemap_mirrors`, `basemap_extra` of `nogat.toml` or `KARTOGRAF_BASEMAPS`/`NOGAT_BASEMAPS`;
+  a wrong value stops the start with `validation_error`, `invalid_config`), offered in the
+  kit's `<nogat-basemaps>` of the right panel, which a deployment without base maps does not
+  show; a base map that does not load is marked „Podkład nie odpowiada” in the switcher and
+  named over the map („Podkład mapy się nie wczytał. Wybierz inny podkład.”) until another
+  is chosen, nothing switching by itself (Nogat plan 2026-11-24, B4). The settings of the
+  page are `site.json` beside it; the page finds its API by `GET /api/v1/server`. Every
+  answer carries a Content-Security-Policy that names no remote origin but those of the base
+  maps offered.
 - The form, the area and the plan beside the map: Nogat's `<nogat-command-form>` of
   `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), generated from
   `commands schema --form`, its line written by `commands format` and a pasted line read by
