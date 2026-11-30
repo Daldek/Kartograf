@@ -393,6 +393,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Tests of the GUI plan's step K7 (offline): `tests/contract/test_parity_rest.py`, REST = API =
   CLI of every served `GET` example, of `script generate` and of its error, and the detached plan
   of a LAZ request through the server against recorded WFS answers.
+- Browser tests of the shared base maps (`tests/e2e/test_basemaps.py`, Nogat plan
+  2026-11-24-shared-base-maps step 5), each at 1440 × 900 and 390 × 844 px against the real
+  server, its `site.json` and its CSP, the providers' requests answered by Playwright's routes:
+  the switcher's entries in the catalogue's order with „bez podkładu” last, in Polish and
+  English, opening on `openfreemap`; a choice drawn from its own provider under the page's
+  layers, the view kept and the choice kept across a reload (`nogat-basemap`), an id no
+  longer allowed opening on the default; no switcher and no request off the origin without
+  base maps; the area and a plan's footprints over each base map; the credit in MapLibre's
+  control, never in `<nogat-sources>`, folded behind „i” at the first drag on a phone; a
+  provider answering 503 (tiles or TileJSON) marked and named on the map, the others
+  selectable. The e2e fixtures add `basemaps_url` (every entry) and `narrowed_url`
+  (`basemaps` of two entries).
 
 ## [0.9.0] - 2026-11-25
 

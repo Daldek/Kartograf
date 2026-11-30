@@ -4,8 +4,11 @@ Fixtures of the GUI's browser tests (ADR-063 decision 9): Playwright and Chromiu
 Every test of this directory is marked ``e2e`` and is skipped when Playwright or
 Chromium is missing (``uv run --no-sync playwright install chromium``). The page is
 served by the app of ``kartograf gui serve`` (``create_gui_app``) under uvicorn in a
-thread, on a free port of 127.0.0.1, with no base map, so no request of the page leaves
-the machine; the server's files are in a temporary directory and its
+thread, on a free port of 127.0.0.1: ``gui_url`` with no base map, so no request of the
+page leaves the machine, ``basemaps_url`` with every base map of the kit's catalogue,
+as a deployment without the setting ``basemaps`` offers them, and ``narrowed_url`` with
+``basemaps`` allowing two of them (their tests answer the providers' requests with
+routes). The servers' files are in a temporary directory and their
 ``kartograf.__version__`` is the release ``RELEASE``, so the real server writes the
 Kartograf script, which pins a released tag.
 
@@ -24,6 +27,7 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Self
 
@@ -80,14 +84,12 @@ class _Server:
         self.thread.join(timeout=30)
 
 
-@pytest.fixture(scope="package")
-def gui_url(tmp_path_factory) -> Iterator[str]:
-    """The page and the API of ``kartograf gui serve``: no base map, not public."""
+@contextmanager
+def _served(work: Path, site: Any) -> Iterator[str]:
+    """Serve ``create_gui_app`` for ``site`` with its files in ``work``; its address."""
     from kartograf.gui.app import create_gui_app
-    from kartograf.gui.site import GuiSite
     from kartograf.server.settings import ServerSettings
 
-    work = tmp_path_factory.mktemp("gui")
     settings = ServerSettings(
         index_max_age=86400,
         plan_limit=1000,
@@ -100,11 +102,60 @@ def gui_url(tmp_path_factory) -> Iterator[str]:
         log_dir=work / "logs",
         stats_path=work / "stats.jsonl",
     )
-    app = create_gui_app(settings, GuiSite(basemaps=(), apps={}, terms=None))
+    app = create_gui_app(settings, site)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(kartograf, "__version__", RELEASE)
         with _Server(app, _free_port()) as server:
             yield server.url
+
+
+@pytest.fixture(scope="package")
+def gui_url(tmp_path_factory) -> Iterator[str]:
+    """The page and the API of ``kartograf gui serve``: no base map, not public."""
+    from kartograf.gui.site import GuiSite
+
+    site = GuiSite(basemaps=(), apps={}, terms=None)
+    with _served(tmp_path_factory.mktemp("gui"), site) as url:
+        yield url
+
+
+@contextmanager
+def _deployment(work: Path, basemaps: str | None) -> Iterator[str]:
+    """
+    Serve the site ``kartograf gui serve`` reads from an empty ``nogat.toml``.
+
+    ``basemaps`` is ``KARTOGRAF_BASEMAPS`` (ids joined by ``,``), ``None`` for no
+    setting; no ``NOGAT_BASEMAPS``, no copy, no own base map, no other GUI, not public.
+    """
+    from kartograf.gui.site import GuiSite
+
+    toml = work / "nogat.toml"
+    toml.write_text("", encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("NOGAT_CONFIG", str(toml))
+        patch.delenv("NOGAT_BASEMAPS", raising=False)
+        if basemaps is None:
+            patch.delenv("KARTOGRAF_BASEMAPS", raising=False)
+        else:
+            patch.setenv("KARTOGRAF_BASEMAPS", basemaps)
+        site = GuiSite.from_config()
+    with _served(work, site) as url:
+        yield url
+
+
+@pytest.fixture(scope="package")
+def basemaps_url(tmp_path_factory) -> Iterator[str]:
+    """The page and the API with every base map of the catalogue (no ``basemaps``)."""
+    with _deployment(tmp_path_factory.mktemp("gui-basemaps"), None) as url:
+        yield url
+
+
+@pytest.fixture(scope="package")
+def narrowed_url(tmp_path_factory) -> Iterator[str]:
+    """The page and the API, ``basemaps`` allowing ``openfreemap`` and ``gugik-osm``."""
+    work = tmp_path_factory.mktemp("gui-narrowed")
+    with _deployment(work, "gugik-osm,openfreemap") as url:
+        yield url
 
 
 @pytest.fixture(scope="package")
