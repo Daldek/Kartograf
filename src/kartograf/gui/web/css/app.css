@@ -804,6 +804,7 @@ dialog.about p {
   }
 
   .panel {
+    flex: none;
     overflow: visible;
     border-top: 1px solid var(--line);
   }
