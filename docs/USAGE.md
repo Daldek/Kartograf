@@ -2114,19 +2114,24 @@ the lines below are merged into it, none removed, and `--check` lists it when th
 
 **Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`license.attribution`,
 `extra.attribution` and `extra.terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
-P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation of the release read; and after them RD,
+P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation that the data description of the
+release read asks for (its authors, year, title, version and DOI; Nogat standard 1.6, ECO-100); and after them RD,
 the terms line of IMGW-PIB (DEV-20.7), since CC BY 4.0 of CAMELS-PL does not lift IMGW-PIB's terms
 (`extra.terms_notice` holds it alone):
 
 ```text
 Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy
 Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone
-Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations
 ```
 
-Pass them on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and ČÚZK files carry
-their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
+A version stored by Kartograf 0.9 keeps its sidecar, whose L is the short form of Nogat standards 1.2 to 1.5
+(„Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/…”): Kartograf reads it as the full L of
+the release its DOI names, so the report of a download and the `ATTRIBUTION.txt` of a plain write carry L once, in
+full (DEV-20.4). The GeoPackages stay as published (their bytes are pinned), so their layer descriptions are
+CAMELS-PL's own. Pass the lines on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and
+ČÚZK files carry their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
 
 ### 1.15 Scripts for another machine (`script generate`)
 

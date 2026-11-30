@@ -1,10 +1,11 @@
 """The provider lines of the Nogat standard (``kartograf.attribution``, DEV §20).
 
 The lines are those of the table of the standard that ``_data/provider_lines.json``
-copies; ``L`` filled for CAMELS-PL 2.1.0 and 2.0.0 (ADR-062); G, SG and Z of the
-sources of GUGiK, ISRIC SoilGrids and ČÚZK, filled from the metadata of a file
-(ADR-064). ``ATTRIBUTION.txt`` is written into the output directory of a plain
-``Staging``.
+copies; ``L`` filled with the citation of CAMELS-PL 2.1.0 and 2.0.0 that their data
+descriptions ask for (ADR-062, ECO-100), and the ``L`` of standards 1.2 to 1.5 read as
+it; G, SG and Z of the sources of GUGiK, ISRIC SoilGrids and ČÚZK, filled from the
+metadata of a file (ADR-064). ``ATTRIBUTION.txt`` is written into the output directory
+of a plain ``Staging``.
 """
 
 import hashlib
@@ -22,12 +23,15 @@ from kartograf.attribution import (
     merge_lines,
     plan_attribution,
     provider_lines,
+    release_lines,
     source_line,
     split_terms,
     write_attribution,
 )
+from kartograf.download.releases import release_params, supported_releases
 from kartograf.exceptions import ConflictError
 from kartograf.output import PlanEntry, Staging
+from kartograf.sources.descriptor import ReleaseFilesParams
 from kartograf.sources.registry import all_sources, get_source
 from kartograf.sources.sidecar import build_metadata
 
@@ -39,20 +43,54 @@ P = (
     "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu "
     "Badawczego zostały przetworzone"
 )
+AUTHORS = (
+    "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., "
+    "Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D."
+)
+TITLE = (
+    "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
+    "catchments in Poland"
+)
+# L of standard 1.6 (ECO-100): the citation the data description of the release asks
+# for, as the standard quotes it for 2.1.0
 L_21 = (
-    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
+    f"Źródło danych: {AUTHORS} (2026). {TITLE} (Version 2.1.0) [Dataset]. Zenodo. "
     "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 L_20 = (
+    f"Źródło danych: {AUTHORS} (2026). {TITLE} (Version 2.0.0) [Dataset]. Zenodo. "
+    "https://doi.org/10.5281/zenodo.23102156, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+# L of standards 1.2 to 1.5, which Kartograf 0.9 wrote into sidecars and ATTRIBUTION.txt
+OLD_L_21 = (
+    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
+    "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+OLD_L_20 = (
     "Źródło danych: CAMELS-PL 2.0.0 (Brzezińska i in., 2026), "
     "https://doi.org/10.5281/zenodo.23102156, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+# ... naming 1.0.0, a release whose data description Kartograf has no citation of
+OLD_L_10 = (
+    "Źródło danych: CAMELS-PL 1.0.0 (Brzezińska i in., 2026), "
+    "https://doi.org/10.5281/zenodo.20133183, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 LP = "Dane CAMELS-PL zostały przetworzone"
 RD = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
 RE = "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
-RELEASE_21 = {"version": "2.1.0", "year": "2026", "doi": "10.5281/zenodo.23275336"}
+RELEASE_21 = {
+    "authors": AUTHORS,
+    "year": "2026",
+    "title": TITLE,
+    "version": "2.1.0",
+    "doi": "10.5281/zenodo.23275336",
+}
+CAMELS_PARAMS = release_params(get_source("pl.camels.camels").channels[0])
 
 
 # --- provider_lines -------------------------------------------------------------
@@ -81,12 +119,35 @@ def test_split_terms_parts_the_terms_lines_from_the_attribution_lines():
     assert parts == ((S, P, L_21, own), (RD, RE))
 
 
-def test_provider_lines_fill_l_with_the_version_year_and_doi_of_a_release():
-    lines = provider_lines(
-        ["L"], version="2.0.0", year="2026", doi="10.5281/zenodo.23102156"
-    )
+@pytest.mark.parametrize(
+    ("version", "line"), [("2.0.0", L_20), ("2.1.0", L_21)], ids=["2.0.0", "2.1.0"]
+)
+def test_release_lines_cite_each_release_as_its_data_description_asks(version, line):
+    """S and P of IMGW-PIB, then L, the citation of the release (ECO-100), RD last."""
+    (release,) = (r for r in CAMELS_PARAMS.releases if r.version == version)
 
-    assert lines == (L_20,)
+    assert release_lines(CAMELS_PARAMS, release) == (S, P, line, RD)
+
+
+def test_release_citations_name_every_supported_release_and_its_version():
+    """A release the registry reads has the citation of its data description under its
+    own DOI with the registry's version (a new release needs its row of
+    ``_data/release_citations.json``), and no citation names another release."""
+    citations = json.loads(
+        resources.files("kartograf")
+        .joinpath("_data", "release_citations.json")
+        .read_text(encoding="utf-8")
+    )["citations"]
+    releases = {
+        release.doi: release.version
+        for source in all_sources()
+        for channel in source.channels
+        if isinstance(channel.params, ReleaseFilesParams)
+        for release in supported_releases(channel.params)
+    }
+
+    assert releases
+    assert {doi: row["version"] for doi, row in citations.items()} == releases
 
 
 def test_provider_lines_without_a_placeholder_need_no_values():
@@ -100,7 +161,9 @@ def test_provider_lines_of_a_code_the_standard_lacks_is_key_error():
 
 def test_provider_lines_without_a_value_of_a_placeholder_is_key_error():
     with pytest.raises(KeyError, match="doi"):
-        provider_lines(["S", "L"], version="2.1.0", year="2026")
+        provider_lines(
+            ["S", "L"], authors=AUTHORS, year="2026", title=TITLE, version="2.1.0"
+        )
 
 
 # --- merge_lines -----------------------------------------------------------------
@@ -123,6 +186,24 @@ def test_merge_lines_puts_lines_the_table_lacks_after_its_lines_and_terms_last()
 
 def test_merge_lines_takes_each_line_once():
     assert merge_lines([S, S, P], [P, S], []) == (S, P)
+
+
+def test_merge_lines_reads_the_l_of_standard_1_5_as_the_full_l_of_its_release():
+    """DEV-20.4: a product holding both forms of one release carries L once, in full;
+    the old form alone becomes the full L of the release its DOI names."""
+    assert merge_lines([S, P, OLD_L_21, RD], [S, P, L_21, RD]) == (S, P, L_21, RD)
+    assert merge_lines([OLD_L_20], [OLD_L_21]) == (L_20, L_21)
+
+
+def test_merge_lines_keeps_an_old_l_without_a_citation_in_the_place_of_l():
+    """An old L naming a release without a citation (1.0.0) stays as it is, in the
+    place of L: after S and P, before G and a provider the table does not hold."""
+    own = "Data: a provider of its own, CC0"
+    g = _g("NMT", "2022", "2026-10-12")
+
+    merged = merge_lines([own, g], [S, OLD_L_10, P])
+
+    assert merged == (S, P, OLD_L_10, g, own)
 
 
 # --- the lines of GUGiK, ISRIC SoilGrids and ČÚZK (ADR-064) -----------------------
@@ -272,6 +353,17 @@ def test_file_lines_of_a_source_without_a_line_are_its_license_attribution():
     assert file_lines({"dataset": "xx.other"}) == ()
 
 
+def test_file_lines_read_the_l_kartograf_0_9_wrote_as_the_full_l():
+    """A version written before standard 1.6 keeps its sidecar (ADR-036); a product
+    made from it carries the full L of its release (DEV-20.4, ECO-100)."""
+    camels = {
+        "dataset": CAMELS,
+        "license": {"attribution": "\n".join([S, P, OLD_L_21, RD])},
+    }
+
+    assert file_lines(camels) == (S, P, L_21, RD)
+
+
 def test_build_metadata_writes_the_filled_line_into_license_attribution(
     frozen_clock,
 ):
@@ -346,6 +438,23 @@ def test_write_attribution_merges_new_lines_into_a_file_and_removes_none(tmp_pat
     assert target.read_text("utf-8") == (
         f"{S}\n{P}\n{L_20}\n{L_21}\nData: a provider of its own\n"
     )
+
+
+def test_write_attribution_replaces_the_l_kartograf_0_9_wrote_with_the_full_l(
+    tmp_path,
+):
+    """A plain write into a directory that Kartograf 0.9 wrote into: L once, in full,
+    in its place (DEV-20.4); the file is planned and written as ``replace``."""
+    target = tmp_path / ATTRIBUTION_FILE
+    target.write_text(f"{S}\n{P}\n{OLD_L_21}\n{RD}\n", "utf-8")
+
+    with Staging(tmp_path, force=False) as write:
+        planned = plan_attribution(write, [S, P, L_21, RD])
+        written = write_attribution(write, [S, P, L_21, RD])
+
+    assert planned == PlanEntry(target, "replace")
+    assert written is not None and written.status == "replaced"
+    assert target.read_text("utf-8") == f"{S}\n{P}\n{L_21}\n{RD}\n"
 
 
 @pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])

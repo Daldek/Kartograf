@@ -1,0 +1,21 @@
+{
+  "source": "The fields of the line L of Nogat DEV §20 (DEV-20.12, ECO-100): the citation that the data description of each release asks for („2 Citation”, „When using the data please cite”), each field as the description gives it, by the DOI of the release; read on 2026-11-30 from the description in the release's Zenodo record (ADR-062 erratum 2)",
+  "citations": {
+    "10.5281/zenodo.23102156": {
+      "description": "CAMELS_PL_Data_Description_v2.pdf",
+      "description_md5": "8356c209e9015f94cffcb911148a87da",
+      "authors": "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D.",
+      "year": "2026",
+      "title": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
+      "version": "2.0.0"
+    },
+    "10.5281/zenodo.23275336": {
+      "description": "CAMELS_PL_Data_Description.pdf",
+      "description_md5": "c5421c0a37325b31be531b2fd180ff8a",
+      "authors": "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D.",
+      "year": "2026",
+      "title": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
+      "version": "2.1.0"
+    }
+  }
+}

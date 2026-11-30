@@ -23,10 +23,12 @@ before any request. ``run_release`` gives every file of the release:
 
 The sidecar of a version names the release it was read from (``extra.release``),
 every release the registry knows with these bytes (``extra.releases``) and the
-lines of the release: its attribution lines (``extra.attribution``), its terms
-lines (``extra.terms_notice``, DEV-20.7) and both in that order, one per line
-(``license.attribution``, as in ``ATTRIBUTION.txt``): ``S``, ``P`` and ``L``, and
-``RD`` for CAMELS-PL (DEV-20.12, the author's decision 2 of 2026-11-24).
+lines of the release (``kartograf.attribution.release_lines``): its attribution
+lines (``extra.attribution``), its terms lines (``extra.terms_notice``, DEV-20.7) and
+both in that order, one per line (``license.attribution``, as in ``ATTRIBUTION.txt``):
+``S``, ``P`` and ``L``, the citation the data description of the release asks for
+(ECO-100), and ``RD`` for CAMELS-PL (DEV-20.12, the author's decision 2 of
+2026-11-24).
 ``plan_release`` (``--check``) judges the same files without a transfer. Both ask
 the record of the concept DOI for the newest release (one request) and report a
 release newer than every one the registry knows (``NEWER_RELEASE``); a run asks it
@@ -42,7 +44,7 @@ from typing import Any
 
 import requests
 
-from kartograf.attribution import provider_lines, split_terms
+from kartograf.attribution import release_lines, split_terms
 from kartograf.download.data import UnitFile
 from kartograf.download.fetch import (
     FileSlot,
@@ -197,18 +199,6 @@ def choose_release(
             allowed=versions,
         )
     return found
-
-
-def release_lines(
-    params: ReleaseFilesParams, release: DatasetRelease
-) -> tuple[str, ...]:
-    """Return the provider lines of the files of ``release`` (DEV §20)."""
-    return provider_lines(
-        params.lines,
-        version=release.version,
-        year=release.published[:4],
-        doi=release.doi,
-    )
 
 
 def holders(

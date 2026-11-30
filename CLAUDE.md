@@ -83,7 +83,8 @@ gui/               kartograf gui serve (extra gui): the page of plans and script
                    and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)
 exceptions.py  error_report.py  envelope.py  notices.py  serialization.py  config.py
 attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; the products of G and Z in
-                   _data/line_products.json): sidecars, reports, plans, ATTRIBUTION.txt (ADR-064)
+                   _data/line_products.json; the citations of CAMELS-PL's L in _data/release_citations.json):
+                   sidecars, reports, plans, ATTRIBUTION.txt (ADR-062 erratum 2, ADR-064)
 _errors.py  _output_schema.py   generated; _data/agents/ holds the guide templates
 testing.py         producer fixtures for consumers (DEV-10.6)
 ```

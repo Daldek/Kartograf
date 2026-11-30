@@ -296,6 +296,20 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- CAMELS-PL's line L is the citation that the data description of the release asks for
+  (Nogat standard 1.6, DEV-20.12, ECO-100): „Źródło danych: Brzezińska, W., Marcinkowski, P.,
+  Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D.
+  (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869
+  catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336,
+  licencja CC BY 4.0 (…)” (2.0.0 its own version and DOI), in the sidecar (`license.attribution`,
+  `extra.attribution`), the `ATTRIBUTION.txt` of a plain write and the `attribution` of plans
+  and reports. The fields come from the new `_data/release_citations.json`, by the DOI of the
+  release, read from both descriptions on 2026-11-30; `kartograf.attribution.release_lines`
+  fills them (was `download.releases.release_lines`, which filled the record's year). The L of
+  Kartograf 0.9 („CAMELS-PL 2.1.0 (Brzezińska i in., 2026), …”) is read as the full L of its
+  release (DEV-20.4): a plain write into its directory leaves L once, in full, and the report of
+  a version it stored cites in full, while the version's sidecar is never rewritten. ADR-062
+  erratum 2.
 - Nogat kit 1.4.1 of Nogat `1fc158e` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6;
   `nogat.json` names the kit's version and manifest SHA-256): the chart readout steps over every
   series' x values and the readout box re-picks its side from its measured width (ECO-099);
