@@ -18,12 +18,14 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+import uvicorn
 
 from kartograf import (
     calculate_hsg,
     check_availability,
     check_data,
     clear_cache,
+    command_schema,
     describe_sheet,
     download_collection,
     download_data,
@@ -574,9 +576,23 @@ def test_json_availability_cz_has_its_notices_in_the_document(tmp_path, monkeypa
 # -- the query and management commands: the document of the library function -
 
 
+# A line of a data command, which the Kartograf script of ``script generate`` runs.
+SCRIPTED_LINE = (
+    "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m"
+    " --vertical-crs EVRF2007 -o ./dem"
+)
+
+
+def released(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run as a released version, whose tag the Kartograf script of ``script
+    generate`` pins (a development version has none: ``development_version``)."""
+    monkeypatch.setattr("kartograf.__version__", "0.9.0")
+
+
 def _offline_lines(base: Path) -> dict[str, list[str]]:
     """The command line of every leaf command that runs offline, by command id
-    (the store commands read ``base/store``; ``store init`` makes ``base/marked``)."""
+    (the store commands read ``base/store``; ``store init`` makes ``base/marked``;
+    ``script generate`` needs a released version, `released`)."""
     store = base / "store"
     return {
         **{f"{group} list-sources": [group, "list-sources"] for group in SOURCE_GROUPS},
@@ -600,10 +616,18 @@ def _offline_lines(base: Path) -> dict[str, list[str]]:
         "commands list": ["commands", "list"],
         "commands schema": ["commands", "schema", "--command", "sheet parse"],
         "commands guide": ["commands", "guide", "--format", "llms"],
+        "commands parse": ["commands", "parse", "--line", SCRIPTED_LINE],
+        "commands format": [
+            *("commands", "format", "--command", "sheet parse"),
+            *("--options", '{"sheet": "N-34-130-D", "hierarchy": true}'),
+        ],
         "cache stats": ["cache", "stats"],
         "cache path": ["cache", "path"],
         "cache clear": ["cache", "clear"],
         "config show": ["config", "show"],
+        "script generate": [
+            *("script", "generate", "--shell", "bash", "--command", SCRIPTED_LINE)
+        ],
     }
 
 
@@ -617,6 +641,7 @@ def test_query_and_management_commands_print_one_document(
     """``--json``: all of stdout is one envelope whose result has the schema of the
     command, stderr is empty, the exit code is that of its status."""
     monkeypatch.chdir(tmp_path)
+    released(monkeypatch)
     build_fixture_store(tmp_path / "store")  # what the store commands read
     argv = _offline_lines(tmp_path)[command]
     declaration = next(c for c in declared().commands if c.id == command)
@@ -633,15 +658,50 @@ def test_query_and_management_commands_print_one_document(
     assert (code == 0) == envelope["result"].get("ok", True)
 
 
+# The commands that serve until Ctrl+C or SIGTERM: their test stops them at once.
+SERVING = {"gui serve"}
+
+
 def test_every_cli_command_has_a_json_test():
     """A command added to the catalog is a data command (the parity tests above),
-    ``elevation availability`` or one of ``OFFLINE``."""
+    ``elevation availability``, one of ``OFFLINE`` or one of ``SERVING``."""
     leaves = {c.id for c in declared().commands}
     data = {c.id for c in declared().commands if c.kind == "data"}
     data.add("elevation availability")
 
-    assert set(OFFLINE) | data == leaves
+    assert set(OFFLINE) | data | SERVING == leaves
     assert not set(OFFLINE) & data
+    assert not (set(OFFLINE) | data) & SERVING
+
+
+def test_gui_serve_prints_one_envelope_after_the_stop(capsys, monkeypatch):
+    """``--json``: once the server stops (uvicorn's ``Server.run`` returns at once),
+    all of stdout is one envelope of ``kartograf-gui/1`` with the address served;
+    stderr carries the lifecycle records."""
+    served = []
+
+    def run(self, sockets=None):
+        served.append(sockets[0].getsockname()[1])
+
+    monkeypatch.setattr(uvicorn.Server, "run", run)
+
+    code = main(["gui", "serve", "--port", "0", "--no-browser", "--json"])
+    captured = capsys.readouterr()
+
+    envelope = json.loads(captured.out)
+    (port,) = served
+    result = envelope["result"]
+    assert code == 0
+    assert (envelope["command"], envelope["status"]) == ("gui serve", "ok")
+    assert (result["schema"], result["url"]) == (
+        "kartograf-gui/1",
+        f"http://127.0.0.1:{port}/",
+    )
+    assert result["started_at"] <= result["stopped_at"]
+    assert [json.loads(line)["event"] for line in captured.err.splitlines()] == [
+        "start",
+        "stop",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -678,6 +738,11 @@ def test_every_cli_command_has_a_json_test():
             lambda: list_layers(group="soil"),
         ),
         ("config show", ["config", "show"], get_config),
+        (
+            "commands schema",
+            ["commands", "schema", "--command", "elevation download", "--form"],
+            lambda: command_schema("elevation download", form=True),
+        ),
     ],
     ids=[
         "parse-pl",
@@ -687,6 +752,7 @@ def test_every_cli_command_has_a_json_test():
         "bdoo-layers",
         "soil-layers",
         "config",
+        "schema-form",
     ],
 )
 def test_json_is_the_envelope_of_the_document_of_the_library_function(

@@ -81,14 +81,15 @@ def _text(spec) -> str:
 def test_every_command_with_a_family_is_one_tool_in_the_order_of_the_catalog():
     expected = [command.operation_id for command in TOOL_COMMANDS]
 
-    assert len(expected) == 34
+    assert len(expected) == 37
     assert list(WRITES) == expected
-    # the commands of the cache and the settings are no tools
+    # the commands of the cache, the settings and the GUI are no tools
     assert {c.id for c in CATALOG.values() if not c.family} == {
         "cache stats",
         "cache clear",
         "cache path",
         "config show",
+        "gui serve",
         "commands guide",
     }
     assert [s.name for s in tool_specs(allow_writes=True)] == expected  # deterministic
@@ -121,9 +122,9 @@ def test_the_families_are_those_of_the_catalog_with_core_apart():
         "core",
     )
     assert counts == {
-        "discovery": 17,
+        "discovery": 19,
         "availability": 1,
-        "data": 12,
+        "data": 13,
         "store": 4,
         "core": 10,
     }
@@ -150,7 +151,7 @@ def test_the_family_filter_keeps_the_order_of_the_catalog():
     ]
     assert tool_specs(None, allow_writes=True) == tool_specs(allow_writes=True)
     assert (
-        len(tool_specs(("discovery", "availability", "data"), allow_writes=True)) == 30
+        len(tool_specs(("discovery", "availability", "data"), allow_writes=True)) == 33
     )
 
 
@@ -172,7 +173,7 @@ def test_an_unknown_or_empty_family_is_a_validation_error(names):
 
 
 def test_a_server_without_writes_offers_every_tool_and_hides_none():
-    assert len(PLANS) == 34
+    assert len(PLANS) == 37
     assert set(PLANS) == set(WRITES)
     assert hidden_tools(allow_writes=False) == {}
     assert hidden_tools(allow_writes=True) == {}
@@ -336,7 +337,9 @@ def test_the_catalog_tools_take_no_argument_and_the_command_to_describe():
 
     assert listing["properties"] == {}
     assert "required" not in listing
-    assert list(schema["properties"]) == ["command"]
+    # ``form`` asks for the page of a form (ADR-063); only the command is required
+    assert list(schema["properties"]) == ["command", "form"]
+    assert schema["properties"]["form"]["type"] == "boolean"
     assert schema["required"] == ["command"]
     # the 43 names are the list's: a second copy in every tools/list is waste
     assert "enum" not in schema["properties"]["command"]
@@ -494,7 +497,7 @@ def test_tools_module_needs_neither_mcp_nor_jsonschema():
         "import sys\n"
         "sys.modules['mcp'] = None\n"
         "import kartograf.catalog.tools as tools\n"
-        "assert len(tools.tool_specs(allow_writes=True)) == 34\n"
+        "assert len(tools.tool_specs(allow_writes=True)) == 37\n"
         "assert 'jsonschema' not in sys.modules\n"
     )
 

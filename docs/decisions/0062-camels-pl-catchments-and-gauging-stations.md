@@ -5,7 +5,9 @@
 2; the store names by the decision of the coordinator of the plan; the author reviews it at the merge, DEV-3.3);
 amends ADR-042 (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, chosen by
 `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes)
-and ADR-054 (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position)
+and ADR-054 (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); amended by
+ADR-064 (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of
+every plain write)
 **Standard:** Nogat 1.2 (in preparation on Nogat `develop`; ECO-086): DEV-17.4, DEV-19.5, DEV §20 (DEV-20.4,
 DEV-20.5, DEV-20.12), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-1; plan
 [`docs/plans/2026-11-23-camels-pl-catchments.md`](../plans/2026-11-23-camels-pl-catchments.md); Nogat plan
@@ -245,3 +247,26 @@ carry RD. Both files of a release therefore carry `Regulamin danych IMGW-PIB: ht
 after the attribution lines, and one written before gets it merged in. Decision 8's "no JSON document carries
 `attribution` or `terms_notice`" holds for the result documents only. The licence stays CC BY 4.0 (decision 1): the
 Zenodo record of the release governs, not the listing of CC BY-NC 4.0 in the data description.
+
+**Erratum 2 (2026-11-30, Nogat standard 1.6, ECO-100):** L is the citation that the data description of the release
+asks for („2 Citation”, „When using the data please cite”): „Źródło danych: `<authors>` (`<year>`). `<title>`
+(Version `<version>`) [Dataset]. Zenodo. https://doi.org/`<doi>`, licencja CC BY 4.0 (…)”, the row L of
+`_data/provider_lines.json` (standard 1.6, byte for byte). Its authors, year, title and version are those of the
+description of each release, recorded in `_data/release_citations.json` by the release's DOI: for 2.0.0
+`CAMELS_PL_Data_Description_v2.pdf` of record 23102156 (MD5 8356c209e9015f94cffcb911148a87da), for 2.1.0
+`CAMELS_PL_Data_Description.pdf` of record 23275336 (MD5 c5421c0a37325b31be531b2fd180ff8a), both read on 2026-11-30:
+the same nine authors in the description's order (Perz before Maharjan, unlike the record's creators), 2026 and the
+title, each release its own version and DOI, never the concept DOI. Decision 8's "the year of its `published`" no
+longer fills L. `kartograf.attribution.release_lines(params, release)` fills it for the sidecar and the plan alike
+(the one place of DEV-20.4, `download/releases.py` and `download/plan.py` both call it); a release added to the
+registry (decision 3) needs its citation there, which `tests/unit/test_attribution.py` checks. Rejected: the fields
+on `DatasetRelease` (names with diacritics, which decision 8 keeps out of the code) and the record's metadata read
+at download time (the creators in another order, and one request more). The L of standards 1.2 to 1.5, which
+Kartograf 0.9 wrote („Źródło danych: CAMELS-PL `<version>` (Brzezińska i in., `<year>`), …”, the row's `former`
+text), is the full L of the release its DOI names (DEV-20.4): `merge_lines` and `file_lines` read it so, so a plain
+write into a directory of 0.9 leaves L once, in full, in its place, and the report of a version stored by 0.9 cites
+the release in full; an old L naming a DOI without a citation stays as it is, in the place of L. The version's
+sidecar is never rewritten (ADR-036; ECO-100: stored versions keep their lines until rebuilt). The GeoPackages stay
+as published (decision 5, their SHA-256 pinned), so Kartograf writes no layer description: L stands in the sidecar
+and in `ATTRIBUTION.txt`. LK, the short form of a strip, is not used: the strip of `kartograf gui serve` shows the
+plans of `elevation download` and `imagery download` only (ADR-063 decision 9), never CAMELS-PL.

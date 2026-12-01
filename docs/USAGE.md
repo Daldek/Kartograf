@@ -26,6 +26,8 @@ list of the public API: `src/kartograf/__init__.py` (`__all__`).
    - [1.12 Plain files or the store (`--output-dir`, `--root`)](#112-plain-files-or-the-store---output-dir---root)
    - [1.13 PGW water management plans: the geodatabase and the layers of an area (Poland)](#113-pgw-water-management-plans-the-geodatabase-and-the-layers-of-an-area-poland)
    - [1.14 CAMELS-PL: catchments and gauging stations (Poland)](#114-camels-pl-catchments-and-gauging-stations-poland)
+   - [1.15 Scripts for another machine (`script generate`)](#115-scripts-for-another-machine-script-generate)
+   - [1.16 The GUI: plans and scripts in a browser (`gui serve`)](#116-the-gui-plans-and-scripts-in-a-browser-gui-serve)
 2. [Python library](#2-python-library)
 3. [Download result](#3-download-result)
 4. [GUGiK campaigns](#4-gugik-campaigns)
@@ -43,6 +45,7 @@ list of the public API: `src/kartograf/__init__.py` (`__all__`).
    - [8.5 Command layer](#85-command-layer)
    - [8.6 MCP server](#86-mcp-server)
    - [8.7 Files for agents](#87-files-for-agents)
+   - [8.8 HTTP server (`kartograf server`)](#88-http-server-kartograf-server)
 9. [Settings and directories](#9-settings-and-directories)
 
 Commands are grouped by data type (`kartograf <group> <command>`, ADR-039):
@@ -62,8 +65,10 @@ Commands are grouped by data type (`kartograf <group> <command>`, ADR-039):
 | `geodesy` | `download`, `list-sources` | geodetic control networks (`control`): PL (GUGiK) and CZ (Bodove pole); quasi-geoids (`geoid`): PL-geoid2021 and QGZU-2013 |
 | `store` | `overview`, `entries`, `sidecar`, `init` | store reads (no network, no writes): segments, entries with sidecars, the sidecar of one file; `init` writes the marker `kartograf-store.json` of a store (section 1.12) |
 
-Outside the data groups there are `kartograf sheet parse` and `kartograf sheet find` (group `sheet`), `kartograf cache`, `kartograf config` (settings, section 9)
-and `kartograf commands list`, `kartograf commands schema` and `kartograf commands guide` (group `commands`: the command catalog and the guide for agents, sections 8.4 and 8.7). `kartograf <group>
+Outside the data groups there are `kartograf sheet parse` and `kartograf sheet find` (group `sheet`), `kartograf cache`, `kartograf config` (settings, section 9),
+`kartograf script generate` (group `script`: a bash or PowerShell script of a data command for another machine, section 1.15),
+`kartograf gui serve` (group `gui`: the page of plans and scripts with the read-only server, section 1.16)
+and `kartograf commands list`, `kartograf commands schema`, `kartograf commands guide`, `kartograf commands parse` and `kartograf commands format` (group `commands`: the command catalog, the guide for agents and the line of a call, sections 8.4 and 8.7). `kartograf <group>
 --help` prints the group's commands, `<group> <command> --help` — options and command
 examples, `list-sources` — the group's sources from the registry (no network): `WYBOR` (the complete
 set of required source-selection flags; `a|b` = one of the values), `KRAJ`, `DOSTAWCA`,
@@ -1854,16 +1859,17 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   `<unit><ext>` for a package (`0208.zip`, `1465.gpkg`), `<coordinates>.tif` for a SoilGrids layer
   and the HSG raster, `<sheet>.laz` for a CZ point cloud. There is no sidecar, no `versions/`, no
   standard path, no `full_sheet/` and no hard link, so a plain write works on FAT, exFAT and SMB.
-  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`. A plain write of
-  CAMELS-PL adds `ATTRIBUTION.txt` with the provider lines (section 1.14).
+  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`. Every plain
+  write also keeps `ATTRIBUTION.txt` with the provider lines of its files (*Provider lines* below).
 - *Before the first request* the directory is looked at: one that is, or lies in, a store of
   Kartograf or Obserwator (its raw root or its data root) is `conflict` (`output_in_store`,
   `details.paths` the directory, the hint names `--root`), and nothing is asked of the source.
 - *Before the first byte* the whole list of targets is checked, and a failure writes nothing:
   a name two files share is `conflict` (`duplicate_output_name`), a subdirectory that a unit
   would enter and that holds a store marker is `conflict` (`output_in_store`), an existing file
-  without `--force` is `conflict` (`output_exists`). The error lists every path in
-  `details.paths`. A request over two countries (`--country auto`) is checked as one list.
+  without `--force` is `conflict` (`output_exists`), and so is a path `ATTRIBUTION.txt` that is no
+  readable UTF-8 file. The error lists every path in `details.paths`. A request over two countries
+  (`--country auto`) is checked as one list.
 - *Writing.* Each file goes to `DIR/.kartograf-incoming/<host>_<pid>_<token>/`, is verified
   there and moves into place with `os.replace`; the staging directory is removed after success,
   error, Ctrl-C (exit 130) and SIGTERM (exit 143), and leftovers older than 24 hours are removed
@@ -1875,6 +1881,7 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   plan has no effect. A file whose source cannot be asked (an unreachable sheet index) is
   `nie udalo sie sprawdzic: ...` (`could not check: ...`), status `check_failed` with no action,
   as in the store: the plan is not `ok` and exits 11 (10 beside files that are fine), as the run.
+  `ATTRIBUTION.txt` is one position after the files (*Provider lines* below).
 - *Options that need a store.* `--upgrade`, `--plan` and `--all-campaigns` with `--output-dir`
   are `validation_error` (`store_only_option`) and name `--root`; `--full-sheet` is an `info`
   notice (it has no effect). The year options filter the flights as in the store.
@@ -1887,10 +1894,26 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   (`skipped_incomplete`, exit 11 as a result, 14 as an error of the plan).
 - *HSG.* `soil hsg --output-dir` fetches the clay, sand and silt inputs into the staging
   directory and writes only the HSG raster; `inputs[]` is empty and nothing is reused.
+- *Provider lines (Nogat DEV §20, ADR-064).* Each file brings the lines its sidecar would carry
+  into `DIR/ATTRIBUTION.txt` as soon as it is in place: UTF-8, one line per line, the
+  attribution lines and then the terms lines, merged into the file that is there; nothing is
+  removed, so `--force` is not needed for it. A GUGiK file brings G, a SoilGrids file and the
+  HSG raster SG, a ČÚZK file Z, a CAMELS-PL file the lines of its release (section 1.14), a
+  CORINE or PGW file the registry's text of its source. The lines of one row merge into one:
+  `Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k (wytworzono 2020–2025,
+  pozyskano 2026-03-24 – 2026-10-29); dane przetworzone` (the values: section 3, *Provider lines
+  in the sidecar*).
+  The HSG's input rasters add nothing. With `--force` an `ATTRIBUTION.txt` that is no readable
+  UTF-8 file is replaced by the lines alone. `--check` (the detached plan too) lists it after the
+  files, `write`, `replace` or `conflict` (`fetch_reason` `built`), when the lines of the files to
+  write or replace would change it; a file already there is `replace` whenever a G or Z line is
+  among them, since the run fills its download day.
 - *Result.* `files[]` = `{unit, country, path, size_bytes, sha256, status}` with the status
-  `written` or `replaced`; the report has `mode` `plain`, `root` `null` and `output_dir`. The
-  summary line is `Zapisane: N, zastapione: M, bledy: K (DIR)` (`Written: N, replaced: M,
-  errors: K (DIR)` with `--lang en`). Per-unit outcomes stay in `items[]` of the envelope.
+  `written` or `replaced`, `ATTRIBUTION.txt` last when the write changed it; the report has
+  `mode` `plain`, `root` `null` and `output_dir`, and the lines in `attribution` and
+  `terms_notice` (section 3). The summary line is `Zapisane: N, zastapione: M, bledy: K (DIR)`
+  (`Written: N, replaced: M, errors: K (DIR)` with `--lang en`). Per-unit outcomes stay in
+  `items[]` of the envelope.
 - *MCP.* `output_dir` is a path of the call like `root`: absolute and inside `--allow-dir`
   (`forbidden`, `outside_allowed_dirs`). A call that names neither target needs the default
   store inside `--allow-dir`. `check` with `update=force` plans the replacement on a server that
@@ -2086,28 +2109,158 @@ reads the files again (the same bytes: `bez zmian`); `--check` says `aktualne` w
 release, `nowsza` when the store holds other bytes only, and `do pobrania` without a version, and transfers nothing.
 
 **Plain files (`-o DIR`).** `DIR/pl_catchments.gpkg`, `DIR/pl_gauging-stations.gpkg` and `DIR/ATTRIBUTION.txt`,
-read from the ZIP on every run. `ATTRIBUTION.txt` holds the provider lines of Nogat DEV §20 (UTF-8, one per line);
-a later write into the same directory merges its lines in, keeps the lines it had and removes none, so `--force` is
-not needed for it. `--check` lists it as `do zapisania` or, when it lacks a line, with the text of every replaced
-file, `do zastapienia (--force)`; a file that holds every line is not listed. An existing `ATTRIBUTION.txt` that is
-not a UTF-8 text file is a conflict (`output_exists`, exit 4) before any request; with `--force` the provider lines
-alone replace it.
+read from the ZIP on every run. `ATTRIBUTION.txt` is that of every plain write (section 1.12, *Provider lines*):
+the lines below are merged into it, none removed, and `--check` lists it when they would change it.
 
 **Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`license.attribution`,
 `extra.attribution` and `extra.terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
-P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation of the release read; and after them RD,
+P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation that the data description of the
+release read asks for (its authors, year, title, version and DOI; Nogat standard 1.6, ECO-100); and after them RD,
 the terms line of IMGW-PIB (DEV-20.7), since CC BY 4.0 of CAMELS-PL does not lift IMGW-PIB's terms
 (`extra.terms_notice` holds it alone):
 
 ```text
 Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy
 Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone
-Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations
 ```
 
-Pass them on with the data and with what you derive from it. Kartograf's other products do not carry such lines
-(`CLAUDE.md`, Deviations).
+A version stored by Kartograf 0.9 keeps its sidecar, whose L is the short form of Nogat standards 1.2 to 1.5
+(„Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), https://doi.org/…”): Kartograf reads it as the full L of
+the release its DOI names, so the report of a download and the `ATTRIBUTION.txt` of a plain write carry L once, in
+full (DEV-20.4). The GeoPackages stay as published (their bytes are pinned), so their layer descriptions are
+CAMELS-PL's own. Pass the lines on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and
+ČÚZK files carry their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
+
+### 1.15 Scripts for another machine (`script generate`)
+
+`kartograf script generate` writes a bash or PowerShell script of the line of a data command, for a machine where
+the request is to run later (ADR-063 decision 5). It prints the script on stdout (`> kartograf.sh`), writes nothing
+and resolves nothing: a path of the line or of `--target` is text of the script, and a leading `~` is the home
+directory of the machine that runs it. `--shell bash|powershell` is required; the request is `--command LINE` (with
+or without the leading `kartograf`) or, for a direct script, `--plan FILE`, a saved `kartograf-plan/1`.
+
+```bash
+# (b) the Kartograf script: it runs the line with the released Kartograf it pins
+kartograf script generate --shell bash \
+  --command "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 -o ~/dem" > nmt.sh
+# (c) the direct script: curl of the URLs of the plan of the line (the plan is the only use of the network)
+kartograf script generate --shell bash --direct --target ~/dem \
+  --command "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007" > nmt-direct.sh
+# (c) of a saved plan, for Windows: the file of --check --plan FILE (a store plan) or UpdatePlan.to_json() of the library
+kartograf script generate --shell powershell --direct --plan plan.json --target C:/dane/nmt > nmt.ps1
+```
+
+**The Kartograf script** (`kind` `kartograf`) pins the running release, `kartograf @
+git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the address of uv's installation guide when
+`uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
+installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
+it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
+exchange (CORINE of CLMS) first checks that `CLMS_CREDENTIALS` is set or, on macOS, that the Keychain holds the item
+`clms-token` the Auth Proxy reads (section 6); else it stops naming the variable. The script reads no key and
+writes none. A development version pins no tag: `unsupported` (exit 15, `details.reason` `development_version`,
+`details.version`), whose hint names the direct script.
+
+**The direct script** (`--direct`, `kind` `direct`) downloads every file of the plan that is the bytes of a URL
+(`fetch` of the plan, section 4.3) with `curl` (bash) or `Invoke-WebRequest` (PowerShell) into the target under
+its plain name, through a `.part` file; it checks the size the plan knows and the SHA-256 the registry pins, removes
+the file and stops on a difference or a failed download, and merges the provider lines of the files it downloads
+into `ATTRIBUTION.txt` of the target (the plan's lines of those files, ADR-064): the day of a G or Z line is the UTC
+day the script runs (bash `date -u +%F`, PowerShell the UTC date in the invariant culture), and each line the file
+lacks is appended, so a rerun on the same day changes nothing, while a rerun on another day adds its own G or Z
+line instead of joining it with the earlier one. It has no retries, format checks, sidecars, store or versions, and
+no cutout, merge or reprojection. The plan of `--command` is its detached plan (`check_command(..., detached=True)`,
+the plain write into `.`), and the default target is the line's `-o` or `--root` as typed, else `.`. A saved plan
+is checked first: a plan of 0.9.0, which does not say where its files come from, a name that is no plain file name,
+a URL that is not `http` or `https`, or a SHA-256 that is not 64 hexadecimal digits is a `validation_error` of
+`plan`.
+
+The header of a direct script lists the files it leaves out, each with why; `left_out` of the document names them
+with their `reason`:
+
+| `reason` | The file |
+|---|---|
+| `credentials` | its source needs a key exchange only Kartograf makes (CORINE GeoTIFF of CLMS) |
+| `built` | Kartograf builds it: a cutout, an unpacked, merged or reprojected file, a member of an archive (the files of CAMELS-PL) |
+| `feed_not_cached` | its URL is in an ATOM feed the plain plan did not read (plan again where the metadata cache holds the feed) |
+| `no_url` | the plan names no URL of it (a PL sheet whose index record was missing when the plan was made) |
+| `check_failed` | its source could not be checked when the plan was made |
+| `duplicate_output_name`, `output_exists`, ... | a conflict of its target; two files of one name in a store plan are both left out |
+
+The plan's own `ATTRIBUTION.txt` is neither downloaded nor left out: the script writes its own. A plan none of whose
+files a URL serves has no direct script: `unsupported` (exit 15, `details.reason` `no_direct_files`,
+`details.files` each `{name, unit, reason}`). With `--json` the CLI prints the envelope of `kartograf-script/1`
+(`shell`, `kind`, `text`, `files` `{name, unit, url, size_bytes, sha256, source}`, `left_out`, `notices`: the notices
+of the plan); the notices of the plan of a line also go to stderr as it is made.
+
+A PowerShell script is ASCII (Windows PowerShell 5.1 reads a file without a byte order mark in the code page of the
+system): a character of a value outside ASCII is its `[char]` code, and `ATTRIBUTION.txt` is written as UTF-8
+without a BOM. In the library: `generate_script(shell=..., command=... | plan=..., direct=False, target=None)`
+returns `ScriptResult`. The MCP tool `kartograf_script_generate` is read-only; the input paths of a line it plans
+with `direct: true` (`geometry`) are held to the rule of its own paths (absolute, inside `--allow-dir`).
+
+### 1.16 The GUI: plans and scripts in a browser (`gui serve`)
+
+`kartograf gui serve` (extra `gui`, ADR-063 decision 9) serves a page of plans and scripts and the read-only API of
+`kartograf server` (section 8.8) in one process on this computer, and opens the page in a browser. The page downloads
+and stores nothing: a person picks an area and a product, sees the plan of the request and leaves with something to
+run on their own machine.
+
+```text
+kartograf gui serve                          # http://127.0.0.1:8065/, opens the browser
+kartograf gui serve --port 8066 --no-browser # another port, no browser
+```
+
+| Option | Meaning |
+|---|---|
+| `--host HOST` | the address to listen on; default `127.0.0.1` |
+| `--port PORT` | the TCP port, 0 to 65535; default `8065` |
+| `--no-browser` | do not open the page in a browser |
+
+It serves until Ctrl+C or `SIGTERM` and ends with 0; text mode prints nothing on stdout, `--json` prints
+`kartograf-gui/1` (`url`, `started_at`, `stopped_at`) after the stop. A port in use ends with 4 (`conflict`, reason
+`port_in_use`), a missing extra with 6 (`missing_dependency`), an unusable base map setting with 2 before anything
+listens. It is a catalog command without an MCP tool, and `kartograf server` does not serve it (`rest` `null`).
+
+**The page** (Polish or English, light or dark theme; ES modules, no build step):
+
+1. **The form** of `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), Nogat's
+   `<nogat-command-form>` generated from `commands schema --form`. Each product starts with its usual choices (`pl`,
+   the 1992 sheets, 1 m, EVRF2007; LAZ without a resolution or a sheet system). A line pasted into the form is read by
+   `commands parse` (a line of the other command switches the form); the line of the form is written by `commands
+   format`. The target directory (`-o` or `--root`) is text the page never resolves.
+2. **The area**: a rectangle drawn on the map (`--bbox … --bbox-crs EPSG:4326`), a 1:10 000 PL-1992 sheet picked
+   among the sheets of the view (`sheet find`, from zoom 11) or a sheet typed. A drawn polygon is not offered yet.
+3. **„Sprawdź plan”** sends the options of the line to `POST <group>/download?check=true` and shows the detached plan
+   before anything else: its notices (in the page's language, from their `i18n`), a table of its files (unit and
+   file, size where known, source with provider and licence, state with the `fetch_reason` of a file that has no
+   URL of its own), the sources' lines, and the footprints of its units on the map. A plan that is not `ok`, has a
+   failed check or holds a keyed source (CLMS) is marked incomplete; an error stands under the option it names, and
+   an edit after the check marks the plan stale and hides the outputs.
+4. **The outputs** of a checked plan, for bash or PowerShell, each to copy or to save: (a) the line
+   (`kartograf.txt`); (b) the Kartograf script of the line (`POST script/generate`, `kartograf.sh` or `kartograf.ps1`;
+   section 1.15); (c) the direct script of the checked plan with its count of files and the reasons for those left
+   out.
+
+The page has no field for a key and sends none: a keyed source is planned without its key and run by (a) or (b) on
+the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit catalogue: `openfreemap`, the default,
+`gugik-osm`, `gugik-ortho`). The settings of a deployment are read once at the start (section 9: `nogat.toml`):
+
+| Setting | Meaning |
+|---|---|
+| `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
+| `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
+| `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
+| `[nogat.gui]` | the addresses of the deployment's other GUIs by registry name, listed in the app menu |
+| `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/regulamin.html` (DEV-15.7) |
+
+A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
+or an unfilled regulamin is logged and the page goes without the menu or the regulamin. Every answer carries a
+Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
+/api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
+The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
+`page_views`. In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
 
 ---
 
@@ -2709,11 +2862,17 @@ update plan items, `notices` data notices also passed through
   `SoilReport` (`download_soil`) has the same contract without `raw`.
   `HsgReport` (`calculate_hsg`) adds `inputs` (clay/sand/silt inputs),
   and puts the result raster in `files`; input failures in `failed`, `ok=False`.
+  Each of these five reports (`kartograf-download/1`) also has `attribution` and
+  `terms_notice` (Nogat DEV-20.6, DEV-20.7; ADR-064): the provider lines of its
+  `files`, `raw` and `inputs`, merged in the order of DEV-20.4 (lines of one row
+  as one line), the terms lines apart; a listed version written before its source
+  had a line gets the line from the metadata of its sidecar.
 - `VersionedFile`: `path` (standard path = hard link), `status`
   (`new`/`unchanged`/`relabeled`/`local`, for HSG also `reused`), `label`, `sha256`,
   `version_path`, `newer` (the source has newer content, default mode),
   `unverified` (`"unchecked"` — the default mode did not ask the source about the local version,
-  `"none"` — no cheap signal, `"check_failed: ..."`).
+  `"none"` — no cheap signal, `"check_failed: ..."`), `lines` (the provider lines of the file,
+  which the report's `attribution` and `terms_notice` merge; not a key of `files[]`).
   `file` of single-file results is `None` only with `plan=`, when the plan
   does not execute that file and there is no local version.
 
@@ -2728,6 +2887,27 @@ linking the files of one task. Full table of fields: ARCHITECTURE 3.2,
 (PL and CZ) and CZ sheets in the library), and `FileStorage.delete()` removes the sidecar together with the data file.
 A direct call to a provider (e.g. `CuzkRasterProvider` from the library) writes
 only the data file, without a sidecar.
+
+**Provider lines in the sidecar (Nogat DEV §20, ADR-064).** `license` is
+`{id, attribution, url}`. The `license.attribution` of a GUGiK file is its line G,
+of a SoilGrids file and the HSG raster SG, of a ČÚZK file Z:
+
+```text
+Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono 2022, pozyskano 2026-11-25); dane przetworzone
+Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone
+Źródło: Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN (pozyskano 2026-11-25), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone
+```
+
+The product is the one its provider names (`NMT`, `BDOT10k`, `PRG`, `DMR 5G`,
+`ZABAGED`, `RÚIAN`, ...); `wytworzono` is the year the data were created: the
+flight, the date of the index record, the edition or the year of the request,
+else the year of the file's `Last-Modified`, else `b.d.` (an area of a WCS, WFS or
+OGC API, an ImageServer cutout: built at the request); `pozyskano` is the UTC day
+of `downloaded_at`. A CAMELS-PL file carries the lines of its release (section
+1.14); CORINE (CLMS) and PGW keep the registry's text of their source, which
+`list-sources` and the `sources` of a plan show for every source. A version
+written before Kartograf had these lines keeps its old text: a sidecar is never
+rewritten.
 
 **Where the files are.** `data/<dir>/<segment>/<unit>`: the directory is the
 value of `--product` in `elevation` and `imagery` (`nmt/`, `true-orto/`,
@@ -2992,6 +3172,24 @@ up to date or already executed) says so with an `Info:` line (not in `--json`).
 `--force` downloads
 again and refreshes the metadata cache, but does not overwrite: the same content =
 `bez zmian`, different = a new version.
+
+**Where the files of a plan come from (ADR-063 decisions 3 and 4, errata 1 and 2).** Every item of
+`kartograf-plan/1`, in a store plan and a plain plan alike, says where its file comes from, from what the
+check already reads and with no request more (no `HEAD` for a size):
+
+| Key | Value |
+|---|---|
+| `source` | the registry key of the file's source (`pl.gugik.nmt_1m`); `null` for the position of the track `store` |
+| `fetch` | `{url, size_bytes, sha256}` when the file is the bytes at `url` unchanged; a field is `null` when the check does not know it (the size comes from the probe of an `http` channel in a store plan or the length in an ATOM feed; `sha256` only where the registry pins it, none yet); otherwise `null` |
+| `fetch_reason` | why there is no usable `fetch`: `credentials` (a source whose `auth` is not `none`: CORINE of CLMS), `built` (Kartograf builds the file: a cutout, an unpacked, merged or reprojected file, HSG, a GeoPackage written from features, a member of an archive, `ATTRIBUTION.txt`) or `feed_not_cached` (a plain plan names the file of an ATOM feed from the feed the metadata cache holds; without it the `fetch` has no `url`) |
+| `archive` | for a member of a ZIP the registry pins (the files of CAMELS-PL): `{url, size_bytes, member, sha256}`, the ZIP, the member's path in it and the SHA-256 of its bytes; `null` for every other file |
+
+At the top, `sources` lists one `{key, provider, license: {id, attribution, url}, auth}` per source of the items,
+as `<group> list-sources` writes them, and `attribution` and `terms_notice` the provider lines of the plan (ADR-064).
+A plan written by 0.9.0 without these keys still loads. The detached plan (`check_command(..., detached=True)`, used
+by `kartograf server` and the direct script) is the plain write into `.`: `output_dir` `"."`, each `path` relative,
+every file `write`. The direct script of section 1.15 downloads the files with a `fetch` URL and leaves out the
+others with their `fetch_reason`.
 
 `--check` behaves like a download of the same area with regard to data
 (since 0.8.0): a sheet without data in the sheet index (sea, area abroad, no
@@ -3361,7 +3559,7 @@ of the library return it as `CommandResult` (`to_dict()` is the same document).
 | `status` | `ok`, `partial` or `failed` (a cancelled command is the error `cancelled`) |
 | `result` | the domain document of the table below |
 | `items` | one entry per unit of a batch, `{id, status, code?, reason?, message?}`: `status` is `ok` or `failed`, a failed unit has the registry `code` of its failure (`reason` where the code is not precise enough); `[]` for a command with no batch |
-| `notices` | `{level, code, message}` of the run (the notices of `result`) |
+| `notices` | `{level, code, message, i18n?}` of the run (the notices of `result`); `i18n` is `{"pl": …}`, the Polish text of a catalog message (ADR-063 amendment 1) |
 
 `status` follows the verdict `ok` of the domain document: `ok` when it is true (or the
 document has no verdict), `partial` when it is false and a unit succeeded, `failed` when
@@ -3371,12 +3569,13 @@ the error line. In MCP only an error is `isError`. The units, by document:
 
 | Document (`kartograf` prefix left out) | A unit is | A failed unit |
 |---|---|---|
-| `-download/1` | a unit with a file | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country down) stays a notice |
-| `-plan/1` | a position, named by its path below the store | a position the source could not be asked about (`source_unavailable`, reason `check_failed`) |
+| `-download/1` | a unit with a file (not `ATTRIBUTION.txt` of a plain write, a file of the report but no unit) | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country down) stays a notice |
+| `-plan/1` | a position, named by its path below the store (not the position of `ATTRIBUTION.txt` of a plain write) | a position the source could not be asked about (`source_unavailable`, reason `check_failed`) |
 | `-availability/1` | a country | a country that could not be checked |
 
 A document with no verdict (a sheet, sources, layers, the cache, the settings, the store,
-the catalog) is `ok` with no items. The documents:
+the catalog, a script) is `ok` with no items, and the envelope carries the `notices` it has
+(those of the plan of a direct script). The documents:
 
 | Document (`schema`) | CLI command (MCP tool) | Library function | Status `partial` or `failed` when |
 |---|---|---|---|
@@ -3393,6 +3592,9 @@ the catalog) is `ok` with no items. The documents:
 | `kartograf-command-list/1` | `commands list` (MCP: `kartograf_commands_list`) | `list_commands` | - |
 | `kartograf-commands/1` | `commands schema --command` (MCP: `kartograf_commands_schema`) | `command_schema` | - |
 | `kartograf-guide/1` | `commands guide` (no MCP tool) | `agent_guide` | - |
+| `kartograf-command-line/1` | `commands parse --line`, `commands format --command` (MCP: `kartograf_commands_parse`, `kartograf_commands_format`) | `read_command_line`, `write_command_line` | - |
+| `kartograf-script/1` | `script generate` (MCP: `kartograf_script_generate`) | `generate_script` | - |
+| `kartograf-gui/1` | `gui serve` (no MCP tool), printed after the stop | `serve_gui` | - |
 | `kartograf-store-overview/1` | `store overview` (MCP: `kartograf_store_overview`) | `describe_store` | - |
 | `kartograf-store-entries/1` | `store entries` (MCP: `kartograf_store_entries`) | `list_store_entries` | - |
 | `kartograf-store-sidecar/1` | `store sidecar` (MCP: `kartograf_store_sidecar`) | `read_store_sidecar` | - |
@@ -3407,8 +3609,12 @@ Common rules of the documents:
   (`2026-10-18T12:00:00+00:00`), data dates `YYYY-MM-DD`; `bbox` is
   `[min_x, min_y, max_x, max_y]` next to a key with the CRS (`bbox_crs`, `crs`);
 - notices (`Info:` and `Warning:` of the text mode) are in the `notices` array as
-  `{level, code, message}` (the text key is `message`, as in an error), in the document of the command
-  and in the envelope;
+  `{level, code, message}` (the text key is `message`, as in an error), with `i18n` `{"pl": …}` beside the
+  English `message` when it is a catalog message, in the document of the command and in the envelope;
+- `attribution` and `terms_notice` (arrays of strings, the last keys) are present in the
+  documents `-download/1` and `-plan/1`: the provider lines of Nogat DEV §20 of the files of
+  the document and the terms lines (DEV-20.6, DEV-20.7; ADR-064), `[]` when no file has one.
+  Show them with the data and carry them on;
 - `ok` is present in the documents `-download/1`, `-plan/1` and `-availability/1`.
   `ok: false` is a **result** (units in
   `failed`, stale positions in `stale`, a `check_failed` position), not an error: the
@@ -3424,7 +3630,7 @@ Common rules of the documents:
 
 ### 8.2 The `--json` contract
 
-The `--json` flag (no short form) is in every leaf command of the CLI (39 commands),
+The `--json` flag (no short form) is in every leaf command of the CLI (42 commands),
 after the command: `kartograf elevation availability --json ...`; `kartograf --json ...` does not
 exist.
 
@@ -3552,7 +3758,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 0 | `ok` | Operation completed for every unit. |
 | 1 | `internal_error` | Defect in the tool or an unexpected exception. |
 | 2 | `validation_error` | Unknown command or option, wrong type, value out of range or not allowed, missing required option, violated exclusion rule. |
-| 4 | `conflict` | Operation conflicts with current state: version collision, lock held, identifier taken. |
+| 4 | `conflict` | Operation conflicts with current state: version collision, lock held, identifier taken; a job's result asked before the job ended (details.reason job_running), a command a server runs only as a job (run_as_job), a flow over a service of another version (other_version). |
 | 5 | `source_unavailable` | Remote service failed: timeout, connection error, HTTP error, download failure. |
 | 6 | `missing_dependency` | Feature needs an extra or an external program that is not installed; hint names the install command. |
 | 7 | `data_error` | Data read by the tool (input file, archive, sidecar, stored series) is malformed or violates its format. |
@@ -3560,7 +3766,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 9 | `io_error` | Reading or writing files failed: permissions, no space, path missing. |
 | 10 | `partial` | Batch operation completed for some units; per-unit status in items[]. |
 | 11 | `failed` | Batch operation ran but no unit succeeded; per-unit codes in items[]. |
-| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role. |
+| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials). |
 | 13 | `calculation_error` | Input is valid but no result can be computed: no convergence, series too short, numerical failure, transformation failed. |
 | 14 | `no_data` | Request is valid but the source has no data for the area, period or product requested. |
 | 15 | `unsupported` | Request is valid but this combination is not supported: no safe CRS transformation, product not offered for the country, operation outside the tool's scope. |
@@ -3587,10 +3793,14 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint names the install command (uv add "kartograf[mcp]") |
-| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes) |
+| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option) and a command it does not serve (not_served) |
+| `not_found` | - | `NotFoundError` | 3 | kartograf server has no route of that path (reason unknown_route) |
+| `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
+| `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
 | `calculation_error` | `transform_failed` | `TransformError` | 13 | coordinate transformation failed (for example an infinite result) |
 | `unsupported` | `transform_unavailable` | `TransformUnavailableError` | 15 | no safe operation for the pair of coordinate systems |
 | `unsupported` | `command_not_rebuildable` | `CommandNotRebuildableError` | 15 | command_for_file: no command selects the stored file again (details.family; details.field names a missing sidecar field): a land cover, soil or collection file chosen by an area, soil hsg, a reprojected PL cutout |
+| `unsupported` | - | `UnsupportedError` | 15 | script generate cannot write the script asked for (reasons: development_version, a Kartograf script of a development version, which no released tag pins; no_direct_files, a direct script of a plan none of whose files a URL serves, details.files naming each with its reason) |
 | `io_error` | - | `OSError` | 9 | directory or file unavailable: missing, permissions, no space, disconnected share |
 | `cancelled` | - | `KeyboardInterrupt` | 130 | cancelled by the user (Ctrl-C); versions are committed atomically, so units unfinished at the interrupt (also those queued with --workers > 1) do not exist and no half-written file is left |
 | `terminated` | - | `Terminated` | 143 | terminated by SIGTERM (timeout, docker stop, kill): cleanup as after Ctrl-C |
@@ -3678,35 +3888,57 @@ kartograf commands list                                         # groups with pr
 kartograf commands list --json                                  # the list: kartograf-command-list/1
 kartograf commands schema --command "elevation download"        # description of a command: parameters, rules, examples (text)
 kartograf commands schema --command kartograf_soil_hsg --json   # kartograf-commands/1 with one command
+kartograf commands schema --command "elevation download" --form --json   # the page of a form: also the sections and Polish texts
+kartograf commands parse --line "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --root ./data --upgrade"   # the call of a line
+kartograf commands format --command "elevation download" --options '{"product": "nmt", "sheet": "N-34-130-D-d-2-4", "root": "./data"}' --json   # the line of a call
 ```
 
 ```python
-from kartograf import command_schema, list_commands
+from kartograf import command_schema, list_commands, read_command_line, write_command_line
 
 listing = list_commands()                       # = commands list --json (the `result` of the envelope)
 schema = command_schema("elevation download")   # = commands schema --command ... --json
+form = command_schema("elevation download", form=True)  # = ... --form --json
 print(schema.to_json())                         # to_dict() / to_json(): like every document
+line = read_command_line("kartograf soil list-layers --json")   # = commands parse --line ... --json
+call = write_command_line("sheet parse", options={"sheet": "N-34-130-D"})  # = commands format ...
 ```
 
 `--command` takes the name of a command (`elevation download`) or its `operation_id`
 (`kartograf_elevation_download`); an unknown or missing command is a `validation_error` with
 `details.option` `command` and `details.allowed` (the command names).
 
-**The list** (`kartograf-command-list/1`, about 10 thousand characters of compact JSON): `tool`, `version`,
+**The line of a call** (`kartograf-command-line/1`, ADR-063 decision 6): `commands parse --line LINE` reads a
+command line of any command (with or without the leading `kartograf`, quoted as in a shell) and `commands format
+--command ID --options JSON` writes the line of a call; both answer `command`, `options` (the options of the call
+proper, in the JSON form of `commands schema`), `run` (the targets `output_dir`/`root` as typed, `check`, `update`
+`upgrade` or `force` for `--upgrade`/`--force`, `plan` as a file, `workers`, `summary`) and `line`, the canonical
+line. The flags only the CLI has (`--json`, `--quiet`, `--inject`, ...) are no part of a call and are left out;
+`commands format` refuses an option the command does not have, an `update` other than `upgrade` or `force` and a
+`plan` given as a document (`validation_error` with `details.option`). Neither checks the values against the rules
+of the command (that is `validate_command`, 8.5, or the command with `--check`); both work offline and write nothing.
+
+**The list** (`kartograf-command-list/1`, the Nogat schema `schemas/nogat/command-list-1.schema.json`; about
+16 thousand characters of compact JSON): `tool`, `version`,
 `groups` (`name`, `summary`, `products`: the product names) and `commands` (`name` =
 `<group> <command>`, `operation_id` = `kartograf_<group>_<command>`, `summary`, `families`,
 `read_only`, `check`: the command that plans this command without effects, that is, itself with the option
-`check`, or `null`).
+`check`, or `null`; `effects` and `rest`, as in the schema of the command).
 
 **The schema** (`kartograf-commands/1`, the Nogat schema `schemas/nogat/commands-1.schema.json`; up to
 about 17 thousand characters of compact JSON, the CLI prints it indented) carries one command: `name`,
 `operation_id`, `function` (the library function), `summary`, `description` (when to use, when not,
 the main limitation), `options`, `result` (`schema` and `cardinality`: `single`, `bounded`,
 `unbounded`), `effects` (`read_only`, `writes`: `none`, `add`, `replace`, `delete`;
-`idempotent`, `network`, `destructive`), `check`, `families` (the MCP tool families; `core` is the
-main tasks), `rules`, `examples` (`call` = the full CLI command, `result` = an excerpt of the result,
+`idempotent`, `network`, `destructive`), `check`, `rest`, `families` (the MCP tool families; `core` is the
+main tasks), `one_of`, `rules`, `examples` (`call` = the full CLI command, `result` = an excerpt of the result,
 `title`), `errors` (codes of the error registry, 8.3) and `i18n.pl` (the Polish `summary`, `description`,
-`rules`; the document does not carry the Polish option descriptions, they are in `--help`).
+`rules`). `rest` is the route of the command on Kartograf's server (ADR-063): `{method, path, key}` with the
+path `/api/v1/<group>/<command>`, `POST` with `key` true for a data command (the server plans it and runs
+nothing), `POST` for a read-only command that takes an object, `GET` for another read-only command, `null`
+for the commands of `store`, `cache`, `config` and `gui` and for a command that writes. `one_of` is the
+choice a command requires, one alternative per option (`[["sheet"], ["bbox"], ["geometry"]]`, the area);
+a command without one has no key.
 
 An option (`options[]`) is a parameter with an argument of the library function, or `check` of a command with a
 plan; the flags only the CLI has (`--json`, `--quiet`, `--lang`, `--details`, `--inject`, `--upgrade` and the `--force` of a write) are not options
@@ -3714,13 +3946,25 @@ plan; the flags only the CLI has (`--json`, `--quiet`, `--lang`, `--details`, `-
 call and the `--flag`), `type` (`string`, `integer`, `boolean`, `array`, `object`), `required`,
 `description` (in English) and, when it has the value: `items`, `unit`, `default`, `enum` (`value`
 and a one-line `meaning`), `min`, `max`, `examples`, `one_of` (a group of mutually exclusive options:
-`area`, the choice of the area, exactly one of them; `target`, `output_dir` or `root`, at most one; `depth`, `depth` or `depth_rule` of `soil hsg`, exactly one) and `path_role` (`input`, `output`, `root`:
-a path that the MCP server checks). A value per country (`resolution`, `vertical_crs`) is a string
-or an object with the keys `pl` and `cz`.
+`area`, the choice of the area, exactly one of them; `target`, `output_dir` or `root`, at most one; `depth`, `depth` or `depth_rule` of `soil hsg`, exactly one), `path_role` (`input`, `output`, `root`:
+a path that the MCP server checks), and the rules among the options that a form reads (AGI-2.3):
+`requires` and `excludes` (the options a call that gives this one also gives, or does not give: `cutout`
+requires `horizontal_crs` and excludes `sheet`), `applies_to` and `required_when` (where the option applies
+and where it is required: `{option: true | [values]}`, `true` for an option given, e.g. `model` applies to
+`{"product": ["laz"]}`). A rule that asks for at least one of several options (`any_of`) has no field.
+A value per country (`resolution`, `vertical_crs`) is a string or an object with the keys `pl` and `cz`.
+
+**The page of a form** (`--form`, `form=True`, MCP `form`; up to about 31 thousand characters, at most 50,000,
+DOC-1.7) is the same document whose options also carry `section` (the English title of the section of
+`--help`) and `i18n.pl`: the Polish `description` (the text of `--help --lang pl`, with its diacritics), `section`
+and `enum`, the Polish meaning of each allowed value by the value as text (ADR-063, the Nogat command form
+`<nogat-command-form>`). The default page has neither.
 
 The exit codes and error codes are not in the catalog any more: the tables are in 8.3, and the codes of a command in its `errors`.
 The command descriptions are in English (AGI-9.1); the CLI text and `--help` are Polish by default and
-English with `--lang en` (ADR-053).
+English with `--lang en` (ADR-053). The Polish texts of the catalog have their diacritics (`i18n.pl` of the
+documents, the GUI); the terminal reads them folded to ASCII (`ą` -> `a`, `ł` -> `l`), the values in them as
+they are (ADR-053 amendment 1).
 
 ### 8.5 Command layer
 
@@ -3735,7 +3979,7 @@ knowing the per-product functions:
 | `validate_command(command, options, root=None, output_dir=None)` | validation without network and without writing: a data command gets the checks of its function, any other command is checked against its declaration (names, forms, required options, allowed values, bounds, rules among the options): `ValidationError` with `option`/`allowed` |
 | `format_command(command, options, run=None)` | canonical line `kartograf <group> <command> --flag ...` (the inverse of `parse_command`) |
 | `run_command(command, options, root=, output_dir=, update=, plan=, workers=, summary=, cache=, on_progress=, on_notice=)` | calls the function of the command (`download_data`, `describe_sheet`, `init_store`, ...) and returns its envelope `CommandResult` (8.1; `result` is the document of the command, `kartograf-download/1` for a download); the mode is `update="upgrade"` or `"force"` (the caller makes it of `run`: `upgrade`/`force` -> `update`, `check` -> `check_command`), `plan` is `check_command(...).result`; an option the command does not have is refused |
-| `check_command(command, options, root=, output_dir=, force=, cache=, on_notice=)` | the `check_*` of a command that has a check, without downloading or writing (a data command, `store init`): the envelope with `check: true`, `result` is `kartograf-plan/1`; any other command is `validation_error`, `details.reason` `no_check` |
+| `check_command(command, options, root=, output_dir=, force=, detached=, cache=, on_notice=)` | the `check_*` of a command that has a check, without downloading or writing (a data command, `store init`): the envelope with `check: true`, `result` is `kartograf-plan/1` (each item with its `source` and its `fetch` `{url, size_bytes, sha256}` or `fetch_reason` `credentials`/`built`; a plain plan names the file of an ATOM feed from the feed the metadata cache holds, else its `fetch` has no `url` and `fetch_reason` is `feed_not_cached`; a file read out of a ZIP the registry pins, CAMELS-PL, names it in `archive` `{url, size_bytes, member, sha256}`; the plan with its `sources`; ADR-063, errata 1 and 2; and with `attribution` and `terms_notice`, the provider lines of its files as the plan knows them, the download day `b.d.`, ADR-064); `detached=True` plans for another machine: the plain write into a directory that does not exist, answered as the write into `.` (`output_dir` `"."`, relative `path`s, every file `write`; with `root` or `output_dir` a `validation_error`); any other command is `validation_error`, `details.reason` `no_check` |
 | `command_for_file(sidecar)` | the command that selects a stored file again (KB-6, ADR-057), read-only and without network: the `Sidecar` of `read_sidecar` -> the store-mode `CommandCall` (`run` empty: give `root` to `run_command`/`check_command`), rebuilt from `dataset`, `request` and `extra`, with the options that choose a version pinned (a PL sheet or LAZ tile: its data year and `all_campaigns`; the height system, resolution, format, CUZK model, view direction). Families (`details.family`): `sheet`, `cutout`, `laz`, `unit` (TERYT, KU, sheet, whole country) are rebuilt; `area` (a land cover, soil or collection file chosen by a box or an area tile, also CZ; a NMT 100 m voivodeship file), `hsg` (`soil hsg`), a PL WCS cutout reprojected to EPSG:5514/3045, an unknown dataset or a sidecar without a needed field (`details.field`) are `unsupported` with `details.reason` `command_not_rebuildable` (`CommandNotRebuildableError`); a field of a wrong form is `data_error` (`InvalidSidecarError`, `details.field`) |
 
 ```python
@@ -3838,14 +4082,14 @@ failure to start prints `Error: ...` and the `kartograf-error/1` document as the
 | `--no-cache` | no metadata cache (exclusive with `--cache-file`) |
 | `--version` | the version |
 
-**Read only by default (AGI-1.3).** Without `--allow-writes` the 21 tools that only read work
+**Read only by default (AGI-1.3).** Without `--allow-writes` the 24 tools that only read work
 as usual, and each of the 13 tools that write and have a plan (the twelve data commands and
 `store init`) is offered as its **plan-only variant**: its input schema has no `update`,
 `plan`, `workers` or `summary`, `check` is fixed to `true` (the call may leave it
 out), its hints say `readOnlyHint: true`, and every call is the plan (`check: true` in the
 envelope, the document `kartograf-plan/1`).
 An argument of a run, or `check: false`, answers `forbidden` (12) with `details.option`
-and the hint to start the server with `--allow-writes`. With `--allow-writes` all 34
+and the hint to start the server with `--allow-writes`. With `--allow-writes` all 37
 tools are offered as declared, and `check: true` still plans.
 
 #### MCP server tools
@@ -3886,9 +4130,12 @@ not write does with the tool.
 | `kartograf_maps_list_sources` | `maps list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_geodesy_download` | `geodesy download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_geodesy_list_sources` | `geodesy list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_script_generate` | `script generate` | `generate_script` | `data` | `kartograf-script/1` | RO, I, OW | same |
 | `kartograf_sheet_parse` | `sheet parse` | `describe_sheet` | `discovery` | `kartograf-sheet/1` | RO, I | same |
 | `kartograf_commands_list` | `commands list` | `list_commands` | `discovery`, `core` | `kartograf-command-list/1` | RO, I | same |
 | `kartograf_commands_schema` | `commands schema` | `command_schema` | `discovery`, `core` | `kartograf-commands/1` | RO, I | same |
+| `kartograf_commands_parse` | `commands parse` | `read_command_line` | `discovery` | `kartograf-command-line/1` | RO, I | same |
+| `kartograf_commands_format` | `commands format` | `write_command_line` | `discovery` | `kartograf-command-line/1` | RO, I | same |
 | `kartograf_sheet_find` | `sheet find` | `find_sheets` | `discovery`, `core` | `kartograf-sheets/1` | RO, I | same |
 | `kartograf_store_overview` | `store overview` | `describe_store` | `store`, `core` | `kartograf-store-overview/1` | RO, I | same |
 | `kartograf_store_entries` | `store entries` | `list_store_entries` | `store` | `kartograf-store-entries/1` | RO, I | same |
@@ -3970,10 +4217,10 @@ them with the meaning of every allowed value. The same task, run and then planne
   client cancels does not stop a running download (versions are committed atomically, the
   result is dropped); closing stdio ends the server process.
 - Cost for the context of the agent: `tools/list` is long, because every property has its
-  catalog description and every tool the 3,000-character `outputSchema`: about 195,000
-  characters of compact JSON for the 34 tools of a server that writes (91,000 without the
-  `outputSchema`), 190,000 (85,000) for the same 34 tools of a server that does not, and 66,000
-  (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 10,000
+  catalog description and every tool the 3,000-character `outputSchema`: about 212,000
+  characters of compact JSON for the 37 tools of a server that writes (96,000 without the
+  `outputSchema`), 206,000 (90,000) for the same 37 tools of a server that does not, and 67,000
+  (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 17,000
   characters, and `structuredContent` repeats `content`. Claude Code defers the definitions
   and loads only the names and the `alwaysLoad` tools; for a client that loads all of them,
   start with `--tools core` or fewer families. The limit of 30,000 characters of ADR-046 (D22)
@@ -4026,6 +4273,168 @@ Results. A result is the envelope kartograf-result/1: status (ok, partial, faile
   merge, push or tags without consent, review before a tag): `CLAUDE.md`, section "Rules for agents of
   other repositories".
 
+### 8.8 HTTP server (`kartograf server`)
+
+`kartograf server` serves the command catalog over HTTP, read only (ADR-063 decisions 2, 7 and
+8; Nogat AGI section 6): the catalog, the queries without paths, the plans of the data commands
+and `script generate`, for the page of the GUI and for any other client. It runs no download,
+writes no data, takes no path from a client and reads no key of any source. Like
+`kartograf-mcp` it is no catalog command (it starts a process); its answers are the documents
+of `--json` (8.1).
+
+**Installation and start.** The extra `server` adds Starlette (`>=1.9,<2`) and uvicorn
+(`>=0.54,<1`); a development checkout has it with `uv sync --locked --all-extras`. Without it
+the command ends with 6 (`missing_dependency`, the hint names the extra).
+
+```sh
+kartograf server                         # http://127.0.0.1:8065/, this computer only
+kartograf server --host 0.0.0.0 --port 8080 --lang en
+```
+
+| Option | Meaning |
+|---|---|
+| `--host HOST` | the address to listen on; default `127.0.0.1`, which a server behind a reverse proxy keeps |
+| `--port PORT` | the TCP port, 0 to 65535; default `8065`; `0` takes a free one, which the record `start` names |
+| `--lang pl\|en` | the language of the `Error:` line of a failed start; the answers do not depend on it |
+
+The command checks the settings first (an unusable `nogat.toml` or limit ends with 2,
+`invalid_config`), then serves until Ctrl+C or `SIGTERM`: both stop it gracefully (open
+requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, reason
+`port_in_use`), an unknown host with 2; a failure to start prints `Error: ...` and the
+`kartograf-error/1` document as the last line of stderr.
+
+**Routes.** Every command whose catalog entry has a `rest` (8.4) is served at its `path`,
+`/api/v1/<group>/<verb>`, with its `method`:
+
+| Route | Commands |
+|---|---|
+| `POST /api/v1/<group>/download?check=true`, `POST /api/v1/soil/hsg?check=true` | the twelve data commands (eleven `download` and `soil hsg`): the plan only |
+| `GET /api/v1/<group>/list-sources`, `GET .../list-layers`, `GET /api/v1/elevation/availability` | the sources, layers and availability |
+| `GET /api/v1/sheet/parse`, `GET /api/v1/sheet/find` | the sheets |
+| `GET /api/v1/commands/list`, `.../schema`, `.../guide`, `.../parse`; `POST /api/v1/commands/format` | the catalog, the guide and the line of a call |
+| `POST /api/v1/script/generate` | the scripts for another machine (section 1.15) |
+| `GET /api/v1/server` | `nogat-server/1` (AGI-6.7), below |
+| `GET /api/v1/openapi.json` | the OpenAPI 3.1 document of the routes (AGI-6.2), below |
+
+A `GET` takes its options from the query by the names of `commands schema`: a whole number, a
+switch as `true` or `false` (also `1` and `0`), `bbox` as four numbers joined by `,`, a list as
+its values joined by `,`, a value per country as on the command line (`resolution=pl=1m,cz=2m`);
+a name given twice is a `validation_error`. A `POST` takes a JSON object (an empty body: no
+options) of at most 4 MiB (`validation_error`, reason `body_too_large`), and its query holds
+nothing but `check` of a data command. A plan is the detached plan of the line
+(`check_command(..., detached=True)`, section 1.15): `output_dir` `"."`, the path of each item
+relative to it, every file `write`, with `fetch` and `sources`, so it tells nothing of the
+server's disk. An answer is the envelope `kartograf-result/1` as `--json` prints it, compact
+UTF-8 JSON with `Content-Language: en` (AGI-9.2):
+
+```bash
+curl -s 'http://127.0.0.1:8065/api/v1/sheet/parse?sheet=N-34-130-D-d-2-4'
+curl -s -X POST 'http://127.0.0.1:8065/api/v1/elevation/download?check=true' \
+  -H 'Content-Type: application/json' \
+  -d '{"product": "nmt", "sheet": "N-34-130-D-d-2-4", "resolution": "1m", "vertical_crs": "EVRF2007"}'
+```
+
+**What it refuses.** `403 forbidden`, before anything is read, with `details.reason`:
+
+| Reason | When |
+|---|---|
+| `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`update`, `plan`, `workers`, `summary`) |
+| `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
+| `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
+
+A path that is no route is `404 not_found` (reason `unknown_route`, `details.route`); a route
+asked with another method is `405 method_not_allowed` with `Allow` (`details.method`,
+`details.allowed`). A failure of the server is `500 internal_error` with a fixed text: the cause
+goes to the application log only.
+
+**Errors: problem documents (AGI-6.3, AGI-6.4).** Every error is `application/problem+json`
+(RFC 9457) with the HTTP status of the registry: `type` (the entry of the code on the page of the
+Nogat error registry), `title`, `status`, `detail`, `instance` (the path), `code`, `hint` when a
+fix is known, `details` as in `kartograf-error/1`, and for a `validation_error` that names its
+options `errors`, one `{pointer, type, message}` per option, `pointer` a JSON Pointer to the
+option in the query or the body. `title`, `detail` and `hint` follow `Accept-Language` (`pl` or
+`en`, English without it); the answer says so with `Content-Language` and `Vary:
+Accept-Language`, and the machine fields are the same in both:
+
+```json
+{
+  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error",
+  "title": "Invalid input",
+  "status": 400,
+  "detail": "--product 'xx': unknown value - available: nmt (...), nmpt (...), laz (...), contours (...)",
+  "instance": "/api/v1/elevation/download",
+  "code": "validation_error",
+  "hint": "Allowed values of --product: nmt, nmpt, laz, contours.",
+  "details": {"reason": "invalid_input", "option": "product", "allowed": ["nmt", "nmpt", "laz", "contours"]},
+  "errors": [{"pointer": "/body/product", "type": "invalid_input", "message": "--product 'xx': ..."}]
+}
+```
+
+`not_found`, `method_not_allowed` and `rate_limited` are codes of the REST interface: no command
+line ends with them, so the exit code table leaves them out, and `error_report` of
+`method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry giving them none
+(8.3).
+
+**Limits (ADR-063 decision 8, DEV-15.9).** The settings of section 9; a client is its IP
+address: the address of the connection, or, when that is a trusted proxy (`trusted_proxies`,
+`127.0.0.1` by default), the right-most address of `X-Forwarded-For` that is no trusted proxy
+(AGI-6.9). An address stays in memory for its window only and is written nowhere.
+
+| Limit | Default | Over it |
+|---|---|---|
+| `request_limit` per `request_window`: every request under `/api/` | 300 per 60 s | `429 rate_limited`, reason `request_limit` |
+| `plan_limit` per `plan_window`: each plan, and each direct script of a line (it plans) | 20 per 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_max_units`: the units of one plan or direct script | 500 | `400 validation_error`, reason `too_many_units` |
+
+A `429` carries `Retry-After` in seconds and `details` `retry_after_s`, `limit` and `window_s`.
+The options of a plan are checked before the plan limit counts it, so a mistake costs no plan.
+The plans read the sources' indexes through the server's metadata cache
+(`<cache_dir>/kartograf/metadata.db`), whose index answers younger than `index_max_age` (1 day)
+are reused without a request; at most four calls use the network at once. The data bytes never
+pass through the server: a URL of a plan is the source's.
+
+**`GET /api/v1/server`** answers `nogat-server/1` (AGI-6.7), the one request with which a page
+finds its API, the same under `kartograf server` and behind Latarnik, which routes
+`/kartograf/v1/...` to `/api/v1/...`:
+
+```json
+{"schema": "nogat-server/1", "services": [{"tool": "kartograf", "version": "0.9.0",
+  "api": {"1": "/api/v1"}, "capabilities": ["catalog", "plan", "script"]}]}
+```
+
+**`GET /api/v1/openapi.json`** is OpenAPI 3.1 built from the catalog: one operation per route,
+`operationId` the command's `operation_id`, its summary, its description with its rules, its
+options (the query of a `GET`, the JSON body of a `POST`; the options the server refuses left
+out), its examples and the problems it answers. Its paths are relative to the base of the API
+and `servers` is the relative URL `../v1`, so the document reads right at
+`/api/v1/openapi.json` and behind a proxy that serves it at `/kartograf/v1/openapi.json`.
+
+**Logs (DEV-12.4 to DEV-12.9, DEV-15.10).** Nogat's `nogat_logging.py`, copied byte for byte
+(`ServerLog`, `AccessLog`), writes `nogat-log/1` records to
+`<state_dir>/kartograf/logs/<kind>-YYYY-MM-DD.jsonl` (`access`, `app`, `lifecycle`; section 9)
+and deletes a file 14 days after its date. No record holds a client address, a cookie, a
+request body or a full User-Agent (only its class `agent`). Standard error gets only the
+lifecycle records (`start` names the address and the limits) and the errors reduced to their
+type. uvicorn runs with `access_log=False`, `log_config=None` and without its proxy headers.
+The logs of a server, the errors and the lifecycle in time order:
+
+```bash
+jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local/state/nogat/kartograf/logs/*.jsonl
+```
+
+**Daily totals (DEV-15.11).** Use is counted only as totals per UTC day, one JSON object per
+line of `<data_dir>/kartograf/stats.jsonl`, rewritten at most 5 minutes after a change and at
+shutdown (after a restart the day's line grows):
+
+| Key | What `kartograf server` counts |
+|---|---|
+| `date` | the UTC day, `YYYY-MM-DD` |
+| `visitors` | the distinct clients of the day's API requests: a client is the HMAC-SHA-256 of its address and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
+| `page_views` | the HTML pages of the GUI served; 0 from the server alone |
+| `stations_opened` | always 0: Kartograf has no stations |
+| `analyses_run` | the plans answered and the scripts generated |
+| `downloads` | always 0: the server downloads nothing for anyone, the data go between the user and the source |
+
 ---
 
 ## 9. Settings and directories
@@ -4035,7 +4444,7 @@ Kartograf keeps its settings where every Nogat tool does (Nogat DEV-18, ADR-050)
 
 1. the command-line option (`--lang` for `lang`, `--root` for `root`; the other keys have none);
 2. the variable `KARTOGRAF_<KEY>`;
-3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir` and `lang`
+3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir`, `state_dir` and `lang`
    only;
 4. the table `[kartograf]` of `nogat.toml`;
 5. the table `[nogat]` of `nogat.toml`, for the shared keys only;
@@ -4051,8 +4460,17 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `root` | `KARTOGRAF_ROOT` | `<data_dir>/kartograf` | root of the store of a command that names neither `--root` nor `--output-dir` (DEV-19.2); `config show` reports it and its source |
 | `data_dir` | `KARTOGRAF_DATA_DIR`, `NOGAT_DATA_DIR` | user data directory of `nogat` | parent of the stores |
 | `cache_dir` | `KARTOGRAF_CACHE_DIR`, `NOGAT_CACHE_DIR` | user cache directory of `nogat` | parent of the caches: the metadata cache is `<cache_dir>/kartograf/metadata.db` |
+| `state_dir` | `KARTOGRAF_STATE_DIR`, `NOGAT_STATE_DIR` | user state directory of `nogat` | parent of the state kept between runs: the logs of `kartograf server` are `<state_dir>/kartograf/logs` |
 | `lang` | `KARTOGRAF_LANG`, `NOGAT_LANG` | `pl` | `pl` or `en`, and `--lang` on every command: the language of the text for people (the `Error:` line, the status lines); the `--json` document, the error line on stderr and the MCP server are English (ADR-053) |
 | `debug` | `KARTOGRAF_DEBUG` | off | tracebacks of unexpected errors and every library log record in the `--json` mode |
+| `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` (ADR-063 decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
+| `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
+| `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
+| `request_limit`, `request_window` | `KARTOGRAF_REQUEST_LIMIT`, `KARTOGRAF_REQUEST_WINDOW` | `300`, `60` | `kartograf server`: requests of one client per that many seconds (DEV-15.9) |
+| `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9); a TOML list, or the addresses joined by `,` in the variable |
+
+The limits of the server are whole numbers of at least 1; another value, like an address that is not one,
+is refused as every invalid setting is (`invalid_config`) and `config show` reports it.
 
 The credential `CLMS_CREDENTIALS` (section 6) is read from the environment only, never from
 `nogat.toml`, and is never printed. A directory may start with `~`. Kartograf writes no cache
@@ -4088,7 +4506,7 @@ value and source, each credential as present or missing, and the store root with
 }
 ```
 
-(`keys` is shortened here: the real document has all five keys. `source` is `default`, `env`
+(`keys` is shortened here: the real document has all thirteen keys. `source` is `default`, `env`
 or `file`; `name` is the variable or the table.) `config_file.ignored` lists the keys of
 `[kartograf]` that nothing reads: an unknown key, or a credential (`clms_credentials`).
 

@@ -18,14 +18,17 @@ before any request. ``run_release`` gives every file of the release:
   written. A server that does not answer a range request with the range gets the
   whole ZIP downloaded (``WHOLE_ARCHIVE``) and the members read from it.
 - in a plain write (``output_dir``) every file is read and written under its store
-  name, with ``ATTRIBUTION.txt`` (the provider lines, merged into an existing one).
+  name; the lines of its sidecar are merged into ``ATTRIBUTION.txt`` (the generic
+  plain write, ``kartograf.attribution.add_lines``).
 
 The sidecar of a version names the release it was read from (``extra.release``),
 every release the registry knows with these bytes (``extra.releases``) and the
-lines of the release: its attribution lines (``extra.attribution``), its terms
-lines (``extra.terms_notice``, DEV-20.7) and both in that order, one per line
-(``license.attribution``, as in ``ATTRIBUTION.txt``): ``S``, ``P`` and ``L``, and
-``RD`` for CAMELS-PL (DEV-20.12, the author's decision 2 of 2026-11-24).
+lines of the release (``kartograf.attribution.release_lines``): its attribution
+lines (``extra.attribution``), its terms lines (``extra.terms_notice``, DEV-20.7) and
+both in that order, one per line (``license.attribution``, as in ``ATTRIBUTION.txt``):
+``S``, ``P`` and ``L``, the citation the data description of the release asks for
+(ECO-100), and ``RD`` for CAMELS-PL (DEV-20.12, the author's decision 2 of
+2026-11-24).
 ``plan_release`` (``--check``) judges the same files without a transfer. Both ask
 the record of the concept DOI for the newest release (one request) and report a
 release newer than every one the registry knows (``NEWER_RELEASE``); a run asks it
@@ -35,19 +38,13 @@ only when it reads the ZIP or with ``update="upgrade"``.
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import requests
 
-from kartograf.attribution import (
-    ATTRIBUTION_FILE,
-    plan_attribution,
-    provider_lines,
-    split_terms,
-    write_attribution,
-)
+from kartograf.attribution import release_lines, split_terms
 from kartograf.download.data import UnitFile
 from kartograf.download.fetch import (
     FileSlot,
@@ -60,14 +57,15 @@ from kartograf.download.fetch import (
     local_file,
     local_only,
     new_staging,
-    plain_file,
     store_file,
 )
 from kartograf.download.manager import DownloadProgress
 from kartograf.download.plan import (
+    ArchiveMember,
     PlanItem,
     Track,
     UpdatePlan,
+    fetch_fields,
     new_plan,
     select_planned,
 )
@@ -91,7 +89,7 @@ from kartograf.notices import (
     ascii_text,
     size_text,
 )
-from kartograf.output import plain_of, preflight, refuse, unit_of
+from kartograf.output import plain_of, preflight, unit_of
 from kartograf.sources.descriptor import (
     AccessChannel,
     DatasetRelease,
@@ -203,18 +201,6 @@ def choose_release(
     return found
 
 
-def release_lines(
-    params: ReleaseFilesParams, release: DatasetRelease
-) -> tuple[str, ...]:
-    """Return the provider lines of the files of ``release`` (DEV §20)."""
-    return provider_lines(
-        params.lines,
-        version=release.version,
-        year=release.published[:4],
-        doi=release.doi,
-    )
-
-
 def holders(
     params: ReleaseFilesParams, theme: str, sha256: str
 ) -> tuple[DatasetRelease, ...]:
@@ -289,7 +275,8 @@ def run_release(
         A request failed, or a member was damaged on the way; nothing is written.
     ConflictError
         A target of a plain write exists (without ``force``), or its
-        ``ATTRIBUTION.txt`` is no readable UTF-8 file - before any request.
+        ``ATTRIBUTION.txt`` is no readable UTF-8 file - before any request
+        (``preflight``).
     """
     params = release_params(channel)
     country = descriptor.country
@@ -300,13 +287,10 @@ def run_release(
     lines = release_lines(params, release)
     if write is not None:
         preflight(root, [job.slot.name for job in jobs])
-        entry = plan_attribution(write, lines)
-        if entry is not None:
-            refuse([entry])
     planned: set[_SlotKey] | None = None
     stale: tuple[PlanItem, ...] = ()
     if plan is not None:
-        fresh = [_item(job, release, track) for job in jobs]
+        fresh = [_item(job, release, track, descriptor.key) for job in jobs]
         todo, stale_items = select_planned(plan, fresh, track)
         planned = {(item.segment, item.hierarchy, item.name) for item in todo}
         stale = tuple(stale_items)
@@ -367,10 +351,6 @@ def run_release(
         if outcome is not None:
             files.append(UnitFile(job.unit, country, outcome))
             emit_file_notices(sink, unit_of(outcome.path, root), outcome, update)
-    if write is not None:
-        written = write_attribution(write, lines)
-        if written is not None:
-            files.append(UnitFile(ATTRIBUTION_FILE, country, plain_file(written)))
     return tuple(files), stale
 
 
@@ -766,14 +746,26 @@ def newer_release(
     )
 
 
-def _item(job: ReleaseJob, release: DatasetRelease, track: Track) -> PlanItem:
+def _item(
+    job: ReleaseJob, release: DatasetRelease, track: Track, source: str
+) -> PlanItem:
     """Return the plan position of one file, without a request.
 
     In the store: ``current`` when a version has the bytes of the release, ``newer``
     when the slot holds other versions only, ``missing`` without a version; the
     available label is the version label of the release's bytes and the signal names
-    the release and their SHA-256. In a plain write: the position of its target.
+    the release and their SHA-256. In a plain write: the position of its target. The
+    file is a member read out of the ZIP of the release (``fetch_reason`` ``built``):
+    no URL serves its bytes alone, so the position names the ZIP and the SHA-256 of
+    the file as the registry pins them (``archive``, ADR-063 erratum 1).
     """
+    fetch, why = fetch_fields(source, None)
+    archive = ArchiveMember(
+        url=release.url,
+        size_bytes=release.size,
+        member=job.member.path,
+        sha256=job.member.sha256,
+    )
     plain = plain_of(job.slot.root)
     if plain is not None:  # the position of a plain target: judged by `new_plan`
         return PlanItem(
@@ -789,6 +781,10 @@ def _item(job: ReleaseJob, release: DatasetRelease, track: Track) -> PlanItem:
             status="missing",
             action="write",
             path=plain.target(job.slot.name),
+            source=source,
+            fetch=fetch,
+            fetch_reason=why,
+            archive=archive,
         )
     lenient_store(job.slot.root)
     stored = _stored(job)
@@ -810,11 +806,16 @@ def _item(job: ReleaseJob, release: DatasetRelease, track: Track) -> PlanItem:
             "sha256": job.member.sha256,
         },
         status="current" if stored else "newer" if local else "missing",
+        source=source,
+        fetch=fetch,
+        fetch_reason=why,
+        archive=archive,
     )
 
 
 def plan_release(
     root: Path,
+    descriptor: SourceDescriptor,
     channel: AccessChannel,
     release: DatasetRelease,
     *,
@@ -827,37 +828,14 @@ def plan_release(
 ) -> UpdatePlan:
     """Return the update plan of the files of ``release`` (``--check``).
 
-    The positions of ``_item`` - no transfer, the registry pins the bytes - and, in a
-    plain write, the position of ``ATTRIBUTION.txt`` (``write``, ``replace`` when it
-    lacks a line, ``conflict`` when it is no readable UTF-8 file). The record of the
+    The positions of ``_item`` - no transfer, the registry pins the bytes; in a
+    plain write `new_plan` adds the position of ``ATTRIBUTION.txt``. The record of the
     concept DOI is asked for a newer release (``newer_release``).
     """
     params = release_params(channel)
     jobs = release_jobs(
         root, params, release, segment=segment, ext=ext, country=country
     )
-    items = [_item(job, release, track) for job in jobs]
+    items = [_item(job, release, track, descriptor.key) for job in jobs]
     newer_release(params, session, sink, check=True)
-    plan = new_plan(root, items)
-    write = plain_of(root)
-    if write is None:
-        return plan
-    entry = plan_attribution(write, release_lines(params, release))
-    if entry is None:
-        return plan
-    attribution = PlanItem(
-        track=track,
-        segment="",
-        hierarchy="",
-        name=ATTRIBUTION_FILE,
-        unit=ATTRIBUTION_FILE,
-        local_label=None,
-        local_sha256=None,
-        available_label=None,
-        available_signal=None,
-        status="missing" if entry.action == "write" else "unverifiable",
-        action=entry.action,
-        path=entry.path,
-        reason=entry.reason,
-    )
-    return replace(plan, items=(*plan.items, attribution))
+    return new_plan(root, items)

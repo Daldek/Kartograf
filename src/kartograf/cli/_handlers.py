@@ -15,16 +15,20 @@ from functools import partial
 from kartograf.cli.availability_cmd import cmd_availability
 from kartograf.cli.cache_cmd import cmd_cache
 from kartograf.cli.catalog_cmd import (
+    cmd_commands_format,
     cmd_commands_guide,
     cmd_commands_list,
+    cmd_commands_parse,
     cmd_commands_schema,
 )
 from kartograf.cli.collection_cmd import cmd_collection_download
 from kartograf.cli.config_cmd import cmd_config_show
 from kartograf.cli.download_cmd import cmd_download
+from kartograf.cli.gui_cmd import cmd_gui_serve
 from kartograf.cli.landcover_cmd import cmd_landcover_download
 from kartograf.cli.layers_cmd import cmd_list_layers
 from kartograf.cli.parse_cmd import cmd_find_sheets, cmd_parse
+from kartograf.cli.script_cmd import cmd_script_generate
 from kartograf.cli.soil_cmd import cmd_soil_download, cmd_soil_hsg
 from kartograf.cli.sources_cmd import cmd_list_sources
 from kartograf.cli.store_cmd import (
@@ -55,6 +59,8 @@ HANDLERS: dict[str, Handler] = {
     "commands list": cmd_commands_list,
     "commands schema": cmd_commands_schema,
     "commands guide": cmd_commands_guide,
+    "commands parse": cmd_commands_parse,
+    "commands format": cmd_commands_format,
     "elevation download": partial(cmd_download, products=ELEVATION_PRODUCTS),
     "elevation availability": cmd_availability,
     "imagery download": partial(cmd_download, products=IMAGERY_PRODUCTS),
@@ -71,6 +77,7 @@ HANDLERS: dict[str, Handler] = {
         f"{group} download": partial(cmd_collection_download, group=group)
         for group in COLLECTION_GROUPS
     },
+    "script generate": cmd_script_generate,
     "store init": cmd_store_init,
     "store overview": cmd_store_overview,
     "store entries": cmd_store_entries,
@@ -79,4 +86,5 @@ HANDLERS: dict[str, Handler] = {
     "cache clear": partial(cmd_cache, action="clear"),
     "cache path": partial(cmd_cache, action="path"),
     "config show": cmd_config_show,
+    "gui serve": cmd_gui_serve,
 }

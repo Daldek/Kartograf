@@ -6,7 +6,7 @@
 
 Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus (CORINE land cover) and ISRIC (SoilGrids soils): digital elevation models (DEM, Polish NMT) and surface models (NMPT), LAZ point clouds, orthophotos, land cover (BDOT10k, CORINE), soils and hydrologic soil groups (HSG), administrative boundaries, cadastre, 3D models and more. Every file is saved as an immutable version in a store, next to a `kartograf-meta/1` sidecar with its CRS, source and licence. Interfaces: a Python library, a CLI and an MCP server, all from one command catalog.
 
-Use it to get the data of an area (a sheet code, a bbox, a geometry file, a TERYT code or a whole country) and to read what it has already downloaded. Command groups: `boundaries`, `cadastre`, `elevation`, `geodesy`, `hydro`, `imagery`, `landcover`, `maps`, `models3d`, `names`, `sheet`, `soil`, `store`, `cache`, `commands`, `config`.
+Use it to get the data of an area (a sheet code, a bbox, a geometry file, a TERYT code or a whole country) and to read what it has already downloaded. Command groups: `boundaries`, `cadastre`, `elevation`, `geodesy`, `hydro`, `imagery`, `landcover`, `maps`, `models3d`, `names`, `sheet`, `soil`, `store`, `cache`, `commands`, `config`, `gui`, `script`.
 
 Not for:
 
@@ -62,7 +62,7 @@ An error is a `kartograf-error/1` document (`code`, `title`, `message`, `hint`, 
 | `data_error` | 7 | a sidecar is unreadable or of another schema: see `details.path`; `invalid_layout`: see `details.problems` |
 | `conflict` | 4 | the target cannot be written (`details.reason`): `output_exists` (add `--force` or change `output_dir`), `output_in_store` (use `root`), a store root not new or empty or inside another store; see `hint` |
 | `missing_dependency` | 6 | an extra is missing: install it as `hint` says |
-| `forbidden` | 12 | MCP refused: a path outside `--allow-dir` or a write without `--allow-writes` |
+| `forbidden` | 12 | MCP refused: a path outside `--allow-dir` or a write without `--allow-writes`; the HTTP server refuses a run, a path option and the commands it does not serve (`details.reason`): plan with `?check=true` |
 | `calculation_error` | 13 | a coordinate transformation failed: change the CRS or area |
 | `unsupported` | 15 | no safe transformation for these coordinate systems: use another |
 | `io_error` | 9 | a directory or file is unavailable: check `details.path` |
@@ -99,10 +99,13 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 - `maps list-sources` (`kartograf_maps_list_sources`): List the registered data sources of the maps group (offline)
 - `geodesy download` (`kartograf_geodesy_download`): Download control points, county packages, sheet archives or a quasi-geoid
 - `geodesy list-sources` (`kartograf_geodesy_list_sources`): List the registered data sources of the geodesy group (offline)
+- `script generate` (`kartograf_script_generate`): Write a bash or PowerShell script that runs a data command or downloads its files
 - `sheet parse` (`kartograf_sheet_parse`): Recognise a PL or CZ sheet code and show its properties
 - `commands list` (`kartograf_commands_list`): List the commands with their groups, products and MCP families
 - `commands schema` (`kartograf_commands_schema`): Describe one command: its options, result, effects, rules and examples
 - `commands guide` (no MCP tool): Render the guide for AI agents (AGENTS.md, llms.txt or its block)
+- `commands parse` (`kartograf_commands_parse`): Read a command line of any command into its call and canonical line
+- `commands format` (`kartograf_commands_format`): Write the canonical command line of a call of any command
 - `cache stats` (no MCP tool): Show the statistics of the metadata cache
 - `cache clear` (no MCP tool): Delete every entry of the metadata cache
 - `cache path` (no MCP tool): Show the path of the metadata cache file
@@ -112,6 +115,7 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 - `store sidecar` (`kartograf_store_sidecar`): Read the sidecar of one store file (kartograf-meta/1)
 - `store init` (`kartograf_store_init`): Write the marker of a store (kartograf-store.json)
 - `config show` (no MCP tool): Show the settings in force: the value and source of every key
+- `gui serve` (no MCP tool): Serve the page of plans and scripts with the read-only API on this computer
 
 ## Typical flows
 

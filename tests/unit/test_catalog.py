@@ -245,6 +245,8 @@ _GROUPS = (
     "cache",
     "commands",
     "config",
+    "gui",
+    "script",
 )
 
 
@@ -272,7 +274,7 @@ def test_real_parser_matches_the_catalog():
     leaves = dict(_leaf_parsers(create_parser()))
     commands = {c.id: c for c in _DECLARED.commands}
 
-    assert len(commands) == 39 and set(leaves) == set(commands)
+    assert len(commands) == 43 and set(leaves) == set(commands)
     for command_id, command in commands.items():
         leaf = leaves[command_id]
         expected_flags = {
@@ -340,7 +342,7 @@ def test_the_list_has_every_group_and_command():
 
     assert [g.name for g in document.groups] == list(_GROUPS)
     assert [c.name for c in document.commands] == [c.id for c in _DECLARED.commands]
-    assert len(document.commands) == 39
+    assert len(document.commands) == 43
     for group in document.groups:
         assert [c.name for c in document.commands if c.name.startswith(group.name)]
     assert {c.name for c in document.commands if "core" in c.families} == {
@@ -359,14 +361,13 @@ def test_the_list_has_every_group_and_command():
 
 def test_the_list_is_a_short_and_complete_list_of_groups_products_and_commands():
     """What an agent reads first is within the page budget (DOC-1.7: 20,000
-    characters, also indented as the CLI prints it) and nothing is lost: every group
-    with its products and every command with its summary is in it, the options are
-    one query away."""
+    characters of compact JSON, ADR-052) and nothing is lost: every group with its
+    products and every command with its summary, effects and route is in it, the
+    options are one query away."""
     document = list_commands()
     data = document.to_dict()
 
     assert len(document.to_json(indent=None)) <= 20_000
-    assert len(document.to_json()) <= 20_000
     assert [g["name"] for g in data["groups"]] == list(_GROUPS)  # type: ignore[attr-defined]
     for group, declared_group in zip(
         document.groups,
@@ -383,6 +384,8 @@ def test_the_list_is_a_short_and_complete_list_of_groups_products_and_commands()
             full.check,
         )
         assert row.read_only == full.effects.read_only
+        # a proxy routes by the list what the schema of the command says (AGI-6.8)
+        assert (row.effects, row.rest) == (full.effects, full.rest)
         # what left the list: the options, the rules, the examples
         assert full.options is not None and full.examples
 

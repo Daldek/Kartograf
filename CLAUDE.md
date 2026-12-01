@@ -6,12 +6,12 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 
 ## Critical rules
 
-- **0.9.0, the next minor release, at `0.9.0.dev0`.** `v0.8.1` and `v0.8.2` (2026-11-18) are released; 0.9.0 opens with the catchments and gauging stations of CAMELS-PL (`hydro download --product camels`; Nogat plan `docs/plans/2026-11-22-camels-pl.md` step 2, approved by the author on 2026-11-22), prepared on `feat/camels-pl-catchments` from `develop` and not merged until the author approves. `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`).
+- **`v0.10.0` (2026-12-01) is released.** `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`); `v0.8.1`, `v0.8.2` (2026-11-18), `v0.9.0` (2026-11-25), with the catchments and gauging stations of CAMELS-PL (ADR-062), and `v0.10.0`, a member of Nogat `v0.7.0` with the GUI, plans and scripts of the plan `docs/plans/2026-11-24-kartograf-gui.md` (ADR-063: `script generate`, `kartograf server`, `kartograf gui serve`) and the provider lines G, SG and Z (ADR-064), followed. The version of `develop` is still `0.10.0`, and opening the next `.dev0` is a release step for the author (REL-1.1).
 - Python only from the project environment: `uv sync --locked --all-extras`, then `uv run ...` or `.venv/bin/python` (DEV-6.2, DEV-6.3).
 - `scripts/gate.sh` (ruff format, ruff check, mypy, offline tests with coverage, commit checks; also works from a worktree) is green before every commit (DEV-7.6). Tests are offline (`-m "not live"`, no network: `tests/conftest.py` fails a test that opens a socket); `live` tests only on purpose (DEV-10.1 to DEV-10.3).
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
 - Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the author's approval in the session: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
-- English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default, Polish ASCII variant, ADR-053); an f-string or a Polish literal outside it is a defect.
+- English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`, which folds the Polish letters to ASCII for the terminal (ADR-053 amendment 1); an f-string or a Polish literal outside the catalog is a defect.
 - Secrets only from environment variables. CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
@@ -73,10 +73,18 @@ landcover/         BDOT10k, CORINE and SoilGrids orchestration
 hydrology/         hsg.py: hydrologic soil groups from SoilGrids
 store.py           read API of the store (iter_store, read_sidecar, ...); store_*.py documents
 stored_command.py  command_for_file: the command that selects a stored file again (KB-6)
+script.py          generate_script: the bash/PowerShell script of a data command (ADR-063 decision 5)
 cache/  auth/      metadata cache (SQLite WAL); CLMS Auth Proxy
 mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGENTS.md, llms.txt
+server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,
+                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); nogat_logging.py is
+                   Nogat's reference module, copied byte for byte: never edit it
+gui/               kartograf gui serve (extra gui): the page of plans and scripts (web/: ES modules, Nogat's kit
+                   and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)
 exceptions.py  error_report.py  envelope.py  notices.py  serialization.py  config.py
-attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json), ATTRIBUTION.txt
+attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; the products of G and Z in
+                   _data/line_products.json; the citations of CAMELS-PL's L in _data/release_citations.json):
+                   sidecars, reports, plans, ATTRIBUTION.txt (ADR-062 erratum 2, ADR-064)
 _errors.py  _output_schema.py   generated; _data/agents/ holds the guide templates
 testing.py         producer fixtures for consumers (DEV-10.6)
 ```
@@ -122,8 +130,7 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 - AGI-3.8, AGI-5.1: no `kartograf mcp`; the console script `kartograf-mcp` starts the server (ADR-052, decision 10; PROGRESS, Next 6).
 - AGI-4.1: the domain JSON Schemas are not published in `src/kartograf/schemas` (PROGRESS, Next 6).
 - DEV-12.2: no `--verbose` and no `KARTOGRAF_LOG_LEVEL`; `--quiet`/`-q` drops the progress bar and the status lines of stdout, and `KARTOGRAF_DEBUG=1` lets every library record through and prints the traceback of an unexpected error.
-- DEV-12.4 to DEV-12.9: no command answers HTTP (`kartograf-mcp` is stdio), so nothing writes `nogat-log/1` files under `<state_dir>/kartograf/logs`; the CLMS Auth Proxy (`python -m kartograf.auth.proxy`, started by `kartograf.auth.AuthProxyClient` for a CORINE GeoTIFF download on 127.0.0.1) logs plain text to its stderr (`logging.basicConfig`), with the client address in its request lines.
-- DEV-20: the GUGiK, ISRIC and ČÚZK products do not carry the provider lines G, SG and Z: their sidecar `license.attribution` holds Kartograf's own text per source (`sources/registry.py`, `messages/legal.py`) and a plain directory of them has no `ATTRIBUTION.txt`. The CAMELS-PL files carry S, P and L of their release and the terms line RD (DEV-20.7, DEV-20.12, ADR-062 erratum 1) in the sidecar (`license.attribution`, `extra.attribution`, `extra.terms_notice`) and in `ATTRIBUTION.txt` of a plain write (`kartograf.attribution`, `_data/provider_lines.json`). The result documents carry no lines (no `attribution` or `terms_notice`).
+- DEV-12.4 to DEV-12.9: `kartograf server` keeps the logs of DEV-12 (`kartograf.server`, Nogat's `nogat_logging.py`); the CLMS Auth Proxy (`python -m kartograf.auth.proxy`, started by `kartograf.auth.AuthProxyClient` for a CORINE GeoTIFF download on 127.0.0.1) does not: it writes no `nogat-log/1` files and logs plain text to its stderr (`logging.basicConfig`), with the client address in its request lines.
 - DEV-2.1, ECO-005: `docs/research` and `docs/superpowers` are Polish records (PROGRESS, Next 26).
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are the author's steps (PROGRESS, Next 3).
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet (PROGRESS, Next 5).

@@ -161,21 +161,32 @@ kartograf ──> core, download, providers, landcover, hydrology, cache,
         sources, transport, notices, store, store_geometry,
         transform, catalog, commands, error_report, sheet_info,
         source_info, cache_info, store_documents,
-        stored_command, config, marker, envelope, guide  # re-export of the public API
+        stored_command, config, marker, envelope, guide, script,
+        gui  # re-export of the public API
 __main__ ──> cli
 cli ──> catalog, error_report, sheet_info, source_info, cache_info,
         store_documents, download, landcover, hydrology, notices, sources,
-        interrupt, config, marker, output, envelope, guide
+        interrupt, config, marker, output, envelope, guide, server, script, gui
 mcp_server ──> catalog, commands, error_report, download, cache, config,
-        envelope, kartograf
+        envelope, script, kartograf
         # SDK `mcp`, `anyio`, `jsonschema`: lazily only, inside functions
         # (create_server, _serve and their helpers)
+server ──> catalog, commands, script, download, cache, config, error_report,
+        envelope, _errors, _output_schema, _version
+        # Starlette and uvicorn: server.app at module level, server.serving
+        # lazily inside serve; the rest of server imports neither
+gui ──> server, download, config, kartograf (_clock)
+        # Starlette: gui.app at module level, imported by serve_gui inside the
+        # function; gui/__init__, site, basemaps and terms import neither
+script ──> catalog, commands, download, cache, attribution, source_info, notices,
+        _version, kartograf (l)
 commands ──> catalog, data_commands, download, cache, notices, envelope,
         output, kartograf (l)
 catalog ──> sources, download, landcover, hydrology, providers, core,
-        _version, _output_schema, error_report (l), guide (l), kartograf (l)
+        _version, _output_schema, server (`server.serving`: the defaults of
+        `gui serve`), error_report (l), guide (l), kartograf (l)
 error_report ──> transform, interrupt, _errors, catalog (l)
-envelope ──> download, landcover, hydrology, notices, _errors, kartograf (l)
+envelope ──> download, landcover, hydrology, notices, _errors, attribution, kartograf (l)
 guide ──> catalog, commands, error_report, kartograf (l)
 sheet_info ──> catalog, core
 source_info ──> download, landcover, providers, sources
@@ -187,17 +198,20 @@ config ──> marker, kartograf (l, __version__)
 marker ──> kartograf (_clock), _version, download (TYPE_CHECKING; at runtime
         lazy), config (l), sources (l)
 output ──> config, marker, interrupt
-attribution ──> output
+attribution ──> output, sources (`sources.descriptor`; `sources.registry` lazily),
+        store (TYPE_CHECKING; at runtime lazy)
 download ──> providers, sources, transform, core, cache, notices,
         _version, kartograf (_clock), transport, interrupt, config, marker,
         output, attribution
 landcover ──> providers, download, core, cache, sources, notices, transport,
         interrupt, config, output
 hydrology ──> download, notices, config, output, core, landcover, cache,
-        providers (the last four under TYPE_CHECKING), sources (l), transform (l)
+        providers (the last four under TYPE_CHECKING), sources (l), transform (l),
+        attribution
 providers ──> sources, transform, transport, core, cache,
         auth (TYPE_CHECKING; at runtime lazy), download (l), interrupt
-sources ──> core, kartograf (_clock), _version, transform (TYPE_CHECKING)
+sources ──> core, kartograf (_clock), _version, transform (TYPE_CHECKING),
+        attribution (`sources.sidecar`: the provider line of a sidecar)
 transport ──> transform, core, sources, cache, notices, providers,
         interrupt, kartograf (l, __version__)
 transform ──> core, sources (TYPE_CHECKING), transport (TYPE_CHECKING)
@@ -284,8 +298,9 @@ Notes that are easy to overlook:
 - `download/releases.py` (the files of the releases of a published data set, ADR-062, section
   4.10.1) imports at module level `transport.zip_range` (the members of a ZIP by range requests),
   `transport.http` (`download_to`, `get_with_retry`, `RANGE_UNSUPPORTED`), `attribution` (the
-  provider lines and `ATTRIBUTION.txt`), `output`, `marker` and `sources.sidecar`;
-  `download/collections.py` imports it at module level and calls it instead of the unit jobs.
+  provider lines of a release: `release_lines`, `split_terms`), `output`, `marker` and
+  `sources.sidecar`; `download/collections.py` imports it at module level and calls it instead of
+  the unit jobs.
 - `cli` only translates flags into command-level function arguments
   and prints the result (Z1, Z8; ADR-037, ADR-046): it builds the parser from the catalog
   declaration (`catalog.cliparser`; `cli/_parser.py::create_parser` is a facade),
@@ -363,6 +378,15 @@ Notes that are easy to overlook:
   helpers): `import kartograf` and `import
   kartograf.mcp_server` work without `mcp`. Tools as data are provided by
   `catalog.tools` (without `mcp`), execution by `commands`, errors by `error_report`.
+- `server` (`kartograf server`, ADR-063) and `gui` (`kartograf gui serve`) are the only
+  packages that touch Starlette and uvicorn (the extras `server` and `gui`): `server.app` and
+  `gui.app` import Starlette, `server.serving` imports uvicorn and the app lazily inside
+  `serve`, and `serve_gui` imports `gui.app` inside the function, so `cli.server_cmd`,
+  `cli.gui_cmd` and `import kartograf` work without the extras. Routes are read from
+  `catalog`, calls run through `commands` (`validate_command`, `check_command(...,
+  detached=True)`, `run_command`), errors are written by `error_report`; besides `cli`, only
+  `gui` (`run_app`, `create_app` with a `Page`) and `catalog` (`DEFAULT_HOST`, `DEFAULT_PORT`
+  of `server.serving`) import `server`.
 - `transport ──> transform`: `transport/mosaic.py` wraps the mosaic sources
   in a VRT through `transform.raster` (`vrt_xml`, `VRT_TYPES`; module-level
   import). `transform` reaches for `transport` and `sources` only under
@@ -378,7 +402,8 @@ Notes that are easy to overlook:
   import `transport`.
 - `transport ──> cache`: `transport/atom.py` keeps the index of the ATOM service
   feed in `MetadataCache` (the `atom_cache` table with the feed `ETag`, ADR-042
-  D12), and `transport/index_records.py` the records of a WFS tile index of an area
+  D12) and the file a dataset feed named last (ADR-063 erratum 2), and
+  `transport/index_records.py` the records of a WFS tile index of an area
   (`index_area_cache`); `cache` does not import `transport`.
 - `transport ──> notices`: `transport/unit_package.py` takes `cli_flag` from `notices`
   (the flag of a parameter in a message); `notices` imports only `messages`.
@@ -501,9 +526,16 @@ kartograf/
 ├── output.py            # Plain output (ADR-054, 3.6): Target/resolve_target, plan_plain, refuse, Staging
 │                        # (.kartograf-incoming/<host>_<pid>_<token>/), FileResult, digest_of; guard_store,
 │                        # directory_refusal (the target is refused before any request), writing, writes
-├── attribution.py       # The provider lines of Nogat DEV §20 (ADR-062): provider_lines, merge_lines
-│                        # (the order of DEV-20.4), plan_attribution/write_attribution (ATTRIBUTION.txt
-│                        # of a plain write), ATTRIBUTION_FILE; the lines in _data/provider_lines.json
+├── attribution.py       # The provider lines of Nogat DEV §20 (ADR-062, ADR-064): provider_lines, merge_lines
+│                        # (the order of DEV-20.4; G, Z and W of several files as one line; an L of Nogat
+│                        # standards 1.2 to 1.5 read as the full L of its release), split_terms,
+│                        # release_lines (S, P, L and RD of a CAMELS-PL release, L its citation),
+│                        # source_line/created_years/file_lines (G, SG, Z filled from the metadata; UNKNOWN
+│                        # = b.d.), period_text/date_text/date_parts; ATTRIBUTION.txt of a plain write:
+│                        # add_lines, plan_attribution, attribution_refusal, write_attribution,
+│                        # ATTRIBUTION_FILE; the lines in _data/provider_lines.json, the products of G
+│                        # and Z in _data/line_products.json, the citations of L in
+│                        # _data/release_citations.json
 ├── core/                # Base logic, no network IO
 │   ├── bbox.py             # BBox, validate_bbox, validate_extent (positive area: CUZK sheet
 │   │                       # index, RUIAN), transform_bbox (dense envelope: _DENSIFY
@@ -626,8 +658,9 @@ kartograf/
 │                        # plan); compatibility tests freeze it (frozen_clock)
 ├── notices.py           # Notice(level, code, message), NoticeSink, notice codes (Z3, ADR-037)
 ├── messages/            # Message catalog (AGI-9.2, DEV-2.3): every text for a person as a Text (English
-│                        # default and Polish variant), one module per area (MESSAGES); message ->
-│                        # Message (rendered again in the caller's language by localize), reason
+│                        # default, ASCII, and Polish variant with its diacritics), one module per area
+│                        # (MESSAGES); message -> Message (rendered again in the caller's language by
+│                        # localize; folded=True folds its Polish letters for a terminal, fold), reason
 ├── sheet_info.py        # describe_sheet -> SheetInfo, find_sheets -> SheetList
 │                        # (kartograf-sheet/1, -sheets/1; `parse` logic moved from the CLI)
 ├── source_info.py       # list_sources -> SourceList, list_layers -> LayerList
@@ -644,8 +677,40 @@ kartograf/
 │                        # validation without network, download and check_*; no per-product logic)
 ├── stored_command.py    # command_for_file -> CommandCall: the command that selects a stored file
 │                        # again, from its sidecar (KB-6, ADR-057); refusals by family
+├── script.py            # generate_script -> ScriptResult (kartograf-script/1, ADR-063 decision 5): the
+│                        # bash/PowerShell script of a data command line (Kartograf script) or of
+│                        # the URLs of its plan (direct script); writes text only
 ├── mcp_server.py        # MCP server (stdio; extra `mcp`, script kartograf-mcp): create_server,
 │                        # main, build_instructions, INSTRUCTIONS; the only module touching the SDK
+├── server/              # kartograf server (extra `server`, ADR-063 decisions 2, 7, 8): the read-only
+│   │                    # HTTP API /api/v1 of the catalog (section 4.11); only app.py and serving.py
+│   │                    # touch Starlette and uvicorn
+│   ├── routes.py        # served_commands (catalog `rest` != null), local_commands (`not_served`),
+│   │                    # query_options (a GET query in the JSON form of the options)
+│   ├── calls.py         # ServerState (settings, metadata cache, limiters, totals), prepare -> Call:
+│   │                    # refusals, validate_command, the detached plan or run_command, plan_max_units
+│   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
+│   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), server_document (nogat-server/1)
+│   ├── app.py           # create_app: Starlette routes, request-limit middleware, 404/405/500 handlers
+│   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
+│   ├── settings.py      # ServerSettings.from_config: the limits, trusted_proxies, the files
+│   ├── limits.py        # RateLimiter (window per client), client_address (X-Forwarded-For, AGI-6.9)
+│   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
+│   └── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
+├── gui/                 # kartograf gui serve (extra `gui`, ADR-063 decision 9, section 4.11): the page
+│   │                    # of plans and scripts with the server's /api/v1 in one process
+│   ├── __init__.py      # serve_gui -> GuiServed (kartograf-gui/1): settings first, run_app, browser
+│   ├── app.py           # create_gui_app: create_app with a Page (web/ at /, site.json, /regulamin.html,
+│   │                    # the CSP and security headers, counted pages); the only gui module on Starlette
+│   ├── site.py          # GuiSite.from_config: base maps, [nogat.gui] app menu, [nogat.operator] terms
+│   ├── basemaps.py      # deployment_basemaps: basemaps, basemap_mirrors, basemap_extra of the kit catalogue
+│   ├── terms.py         # build_terms: the kit's nogat-terms.html filled for a public GUI (DEV-15.7)
+│   └── web/             # the static page, ES modules without a build step (DEV-15.1): index.html,
+│                        # src/ (api.js: the base from GET /api/v1/server; form.js: <nogat-command-form>,
+│                        # commands format/parse; area.js, sheets.js, projection.js: the area and the
+│                        # footprints; plan.js: the plan table; outputs.js: (a), (b), (c); map.js,
+│                        # i18n.js, main.js), css/, nogat/ (Nogat's kit, copied byte for byte, recorded in
+│                        # nogat.json), vendor/ (MapLibre GL JS 6.14.0, Noto Sans glyphs; vendor.json)
 ├── guide.py             # guide for agents from the catalog (AGI 8): agent_guide -> AgentGuide
 │                        # (kartograf-guide/1), inject_block; templates in _data/agents/*.md
 ├── testing.py           # Offline fixtures of the written formats for consumers: build_fixture_store
@@ -655,9 +720,11 @@ kartograf/
 ├── catalog/             # Command catalog - the single source of truth (section 4.11), no cli/mcp import
 │   ├── spec.py          # Command, Param, Constraint, Example, Group (data; value providers from the registry)
 │   ├── model.py         # documents kartograf-command-list/1 and kartograf-commands/1: CommandList, GroupRow,
-│   │                    # CommandRow, CommandCatalog, CommandEntry, OptionEntry, EnumValue, ResultEntry,
-│   │                    # EffectsEntry, ExampleEntry, I18nEntry, PolishTexts
-│   ├── build.py         # list_commands(), command_schema(command), is_option, effects; entries built once
+│   │                    # CommandRow, CommandCatalog, CommandEntry, OptionEntry, EnumValue, OptionI18nEntry,
+│   │                    # OptionPolishTexts, ResultEntry, EffectsEntry, RestEntry, ExampleEntry, I18nEntry,
+│   │                    # PolishTexts
+│   ├── build.py         # list_commands(), command_schema(command, form=), is_option, effects, rest
+│   │                    # (the route on kartograf server); the rules as option fields; entries built once
 │   ├── shared.py        # shared command parameters (area, output, update modes, --json...)
 │   ├── kinds.py         # value kinds: flag text parsers, convert_arguments (JSON options ->
 │   │                    # library arguments)
@@ -668,7 +735,8 @@ kartograf/
 │   ├── arguments.py     # check_call: a call in its JSON form against the declaration (names, kinds,
 │   │                    # required, allowed values, bounds, Constraint); check_constraints
 │   ├── excerpts.py      # EXCERPTS: the result excerpt of the catalog examples per document schema
-│   ├── meanings.py      # MEANINGS, meaning(): the one-line meaning of every allowed value of an option
+│   ├── meanings.py      # MEANINGS, meaning(): the meaning of every allowed value of an option, a message
+│   │                    # of messages/meanings.py (English and its Polish twin)
 │   └── commands/        # declarations, one module = one group (elevation, imagery, landcover, soil, boundaries,
 │                        # cadastre, models3d, hydro, names, maps, geodesy, config, misc: sheet,
 │                        # commands, cache and store); _collection.py = shape of the collection groups
@@ -681,8 +749,8 @@ kartograf/
 ├── cache/metadata.py    # MetadataCache — SQLite WAL, thread-safe; tables record_cache,
 │                        # campaigns_cache, teryt_cache, teryt_bbox_cache, index_area_cache
 │                        # (availability report; area records of the WFS tile index),
-│                        # atom_cache (ATOM feed indexes with ETag;
-│                        # TTL 7 d, DEFAULT_TTL_SECONDS)
+│                        # atom_cache (ATOM feed indexes with ETag, the files of
+│                        # dataset feeds; TTL 7 d, DEFAULT_TTL_SECONDS)
 │                        # and sheet_cache (30 d, SHEET_TTL_SECONDS); the database file is
 │                        # opened lazily, created on first write
 ├── cache/defaults.py    # open_cache(cache: MetadataCache | bool, force) — shared cache of the
@@ -712,7 +780,8 @@ kartograf/
 │   │                    # version of a position left out of a plan, never a request);
 │   │                    # FileSlot.related_roots (D23 between releases, ADR-042 D7)
 │   ├── plan.py          # Update plan: UpdatePlan = kartograf-plan/1 document (PlanItem.track/unit,
-│   │                    # notices, ok, from_dict)
+│   │                    # notices, ok, from_dict); item_lines/plan_lines (attribution, terms_notice),
+│   │                    # the position of ATTRIBUTION.txt of a plain write (new_plan, is_attribution)
 │   ├── cutout.py        # PL WCS cutout (ADR-035): download_pl_cutout/check_pl_cutout,
 │   │                    # land mask, sidecar (internal steps private)
 │   ├── orto_cutout.py   # PL WCS image cutout (ADR-042 D14, plan E1, ADR-044): download_image_cutout/
@@ -745,7 +814,7 @@ kartograf/
 │   │                    # 10 GB), landcover_request/run_request/plan_request (ZABAGED,
 │   │                    # BDOO, Data50, Data250); the files of a release through releases.py
 │   ├── releases.py      # Files of the releases of a published data set (ADR-062, section 4.10.1):
-│   │                    # choose_release, release_lines, holders, release_jobs, run_release (range
+│   │                    # choose_release, holders, release_jobs, run_release (range
 │   │                    # reads, the whole ZIP as the fallback, checks, publish), plan_release,
 │   │                    # newer_release (the record of the concept DOI)
 │   ├── updates.py       # Internal PL plan items (kartograf-plan/1, ADR-036)
@@ -769,7 +838,8 @@ kartograf/
                          # declarations, ADR-039), _handlers.py (HANDLERS: command id -> handler),
                          # _args.py (library_arguments: flags -> function arguments via the catalog),
                          # _json.py (--json mode: json_mode, emit_result/emit_error, UTF-8),
-                         # _language.py (language of the human output: --lang, set_language/language, localized),
+                         # _language.py (language of the human output: --lang, set_language/language,
+                         # localized: a catalog text in that language, folded to ASCII for the terminal),
                          # download_cmd.py (download_data/check_data),
                          # availability_cmd.py (check_availability: PL and CZ tables, --details, --json),
                          # collection_cmd.py (download_collection/check_collection),
@@ -777,7 +847,10 @@ kartograf/
                          # sources_cmd.py (list-sources), parse_cmd.py (describe_sheet),
                          # cache_cmd.py (cache_info), catalog_cmd.py (list_commands, command_schema,
                          # agent_guide), config_cmd.py (config show: get_config), store_cmd.py (store
-                         # overview/entries/sidecar/init: store_documents, marker),
+                         # overview/entries/sidecar/init: store_documents, marker), script_cmd.py
+                         # (script generate: generate_script, the plan file of --plan),
+                         # server_cmd.py (kartograf server: outside the catalog, server.serving),
+                         # gui_cmd.py (gui serve: serve_gui),
                          # commands.py (main entry point: exceptions -> error_report, the exit codes of the registry)
 ```
 
@@ -1112,7 +1185,7 @@ provider does not write a sidecar (section 1).
 | `resolution` | resolution from the descriptor: registry K2 label (`0.15m`, `0.5m`, `1m`, `10m`, archives up to `50m`, NMT 100 m `100m`; CZ `0.5m`/`2m`/`5m`) or `null` (PL and CZ orthophoto - the pixel of an orthophoto cutout carries `request.resolution`; PL and CZ LAZ, TIN/TTN archives, collections) |
 | `nodata` | empty pixel value: for `.asc` read automatically from the header (`read_asc_nodata`), in the CZ path from the GeoTIFF tag (`download/cz_cutout.py::read_tif_nodata`; in bbox mode with the `CUZK_NODATA` fallback), for the PL cutout the constant `-9999.0`, for the HSG result `0`, for CORINE/SoilGrids GeoTIFFs from `LandCoverManager` from the file tag (section 4.8); `null` when none of these paths applies (e.g. orthophoto) |
 | `request` | the task that produced THIS file: `sheet` (sheet code), `bbox` + `bbox_crs` in the result CRS or `teryt`; for PL campaigns `campaigns` (resolved `newest`/`all`, always), `min_year`/`max_year` (when given) and `year` (when the bounds are equal); LAZ: `year`/`min_year`/`max_year`/`min_density` when given, `campaigns` only for `all`; land cover: content parameters with default values — SoilGrids `property`/`depth`/`stat`, CORINE `year`, BDOT10k `format` (4.8); orthophoto cutout: `bbox`/`bbox_crs` of the result grid, `coverage` and `resolution`; CZ orthophoto: `sheet`; collections: `teryt`, `bbox`/`bbox_crs` in the service CRS or `whole_country: true` and the given variants (`level`, `lod`, `year`, `horizontal_crs`). `request` describes the original DOWNLOAD of the file, not the latest use; `extra.parent_request(s)` does not carry year flags (3.4) |
-| `license` | `{id, attribution, url}` from the descriptor; a CAMELS-PL file: `attribution` = the provider lines S, P and L of its release and the terms line RD, one per line (ADR-062) |
+| `license` | `{id, attribution, url}` from the descriptor; `attribution` of a GUGiK, SoilGrids (the HSG raster too) or ČÚZK file = its provider line G, SG or Z of Nogat DEV §20, filled from this metadata (`kartograf.attribution.source_line`: `<products>` of `_data/line_products.json`, `<period>` the year the data were created, `created_years`: `data_year`, else the year of `extra.http.last_modified`, else `b.d.`; `<date>` the UTC day of `downloaded_at`; ADR-064); a CAMELS-PL file: the provider lines S, P and L of its release and the terms line RD, one per line (ADR-062); CORINE (CLMS) and PGW: the registry's text. A sidecar written before ADR-064 keeps the registry's text; `file_lines` computes the line of any sidecar from its metadata |
 | `downloaded_at`, `kartograf_version` | UTC timestamp (ISO 8601, since 0.8.0 with microseconds — ordering of two downloads within one second) and the package version from `src/kartograf/_version.py::build_version()`: release = `__version__` alone; development version (`dev`) = `<__version__>+<short SHA>` of the commit from which the package was imported, with the `.dirty` suffix when tracked files of the `kartograf/` directory have uncommitted changes (docs/tests do not count); when git is unavailable or the package does not come from the repository it lies in (`os.path.samefile`), `__version__` alone. The same value in `kartograf --version`; the HTTP `User-Agent` carries `__version__` alone |
 | `producer`, `producer_version` | DEV-19.16 (ADR-054): the package that wrote the file (`kartograf`, `src/kartograf/_version.py::PRODUCER`) and its version, the same value as `kartograf_version`, which stays; optional within `/1`: a sidecar written before they existed has neither, and the typed `Sidecar` then reports `kartograf` and the value of `kartograf_version` |
 | `transform` | dictionary of axes (`horizontal`/`vertical`) with a description of the operation used in the format `pinned: <description> (<accuracy> m)`; an axis without conversion has no key, and without any conversion the whole field is `null` |
@@ -1297,7 +1370,8 @@ section 3.6), marked by `kartograf-store.json` (3.3.1). A plain write (`output_d
 `--output-dir`) keeps only the file names of this tree: `N-34-130-D-d-2-4.asc`,
 `<coords>.tif`, `1261.gpkg` or `CTES96.laz` lie flat in the output directory, with no product
 directory, segment, hierarchy, `bbox/`, `teryt/`, `versions/` or `full_sheet/` and no
-`.meta.json`, so the rules below are rules of the store. The output directory may hold a store
+`.meta.json`, so the rules below are rules of the store; beside them lies `ATTRIBUTION.txt` with
+the provider lines of the files (DEV-20.5, ADR-064; 3.6). The output directory may hold a store
 below it (`<data_dir>` is a valid output although the default store lies in it), but it may
 not be, or lie in, a store (`conflict`, `output_in_store`).
 
@@ -2003,15 +2077,16 @@ touching the file system); `Decimal` -> string; `datetime` -> ISO 8601 UTC to se
 dataclass -> object with fields in declaration order (`metadata={"json": False}` and `ctx.omit`
 pairs skipped); `Mapping` -> object; `tuple`/`list` -> array; `set` -> sorted
 array; any other type is `TypeError` (never `str(obj)`). `EncodeContext` carries `omit` (pairs
-`(class, field)`: `StoreEntries` omits `Sidecar.raw`). The `SCHEMAS` registry
+`(class, field)`: `StoreEntries` omits `Sidecar.raw`) and `relative_paths` (a relative path stays
+relative: the paths of a detached `UpdatePlan`, ADR-063 decision 4). The `SCHEMAS` registry
 (`__init_subclass__`) collects classes per schema; a test checks the name pattern
 (`^kartograf-[a-z][a-z0-9-]*/[1-9][0-9]*$`), the same set and order of keys of the classes of one
 schema, and that every `result_schema` of the catalog is in the registry.
 
 | Schema | Library type | Module | Keys after `schema` |
 |---|---|---|---|
-| `kartograf-download/1` | `DataReport`, `CollectionReport`, `LandCoverReport`, `SoilReport`, `HsgReport` | `download.data`, `download.collections`, `landcover.manager`, `hydrology.hsg` | `mode, root, output_dir, files, raw, inputs, failed, skipped, stale, superseded, summary, notices, ok` |
-| `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, notices, ok` |
+| `kartograf-download/1` | `DataReport`, `CollectionReport`, `LandCoverReport`, `SoilReport`, `HsgReport` | `download.data`, `download.collections`, `landcover.manager`, `hydrology.hsg` | `mode, root, output_dir, files, raw, inputs, failed, skipped, stale, superseded, summary, notices, ok, attribution, terms_notice` |
+| `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, notices, ok, sources, attribution, terms_notice` |
 | `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices` |
 | `kartograf-availability/1` | `AvailabilityReport` | `download.availability` | `request, checked_at, areas, combinations, failed, notices, ok` |
 | `kartograf-sheet/1` | `SheetInfo` | `sheet_info` | `sheet, system, country, sheet_system, scale, components, zone, crs, bounds, commands, hierarchy, children, descendants` |
@@ -2023,6 +2098,9 @@ schema, and that every `result_schema` of the catalog is in the registry.
 | `kartograf-command-list/1` | `CommandList` | `catalog.model` | `tool, version, groups, commands` |
 | `kartograf-commands/1` | `CommandCatalog` | `catalog.model` | `tool, version, commands` |
 | `kartograf-guide/1` | `AgentGuide` | `guide` | `format, text` |
+| `kartograf-command-line/1` | `CommandLine` | `commands` | `command, options, run, line` |
+| `kartograf-script/1` | `ScriptResult` | `script` | `shell, kind, text, files, left_out, notices` |
+| `kartograf-gui/1` | `GuiServed` | `gui` | `url, started_at, stopped_at` |
 | `kartograf-store-overview/1` | `StoreOverview` | `store_documents` | `root, segments` |
 | `kartograf-store-entries/1` | `StoreEntries` | `store_documents` | `root, segment, units, limit, truncated, entries` |
 | `kartograf-store-sidecar/1` | `StoreSidecar` | `store_documents` | `path, sidecar` |
@@ -2039,7 +2117,8 @@ section 5; usage: USAGE 8.1):
   and the property `schema`): they are not built with `schema=`, and an unknown schema is rejected by
   `UpdatePlan.from_dict`; a plan of 0.8.0-dev without `notices` and `ok` still loads (one with
   the key `store` does not, 3.6);
-- paths in documents are absolute (exception: `request.geometry` of the availability report);
+- paths in documents are absolute (exceptions: `request.geometry` of the availability report, and
+  the `path` of each item of a detached plan, relative to its `output_dir` `"."`);
 - the key is always present (no value `null`, no elements `[]`), lists are not
   silently truncated (`kartograf-store-entries/1` carries `limit` and `truncated`);
 - `ok` is present in result documents (`-download/1`, `-plan/1`, `-availability/1`):
@@ -2125,6 +2204,51 @@ of a plain plan has `action` (`write`, `replace`, `conflict`), `path` and `reaso
 position whose source could not be checked: it stays `check_failed` without them, as in the store,
 and the plan is not `ok`; the one position of a store root that is a conflict has the track
 `store` and the same three fields.
+
+**Provider lines (Nogat DEV §20, ADR-064).** A report of `kartograf-download/1` ends with
+`attribution` and `terms_notice` (`WriteTarget`): the lines of its `files`, `raw` and `inputs`
+(`VersionedFile.lines`: `file_lines` of the version sidecar, or of the sidecar a plain file would
+have had, which `download.fetch.built_lines` builds by running the track's sidecar writer inside
+`sources.sidecar.built_sidecars`, writing nothing), merged by `merge_lines` and parted by
+`split_terms`. A plan ends with the same two keys, computed from its items (`item_lines`: G and Z
+with the products of their sources, `<period>` the year a position names, `<date>` `b.d.`; the
+lines of a CAMELS-PL release; else the registry's text) and never read from a plan file. A plain
+write merges the lines of each file into `ATTRIBUTION.txt` of its directory as soon as the file
+is in place (`store_plain_file` -> `add_lines`, under `Staging.attribution_lock`;
+`Staging.attribution` is the file as the write left it, `None` while unchanged), and
+`download.data.attribution_files` lists it last in `files[]`; a `scratch` write
+(`attributed=False`, the HSG's inputs) adds nothing. `preflight` adds `attribution_refusal` (a
+path that is no readable UTF-8 file is `conflict` `output_exists` without `force`), and `new_plan`
+adds one position `ATTRIBUTION.txt` after the items of a plain plan (`plan_attribution` on the
+lines of the items to `write` or `replace`; `fetch_reason` `built`; the track of the first item;
+`is_attribution`), which `plain_items` leaves as judged and `merge` keeps once.
+
+**Where the files of a plan come from (ADR-063 decisions 3 and 4, errata 1 and 2).** Every item
+of a plan, store or plain, says it from what the check reads, with no request more
+(`download/plan.py`): `source` is the registry key of its source (`null` for the track `store`),
+`fetch` (`Fetch`) the URL whose bytes the file is, unchanged, with `size_bytes` (the
+`Content-Length` of the probe of an `http` channel in a store plan, the length of an ATOM feed)
+and `sha256` (only where the registry pins the SHA-256 of a file downloaded whole; none does
+yet) each `null` when unknown, and otherwise `fetch_reason`: `credentials` for a source whose
+`auth` is not `none` (CORINE, its WMS preview too, before `built`) or `built` for a file
+Kartograf builds (`fetch_fields`). A file read out of an archive the registry pins (the
+CAMELS-PL members) names it in `archive` (`ArchiveMember`: `url`, `size_bytes`, `member`,
+`sha256` of the file; erratum 1). The plan lists `sources` (`PlanSource`: `key, provider,
+license, auth` as `list-sources`) in the order of their first item; `merge` joins them by key.
+Per track: `fetch` for `pl_sheet` (the URL of the index record), `laz_tile` (the OpenData URL),
+the ZIP of `cz_contours` (track `cz_sheet`), a package of `unit_package` stored as published, a
+file of an ATOM feed and the BDOT10k SHP package and raw GPKG package. A plain plan reads no
+ATOM feed: the file of a feed has the URL and length of the file the metadata cache holds from
+the last read of its dataset feed (`transport/atom.py` `cached_atom_file`, younger than the TTL,
+read in refresh mode too), else a `fetch` without `url` and `fetch_reason` `feed_not_cached`
+(erratum 2). `built` for `cz_sheet` of `cz_sheets` (the GeoTIFF unpacked from openzu with its
+CRS written, or an ImageServer export), `cz_laz` (unpacked), `pl_cutout`, `cz_cutout`, `cz_orto`
+(members of the sheet ZIP), the merged BDOT10k GeoPackage, SoilGrids, `hsg`, `feature_bbox` and
+the GeoPackage of an archive area, a member unpacked from a package or the ZIP of chosen classes,
+and the CAMELS-PL members of `release_files` (`zip_range`), and the position `ATTRIBUTION.txt` of
+a plain plan (ADR-064). A detached plan (`check_command(detached=True)`, `detached_directory`,
+`detached_plan`) is the plain write into a directory that does not exist, answered as the write
+into `.`: `output_dir` `"."`, each `path` relative to it, every file `write`.
 
 **The target in the interfaces (ADR-054 decisions 1, 11, 13, 14).** The catalog declares the two
 targets once: `catalog/shared.py` `target(files, sheets=)` gives the two `Param`s (`output_dir`
@@ -4025,7 +4149,10 @@ and `--check` (cache in refresh mode) read the feed anew.
 `resolve_atom_file` always reads the dataset feed fresh (small, carries the
 release) and selects the file by CRS category (`check_atom_crs` - without a
 network); a key missing from the cached index or a 404 of the dataset feed = ONE
-index refresh. Release = the `updated` date of the file entry, with the year
+index refresh. The file it selects is stored in `atom_cache` too (a key of its own) and
+never read back by it: `cached_atom_file` gives it without a request to a plain plan,
+which asks no feed (younger than the TTL, in refresh mode too; ADR-063 erratum 2).
+Release = the `updated` date of the file entry, with the year
 of the `year` group when present (`2024_2025-02-06`, `2026-10-04`) - the version
 label and the `metadata` signal. `fetch_atom_file` downloads atomically and compares
 the size with the feed `length` and `Content-Length`; `unpack_members` copies
@@ -4209,8 +4336,8 @@ is `collections.version_not_applicable`. `run_request` and `plan_request` hand s
 
 1. `release_jobs`: one job per `ReleaseFile`, unit `<country>_<theme>` in the slot `country/` of `hydro/pl_camels`,
    the label `published` of the first supported release whose member has the pinned SHA-256 (`holders`).
-2. A plain write first checks its targets (`preflight`) and `ATTRIBUTION.txt` (`plan_attribution`: a file that is
-   no readable UTF-8 text is `conflict` `output_exists` without `--force`), before any request.
+2. A plain write first checks its targets and `ATTRIBUTION.txt` (`preflight` with `attribution_refusal`: a file
+   that is no readable UTF-8 text is `conflict` `output_exists` without `--force`), before any request.
 3. In the store, a slot that holds a version with the pinned SHA-256 is that version (`local`, no request) unless
    `update="force"`; a plan (`--upgrade --plan`) takes only its positions.
 4. When a file has to be read (or with `update="upgrade"`), `newer_release` asks the record of the concept DOI: a
@@ -4228,8 +4355,8 @@ is `collections.version_not_applicable`. `run_request` and `plan_request` hand s
    (`Accept-Encoding: identity`, its `Content-Length` and then its length against `size`), `local_directory` and
    `extract_member` under the same checks, the ZIP removed; `extra.source.read` = `archive`.
 7. `store_file` publishes each file under its label (`VersionRef(label, "edition")`, the sidecar of 3.2); the same
-   bytes again are `unchanged`. A plain write moves the files to `DIR/<unit>.gpkg` and merges the lines into
-   `DIR/ATTRIBUTION.txt` (`write_attribution`, listed in `files[]`).
+   bytes again are `unchanged`. A plain write moves the files to `DIR/<unit>.gpkg`, and the generic plain write
+   merges the lines of each into `DIR/ATTRIBUTION.txt` (`add_lines`, listed in `files[]`; 3.6).
 
 Read timeouts: 60 s for the directory, 30 s for the concept record, 120 s for a member (its local header
 included) or the whole ZIP; the retries are those of `transport/http.py` (`fetch_range` does not retry
@@ -4238,8 +4365,8 @@ included) or the whole ZIP; the retries are those of `transport/http.py` (`fetch
 **Plan (`plan_release`).** No transfer: per file `current` (a version with the pinned SHA-256), `newer` (the slot
 holds other bytes only) or `missing`, `available_label` = the label of the release's bytes and `available_signal`
 = `{version, record, sha256}`; the concept record is asked (`NEWER_RELEASE`, or `CHECK_FAILED` when it fails). A
-plain plan has the targets of the two files and the position of `ATTRIBUTION.txt` (`write`, `replace`, `conflict`;
-none when it holds every line).
+plain plan has the targets of the two files, and `new_plan` adds the position of `ATTRIBUTION.txt` (`write`,
+`replace`, `conflict`; none when it holds every line; 3.6).
 
 **Store and read API.** The segment `hydro/pl_camels` (rule 9) with `country/pl_catchments.gpkg` and
 `country/pl_gauging-stations.gpkg`; `store.py` knows `ReleaseFilesParams` (`describe_segment`, `iter_store`), and
@@ -4260,17 +4387,31 @@ rationale: ADR-046.
 CLI group (`MODULE_ORDER`: elevation, imagery, landcover, soil, boundaries, cadastre,
 models3d, hydro, names, maps, geodesy, misc, config); `declared()` finds the modules by
 name, so a new group is one new file. `Param` carries the name, kind (`str`, `int`,
-`flag`, `bbox`, `bbox_crs`, `path`, `per_country`, `str_list`, `plan`), the CLI flag,
+`flag`, `bbox`, `bbox_crs`, `path`, `per_country`, `str_list`, `plan`, `json`: a JSON object, its text on the
+CLI), the CLI flag,
 the API argument name (`argument`), whether it is required, `allowed`
 (a provider reading the source registry when the catalog is built, not at import), the description and fields
 for the parser only (`dest`, `metavar`...). The declarations produce:
 
-- `list_commands()` -> `CommandList` (`kartograf-command-list/1`) and `command_schema(command)` ->
+- `list_commands()` -> `CommandList` (`kartograf-command-list/1`) and `command_schema(command, *, form=False)` ->
   `CommandCatalog` (`kartograf-commands/1`, one command: the name or the `operation_id`;
   `catalog/build.py`, `model.py`): `build.command_entries()` builds the entries once from the declarations
   (an option = `is_option`, enums from `meanings.py`, examples from `excerpts.py`); the page budget of
-  20,000 characters (DOC-1.7) and conformance with `schemas/nogat/commands-1.schema.json` are guarded by
-  `tests/contract/test_commands_schema.py`. The exit code and error tables:
+  20,000 characters (DOC-1.7) and conformance with `schemas/nogat/commands-1.schema.json` and
+  `command-list-1.schema.json` are guarded by `tests/contract/test_commands_schema.py`. The constraints become
+  the fields a form reads (AGI-2.3, ADR-063 decision 1): `requires` and `excludes` on the option of a rule (the
+  names that are options; `--upgrade`, a flag only the CLI has, is left out), `applies_to` and `required_when`
+  its `when` as `{option: true | [values]}` (several `applies_to` rules on one option hold together, several
+  `required_when` rules join the values of one option; another merge is a `ValueError` of the build), the
+  command's `one_of` the first non-optional `one_of` constraint, one alternative per option (`soil hsg`'s
+  `depth` group stays a group of its options); an `any_of` constraint has no field, only its message. `form=True`
+  (`commands schema --form`, J2) builds a second set of entries whose options also carry `section` and
+  `i18n.pl` (the Polish `description`, `section` and the meaning of each allowed value: the catalog messages
+  rendered with `localize`, the meanings from `messages/meanings.py`); its page may have 50,000 characters.
+  `build.rest(command)` derives the route on `kartograf server` of every entry and list row (decision 2):
+  `null` for the groups `store`, `cache`, `config` and `gui`, `POST` with `key` for a data command, `POST`
+  for a read-only command with an option of type `object`, `GET` for another read-only command, `null` for a
+  command that writes; the path `/api/v1/<group>/<verb>`. The exit code and error tables:
   `error_report.EXIT_CODES`, `ERROR_CODES` (USAGE 8.3); the 12 data commands: kind `data`
   in the declarations (`data_commands.DATA_COMMANDS`, KB-1);
 - the CLI parser (`catalog/cliparser.py::build_parser`; `cli/_parser.py::create_parser` is a
@@ -4343,7 +4484,7 @@ SIGTERM: `sigterm_interrupts()` (CLI `main`) raises `Terminated` in the main thr
 `terminated`/143. Outside `main` (library, MCP server) the signal is not intercepted.
 
 **MCP server (`src/kartograf/mcp_server.py`, `catalog/tools.py`, `_output_schema.py`).** One tool per
-command of the catalog that has a family (34), named by the `operation_id` (`kartograf_<group>_<command>`, AGI-5.2).
+command of the catalog that has a family (37), named by the `operation_id` (`kartograf_<group>_<command>`, AGI-5.2).
 `catalog/tools.py` builds them from the declarations and `command_entries()` (descriptions, `enum` values, bounds,
 examples, `dependentRequired` `bbox` -> `bbox_crs`, JSON Schema 2020-12 with
 `additionalProperties: false`; `anyOf` for a value per country) and from the mode of the server:
@@ -4368,9 +4509,72 @@ run options next to `check`,
 characters) are built by `build_instructions` from the tool names of the catalog and the state of the server. Context
 budget: `tools/list` is about 187,000 characters (83,000 without `outputSchema`; `--tools core` 66,000 and 35,000), because
 every property carries the description from the catalog and every tool an `outputSchema`; the budget of 30,000 characters
-of ADR-046 (D22) no longer holds (ADR-052, decision 9); `list_commands()` and a result page <= 20,000 characters (DOC-1.7);
+of ADR-046 (D22) no longer holds (ADR-052, decision 9); `list_commands()` and a result page <= 20,000 characters (DOC-1.7;
+the page of a form, `commands schema` with `form`, <= 50,000);
 tests enforce this (`tests/contract/test_mcp_tools.py`, the AGI-5.13 gate test in
 `tests/integration/test_mcp_server.py`). Usage and client configuration: USAGE 8.6.
+
+**HTTP server (`src/kartograf/server/`, ADR-063 decisions 2, 7 and 8).** `kartograf server`
+(`cli/server_cmd.py`, outside the catalog like `kartograf-mcp`: `cli.commands.main` hands it the
+words after `server`) serves the catalog read only at `/api/v1`. Its routes are data:
+`routes.served_commands()` takes every command whose `rest` is not `null` (the route, method and
+option kinds from the declaration), `routes.local_commands()` the others, whose paths answer
+`forbidden`/`not_served`; `openapi.py` writes OpenAPI 3.1 and `nogat-server/1` from the same
+declarations (`servers` `../v1`, so the document reads right behind Latarnik's
+`/kartograf/v1/`). The flow of a request:
+
+1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_RequestLimit`:
+   the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
+   that is no trusted proxy) is a visitor of the daily totals and a hit of the request limit
+   (`429 rate_limited`, `Retry-After`).
+2. Starlette's routing: no route is `404 not_found`, another method `405 method_not_allowed`
+   with `Allow` (`app._http_error`).
+3. The endpoint reads the options: the query of a `GET` (`routes.query_options`), the JSON body
+   of a `POST` (at most 4 MiB) and its only query parameter `check`.
+4. `calls.prepare` in a worker thread, without network: the refusals (`path_option`,
+   `writes_disabled`, an input file of the line of a direct script), then `validate_command`, so
+   a mistake costs no plan; the result is a `Call`.
+5. A call that plans hits the plan limit; `Call.run` runs in a worker thread, at most four with
+   the network at once: `check_command(..., detached=True, cache=...)` of a data command, else
+   `run_command`; a plan or direct script of more than `plan_max_units` units is
+   `too_many_units`. The server's `MetadataCache` has `refresh_ttl_seconds` = `index_max_age`, so
+   an index answer younger than that is reused.
+6. The answer: the envelope `kartograf-result/1` (`Content-Language: en`), and `analyses_run`
+   counts a plan or a script; any `KartografError` is a problem document (`problems.problem`,
+   texts in the language of `Accept-Language`, `errors[]` pointing into `/query/` or `/body/`);
+   another exception is `500 internal_error` with a fixed text, its cause in the app log.
+
+`serving.serve` binds the socket itself (`port_in_use` is a `ConflictError` before uvicorn
+starts), runs uvicorn with `log_config=None`, `access_log=False` and no proxy headers, writes the
+lifecycle records `start` and `stop` of `ServerLog` and stops on `SIGINT` or `SIGTERM` without
+raising, so the command ends with 0. The lifespan of the app writes `stats.jsonl` every 300 s
+and at shutdown and closes the metadata cache. Tests: `tests/integration/test_server_app.py`
+(TestClient), `tests/contract/test_server_contract.py` (the OpenAPI document against the OAS 3.1
+schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_parity_rest.py`
+(REST = API = CLI: every served `GET` example, `script generate`, and the detached LAZ plan
+against recorded WFS answers), `tests/contract/test_server_cli.py`,
+`tests/unit/test_server_limits.py`, `tests/unit/test_server_stats.py`. Usage: USAGE 8.8.
+
+**GUI (`src/kartograf/gui/`, ADR-063 decision 9).** `kartograf gui serve` is a catalog command
+(group `gui`, `rest` `null`, no MCP tool; `cli/gui_cmd.py` -> `serve_gui` -> `GuiServed`,
+`kartograf-gui/1`). `serve_gui` reads the deployment's settings first (`GuiSite.from_config`:
+the base maps of the kit's catalogue, the app menu of `[nogat.gui]`, the regulamin of
+`[nogat.operator]`; a wrong base map setting is `invalid_config` before anything listens), then
+runs `create_gui_app` through the server's `serving.run_app`: the application of `kartograf
+server` with a `Page`, whose routes (`web/` at `/`, `site.json`, `/regulamin.html`) come after
+the API's, whose headers (the CSP naming only the base maps' origins) go on every answer and
+whose HTML pages count in the request limit and the daily totals (`page_views`); `gui` and
+`terms` join its entry in `nogat-server/1`. The page is static ES modules (`web/src/`): it finds
+its API as its tool's entry in `GET /api/v1/server`, builds the form with the kit's
+`<nogat-command-form>` from `commands schema --form`, writes and reads the line through
+`commands format` and `commands parse`, checks the plan with `POST <group>/download?check=true`
+and asks `POST script/generate` for (b) and (c); it holds no data logic of its own beyond the
+footprints of PL-1992 sheets, computed from the code as `core/sheet_parser.py` does. The kit
+files and the vendored MapLibre are copied byte for byte and pinned by hash
+(`tests/contract/test_gui_kit.py`). Tests: `tests/unit/test_gui_app.py`,
+`tests/contract/test_parity_gui.py` and the browser tests `tests/e2e/test_gui_flow.py`
+(Playwright, marker `e2e`, plans recorded in `tests/fixtures/gui/real_2026_11_25/`). Usage:
+USAGE 1.16.
 
 **New command through the catalog.** Six steps:
 

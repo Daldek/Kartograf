@@ -37,7 +37,13 @@ and allowed values);
 ``parse_command``, ``validate_command``, ``format_command``, ``run_command``
 and ``check_command`` work on every command of the catalog as data: the last two
 return the ``kartograf-result/1`` envelope (``CommandResult``: ``status``, ``items``,
-``notices`` and the report as ``result``), as the CLI ``--json`` prints it. Other
+``notices`` and the report as ``result``), as the CLI ``--json`` prints it.
+``generate_script`` writes the bash or PowerShell script of a data command for the
+user's own machine (``script generate``, ADR-063): the one that runs its line with a
+released Kartograf, or the one that downloads the files of its plan directly
+(``ScriptResult``, ``kartograf-script/1``). ``serve_gui`` serves the page of plans and
+scripts with the read-only API of ``kartograf server`` on this computer until it is
+stopped (``gui serve``, ADR-063; ``GuiServed``, ``kartograf-gui/1``). Other
 reports of the document family: ``describe_sheet``, ``find_sheets``, ``list_sources``,
 ``list_layers``, ``get_cache_info``, ``get_cache_path``, ``clear_cache``,
 ``get_config``, ``store_root`` (the default store root with its source and marker,
@@ -119,11 +125,14 @@ from kartograf.catalog import command_schema, list_commands
 from kartograf.catalog.model import CommandCatalog, CommandList
 from kartograf.commands import (
     CommandCall,
+    CommandLine,
     check_command,
     format_command,
     parse_command,
+    read_command_line,
     run_command,
     validate_command,
+    write_command_line,
 )
 from kartograf.config import Config, StoreRoot, get_config, store_root
 from kartograf.core.bbox import BBox, transform_bbox
@@ -217,16 +226,21 @@ from kartograf.exceptions import (
     InvalidLayoutError,
     InvalidSidecarError,
     KartografError,
+    MethodNotAllowedError,
     MissingDependencyError,
     NoCoverageError,
+    NotFoundError,
     ParseError,
+    RateLimitedError,
     ReleaseLayoutError,
     ResolutionMismatchError,
     StoreUnavailableError,
+    UnsupportedError,
     UsageError,
     ValidationError,
     YearRangeError,
 )
+from kartograf.gui import GuiServed, serve_gui
 from kartograf.guide import AgentGuide, agent_guide
 from kartograf.hydrology.hsg import (
     HsgReport,
@@ -264,6 +278,7 @@ from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
 from kartograf.providers.pl.prg import discover_teryts_for_bbox, teryt_for_point
 from kartograf.providers.soilgrids import SoilGridsProvider
+from kartograf.script import ScriptResult, generate_script
 from kartograf.sheet_info import SheetInfo, SheetList, describe_sheet, find_sheets
 from kartograf.source_info import (
     LayerList,
@@ -297,7 +312,7 @@ from kartograf.transform.crs import PinnedTransform
 from kartograf.transport.http import get_with_retry, make_gugik_session
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 __all__ = [
     # Cache
@@ -463,6 +478,10 @@ __all__ = [
     "ForbiddenError",
     "MissingDependencyError",
     "CommandNotRebuildableError",
+    "UnsupportedError",
+    "NotFoundError",
+    "MethodNotAllowedError",
+    "RateLimitedError",
     # Sources, layers and the metadata cache as data (spec 5.4.6-5.4.9)
     "list_sources",
     "SourceList",
@@ -493,11 +512,20 @@ __all__ = [
     "parse_command",
     "validate_command",
     "format_command",
+    "CommandLine",
+    "read_command_line",
+    "write_command_line",
     "run_command",
     "check_command",
     "command_for_file",
     "CommandResult",
     "ResultItem",
+    # Scripts of a request for the user's own machine (`script generate`, ADR-063)
+    "generate_script",
+    "ScriptResult",
+    # The page of plans and scripts on this computer (`gui serve`, ADR-063)
+    "serve_gui",
+    "GuiServed",
     # Errors as data (`kartograf-error/1`, spec 6)
     "ErrorReport",
     "error_report",

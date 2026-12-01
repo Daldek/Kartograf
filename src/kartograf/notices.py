@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from kartograf.messages import Lang, localize, message
+from kartograf.messages import DEFAULT_LANG, LANGS, Lang, Message, localize, message
 
 SHEET_LIST = "sheet_list"
 GEOMETRY_LAYER_DEFAULT = "geometry_layer_default"
@@ -119,10 +119,11 @@ def cli_flag(name: str) -> str:
 
 @dataclass(frozen=True)
 class Notice:
-    """An ASCII message about data, identified independently of its wording.
+    """A message about data, identified independently of its wording.
 
-    ``message`` is English; a catalog `kartograf.messages.Message` there can be
-    rendered in another language (`localized`).
+    ``message`` is English and ASCII; a catalog `kartograf.messages.Message` there
+    can be rendered in another language (`localized`), Polish with its diacritics,
+    and its JSON form carries that rendering beside the English text.
     """
 
     level: Literal["info", "warning"]
@@ -130,13 +131,39 @@ class Notice:
     message: str
 
     def __post_init__(self) -> None:
-        """Check that the message of the notice is ASCII."""
-        if not self.message.isascii():
+        """Check that the English message of the notice is ASCII."""
+        english = getattr(self.message, "lang", DEFAULT_LANG) == DEFAULT_LANG
+        if english and not self.message.isascii():
             raise ValueError("The message of a notice must be ASCII")
 
     def localized(self, lang: Lang) -> "Notice":
         """Return the notice with its message rendered in ``lang``."""
-        return replace(self, message=localize(self.message, lang))
+        text = self.message
+        return replace(
+            self, message=text.localized(lang) if isinstance(text, Message) else text
+        )
+
+    def __json__(self, ctx: object) -> dict[str, object]:
+        """Return the JSON form (``kartograf.serialization`` hook).
+
+        ``level``, ``code`` and the English ``message``, as every document has it
+        (AGI-9.2); a catalog message adds ``i18n``, its text in each other language
+        of the catalog (``{"pl": ...}``, with the Polish letters), for a page that
+        shows the notice in the language of its reader (ADR-063 amendment 1). A
+        notice read back from a document has its English text only.
+        """
+        document: dict[str, object] = {
+            "level": self.level,
+            "code": self.code,
+            "message": localize(self.message, DEFAULT_LANG),
+        }
+        if isinstance(self.message, Message):
+            document["i18n"] = {
+                lang: localize(self.message, lang)
+                for lang in LANGS
+                if lang != DEFAULT_LANG
+            }
+        return document
 
 
 class NoticeSink:

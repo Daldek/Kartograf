@@ -13,6 +13,7 @@ import pkgutil
 import subprocess
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,12 @@ import pytest
 import kartograf
 from kartograf.cache_info import CacheEntries, CacheInfo
 from kartograf.catalog import command_schema, list_commands
-from kartograf.catalog.model import EnumValue, OptionEntry
+from kartograf.catalog.model import (
+    EnumValue,
+    OptionEntry,
+    OptionI18nEntry,
+    OptionPolishTexts,
+)
 from kartograf.config import Config, ConfigFileInfo, IgnoredKey, Setting, StoreInfo
 from kartograf.core.bbox import BBox
 from kartograf.download.availability import (
@@ -33,15 +39,23 @@ from kartograf.download.availability import (
 from kartograf.download.collections import CollectionReport
 from kartograf.download.data import DataReport, SkippedUnit, UnitFailure, UnitFile
 from kartograf.download.fetch import VersionedFile
-from kartograf.download.plan import PlanItem, UpdatePlan
+from kartograf.download.plan import (
+    ArchiveMember,
+    Fetch,
+    PlanItem,
+    PlanSource,
+    UpdatePlan,
+)
 from kartograf.envelope import ResultItem, wrap
 from kartograf.error_report import error_report
 from kartograf.exceptions import ValidationError
+from kartograf.gui import GuiServed
 from kartograf.hydrology.hsg import HsgReport
 from kartograf.landcover.manager import LandCoverReport, SoilReport
 from kartograf.marker import StoreInit
 from kartograf.notices import Notice
 from kartograf.providers.pl.gugik_laz import LazTile, SupersededLazTile
+from kartograf.script import LeftOutFile, ScriptFile, ScriptResult
 from kartograf.serialization import SCHEMAS, Document, encode
 from kartograf.sheet_info import (
     SheetDescendants,
@@ -58,6 +72,7 @@ from kartograf.source_info import (
     SourceList,
     YearInfo,
 )
+from kartograf.sources.descriptor import LicenseInfo
 from kartograf.store import Sidecar, StoreEntry, describe_segment
 from kartograf.store_documents import StoreEntries, StoreOverview, StoreSidecar
 
@@ -93,6 +108,23 @@ def _unit_failure() -> UnitFailure:
     return UnitFailure("N-34-130-D", "PL", "HTTP 500", "download")
 
 
+def _fetch() -> Fetch:
+    return Fetch("https://example.test/a.asc", 48, SHA256)
+
+
+def _archive() -> ArchiveMember:
+    return ArchiveMember("https://example.test/r.zip", 4096, "r/a.gpkg", SHA256)
+
+
+def _plan_source() -> PlanSource:
+    return PlanSource(
+        "pl.gugik.nmt_1m",
+        "GUGiK",
+        LicenseInfo("pl-gugik", "Dane GUGiK", "https://example.org/licencja"),
+        "none",
+    )
+
+
 def _plan_item() -> PlanItem:
     return PlanItem(
         track="pl_sheet",
@@ -108,6 +140,10 @@ def _plan_item() -> PlanItem:
         action="write",
         path=STORE / f"{SHEET}.asc",
         reason="output_exists",
+        source="pl.gugik.nmt_1m",
+        fetch=_fetch(),
+        fetch_reason="built",
+        archive=_archive(),
     )
 
 
@@ -196,6 +232,7 @@ def _plan() -> Document:
         kartograf_version="0.8.0",
         items=(_plan_item(),),
         notices=(_notice(),),
+        sources=(_plan_source(),),
     )
 
 
@@ -483,6 +520,47 @@ def _command_schema() -> Document:
     return command_schema("elevation download")
 
 
+def _command_line() -> Document:
+    return kartograf.write_command_line(
+        "elevation download",
+        options={"product": "nmt", "sheet": SHEET, "root": str(STORE), "check": True},
+    )
+
+
+def _script_file() -> ScriptFile:
+    return ScriptFile(
+        f"{SHEET}.asc",
+        SHEET,
+        "https://example.test/a.asc",
+        48,
+        SHA256,
+        "pl.gugik.nmt_1m",
+    )
+
+
+def _left_out_file() -> LeftOutFile:
+    return LeftOutFile("N-34-130-D-d-2-3.asc", "N-34-130-D-d-2-3", "no_url")
+
+
+def _script() -> Document:
+    return ScriptResult(
+        "bash",
+        "direct",
+        "#!/usr/bin/env bash\n",
+        (_script_file(),),
+        (_left_out_file(),),
+        (_notice(),),
+    )
+
+
+def _gui() -> Document:
+    return GuiServed(
+        "http://127.0.0.1:8065/",
+        datetime(2026, 11, 25, 10, 0, tzinfo=UTC),
+        datetime(2026, 11, 25, 12, 0, tzinfo=UTC),
+    )
+
+
 def _command_entry() -> object:
     return command_schema("elevation download").commands[0]
 
@@ -503,6 +581,18 @@ def _full_option() -> OptionEntry:
         examples=(["0-5cm"],),
         one_of="area",
         path_role="input",
+        section="Product parameters",
+        requires=("property",),
+        excludes=("depth_rule",),
+        applies_to={"product": ("soil",)},
+        required_when={"stat": True},
+        i18n=OptionI18nEntry(
+            OptionPolishTexts(
+                "Przedzialy glebokosci.",
+                "Parametry produktu",
+                {"0-5cm": "Przedzial glebokosci 0-5cm ponizej powierzchni."},
+            )
+        ),
     )
 
 
@@ -536,6 +626,9 @@ DOCUMENTS: dict[str, tuple[Callable[[], Document], ...]] = {
     "kartograf-command-list/1": (_command_list,),
     "kartograf-commands/1": (_command_schema,),
     "kartograf-guide/1": (_agent_guide,),
+    "kartograf-command-line/1": (_command_line,),
+    "kartograf-script/1": (_script,),
+    "kartograf-gui/1": (_gui,),
 }
 
 # schema -> the keys of the document in order (``schema`` first)
@@ -571,6 +664,9 @@ CONTRACT: dict[str, list[str]] = {
         "items",
         "notices",
         "ok",
+        "sources",
+        "attribution",
+        "terms_notice",
     ],
     "kartograf-availability/1": [
         "schema",
@@ -597,6 +693,8 @@ CONTRACT: dict[str, list[str]] = {
         "summary",
         "notices",
         "ok",
+        "attribution",
+        "terms_notice",
     ],
     "kartograf-sources/1": ["schema", "group", "products", "sources"],
     "kartograf-layers/1": [
@@ -670,6 +768,17 @@ CONTRACT: dict[str, list[str]] = {
     "kartograf-command-list/1": ["schema", "tool", "version", "groups", "commands"],
     "kartograf-commands/1": ["schema", "tool", "version", "commands"],
     "kartograf-guide/1": ["schema", "format", "text"],
+    "kartograf-command-line/1": ["schema", "command", "options", "run", "line"],
+    "kartograf-script/1": [
+        "schema",
+        "shell",
+        "kind",
+        "text",
+        "files",
+        "left_out",
+        "notices",
+    ],
+    "kartograf-gui/1": ["schema", "url", "started_at", "stopped_at"],
 }
 
 # type name -> (a value, the keys of its object in order); spec 5.3 and 5.4
@@ -724,7 +833,23 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "action",
             "path",
             "reason",
+            "source",
+            "fetch",
+            "fetch_reason",
+            "archive",
         ],
+    ),
+    "Fetch": (_fetch, ["url", "size_bytes", "sha256"]),
+    "ArchiveMember": (_archive, ["url", "size_bytes", "member", "sha256"]),
+    "PlanSource": (_plan_source, ["key", "provider", "license", "auth"]),
+    "ScriptFile": (
+        _script_file,
+        ["name", "unit", "url", "size_bytes", "sha256", "source"],
+    ),
+    "LeftOutFile": (_left_out_file, ["name", "unit", "reason"]),
+    "LicenseInfo": (
+        lambda: _plan_source().license,
+        ["id", "attribution", "url"],
     ),
     "LazTile": (
         _laz_tile,
@@ -875,7 +1000,16 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     ),
     "CommandRow": (
         lambda: list_commands().commands[0],
-        ["name", "operation_id", "summary", "families", "read_only", "check"],
+        [
+            "name",
+            "operation_id",
+            "summary",
+            "families",
+            "read_only",
+            "check",
+            "effects",
+            "rest",
+        ],
     ),
     "CommandEntry": (
         _command_entry,
@@ -889,7 +1023,9 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "result",
             "effects",
             "check",
+            "rest",
             "families",
+            "one_of",
             "rules",
             "examples",
             "errors",
@@ -912,13 +1048,28 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "description",
             "one_of",
             "path_role",
+            "section",
+            "requires",
+            "excludes",
+            "applies_to",
+            "required_when",
+            "i18n",
         ],
+    ),
+    "OptionI18nEntry": (lambda: _full_option().i18n, ["pl"]),
+    "OptionPolishTexts": (
+        lambda: _full_option().i18n.pl,  # type: ignore[union-attr]
+        ["description", "section", "enum"],
     ),
     "EnumValue": (lambda: _full_option().enum[0], ["value", "meaning"]),  # type: ignore[index]
     "ResultEntry": (lambda: _command_entry().result, ["schema", "cardinality"]),  # type: ignore[attr-defined]
     "EffectsEntry": (
         lambda: _command_entry().effects,  # type: ignore[attr-defined]
         ["read_only", "writes", "idempotent", "network", "destructive"],
+    ),
+    "RestEntry": (
+        lambda: _command_entry().rest,  # type: ignore[attr-defined]
+        ["method", "path", "key"],
     ),
     "ExampleEntry": (
         lambda: _command_entry().examples[0],  # type: ignore[attr-defined]

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from kartograf.attribution import source_line
 from kartograf.config import resolve_root
 from kartograf.download.data import (
     DOWNLOAD_FILL,
@@ -36,6 +37,7 @@ from kartograf.download.data import (
     UnitFailure,
     UnitFile,
     WriteTarget,
+    attribution_files,
 )
 from kartograf.download.plan import plans
 from kartograf.exceptions import ValidationError
@@ -857,7 +859,14 @@ class HSGCalculator:
                 bbox=selection.get("bbox_obj"), sheet=selection.get("sheet")
             )
             slot = self._slot(selection, layers, stat)
-            item = inspect_version(slot, track=_HSG_TRACK, unit=unit, signal="none")
+            item = inspect_version(  # computed from the inputs: built
+                slot,
+                track=_HSG_TRACK,
+                unit=unit,
+                signal="none",
+                source=_SOILGRIDS,
+                fetch=None,
+            )
             return new_plan(self._root, [item])
         inputs = self._input_items(selection, layers, stat, sink)
         return new_plan(
@@ -892,10 +901,12 @@ class HSGCalculator:
 
         Plan position of the HSG: ``current`` when a version of the current
         local inputs exists and every input is current; ``check_failed`` when an
-        input could not be checked; otherwise ``missing`` (to compute).
+        input could not be checked; otherwise ``missing`` (to compute). The file is
+        computed from the inputs (``fetch_reason`` ``built``), stored with the
+        SoilGrids source of its inputs.
         """
         from kartograf.download.fetch import local_version
-        from kartograf.download.plan import PlanItem
+        from kartograf.download.plan import PlanItem, fetch_fields
         from kartograf.landcover.store import selection_unit
 
         slot = self._slot(selection, layers, stat)
@@ -912,6 +923,7 @@ class HSGCalculator:
             status = "current"
         else:
             status = "missing"
+        fetch, why = fetch_fields(_SOILGRIDS, None)
         return PlanItem(
             track=_HSG_TRACK,
             segment=slot.segment,
@@ -926,6 +938,9 @@ class HSGCalculator:
             available_signal=None,
             status=status,
             error=failed[0].error if failed else None,
+            source=_SOILGRIDS,
+            fetch=fetch,
+            fetch_reason=why,
         )
 
     def _calculate(
@@ -1042,7 +1057,8 @@ class HSGCalculator:
 
         The SoilGrids inputs are fetched into private directories of the staging
         directory and removed with it: only the HSG raster reaches the output
-        directory, under its slot name. An input that failed leaves the HSG out.
+        directory, under its slot name, and its line SG reaches ``ATTRIBUTION.txt``
+        there (listed after it, DEV-20.5). An input that failed leaves the HSG out.
         """
         from kartograf.exceptions import DownloadError
         from kartograf.sources.registry import get_source
@@ -1074,8 +1090,9 @@ class HSGCalculator:
                 except DownloadError as e:
                     logger.debug("HSG %s: %s", unit, e)
                     failed.append(UnitFailure(unit, country, reason(e), "download"))
+        found = (UnitFile(unit, country, hsg),) if hsg is not None else ()
         return HsgReport(
-            files=(UnitFile(unit, country, hsg),) if hsg is not None else (),
+            files=(*found, *attribution_files(self._root, found)),
             inputs=(),
             failed=tuple(failed),
             stale=(),
@@ -1091,12 +1108,17 @@ class HSGCalculator:
         files: "list[VersionedFile]",
         sink: "NoticeSink",
     ) -> "VersionedFile":
-        """Compute the HSG of the staged inputs and move it into the output folder."""
+        """Compute the HSG of the staged inputs and move it into the output folder.
+
+        The raster carries the line of SoilGrids, whose data it is derived from (SG,
+        DEV-20.10), as its sidecar in the store would.
+        """
         from kartograf.download.fetch import (
             discard_staging,
             new_staging,
             store_plain_file,
         )
+        from kartograf.sources.registry import get_source
 
         staged = new_staging(slot)
         try:
@@ -1104,7 +1126,8 @@ class HSGCalculator:
         except BaseException:
             discard_staging(staged, slot)
             raise
-        stored = store_plain_file(slot, staged)
+        line = source_line(get_source(_SOILGRIDS))
+        stored = store_plain_file(slot, staged, lines=() if line is None else (line,))
         if empty:
             _warn_empty(sink, unit_of(stored.path, self._root))
         return stored

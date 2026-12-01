@@ -102,6 +102,7 @@ from kartograf.download.data import (
     UnitFailure,
     UnitFile,
     WriteTarget,
+    attribution_files,
 )
 from kartograf.download.fetch import (
     FileSlot,
@@ -134,10 +135,12 @@ from kartograf.download.options import (
     validate_request_bbox,
 )
 from kartograf.download.plan import (
+    Fetch,
     ItemStatus,
     PlanItem,
     Track,
     UpdatePlan,
+    fetch_fields,
     new_plan,
     refusal_plan,
     require_store,
@@ -215,6 +218,7 @@ from kartograf.sources.sidecar import emit_sidecar
 from kartograf.transport.atom import (
     AtomFile,
     atom_segment_tokens,
+    cached_atom_file,
     check_atom_crs,
     fetch_atom_file,
     resolve_atom_file,
@@ -3247,6 +3251,47 @@ def _record_edition(job: UnitJob) -> Callable[[], Edition] | None:
     return lambda: Edition(id=record.label, url=url)
 
 
+def _job_fetch(job: UnitJob) -> Fetch | None:
+    """Return what a plan says of the URL whose bytes the file of ``job`` is.
+
+    ``None`` for a file built rather than fetched (ADR-063 decision 3): the objects of
+    an area written into a GeoPackage (``feature_bbox``, the layers of an archive), the
+    member unpacked from a package (``UnitPackageParams.unpack``) or the ZIP of the
+    members of the chosen classes. Any other package (a URL template or the record of
+    an index) and a file of an ATOM feed are stored as published: their URL, with the
+    size a volume check read; the URL of a feed file is the feed's, unknown here.
+    """
+    params = job.channel.params
+    if job.layers:
+        return None
+    if isinstance(params, UnitPackageParams) and (
+        job.classes
+        or (
+            job.variant is not None
+            and job.variant.file_kind == "zip"
+            and params.unpack is not None
+        )
+    ):
+        return None
+    if job.atom:
+        found = job.atom_file
+        return Fetch(None) if found is None else Fetch(found.url, found.length)
+    return Fetch(job.url, job.size)
+
+
+def _cached_fetch(job: UnitJob, cache: MetadataCache | None) -> Fetch:
+    """Return the ``fetch`` of the file of an ATOM job in a plain plan, no request.
+
+    A plain plan asks no feed: the URL and the length are those of the file the cache
+    holds from the last read of its dataset feed (ADR-063 erratum 2); without it the
+    URL is not known.
+    """
+    params = job.channel.params
+    assert isinstance(params, AtomFilesParams)
+    found = cached_atom_file(params, key=job.atom_key, crs=job.atom_crs, cache=cache)
+    return Fetch(None) if found is None else Fetch(found.url, found.length)
+
+
 def inspect_job(
     job: UnitJob,
     *,
@@ -3261,25 +3306,49 @@ def inspect_job(
     of the ATOM feeds (``None``: one per thread of this module); ``cache``:
     the metadata cache of the ATOM feed index (revalidated: a check must see
     a new edition). A file of an index record is compared by the record's
-    label (signal ``index``), never downloaded.
+    label (signal ``index``), never downloaded. The ``fetch`` of the position
+    (`_job_fetch`) takes the URL and the length of a feed file from the answer the
+    edition read, never from a request of its own. A plain plan reads no feed: the
+    file of an ATOM feed has the URL and the length of the file the cache holds
+    (`_cached_fetch`), else a ``fetch`` without URL and ``fetch_reason``
+    ``feed_not_cached`` (ADR-063 erratum 2).
     """
     edition: Callable[[], Edition] | None
+    found: list[AtomFile] = []
     if job.atom:
-        edition = _atom_edition(_atom_file(job, session, cache, refresh=True))
+        lookup = _atom_file(job, session, cache, refresh=True)
+
+        def atom() -> AtomFile:
+            file = lookup()
+            found.append(file)
+            return file
+
+        edition = _atom_edition(atom)
     else:
         edition = _record_edition(job)
     available: tuple[str | None, dict[str, Any] | None] = (None, None)
     if job.record is not None and edition is not None:
         available = (job.record.label, {"url": job.url, **job.record.raw})
-    return inspect_version(
+    fetch = _job_fetch(job)
+    plain_atom = job.atom and plain_of(job.slot.root) is not None
+    if plain_atom and fetch is not None and fetch.url is None:
+        fetch = _cached_fetch(job, cache)
+    item = inspect_version(
         job.slot,
         track=track,
         unit=job.unit,
         signal=job.signal,
+        source=job.descriptor.key,
+        fetch=fetch,
         probe=_probe(job, session),
         edition=edition,
         available=available,
     )
+    if found and item.fetch is not None:
+        item = replace(item, fetch=Fetch(found[-1].url, found[-1].length))
+    elif plain_atom and item.fetch is not None and item.fetch.url is None:
+        item = replace(item, fetch_reason="feed_not_cached")
+    return item
 
 
 def _input_keys(jobs: Sequence[UnitJob]) -> set[_SLOT_KEY]:
@@ -3336,14 +3405,25 @@ def _layers_item(job: UnitJob, archive: PlanItem | None, track: Track) -> PlanIt
     ``current`` when a version written from the local archive exists,
     ``missing`` otherwise or without a local archive, ``check_failed`` (with its
     error) when the archive could not be checked; the label is the edition of
-    the archive. In a plain write: the position of its target.
+    the archive. In a plain write: the position of its target. The GeoPackage is
+    written from the layers of the archive (``fetch_reason`` ``built``).
     """
     assert job.archive is not None
+    source = job.descriptor.key
     if plain_of(job.slot.root) is not None:
-        return inspect_version(job.slot, track=track, unit=job.unit, signal=job.signal)
+        return inspect_version(
+            job.slot,
+            track=track,
+            unit=job.unit,
+            signal=job.signal,
+            source=source,
+            fetch=None,
+        )
     local = local_version(job.slot)
-    source = local_version(job.archive.slot)
-    written = _layers_version(job.slot, source.sha256) if source is not None else None
+    written_by = local_version(job.archive.slot)
+    written = (
+        _layers_version(job.slot, written_by.sha256) if written_by is not None else None
+    )
     status: ItemStatus
     error: str | None = None
     if archive is not None and archive.status == "check_failed":
@@ -3353,6 +3433,7 @@ def _layers_item(job: UnitJob, archive: PlanItem | None, track: Track) -> PlanIt
     else:
         status = "missing"
     variant = job.archive.variant
+    fetch, why = fetch_fields(source, None)
     return PlanItem(
         track=track,
         segment=job.slot.segment,
@@ -3365,6 +3446,9 @@ def _layers_item(job: UnitJob, archive: PlanItem | None, track: Track) -> PlanIt
         available_signal=None,
         status=status,
         error=error,
+        source=source,
+        fetch=fetch,
+        fetch_reason=why,
     )
 
 
@@ -3831,18 +3915,17 @@ def run_layers_job(
     def write(
         data: Path, ref: VersionRef, digest: ContentDigest, http: dict[str, Any] | None
     ) -> None:
-        extra: dict[str, Any] = {
-            "source": source,
-            "source_files": [
+        extra: dict[str, Any] = {"source": source}
+        if stored:  # a plain file has no sidecar to name the archive of the store in
+            extra["source_files"] = [
                 {
                     "name": "archive",
                     "file": archive.version_path.relative_to(job.slot.root).as_posix(),
                     "sha256": archive.sha256,
                     "label": archive.label,
                 }
-            ],
-            **job.extra,
-        }
+            ]
+        extra.update(job.extra)
         if job.parent:
             extra["parent_request"] = job.parent
         emit_sidecar(
@@ -3971,8 +4054,9 @@ def download_collection(
     registry supports without it). An area of ``pgw`` is read from the national
     archive in the store (downloaded once when missing, reported in ``inputs``;
     ADR-059). The files of a CAMELS-PL release are read out of its ZIP by range
-    requests, a store version only when their bytes change, and a plain write adds
-    ``ATTRIBUTION.txt`` with their provider lines (ADR-062). Files:
+    requests, a store version only when their bytes change (ADR-062). A plain write
+    merges the provider lines of its files into ``ATTRIBUTION.txt`` of the directory,
+    listed last in ``files`` when the write changed it (DEV-20.5, ADR-064). Files:
     ``<grupa>/<kraj>_<zrodlo>[_<tokeny>]/{teryt/<T>|bbox/<coords>|country/<kod>[-<temat>]|ku/<kod>|<arkusz>|<strefa>/<kafel>}``
     with versions in ``versions/`` (ADR-042 D8, ADR-043). ``update``/``plan``
     as in every store command (``plan`` from ``check_collection`` with
@@ -4033,6 +4117,7 @@ def download_collection(
             sink=sink,
             on_progress=on_progress,
         )
+        files = (*files, *attribution_files(request.root, files))
         stored, plain = report_target(request.root)
     ok = not stale and (not failed or _auto_partial_success(request, failed, sink))
     return CollectionReport(
@@ -4561,6 +4646,7 @@ def plan_request(
         assert release.release is not None
         return plan_release(
             request.root,
+            release.descriptor,
             release.channel,
             release.release,
             segment=release.segment,
