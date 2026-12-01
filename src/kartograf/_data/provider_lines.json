@@ -1,5 +1,5 @@
 {
-  "source": "Nogat DEVELOPMENT_STANDARDS 1.3, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092)",
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4)",
   "lines": [
     {
       "code": "S",
@@ -29,7 +29,10 @@
     },
     {
       "code": "L",
-      "text": "Źródło danych: CAMELS-PL {version} (Brzezińska i in., {year}), https://doi.org/{doi}, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "text": "Źródło danych: {authors} ({year}). {title} (Version {version}) [Dataset]. Zenodo. https://doi.org/{doi}, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "former": [
+        "Źródło danych: CAMELS-PL {version} (Brzezińska i in., {year}), https://doi.org/{doi}, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+      ],
       "order": 5,
       "processed_code": "LP",
       "processed": "Dane CAMELS-PL zostały przetworzone"

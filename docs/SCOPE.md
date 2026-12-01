@@ -1266,7 +1266,7 @@ kartograf/
 ├── config.py             # get_config, Config, store_root, StoreRoot — nogat.toml, KARTOGRAF_*/NOGAT_* variables, user directories (kartograf-config/1)
 ├── marker.py             # init_store, check_store, StoreInit, store_state — the store marker kartograf-store.json (ADR-054)
 ├── output.py             # plain output (--output-dir): ordinary files without metadata (ADR-054)
-├── attribution.py        # provider lines of Nogat DEV §20 (provider_lines, merge_lines, source_line, file_lines): the G, SG and Z of sidecars, reports and plans, ATTRIBUTION.txt of every plain write (ADR-062, ADR-064)
+├── attribution.py        # provider lines of Nogat DEV §20 (provider_lines, merge_lines, release_lines, source_line, file_lines): the G, SG and Z of sidecars, reports and plans, the S, P, L and RD of CAMELS-PL with L the citation of its release (_data/release_citations.json), ATTRIBUTION.txt of every plain write (ADR-062 erratum 2, ADR-064)
 ├── interrupt.py          # SIGTERM like Ctrl-C, stop of the threads of a pool (run_parallel)
 ├── testing.py            # offline fixtures of the store and sidecars for consumers (build_fixture_store, build_pgw_store, build_camels_store)
 ├── messages/             # message catalog: English default and Polish variant of every text for a person
@@ -1533,9 +1533,10 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-11-14 | 3.31 | Docs audit against the `develop` code: status (0.8.0 unreleased), exit codes 10/11 of failed units (2.5, 3.2), missing commands `sheet find`, `store`, `config show`, `commands guide` (2.9), Python API equal to `__all__` (2.10), counts of commands, documents and MCP tools (2.9, 2.17), module tree (4.1), dependencies `platformdirs`, `shapely`, `mcp` (4.2), `mypy src tests` (6.2) |
 | 2026-11-23 | 3.32 | CAMELS-PL catchments and gauging stations (2.14.2; ADR-062): `hydro download --product camels`, CLI (2.9), `ReleaseLayoutError` (2.10), modules (4.1), sources (5), criteria (6.1) |
 | 2026-11-29 | 3.33 | The GUI, plans and scripts (ADR-063): `kartograf gui serve` and the read-only `kartograf server` leave the 1.0+ list and the "web GUI = Archiwista" lines (3.1, 3.3), `script generate`, `gui serve` and `server` in the CLI (2.9), counts of commands and documents (2.17), modules (4.1), Starlette and uvicorn (4.2); status v0.9.0 released |
+| 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; ADR-062 erratum 2): `attribution.py` in the module tree (4.1) |
 
 ---
 
-**Document version:** 3.33
-**Last updated:** 2026-11-29
+**Document version:** 3.34
+**Last updated:** 2026-11-30
 **Status:** v0.9.0 released (2026-11-25); the changes after it in `docs/CHANGELOG.md` [Unreleased]

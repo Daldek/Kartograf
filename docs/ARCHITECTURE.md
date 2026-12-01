@@ -298,7 +298,7 @@ Notes that are easy to overlook:
 - `download/releases.py` (the files of the releases of a published data set, ADR-062, section
   4.10.1) imports at module level `transport.zip_range` (the members of a ZIP by range requests),
   `transport.http` (`download_to`, `get_with_retry`, `RANGE_UNSUPPORTED`), `attribution` (the
-  provider lines of a release: `provider_lines`, `split_terms`), `output`, `marker` and
+  provider lines of a release: `release_lines`, `split_terms`), `output`, `marker` and
   `sources.sidecar`; `download/collections.py` imports it at module level and calls it instead of
   the unit jobs.
 - `cli` only translates flags into command-level function arguments
@@ -527,12 +527,15 @@ kartograf/
 │                        # (.kartograf-incoming/<host>_<pid>_<token>/), FileResult, digest_of; guard_store,
 │                        # directory_refusal (the target is refused before any request), writing, writes
 ├── attribution.py       # The provider lines of Nogat DEV §20 (ADR-062, ADR-064): provider_lines, merge_lines
-│                        # (the order of DEV-20.4; G, Z and W of several files as one line), split_terms,
+│                        # (the order of DEV-20.4; G, Z and W of several files as one line; an L of Nogat
+│                        # standards 1.2 to 1.5 read as the full L of its release), split_terms,
+│                        # release_lines (S, P, L and RD of a CAMELS-PL release, L its citation),
 │                        # source_line/created_years/file_lines (G, SG, Z filled from the metadata; UNKNOWN
 │                        # = b.d.), period_text/date_text/date_parts; ATTRIBUTION.txt of a plain write:
 │                        # add_lines, plan_attribution, attribution_refusal, write_attribution,
 │                        # ATTRIBUTION_FILE; the lines in _data/provider_lines.json, the products of G
-│                        # and Z in _data/line_products.json
+│                        # and Z in _data/line_products.json, the citations of L in
+│                        # _data/release_citations.json
 ├── core/                # Base logic, no network IO
 │   ├── bbox.py             # BBox, validate_bbox, validate_extent (positive area: CUZK sheet
 │   │                       # index, RUIAN), transform_bbox (dense envelope: _DENSIFY
@@ -811,7 +814,7 @@ kartograf/
 │   │                    # 10 GB), landcover_request/run_request/plan_request (ZABAGED,
 │   │                    # BDOO, Data50, Data250); the files of a release through releases.py
 │   ├── releases.py      # Files of the releases of a published data set (ADR-062, section 4.10.1):
-│   │                    # choose_release, release_lines, holders, release_jobs, run_release (range
+│   │                    # choose_release, holders, release_jobs, run_release (range
 │   │                    # reads, the whole ZIP as the fallback, checks, publish), plan_release,
 │   │                    # newer_release (the record of the concept DOI)
 │   ├── updates.py       # Internal PL plan items (kartograf-plan/1, ADR-036)

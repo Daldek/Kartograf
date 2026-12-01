@@ -52,7 +52,7 @@ from kartograf.attribution import (
     ATTRIBUTION_FILE,
     merge_lines,
     plan_attribution,
-    provider_lines,
+    release_lines,
     source_line,
     split_terms,
 )
@@ -562,12 +562,7 @@ def _source_lines(
         if isinstance(params, ReleaseFilesParams):
             for found in params.releases:
                 if release in (found.version, found.url):
-                    return provider_lines(
-                        params.lines,
-                        version=found.version,
-                        year=found.published[:4],
-                        doi=found.doi,
-                    )
+                    return release_lines(params, found)
             return ()
     return tuple(row for row in source.license.attribution.splitlines() if row.strip())
 

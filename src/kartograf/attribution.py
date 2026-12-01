@@ -15,14 +15,21 @@ them all: the products each once, the years and the days first to last.
 
 ``source_line`` gives the line of the data of a source (G of GUGiK, SG of ISRIC
 SoilGrids, Z of ČÚZK; DEV-20.9 to DEV-20.11, ADR-064) with the years their data were
-created and the days they were downloaded; ``file_lines`` the lines of a file from its
-sidecar: the line of its source filled from its metadata, else the
-``license.attribution`` it carries (the lines of a CAMELS-PL release, ADR-062; the
-text of a source the table holds no row for). A plain write (DEV-20.5) merges the
-lines of every file it places into ``ATTRIBUTION.txt`` of its directory at once
-(``add_lines``), none removed; ``plan_attribution`` is its position in the plan of the
-write and ``attribution_refusal`` the conflict of a path there that is no readable
-UTF-8 file.
+created and the days they were downloaded; ``release_lines`` the lines of the files of
+a release of a published data set (S, P, L and RD of CAMELS-PL, ADR-062), L being the
+citation that the data description of the release asks for, its authors, year, title
+and version recorded per release DOI in ``_data/release_citations.json`` (DEV-20.12,
+ECO-100); ``file_lines`` the lines of a file from its sidecar: the line of its source
+filled from its metadata, else the ``license.attribution`` it carries (the lines of a
+CAMELS-PL release; the text of a source the table holds no row for). A line read in a
+wording of an earlier standard (the ``former`` texts of a row) is taken as the line it
+stands for (DEV-20.4): an L of standards 1.2 to 1.5 („Źródło danych: CAMELS-PL
+<version> (Brzezińska i in., <year>), …”, which Kartograf 0.9 wrote) is the full L of
+the release its DOI names, so a merge carries L once, in full. A plain write
+(DEV-20.5) merges the lines of every file it places into ``ATTRIBUTION.txt`` of its
+directory at once (``add_lines``), none removed; ``plan_attribution`` is its position
+in the plan of the write and ``attribution_refusal`` the conflict of a path there that
+is no readable UTF-8 file.
 """
 
 import functools
@@ -40,7 +47,11 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
 from kartograf.output import FileResult, PlanEntry, Staging, refuse
-from kartograf.sources.descriptor import SourceDescriptor
+from kartograf.sources.descriptor import (
+    DatasetRelease,
+    ReleaseFilesParams,
+    SourceDescriptor,
+)
 
 if TYPE_CHECKING:
     from kartograf.store import Sidecar
@@ -58,6 +69,7 @@ __all__ = [
     "period_text",
     "plan_attribution",
     "provider_lines",
+    "release_lines",
     "source_line",
     "split_terms",
     "write_attribution",
@@ -72,6 +84,9 @@ UNKNOWN: Final = "b.d."
 
 _DATA = "provider_lines.json"
 _PRODUCTS = "line_products.json"
+_CITATIONS = "release_citations.json"
+# The values of L that the citation of a release gives beside its DOI (ECO-100).
+_CITATION_FIELDS: Final = ("authors", "year", "title", "version")
 _PLACEHOLDER = re.compile(r"\{([a-z]+)\}")
 _TERMS = 2  # the first item of the rank of a terms line (``_Line``)
 # The values a merge joins (G, Z, W): the products each once, the years and the days
@@ -89,23 +104,25 @@ class _Line:
     """One line of the standard: its code, its text (a template) and its place.
 
     ``rank`` orders the lines: ``(0, order, 0)`` a text, ``(0, order, 1)`` its
-    processed text, ``(2, position, 0)`` a terms line.
+    processed text, ``(2, position, 0)`` a terms line. ``formers`` are the row's
+    wordings of earlier standards (templates), which a line read stands for
+    (DEV-20.4).
     """
 
     code: str
     text: str
     rank: tuple[int, int, int]
+    formers: tuple[str, ...] = ()
 
     @functools.cached_property
     def pattern(self) -> re.Pattern[str]:
         """The lines this one stands for, a group for each value of a placeholder."""
-        parts = _PLACEHOLDER.split(self.text)
-        return re.compile(
-            "".join(
-                re.escape(part) if i % 2 == 0 else f"(?P<{part}>.+?)"
-                for i, part in enumerate(parts)
-            )
-        )
+        return _template_pattern(self.text)
+
+    @functools.cached_property
+    def former_patterns(self) -> tuple[re.Pattern[str], ...]:
+        """The lines in a former wording of the row, as `pattern` gives them."""
+        return tuple(_template_pattern(text) for text in self.formers)
 
     @functools.cached_property
     def joined(self) -> bool:
@@ -124,6 +141,17 @@ class _Line:
         return _PLACEHOLDER.sub(lambda found: params[found[1]], self.text)
 
 
+def _template_pattern(text: str) -> re.Pattern[str]:
+    """Return the pattern of the lines of a template, a group for each placeholder."""
+    parts = _PLACEHOLDER.split(text)
+    return re.compile(
+        "".join(
+            re.escape(part) if i % 2 == 0 else f"(?P<{part}>.+?)"
+            for i, part in enumerate(parts)
+        )
+    )
+
+
 @functools.cache
 def _table() -> Mapping[str, _Line]:
     """Return the lines of the standard by code, in their order."""
@@ -135,13 +163,38 @@ def _table() -> Mapping[str, _Line]:
     lines: dict[str, _Line] = {}
     for row in data["lines"]:
         order = int(row["order"])
-        lines[row["code"]] = _Line(row["code"], row["text"], (0, order, 0))
+        lines[row["code"]] = _Line(
+            row["code"], row["text"], (0, order, 0), tuple(row.get("former", ()))
+        )
         if "processed_code" in row:
             code = row["processed_code"]
             lines[code] = _Line(code, row["processed"], (0, order, 1))
     for position, row in enumerate(data["terms"]):
         lines[row["code"]] = _Line(row["code"], row["text"], (_TERMS, position, 0))
     return lines
+
+
+@functools.cache
+def _citations() -> Mapping[str, Mapping[str, str]]:
+    """Return the values of L by the DOI of a release (ECO-100).
+
+    ``authors``, ``year``, ``title`` and ``version`` of the citation that the data
+    description of the release asks for (``_data/release_citations.json``), and
+    ``doi``, the DOI of the release.
+    """
+    data = json.loads(
+        resources.files("kartograf")
+        .joinpath("_data", _CITATIONS)
+        .read_text(encoding="utf-8")
+    )
+    return MappingProxyType(
+        {
+            doi: MappingProxyType(
+                {name: str(fields[name]) for name in _CITATION_FIELDS} | {"doi": doi}
+            )
+            for doi, fields in data["citations"].items()
+        }
+    )
 
 
 @functools.cache
@@ -164,8 +217,9 @@ def provider_lines(codes: Iterable[str], **params: str) -> tuple[str, ...]:
         Codes of the table of provider lines (``S``, ``P``, ``L``, ``LP``) or of the
         terms lines (``RD``, ``RE``), in any order.
     **params : str
-        The values of the placeholders of a line: ``version``, ``year`` and ``doi``
-        of ``L``; ``products``, ``period`` and ``date`` of ``G`` and ``Z``.
+        The values of the placeholders of a line: ``authors``, ``year``, ``title``,
+        ``version`` and ``doi`` of ``L``; ``products``, ``period`` and ``date`` of
+        ``G`` and ``Z``.
 
     Returns
     -------
@@ -182,6 +236,25 @@ def provider_lines(codes: Iterable[str], **params: str) -> tuple[str, ...]:
     table = _table()
     chosen = sorted({table[code] for code in codes}, key=lambda line: line.rank)
     return tuple(line.fill(params) for line in chosen)
+
+
+def release_lines(
+    params: ReleaseFilesParams, release: DatasetRelease
+) -> tuple[str, ...]:
+    """Return the provider lines of the files of ``release`` (DEV §20, ADR-062).
+
+    The lines of the codes ``params.lines`` (`provider_lines`): L is the citation that
+    the data description of the release asks for (DEV-20.12, ECO-100), its authors,
+    year, title and version as ``_data/release_citations.json`` records them for the
+    DOI of the release, and that DOI, never the concept DOI.
+
+    Raises
+    ------
+    KeyError
+        A release whose DOI has no citation recorded (a release of the registry added
+        without the citation of its data description).
+    """
+    return provider_lines(params.lines, **_citations()[release.doi])
 
 
 def period_text(years: Iterable[int]) -> str:
@@ -226,11 +299,34 @@ def _days(text: str) -> set[str]:
 
 
 def _known(line: str) -> _Line | None:
-    """Return the line of the standard that ``line`` is, whatever its values."""
+    """Return the line of the standard that ``line`` is, whatever its values.
+
+    A line in a former wording of a row is the row's line, so an L of standards 1.2
+    to 1.5 that `_current` leaves as it is keeps the place of L.
+    """
     for known in _table().values():
-        if known.pattern.fullmatch(line):
+        if known.pattern.fullmatch(line) or any(
+            former.fullmatch(line) for former in known.former_patterns
+        ):
             return known
     return None
+
+
+def _current(line: str) -> str:
+    """Return ``line`` in the wording of the standard now (DEV-20.4, ECO-100).
+
+    A line in a former wording of a row is the row's line filled with the values
+    recorded for the DOI it names: an L of standards 1.2 to 1.5 is the full L of the
+    release its DOI names (``_data/release_citations.json``). One whose DOI has no
+    citation recorded, and any other line, stays as it is.
+    """
+    for row in _table().values():
+        for former in row.former_patterns:
+            found = former.fullmatch(line)
+            if found is not None:
+                values = _citations().get(found.groupdict().get("doi") or "")
+                return line if values is None else row.fill(values)
+    return line
 
 
 def _rank(line: str, position: int) -> tuple[int, int, int]:
@@ -272,9 +368,11 @@ def merge_lines(*groups: Sequence[str]) -> tuple[str, ...]:
     row whose values are products, years and days (G, Z, W) become one line in the
     place of the first of them, which names the products of all of them each once
     in the order they came and their years and days first to last (DEV §20); two
-    lines of another row (``L`` of two releases) keep the order they came in.
+    lines of another row (``L`` of two releases) keep the order they came in. A
+    line in a former wording is the line it stands for (`_current`), so an L of
+    standards 1.2 to 1.5 and the full L of its release are one line, in full.
     """
-    found = list(dict.fromkeys(line for group in groups for line in group))
+    found = list(dict.fromkeys(_current(line) for group in groups for line in group))
     rows: dict[str, list[str]] = {}
     for line in found:
         known = _known(line)
@@ -395,8 +493,10 @@ def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
     The line of its source (`source_line`) with the years its data were created
     (`created_years`) and the UTC day of ``downloaded_at``, so a version written before
     the sources had their lines gets them too; for a source without one, the lines of
-    its ``license.attribution`` as written (the lines of a CAMELS-PL release, the text
-    of a source the table holds no row for); none without either.
+    its ``license.attribution`` (the lines of a CAMELS-PL release, the text of a source
+    the table holds no row for), each in the wording of the standard now: the L that
+    Kartograf 0.9 wrote is the full L of its release (`_current`, DEV-20.4); none
+    without either.
 
     Parameters
     ----------
@@ -419,7 +519,7 @@ def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
     text = (sidecar.license or {}).get("attribution")
     if not isinstance(text, str):
         return ()
-    return tuple(row for row in text.splitlines() if row.strip())
+    return tuple(_current(row) for row in text.splitlines() if row.strip())
 
 
 # --- ATTRIBUTION.txt of a plain write -------------------------------------------------

@@ -23,6 +23,8 @@ const PANELS = {
 const STEP = { small: 16, big: 64 };
 /** Milliseconds between the last edit of the form and the area drawn again. */
 const AREA_DELAY = 250;
+/** The key of the stored theme, shared with Nogat's other pages (read by theme-init.js). */
+const THEME = "nogat-theme";
 
 /** The deployment's settings of the page: base maps, the other GUIs, the regulamin. */
 async function loadSite() {
@@ -141,14 +143,27 @@ function setupAbout(api) {
   document.addEventListener("kartograf-lang", show);
 }
 
-/** The base map switcher and the map's base map (DEV-15.15). */
+/**
+ * The base map switcher and the map's base map (DEV-15.15): with no base map allowed, no
+ * switcher; a base map that does not load is marked in the switcher and named on the map
+ * until another is chosen, nothing switching by itself (Nogat plan 2026-11-24, B4).
+ */
 function setupBasemaps(view, entries) {
   const switcher = document.querySelector("nogat-basemaps");
+  const notice = document.getElementById("basemap-failed");
+  document.querySelector("section.basemaps").hidden = entries.length === 0;
   switcher.texts = basemapTexts();
   switcher.entries = entries;
   const show = (id) => {
+    notice.hidden = true;
     const entry = switcher.entries.find((candidate) => candidate.id === id) ?? null;
-    view.showBasemap(entry, { locale: lang(), onFailure: (failed) => switcher.fail(failed) });
+    view.showBasemap(entry, {
+      locale: lang(),
+      onFailure: (failed) => {
+        switcher.fail(failed);
+        if (failed === switcher.value) notice.hidden = false;
+      },
+    });
   };
   switcher.addEventListener("change", (event) => show(event.detail.id));
   document.addEventListener("kartograf-lang", () => {

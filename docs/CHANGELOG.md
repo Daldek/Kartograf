@@ -21,15 +21,20 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the page views (a page over the limit gets a short `429` page with `Retry-After`), and
   `gui` and `terms` in its entry of `nogat-server/1`.
 - The page (ES modules, no build step): Nogat's shell with Kartograf's mark, Polish and
-  English, the light and the dark theme, the app menu of `[nogat] gui`, the regulamin of a
-  public GUI (`[nogat.operator]`: the kit's `nogat-terms.html` filled at the start with the
-  blocks `gugik`, `cuzk` and those of the base maps offered, at `/regulamin.html`, linked at
-  the foot of the rail and in the app menu) and a map on MapLibre GL JS 6.14.0 over the
-  shared base maps of the kit (`basemaps`, `basemap_mirrors`, `basemap_extra` of
-  `nogat.toml` or `KARTOGRAF_BASEMAPS`/`NOGAT_BASEMAPS`; a wrong value stops the start with
-  `validation_error`, `invalid_config`). The settings of the page are `site.json` beside it;
-  the page finds its API by `GET /api/v1/server`. Every answer carries a
-  Content-Security-Policy that names no remote origin but those of the base maps offered.
+  English, the light and the dark theme (kept in the browser as `nogat-theme`), the app menu
+  of `[nogat] gui`, the regulamin of a public GUI (`[nogat.operator]`: the kit's
+  `nogat-terms.html` filled at the start with the blocks `gugik`, `cuzk` and those of the base
+  maps offered, at `/regulamin.html`, linked at the foot of the rail and in the app menu) and
+  a map on MapLibre GL JS 6.14.0 over the shared base maps of the kit (`basemaps`,
+  `basemap_mirrors`, `basemap_extra` of `nogat.toml` or `KARTOGRAF_BASEMAPS`/`NOGAT_BASEMAPS`;
+  a wrong value stops the start with `validation_error`, `invalid_config`), offered in the
+  kit's `<nogat-basemaps>` of the right panel, which a deployment without base maps does not
+  show; a base map that does not load is marked „Podkład nie odpowiada” in the switcher and
+  named over the map („Podkład mapy się nie wczytał. Wybierz inny podkład.”) until another
+  is chosen, nothing switching by itself (Nogat plan 2026-11-24, B4). The settings of the
+  page are `site.json` beside it; the page finds its API by `GET /api/v1/server`. Every
+  answer carries a Content-Security-Policy that names no remote origin but those of the base
+  maps offered.
 - The form, the area and the plan beside the map: Nogat's `<nogat-command-form>` of
   `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), generated from
   `commands schema --form`, its line written by `commands format` and a pasted line read by
@@ -291,14 +296,33 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Nogat kit 1.4.0 of Nogat `3d68439` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6; `nogat.json` names the
-  kit's version and manifest SHA-256): the chart readout steps over every series' x values and
-  the readout box re-picks its side from its measured width (ECO-099); `nogat-command-form.js`
-  carries the K1 fix. `schemas/nogat/error_registry.json` follows Nogat standard 1.4 (the
-  meanings of `not_found`, `conflict` and `forbidden` name their `details.reason`s) and
-  `kartograf._errors` is regenerated. `.github/workflows/ci.yml` and `live.yml` are the Nogat
-  templates again: Windows runs and is reported but does not block (ECO-097), `setup-uv`
-  v10.4.0, the dependency audit's list of ecosystem packages.
+- CAMELS-PL's line L is the citation that the data description of the release asks for
+  (Nogat standard 1.6, DEV-20.12, ECO-100): „Źródło danych: Brzezińska, W., Marcinkowski, P.,
+  Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D.
+  (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869
+  catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336,
+  licencja CC BY 4.0 (…)” (2.0.0 its own version and DOI), in the sidecar (`license.attribution`,
+  `extra.attribution`), the `ATTRIBUTION.txt` of a plain write and the `attribution` of plans
+  and reports. The fields come from the new `_data/release_citations.json`, by the DOI of the
+  release, read from both descriptions on 2026-11-30; `kartograf.attribution.release_lines`
+  fills them (was `download.releases.release_lines`, which filled the record's year). The L of
+  Kartograf 0.9 („CAMELS-PL 2.1.0 (Brzezińska i in., 2026), …”) is read as the full L of its
+  release (DEV-20.4): a plain write into its directory leaves L once, in full, and the report of
+  a version it stored cites in full, while the version's sidecar is never rewritten. ADR-062
+  erratum 2.
+- Nogat kit 1.4.1 of Nogat `1fc158e` copied into `src/kartograf/gui/web/nogat/` (DEV-15.6;
+  `nogat.json` names the kit's version and manifest SHA-256): the chart readout steps over every
+  series' x values and the readout box re-picks its side from its measured width (ECO-099);
+  `nogat-command-form.js` carries the K1 fix; `nogat-basemaps.js` watches a base map's first
+  tiles by their own states (MapLibre's `areTilesLoaded`, at each failure and when the map is
+  idle), so a base map whose first tile fails while its other tiles still load is no longer
+  marked „Podkład nie odpowiada” (kit 1.4.1). `schemas/nogat/error_registry.json` is the
+  registry of Nogat `develop` `1fc158e` (`standard_version` 1.5; since 1.4 the meanings of
+  `not_found`, `conflict` and `forbidden` name their `details.reason`s) and `kartograf._errors`
+  is regenerated; the copy is taken again from the release set's commit, which sets the
+  standard's version. `.github/workflows/ci.yml` and `live.yml` are the Nogat templates again:
+  Windows runs and is reported but does not block (ECO-097), `setup-uv` v10.4.0, the dependency
+  audit's list of ecosystem packages.
 - The sidecar `license.attribution` of a GUGiK, SoilGrids (the HSG raster too) or ČÚZK file is
   its filled line G, SG or Z, no longer Kartograf's ASCII text of the source; `license.id` and
   `url` stay. Version sidecars written before are never rewritten and keep the old text (so
@@ -383,6 +407,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Tests of the GUI plan's step K7 (offline): `tests/contract/test_parity_rest.py`, REST = API =
   CLI of every served `GET` example, of `script generate` and of its error, and the detached plan
   of a LAZ request through the server against recorded WFS answers.
+- Browser tests of the shared base maps (`tests/e2e/test_basemaps.py`, Nogat plan
+  2026-11-24-shared-base-maps step 5), each at 1440 × 900 and 390 × 844 px against the real
+  server, its `site.json` and its CSP, the providers' requests answered by Playwright's routes:
+  the switcher's entries in the catalogue's order with „bez podkładu” last, in Polish and
+  English, opening on `openfreemap`; a choice drawn from its own provider under the page's
+  layers, the view kept and the choice kept across a reload (`nogat-basemap`), an id no
+  longer allowed opening on the default; no switcher and no request off the origin without
+  base maps; the area and a plan's footprints over each base map; the credit in MapLibre's
+  control, never in `<nogat-sources>`, folded behind „i” at the first drag on a phone; a
+  provider answering 503 (tiles or TileJSON) marked and named on the map, the others
+  selectable. The e2e fixtures add `basemaps_url` (every entry) and `narrowed_url`
+  (`basemaps` of two entries).
 
 ## [0.9.0] - 2026-11-25
 

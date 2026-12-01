@@ -80,8 +80,9 @@ RELEASE_21 = {
     "doi": "10.5281/zenodo.23275336",
     "published": "2026-10-11",
 }
-# The provider lines S and P of IMGW-PIB and L of each release, and the terms line
-# RD of IMGW-PIB (DEV §20, DEV-20.7, DEV-20.12).
+# The provider lines S and P of IMGW-PIB and L of each release, the citation its data
+# description asks for, and the terms line RD of IMGW-PIB (DEV §20, DEV-20.7,
+# DEV-20.12, ECO-100).
 S = (
     "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – "
     "Państwowy Instytut Badawczy"
@@ -90,14 +91,26 @@ P = (
     "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu "
     "Badawczego zostały przetworzone"
 )
+CITED = (
+    "Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., "
+    "Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). "
+    "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
+    "catchments in Poland"
+)
 L_21 = (
-    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
+    f"{CITED} (Version 2.1.0) [Dataset]. Zenodo. "
     "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 L_20 = (
-    "Źródło danych: CAMELS-PL 2.0.0 (Brzezińska i in., 2026), "
+    f"{CITED} (Version 2.0.0) [Dataset]. Zenodo. "
     "https://doi.org/10.5281/zenodo.23102156, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
+)
+# L of 2.1.0 as Kartograf 0.9 wrote it (Nogat standards 1.2 to 1.5)
+OLD_L_21 = (
+    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
+    "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 RD = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -343,6 +356,33 @@ def test_release_with_the_same_bytes_makes_no_new_version(
     )
     for item in forced.files:
         assert _meta(item.file.version_path)["request"]["version"] == "2.0.0"
+
+
+def test_version_of_kartograf_0_9_keeps_its_lines_and_its_report_cites_in_full(
+    tmp_path, monkeypatch, fixture
+):
+    """A version whose sidecar holds the L of Nogat standards 1.2 to 1.5, as Kartograf
+    0.9 wrote it, is never rewritten (ADR-036): a later download finds it without a
+    request and its report carries the full L of the release (DEV-20.4, ECO-100)."""
+    server = _serve(monkeypatch, zenodo(fixture))
+    first = download_collection(**CHOICE, root=tmp_path)
+    old = f"{S}\n{P}\n{OLD_L_21}\n{RD}"
+    for item in first.files:
+        path = item.file.version_path
+        sidecar = path.with_name(path.name + ".meta.json")
+        meta = json.loads(sidecar.read_text("utf-8"))
+        meta["license"]["attribution"] = old
+        meta["extra"]["attribution"] = [S, P, OLD_L_21]
+        sidecar.write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
+    server.asked.clear()
+
+    again = download_collection(**CHOICE, root=tmp_path)
+
+    assert server.asked == []
+    assert [item.file.status for item in again.files] == ["local", "local"]
+    assert (again.attribution, again.terms_notice) == ((S, P, L_21), (RD,))
+    for item in again.files:
+        assert _meta(item.file.version_path)["license"]["attribution"] == old
 
 
 # --- refused requests ---------------------------------------------------------------
@@ -692,6 +732,31 @@ def test_plain_write_beside_an_unreadable_attribution_needs_force(
         ("ATTRIBUTION.txt", "replaced"),
     ]
     assert (out / "ATTRIBUTION.txt").read_text("utf-8") == f"{S}\n{P}\n{L_21}\n{RD}\n"
+
+
+def test_plain_write_beside_the_lines_of_kartograf_0_9_carries_l_once_in_full(
+    tmp_path, monkeypatch, fixture
+):
+    """A directory Kartograf 0.9 wrote into holds the L of Nogat standards 1.2 to
+    1.5: the plan replaces ``ATTRIBUTION.txt`` and the run leaves L once, in full, in
+    its place, the line of another provider kept (DEV-20.4, ECO-100)."""
+    _serve(monkeypatch, zenodo(fixture))
+    out = tmp_path / "out"
+    out.mkdir()
+    own = "Data: a provider of its own, CC0"
+    (out / "ATTRIBUTION.txt").write_text(
+        f"{S}\n{P}\n{OLD_L_21}\n{own}\n{RD}\n", "utf-8"
+    )
+
+    plan = check_collection(**CHOICE, output_dir=out)
+    report = download_collection(**CHOICE, output_dir=out)
+
+    (attribution,) = [item for item in plan.items if item.name == "ATTRIBUTION.txt"]
+    assert attribution.action == "replace"
+    assert report.ok and report.attribution == (S, P, L_21)
+    assert (out / "ATTRIBUTION.txt").read_text("utf-8") == (
+        f"{S}\n{P}\n{L_21}\n{own}\n{RD}\n"
+    )
 
 
 # --- --check -------------------------------------------------------------------------
