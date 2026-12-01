@@ -3,8 +3,8 @@
 Approved: 2026-11-24, the author (in session: „Ok, podoba mi się ten plan. Zapisz to.”; the answers to the open questions: „GUI Kartografa: wszystkie podkłady mapowe powinny być wspólne między projektami. Wciąż jest to pewna niejednolitość, którą trzeba załatwić. Jako wzór: Hydrograf. Reszta ok.”)
 
 Status: approved on 2026-11-24, its open questions answered the same day (below); N1 done in Nogat on 2026-11-25;
-K1 (ADR-063) to K5 on `develop`; K6 and K7's offline tests on `docs/gui-k6-k7`; K7's live part run on 2026-12-01 but
-for (b) with the released tag and PowerShell; the author's review open (results below).
+K1 (ADR-063) to K5 on `develop`; K6 and K7's offline tests on `docs/gui-k6-k7`; K7's live part run on 2026-12-01, (b)
+again with the released tag `v0.10.0` the same day, but for PowerShell; the author's review open (results below).
 
 The author asked for a Kartograf GUI that „pozwalał na pobieranie danych przestrzennych wprost ze źródeł, generując
 skrypt do basha/powershella lub dając ich treść. Wszystkie ewentualne klucze API byłyby po stronie użytkownika”; after
@@ -408,5 +408,8 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   --from` the pin with v0.8.2 installed (left as it was), the sheet written and exit 0 both times; no
   `ATTRIBUTION.txt`, which v0.9.0 writes for CAMELS-PL only (ADR-064 came after its tag), while this branch's code
   wrote it with the G line of the day. (c) passed: one `curl`, no size to check (`size_bytes` null), G with the UTC
-  day, exit 0, the sheet's SHA-256 equal to that of (b). Not run: PowerShell (no `pwsh`); (b) with the `v0.10.0` pin,
-  the run that counts, after the release. Open: the author's review and that run.
+  day, exit 0, the sheet's SHA-256 equal to that of (b). Not run: PowerShell (no `pwsh`). Open: the author's review.
+- K7 (b) with the `v0.10.0` pin (2026-12-01, after the release; PROGRESS item 36): the page's script and that of
+  `script generate` byte-identical, `pin=` naming `v0.10.0`; `uv tool install` of the pin without `kartograf`, `uvx
+  --from` the pin with v0.8.2 installed (left as it was), exit 0 both times; the sheet's SHA-256 that of the earlier
+  runs and `ATTRIBUTION.txt` with the G line of the day, the point v0.9.0 could not show. Passed.
