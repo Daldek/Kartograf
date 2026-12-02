@@ -4,7 +4,8 @@ The regulamin of a public GUI (Nogat DEV-15.7, DEV-15.8, DEV-18.1; ADR-063 decis
 A deployment that anyone uses without signing in names its operator in the table
 ``operator`` of ``[nogat]`` of its ``nogat.toml``. ``kartograf gui serve`` then fills
 the kit's template ``nogat-terms.html`` (copied byte for byte into ``web/nogat/``)
-once at the start and serves it at ``/regulamin.html``; the page links it in the app
+once at the start and serves it at ``/terms.html`` (its former path
+``/regulamin.html`` answers ``308`` to it); the page links it in the app
 menu, at the foot of its rail and in the dialog of its sources. Without the table,
 with a value missing or without Kartograf's address in ``[nogat.gui]`` there is
 neither page nor link: a GUI on this computer is no service offered to others.
@@ -28,12 +29,22 @@ from typing import Any, Final
 from kartograf.gui.basemaps import KIT_DIR, basemap_blocks
 from kartograf.messages import message
 
-__all__ = ["DATA_BLOCKS", "URL", "Terms", "build_terms", "fill", "kept_blocks"]
+__all__ = [
+    "DATA_BLOCKS",
+    "FORMER_URL",
+    "URL",
+    "Terms",
+    "build_terms",
+    "fill",
+    "kept_blocks",
+]
 
 logger = logging.getLogger(__name__)
 
-URL: Final = "regulamin.html"
+URL: Final = "terms.html"
 """Where the regulamin is served, beside the start page (relative to it)."""
+FORMER_URL: Final = "regulamin.html"
+"""Its address up to 0.10.0: answers ``308`` to ``URL`` for good (Nogat DEV-15.7)."""
 TEMPLATE: Final = "nogat-terms.html"
 SERVICE: Final = "kartograf"
 """Kartograf's key of ``[nogat.gui]``: the address of this GUI."""

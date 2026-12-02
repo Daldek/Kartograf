@@ -97,7 +97,7 @@ def test_gui_app_without_operator_serves_no_regulamin(tmp_path):
 
     with TestClient(app) as client:
         settings = client.get("/site.json").json()
-        terms = client.get("/regulamin.html")
+        terms = client.get("/terms.html")
         service = client.get("/api/v1/server").json()["services"][0]
 
     assert [entry["id"] for entry in settings["basemaps"]] == [
@@ -117,10 +117,15 @@ def test_gui_app_public_gui_serves_its_filled_regulamin(tmp_path, nogat_toml):
 
     with TestClient(app) as client:
         settings = client.get("/site.json").json()
-        page = client.get("/regulamin.html")
+        page = client.get("/terms.html")
+        former = client.get("/regulamin.html", follow_redirects=False)
+        followed = client.get("/regulamin.html#operator")
         service = client.get("/api/v1/server").json()["services"][0]
 
-    assert settings["terms"] == "regulamin.html"
+    assert settings["terms"] == "terms.html"
+    assert former.status_code == 308
+    assert former.headers["location"] == "terms.html"  # relative: a mount prefix stays
+    assert followed.url.path == "/terms.html" and followed.text == page.text
     assert settings["apps"]["obserwator"] == "https://obserwator.example/"
     assert page.status_code == 200
     assert "Operator &lt;Test&gt;" in page.text
@@ -128,7 +133,7 @@ def test_gui_app_public_gui_serves_its_filled_regulamin(tmp_path, nogat_toml):
     assert "geoportal.gov.pl" in page.text  # the block gugik: data and base maps
     assert service["gui"] == "https://kartograf.example/"
     assert service["terms"] == {
-        "url": "https://kartograf.example/regulamin.html",
+        "url": "https://kartograf.example/terms.html",
         "version": "1.1",
     }
 

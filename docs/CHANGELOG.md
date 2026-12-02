@@ -5,6 +5,19 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The GUI serves the regulamin of a public GUI at `terms.html` (Nogat standard 1.7: DEV-2.6,
+  DEV-15.7 as amended by ECO-101; ADR-063 erratum 3): `site.json`'s `terms`, the rail's link, the
+  app menu and the `terms.url` of the GUI's entry in `nogat-server/1` name it. Its former path
+  `regulamin.html` answers `308` with the relative `Location: terms.html` for good, so old links,
+  a mount prefix and a fragment keep working. The page's title and text stay „Regulamin”.
+- The copies of Nogat's GUI kit 1.4.2 (`nogat-sources.js`, `nogat-sources.css`,
+  `nogat-app-menu.js`, `nogat-kit.json`; `nogat.json` names Nogat `develop` `18a9f81`) and of
+  `schemas/nogat/server-1.schema.json`, whose examples name `/terms.html`.
+
 ## [0.10.0] - 2026-12-01
 
 ### Added
@@ -5585,6 +5598,7 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.10.0...HEAD
 [0.10.0]: https://github.com/Daldek/Kartograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Kartograf/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/Daldek/Kartograf/compare/v0.8.1...v0.8.2

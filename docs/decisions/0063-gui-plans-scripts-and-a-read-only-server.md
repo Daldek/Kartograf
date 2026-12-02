@@ -7,7 +7,8 @@ merge, DEV-3.3); amended by ADR-064 (decision 5 (c) and erratum 1: the direct sc
 lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
 `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its item names the pinned ZIP in `archive`;
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
-`feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`. Decisions 1 to 9
+`feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`; erratum 3: the
+regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it. Decisions 1 to 9
 are implemented on `develop` (steps K2 to K5) and documented (step K6); the live run of the scripts on the author's
 machine (step K7) is open.
 **Standard:** Nogat `develop` `f5f6e67` (kit 1.3.0, ECO-093 to ECO-095): DEV-17.4, HUB-5.2, AGI-2.1 to AGI-2.4,
@@ -243,3 +244,13 @@ document stays English for an agent, and the field only adds to the schemas `/1`
 results of the MCP tools and the answers of the server. A notice read back from a document (`UpdatePlan.from_dict`)
 keeps its English message only, as `ok` is computed and not read. The page's plan (`plan.js`) shows a notice's
 `i18n` in the page's language when it is there, else its `message`.
+
+**Erratum 3 (2026-12-02, Nogat plan `docs/plans/2026-12-02-english-identifiers.md` step K1, the author's approval
+of the same day; standard 1.7: ECO-101, DEV-2.6, DEV-15.7 as amended):** decision 9 served the filled regulamin of a
+public GUI at `regulamin.html`, as DEV-15.7 then named it. A GUI's addresses are English now (DEV-2.6), so 0.10.1
+serves it at `terms.html` beside the start page (`kartograf.gui.terms.URL`); `site.json`'s `terms`, the rail's
+link, the app menu and the `terms.url` of its entry in `nogat-server/1` name `terms.html`. The former path
+`regulamin.html` (`FORMER_URL`) answers `308` with the relative `Location: terms.html` for good, on every GUI, public
+or not, so a mount prefix stays and the browser keeps the fragment; it is not a page, so it is not counted in the
+page views. The page's title and text stay „Regulamin”. The copies of kit 1.4.2 and of `server-1.schema.json` (whose
+examples name `/terms.html`) come from Nogat `develop` `18a9f81`.

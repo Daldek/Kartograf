@@ -4,7 +4,8 @@ The application of ``kartograf gui serve``: the page and the API (ADR-063 decisi
 ``create_gui_app`` is the application of ``kartograf server`` (``create_app``) with a
 ``Page``: the files of ``web/`` at ``/`` (``index.html`` the start page), the settings
 the page reads (``site.json``, ``GuiSite.page_settings``) and, on a public GUI, the
-filled regulamin at ``/regulamin.html`` (DEV-15.7). Every answer carries the
+filled regulamin at ``/terms.html`` (DEV-15.7), whose former path ``/regulamin.html``
+answers ``308`` to it with a relative ``Location``. Every answer carries the
 Content-Security-Policy of the site, which names no remote origin but the base maps'
 (DEV-15.15), and the other security headers; no ``Cross-Origin-Opener-Policy``, so the
 app menu's tabs of the other GUIs are reused (Nogat's design README). The start page
@@ -25,12 +26,13 @@ from urllib.parse import urljoin
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, Response
+from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from kartograf.exceptions import RateLimitedError
 from kartograf.gui.site import PAGE_SETTINGS, GuiSite
+from kartograf.gui.terms import FORMER_URL as FORMER_TERMS_URL
 from kartograf.gui.terms import URL as TERMS_URL
 from kartograf.messages import message
 from kartograf.server.app import Page, create_app
@@ -128,13 +130,19 @@ def _refusal(request: Request, error: RateLimitedError) -> Response:
 
 def _routes(site: GuiSite, web_dir: Path) -> list[BaseRoute]:
     """Return the routes of the page: its settings, its regulamin and its files."""
+
+    async def former_terms(request: Request) -> Response:
+        # Relative, so a mount prefix stays and the browser keeps the fragment.
+        return RedirectResponse(TERMS_URL, status_code=308)
+
     settings = json.dumps(site.page_settings(), ensure_ascii=False).encode("utf-8")
 
     async def page_settings(request: Request) -> Response:
         return Response(settings, media_type="application/json", headers=_NO_CACHE)
 
     routes: list[BaseRoute] = [
-        Route(f"/{PAGE_SETTINGS}", page_settings, methods=["GET"])
+        Route(f"/{PAGE_SETTINGS}", page_settings, methods=["GET"]),
+        Route(f"/{FORMER_TERMS_URL}", former_terms, methods=["GET", "HEAD"]),
     ]
     terms = site.terms
     if terms is not None:
