@@ -12,9 +12,13 @@ and the page goes without the menu or the regulamin.
 The page reads its part as ``site.json`` beside it (``page_settings``): served by
 ``kartograf gui serve`` and by whatever hosts the same files, so the page asks no API
 for them. The Content-Security-Policy names no remote origin but those of the base
-maps offered (``content_security_policy``).
+maps offered (``content_security_policy``). The start page's Open Graph tags that
+name an address, ``og:url`` and ``og:image`` with its sub-properties, come from
+Kartograf's own entry of ``[nogat] gui`` (``preview_tags``, DEV-15.18); the request's
+``Host`` is never used.
 """
 
+import html
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -25,12 +29,24 @@ from kartograf.gui.basemaps import deployment_basemaps, origin
 from kartograf.gui.terms import SERVICE, URL, Terms, build_terms
 from kartograf.messages import message
 
-__all__ = ["PAGE_SETTINGS", "GuiSite"]
+__all__ = [
+    "PAGE_SETTINGS",
+    "PREVIEW_IMAGE",
+    "PREVIEW_MARKER",
+    "PREVIEW_TAGLINE",
+    "GuiSite",
+]
 
 logger = logging.getLogger(__name__)
 
 PAGE_SETTINGS: Final = "site.json"
 """The settings of the page, beside it."""
+PREVIEW_MARKER: Final = "<!-- og:address -->"
+"""The line of the start page that the server replaces with ``preview_tags``."""
+PREVIEW_IMAGE: Final = "nogat/og-image.png"
+"""The social preview image, Nogat's ``design/social/kartograf/og-image.png``."""
+PREVIEW_TAGLINE: Final = "Polish and Czech geodata: DEM, imagery, land cover, soil"
+"""The image's tagline, which the start page's description repeats (DEV-15.18)."""
 
 
 def _gui_table() -> dict[str, str]:
@@ -89,6 +105,33 @@ class GuiSite:
     def address(self) -> str:
         """The address of this GUI: Kartograf's entry of ``[nogat] gui``, else ``/``."""
         return self.apps.get(SERVICE) or "/"
+
+    def preview_tags(self, page: str, query: str) -> str:
+        """Return the start page's tags that name its address (DEV-15.18).
+
+        ``og:url``, Kartograf's entry of ``[nogat] gui`` joined with ``page`` (the
+        page's path below it, ``""`` for the start) and the request's ``query``, and
+        ``og:image`` with its type, size and alt, each value HTML-escaped; ``""``
+        without that entry, so a page never names an address the deployment did not
+        give.
+        """
+        address = self.apps.get(SERVICE)
+        if not address:
+            return ""
+        base = address if address.endswith("/") else f"{address}/"
+        url = f"{base}{page}?{query}" if query else f"{base}{page}"
+        tags = (
+            ("og:url", url),
+            ("og:image", f"{base}{PREVIEW_IMAGE}"),
+            ("og:image:type", "image/png"),
+            ("og:image:width", "1200"),
+            ("og:image:height", "630"),
+            ("og:image:alt", f"Kartograf, Nogat ecosystem: {PREVIEW_TAGLINE}"),
+        )
+        return "\n".join(
+            f'<meta property="{name}" content="{html.escape(value)}">'
+            for name, value in tags
+        )
 
     def page_settings(self) -> dict[str, Any]:
         """Return ``site.json``: what the page shows of the deployment.

@@ -8,7 +8,8 @@ lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the 
 `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its item names the pinned ZIP in `archive`;
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
 `feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`; erratum 3: the
-regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it. Decisions 1 to 9
+regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it; erratum 4: the start page carries the
+Open Graph tags, `og:url` and `og:image` filled from Kartograf's address in `[nogat.gui]`. Decisions 1 to 9
 are implemented on `develop` (steps K2 to K5) and documented (step K6); the live run of the scripts on the author's
 machine (step K7) is open.
 **Standard:** Nogat `develop` `f5f6e67` (kit 1.3.0, ECO-093 to ECO-095): DEV-17.4, HUB-5.2, AGI-2.1 to AGI-2.4,
@@ -254,3 +255,17 @@ link, the app menu and the `terms.url` of its entry in `nogat-server/1` name `te
 or not, so a mount prefix stays and the browser keeps the fragment; it is not a page, so it is not counted in the
 page views. The page's title and text stay „Regulamin”. The copies of kit 1.4.2 and of `server-1.schema.json` (whose
 examples name `/terms.html`) come from Nogat `develop` `18a9f81`.
+
+**Erratum 4 (2026-12-02, Nogat plan `docs/plans/2026-12-02-social-preview-images.md` step K1s, the author's approval
+of the same day; standard 1.7: ECO-102, DEV-15.18):** decision 9's start page carried no description and no Open
+Graph tag, so a link to it showed a bare address. 0.10.1's `index.html` carries a `description`, `og:type`
+`website`, `og:site_name` and `og:title` „Kartograf”, `og:description` (the image's English tagline,
+`kartograf.gui.site.PREVIEW_TAGLINE`) and `twitter:card` `summary_large_image`, and the line `<!-- og:address -->`.
+`create_gui_app` reads the page once and answers `/` and `/index.html` from memory (`Cache-Control: no-cache`, still
+counted as pages), the line replaced by `GuiSite.preview_tags`: with Kartograf's entry in `[nogat.gui]`, `og:url`
+(the entry joined with the page's own path below it and the request's query) and `og:image` (the entry joined with
+`nogat/og-image.png`, `image/png`, 1200 × 630, with its alt), each value HTML-escaped; without it, nothing. The
+page's own path, not the request's, keeps a mount prefix (Latarnik's) from doubling, and the request's `Host` is
+never used. Other files are still served by `_WebFiles`. The image is Nogat's `design/social/kartograf/og-image.png`
+at `develop` `843f8dc`, listed in `nogat.json` with `from`, its own `commit` and `sha256`; the record's `commit`
+stays `18a9f81`, the one the copy of `tokens.css` names.

@@ -7,6 +7,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The GUI's start page carries the social preview tags of Nogat standard 1.7 (DEV-15.18,
+  ECO-102; ADR-063 erratum 4), so a link to it on LinkedIn shows Kartograf's card: a
+  `description`, `og:type`, `og:site_name`, `og:title`, `og:description` (English, the image's
+  name and tagline) and `twitter:card` `summary_large_image`; with Kartograf's address in
+  `[nogat.gui]` the server adds `og:url` (that address with the page's path and the request's
+  query) and `og:image` (`nogat/og-image.png` under it, `image/png`, 1200 × 630, with its alt),
+  and without it leaves both out. The image is a copy of Nogat's
+  `design/social/kartograf/og-image.png` at `develop` `843f8dc`, recorded in `nogat.json`.
+
 ### Changed
 
 - The GUI serves the regulamin of a public GUI at `terms.html` (Nogat standard 1.7: DEV-2.6,

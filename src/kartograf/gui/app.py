@@ -2,13 +2,15 @@
 The application of ``kartograf gui serve``: the page and the API (ADR-063 decision 9).
 
 ``create_gui_app`` is the application of ``kartograf server`` (``create_app``) with a
-``Page``: the files of ``web/`` at ``/`` (``index.html`` the start page), the settings
-the page reads (``site.json``, ``GuiSite.page_settings``) and, on a public GUI, the
-filled regulamin at ``/terms.html`` (DEV-15.7), whose former path ``/regulamin.html``
-answers ``308`` to it with a relative ``Location``. Every answer carries the
-Content-Security-Policy of the site, which names no remote origin but the base maps'
-(DEV-15.15), and the other security headers; no ``Cross-Origin-Opener-Policy``, so the
-app menu's tabs of the other GUIs are reused (Nogat's design README). The start page
+``Page``: the files of ``web/`` at ``/`` (``index.html`` the start page, its Open Graph
+tags that name an address filled from Kartograf's entry of ``[nogat] gui``, DEV-15.18),
+the settings the page reads (``site.json``, ``GuiSite.page_settings``) and, on a public
+GUI, the filled regulamin at ``/terms.html`` (DEV-15.7), whose former path
+``/regulamin.html`` answers ``308`` to it with a relative ``Location``. Every answer
+carries the Content-Security-Policy of the site, which names no remote origin but the
+base maps' (DEV-15.15), and the other security headers; no
+``Cross-Origin-Opener-Policy``, so the app menu's tabs of the other GUIs are reused
+(Nogat's design README). The start page
 and the regulamin count in the request limit, the visitors and the page views like
 the requests of the API; over the limit a page is answered with a short page of its
 own, ``429`` with ``Retry-After`` (DEV-15.9). Files are revalidated on every load
@@ -19,7 +21,7 @@ one.
 import html
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Final
 from urllib.parse import urljoin
@@ -31,7 +33,7 @@ from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from kartograf.exceptions import RateLimitedError
-from kartograf.gui.site import PAGE_SETTINGS, GuiSite
+from kartograf.gui.site import PAGE_SETTINGS, PREVIEW_MARKER, GuiSite
 from kartograf.gui.terms import FORMER_URL as FORMER_TERMS_URL
 from kartograf.gui.terms import URL as TERMS_URL
 from kartograf.messages import message
@@ -129,7 +131,7 @@ def _refusal(request: Request, error: RateLimitedError) -> Response:
 
 
 def _routes(site: GuiSite, web_dir: Path) -> list[BaseRoute]:
-    """Return the routes of the page: its settings, its regulamin and its files."""
+    """Return the routes of the page: its start, settings, regulamin and files."""
 
     async def former_terms(request: Request) -> Response:
         # Relative, so a mount prefix stays and the browser keeps the fragment.
@@ -144,6 +146,13 @@ def _routes(site: GuiSite, web_dir: Path) -> list[BaseRoute]:
         Route(f"/{PAGE_SETTINGS}", page_settings, methods=["GET"]),
         Route(f"/{FORMER_TERMS_URL}", former_terms, methods=["GET", "HEAD"]),
     ]
+    index = web_dir / "index.html"
+    if index.is_file():
+        start = index.read_text(encoding="utf-8")
+        # Each path is the page's own below the GUI's address, not the request's,
+        # so a mount prefix never doubles in og:url.
+        for path, page in (("/", ""), ("/index.html", "index.html")):
+            routes.append(Route(path, _start_page(site, start, page), methods=["GET"]))
     terms = site.terms
     if terms is not None:
 
@@ -153,6 +162,18 @@ def _routes(site: GuiSite, web_dir: Path) -> list[BaseRoute]:
         routes.append(Route(f"/{TERMS_URL}", regulamin, methods=["GET"]))
     routes.append(Mount("/", app=_WebFiles(directory=web_dir, html=True)))
     return routes
+
+
+def _start_page(
+    site: GuiSite, start: str, page: str
+) -> Callable[[Request], Awaitable[Response]]:
+    """Return the endpoint of the start page at ``page``, its address tags filled."""
+
+    async def endpoint(request: Request) -> Response:
+        tags = site.preview_tags(page, request.url.query)
+        return HTMLResponse(start.replace(PREVIEW_MARKER, tags, 1), headers=_NO_CACHE)
+
+    return endpoint
 
 
 def create_gui_app(
