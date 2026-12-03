@@ -700,9 +700,10 @@ kartograf/
 ├── gui/                 # kartograf gui serve (extra `gui`, ADR-063 decision 9, section 4.11): the page
 │   │                    # of plans and scripts with the server's /api/v1 in one process
 │   ├── __init__.py      # serve_gui -> GuiServed (kartograf-gui/1): settings first, run_app, browser
-│   ├── app.py           # create_gui_app: create_app with a Page (web/ at /, site.json, /regulamin.html,
+│   ├── app.py           # create_gui_app: create_app with a Page (web/ at /, site.json, /terms.html,
 │   │                    # the CSP and security headers, counted pages); the only gui module on Starlette
-│   ├── site.py          # GuiSite.from_config: base maps, [nogat.gui] app menu, [nogat.operator] terms
+│   ├── site.py          # GuiSite.from_config: base maps, [nogat.gui] app menu and the start page's
+│   │                    # og:url/og:image (preview_tags), [nogat.operator] terms
 │   ├── basemaps.py      # deployment_basemaps: basemaps, basemap_mirrors, basemap_extra of the kit catalogue
 │   ├── terms.py         # build_terms: the kit's nogat-terms.html filled for a public GUI (DEV-15.7)
 │   └── web/             # the static page, ES modules without a build step (DEV-15.1): index.html,
@@ -4561,7 +4562,9 @@ against recorded WFS answers), `tests/contract/test_server_cli.py`,
 the base maps of the kit's catalogue, the app menu of `[nogat.gui]`, the regulamin of
 `[nogat.operator]`; a wrong base map setting is `invalid_config` before anything listens), then
 runs `create_gui_app` through the server's `serving.run_app`: the application of `kartograf
-server` with a `Page`, whose routes (`web/` at `/`, `site.json`, `/regulamin.html`) come after
+server` with a `Page`, whose routes (`web/` at `/`, the start page answered from memory with its
+Open Graph tags filled by `GuiSite.preview_tags`, `site.json`, `/terms.html` and the `308` of the
+former `/regulamin.html`) come after
 the API's, whose headers (the CSP naming only the base maps' origins) go on every answer and
 whose HTML pages count in the request limit and the daily totals (`page_views`); `gui` and
 `terms` join its entry in `nogat-server/1`. The page is static ES modules (`web/src/`): it finds

@@ -2,15 +2,18 @@
 
 ``create_gui_app`` over Starlette's ``TestClient`` with its files in ``tmp_path``: the
 page and its Content-Security-Policy from the base maps offered (DEV-15.15), the
-settings of the page, the regulamin of a public GUI only (DEV-15.7), the GUI in
-``nogat-server/1``, the request limit and the page views of its HTML pages (DEV-15.9,
-DEV-15.11); ``GuiSite.from_config`` refusing a base map setting; and ``serve_gui``
-serving the real application under uvicorn until a signal stops it.
+settings of the page, the regulamin of a public GUI only (DEV-15.7), the start page's
+Open Graph tags with or without Kartograf's address in ``[nogat] gui`` (DEV-15.18), the
+GUI in ``nogat-server/1``, the request limit and the page views of its HTML pages
+(DEV-15.9, DEV-15.11); ``GuiSite.from_config`` refusing a base map setting; and
+``serve_gui`` serving the real application under uvicorn until a signal stops it.
 """
 
 import signal
+import struct
 import threading
 import urllib.request
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -21,7 +24,7 @@ from kartograf.exceptions import ConfigError
 from kartograf.gui import serve_gui
 from kartograf.gui.app import create_gui_app
 from kartograf.gui.basemaps import catalogue
-from kartograf.gui.site import GuiSite
+from kartograf.gui.site import PREVIEW_TAGLINE, GuiSite
 from kartograf.server.settings import ServerSettings
 
 OPERATOR = """
@@ -97,7 +100,7 @@ def test_gui_app_without_operator_serves_no_regulamin(tmp_path):
 
     with TestClient(app) as client:
         settings = client.get("/site.json").json()
-        terms = client.get("/regulamin.html")
+        terms = client.get("/terms.html")
         service = client.get("/api/v1/server").json()["services"][0]
 
     assert [entry["id"] for entry in settings["basemaps"]] == [
@@ -117,10 +120,15 @@ def test_gui_app_public_gui_serves_its_filled_regulamin(tmp_path, nogat_toml):
 
     with TestClient(app) as client:
         settings = client.get("/site.json").json()
-        page = client.get("/regulamin.html")
+        page = client.get("/terms.html")
+        former = client.get("/regulamin.html", follow_redirects=False)
+        followed = client.get("/regulamin.html#operator")
         service = client.get("/api/v1/server").json()["services"][0]
 
-    assert settings["terms"] == "regulamin.html"
+    assert settings["terms"] == "terms.html"
+    assert former.status_code == 308
+    assert former.headers["location"] == "terms.html"  # relative: a mount prefix stays
+    assert followed.url.path == "/terms.html" and followed.text == page.text
     assert settings["apps"]["obserwator"] == "https://obserwator.example/"
     assert page.status_code == 200
     assert "Operator &lt;Test&gt;" in page.text
@@ -128,9 +136,80 @@ def test_gui_app_public_gui_serves_its_filled_regulamin(tmp_path, nogat_toml):
     assert "geoportal.gov.pl" in page.text  # the block gugik: data and base maps
     assert service["gui"] == "https://kartograf.example/"
     assert service["terms"] == {
-        "url": "https://kartograf.example/regulamin.html",
+        "url": "https://kartograf.example/terms.html",
         "version": "1.1",
     }
+
+
+class _Tags(HTMLParser):
+    """The ``<meta>`` tags of a page by their ``property`` or ``name``."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.found: dict[str, str] = {}
+        self.feed(text)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        key = values.get("property") or values.get("name")
+        if tag == "meta" and key and values.get("content") is not None:
+            self.found[key] = str(values["content"])
+
+
+FIXED_TAGS = {
+    "description": PREVIEW_TAGLINE,
+    "og:type": "website",
+    "og:site_name": "Kartograf",
+    "og:title": "Kartograf",
+    "og:description": PREVIEW_TAGLINE,
+    "twitter:card": "summary_large_image",
+}
+
+
+def test_gui_app_start_page_names_its_address_from_nogat_gui(tmp_path, nogat_toml):
+    nogat_toml(OPERATOR)
+    app = create_gui_app(_settings(tmp_path), GuiSite.from_config())
+
+    with TestClient(app) as client:
+        start = client.get("/?bbox=14.1,49.0,24.2,54.9&layer=dem")
+        index = client.get("/index.html")
+        image = client.get("/nogat/og-image.png")
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200 and "<!-- og:address -->" not in start.text
+    assert (
+        'content="https://kartograf.example/?bbox=14.1,49.0,24.2,54.9&amp;layer=dem"'
+        in (start.text)
+    )
+    assert tags == {
+        **FIXED_TAGS,
+        "viewport": "width=device-width, initial-scale=1",
+        "og:url": "https://kartograf.example/?bbox=14.1,49.0,24.2,54.9&layer=dem",
+        "og:image": "https://kartograf.example/nogat/og-image.png",
+        "og:image:type": "image/png",
+        "og:image:width": "1200",
+        "og:image:height": "630",
+        "og:image:alt": f"Kartograf, Nogat ecosystem: {PREVIEW_TAGLINE}",
+    }
+    assert _Tags(index.text).found["og:url"] == "https://kartograf.example/index.html"
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", image.content[16:24]) == (1200, 630)
+
+
+@pytest.mark.parametrize("apps", [{}, {"obserwator": "https://obserwator.example/"}])
+def test_gui_app_start_page_without_its_address_names_none(tmp_path, apps):
+    site = GuiSite(basemaps=(), apps=apps, terms=None)
+    app = create_gui_app(_settings(tmp_path), site)
+
+    with TestClient(app) as client:
+        start = client.get("/?layer=dem")
+
+    tags = _Tags(start.text).found
+    assert start.status_code == 200 and "<!-- og:address -->" not in start.text
+    assert {key: tags[key] for key in FIXED_TAGS} == FIXED_TAGS
+    assert not [key for key in tags if key.startswith(("og:url", "og:image"))]
 
 
 def test_gui_app_counts_its_pages_not_its_files_and_refuses_a_page_over_the_limit(

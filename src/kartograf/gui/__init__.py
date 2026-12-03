@@ -94,7 +94,7 @@ def serve_gui(
     """Serve the GUI and the server's API on this computer until it is stopped.
 
     The library function of ``kartograf gui serve`` (ADR-063 decision 9): the page at
-    ``/``, the regulamin of a public GUI at ``/regulamin.html``, the settings of the
+    ``/``, the regulamin of a public GUI at ``/terms.html``, the settings of the
     page at ``/site.json`` and every route of ``kartograf server`` under ``/api/v1``,
     read only, until Ctrl+C or ``SIGTERM``. The record ``start`` on standard error
     names the address; the page opens in a web browser unless ``no_browser``.

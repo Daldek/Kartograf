@@ -2252,8 +2252,8 @@ the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit 
 | `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
 | `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
 | `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
-| `[nogat.gui]` | the addresses of the deployment's other GUIs by registry name, listed in the app menu |
-| `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/regulamin.html` (DEV-15.7) |
+| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18) |
+| `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/terms.html` (DEV-15.7); its former path `/regulamin.html` answers `308` to it |
 
 A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
 or an unfilled regulamin is logged and the page goes without the menu or the regulamin. Every answer carries a
