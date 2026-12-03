@@ -1,8 +1,9 @@
 """The copies the page of ``kartograf gui serve`` serves (ADR-063 decision 9, DEV-15.6).
 
 Nogat's kit is copied byte for byte with its manifest ``nogat-kit.json``; ``nogat.json``
-records the Nogat commit and the hashes of ``tokens.css`` (two comment lines added) and
-the marks; ``vendor/vendor.json`` the hashes of MapLibre GL JS and the glyphs. A copy
+records the Nogat commit and the hashes of ``tokens.css`` (two comment lines added), the
+marks and the social preview image ``og-image.png`` (with the commit it came from,
+DEV-15.18); ``vendor/vendor.json`` the hashes of MapLibre GL JS and the glyphs. A copy
 edited in place, or a manifest not updated with a new copy, fails here.
 """
 
@@ -50,11 +51,16 @@ def test_gui_kit_file_is_the_kit_its_manifest_names(name):
 def test_gui_kit_manifest_lists_every_file_the_page_loads():
     assert set(USED) <= set(MANIFEST["files"])
     beside = {path.name for path in KIT.iterdir() if path.is_file()}
-    assert beside == {*MANIFEST["files"], "nogat-kit.json", "nogat.json", "tokens.css"}
+    recorded = {name for name in RECORD["files"] if "/" not in name}
+    assert recorded == {"tokens.css", "og-image.png"}
+    assert beside == {*MANIFEST["files"], "nogat-kit.json", "nogat.json", *recorded}
 
 
 def test_gui_kit_record_names_the_commit_and_the_manifest():
     assert re.fullmatch(r"[0-9a-f]{40}", RECORD["commit"])
+    image = RECORD["files"]["og-image.png"]
+    assert image["from"] == "design/social/kartograf/og-image.png"
+    assert re.fullmatch(r"[0-9a-f]{40}", image["commit"])
     assert RECORD["kit"]["version"] == MANIFEST["version"]
     assert RECORD["kit"]["sha256"] == _sha256(KIT / "nogat-kit.json")
 
