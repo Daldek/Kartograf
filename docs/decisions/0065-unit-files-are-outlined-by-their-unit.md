@@ -1,8 +1,8 @@
 # ADR-065: Unit files are outlined by their unit
 
 **Date:** 2026-12-06
-**Status:** Accepted (requested by the author on 2026-12-06 for Archiwista's map; on the branch `feat/unit-outlines`, which
-the author reviews before any merge, DEV-3.3); amends ADR-045 (`file_footprint`: `Footprint.unit` and
+**Status:** Accepted (requested by the author on 2026-12-06 for Archiwista's map; developed on the branch
+`feat/unit-outlines`, merged into `develop` and released in 0.11.0 on the author's approval of 2026-12-06); amends ADR-045 (`file_footprint`: `Footprint.unit` and
 `Footprint.outline`, a cache of `UnitExtent`, the store's boundary packages)
 **Standard:** Nogat 1.x: AGI-7.1 (the consumer reads `kartograf.__all__` only), DEV-10.1 (offline tests on recorded
 answers), DEV-13.2 (the index queries go through `transport/http.py`)

@@ -5,10 +5,11 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-07
 
-On the branch `feat/unit-outlines` (the author's request of 2026-12-06 for Archiwista's map; plan
-`docs/plans/2026-12-06-unit-outlines.md`), not merged.
+A minor release with a breaking change of the `file_footprint` cache: the footprints of unit files as
+the boundaries of their units, for Archiwista's map (the author's request of 2026-12-06; plan
+`docs/plans/2026-12-06-unit-outlines.md`, ADR-065).
 
 ### Added
 
@@ -5647,7 +5648,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Daldek/Kartograf/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Daldek/Kartograf/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Daldek/Kartograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Kartograf/compare/v0.8.2...v0.9.0
