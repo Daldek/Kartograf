@@ -7,32 +7,43 @@ national file has none). Envelopes are reprojected with densified edges
 through ``pinned_transform``: an operation chosen once by Kartograf's
 policy (no ballpark, no network grids), never pyproj's default; a source
 whose envelope has no such operation is skipped, the next one decides.
+
+A file of one TERYT unit or one KU also carries the boundary of its unit
+(ADR-065): from the caller's cache, from the store's whole-country PRG or
+RUIAN package (read once per process) or, with ``network``, from the unit
+index; simplified with a 10 m tolerance and drawn only when it fits the file.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import os
 import re
 import sqlite3
+import stat
 import struct
 import threading
 from collections.abc import Callable, MutableMapping
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
+import numpy as np
+import shapely
 from pyproj import CRS
 from pyproj.exceptions import CRSError
+from shapely.errors import ShapelyError
+from shapely.geometry import shape
 
 from kartograf.core.bbox import BBox, transform_bbox, validate_bbox
 from kartograf.core.parser_registry import CZ_SM5_PATTERN, detect_system
 from kartograf.core.parser_tm33 import ParserTM33
 from kartograf.core.sheet_parser import SheetParser
-from kartograf.exceptions import InvalidSidecarError, ValidationError
+from kartograf.exceptions import DownloadError, InvalidSidecarError, ValidationError
 from kartograf.transform.crs import (
     PinnedTransform,
     TransformError,
@@ -41,6 +52,8 @@ from kartograf.transform.crs import (
 )
 
 if TYPE_CHECKING:
+    import xml.etree.ElementTree as ET
+
     from kartograf.store import Sidecar, StoreEntry
 
 logger = logging.getLogger(__name__)
@@ -67,11 +80,78 @@ _ASC_KEYS = frozenset(
         "nodata_value",
     }
 )
+# The planar CRS of the boundaries of a unit kind (``_unit_key``).
+_UNIT_CRS = {"teryt": "EPSG:2180", "ku": "EPSG:5514"}
+# An outline lies within this distance (m) of the unit's boundary.
+_OUTLINE_TOLERANCE_M = 10.0
+# Decimals of an outline: centimetres in the unit's CRS, about 1 cm in WGS84.
+_PLANAR_DECIMALS = 2
+_WGS84_DECIMALS = 7
+# The sanity rule: the WGS84 envelopes of an outline and of its file overlap by at
+# least this share of the smaller of the two, or the outline is not drawn.
+_OUTLINE_OVERLAP = 0.5
 
 # One build at a time: it switches PROJ's process-wide network flag.
 _BUILD_LOCK = threading.Lock()
 # Operations from a pyproj TransformerGroup are not thread-safe: one per thread.
 _LOCAL = threading.local()
+
+
+@dataclass(frozen=True)
+class _BoundaryPackage:
+    """A boundary layer of a whole-country package of the store (ARCHITECTURE 3.3).
+
+    ``path`` is the package's standard path below the store root, ``member`` the
+    layer's shapefile in the ZIP and ``field`` its attribute of the unit code.
+    ``whole``: the layer is read at once (PRG: 380 counties in 35 MB, 0.25 s);
+    otherwise its codes are read at once and each unit by its feature id (RUIAN:
+    13,073 KUs in 119 MB, of which a store needs a few).
+    """
+
+    path: str
+    member: str
+    field: str
+    whole: bool
+
+
+_PRG_PACKAGE = "boundaries/pl_prg_shp/country/pl.zip"
+_RUIAN_PACKAGE = "boundaries/cz_ruian_shp/country/cz.zip"
+# ``(kind, length of the code)`` -> the layer of its boundaries.
+_BOUNDARY_PACKAGES = {
+    ("teryt", 2): _BoundaryPackage(
+        _PRG_PACKAGE, "A01_Granice_wojewodztw.shp", "JPT_KOD_JE", whole=True
+    ),
+    ("teryt", 4): _BoundaryPackage(
+        _PRG_PACKAGE, "A02_Granice_powiatow.shp", "JPT_KOD_JE", whole=True
+    ),
+    ("ku", 6): _BoundaryPackage(_RUIAN_PACKAGE, "1/KATUZE_P.shp", "KOD", whole=False),
+}
+# Directories between the segment and the hierarchy of an entry kind.
+_BELOW_SEGMENT = {"link": 0, "full_sheet": 1, "version": 2}
+
+
+@dataclass(frozen=True)
+class UnitExtent:
+    """The extent of a unit of a unit index (TERYT, KU, SM5).
+
+    The value of ``file_footprint``'s ``cache``: one per ``(kind, code)``,
+    from a unit index or from the store's boundary package.
+
+    Attributes
+    ----------
+    bbox : BBox
+        Envelope of the unit in its CRS: EPSG:2180 (TERYT), EPSG:5514 (KU,
+        SM5).
+    outline : dict or None
+        GeoJSON ``Polygon`` or ``MultiPolygon`` of the unit's boundary in
+        ``bbox.crs`` (plain lists, coordinates rounded to centimetres, exterior
+        rings counter-clockwise), simplified with a tolerance of 10 m. ``None``
+        for an SM5 sheet (its envelope is the sheet) and for a unit whose index
+        gave an envelope without a usable boundary.
+    """
+
+    bbox: BBox
+    outline: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -86,14 +166,29 @@ class Footprint:
     wgs84 : BBox
         Envelope in ``EPSG:4326`` (longitude, latitude).
     source : str
-        ``request`` (bbox of the request), ``sheet`` (computable sheet code
-        PL-1992/PL-2000/TM33), ``header`` (GeoTIFF, ASC, JPEG + world file,
-        GPKG, LAS/LAZ) or ``unit`` (PRG, RUIAN or SM5 index).
+        Where the envelope came from: ``request`` (bbox of the request),
+        ``sheet`` (computable sheet code PL-1992/PL-2000/TM33), ``header``
+        (GeoTIFF, ASC, JPEG + world file, GPKG, LAS/LAZ) or ``unit`` (PRG,
+        RUIAN or SM5 index, or the store's boundary package).
+    unit : tuple of str or None
+        ``(kind, code)`` of a file of one TERYT unit (``"teryt"``, a 2- or
+        4-digit code) or one KU (``"ku"``, 6 digits), whatever gave the
+        envelope; ``None`` for an SM5 sheet and every other file.
+    outline : dict or None
+        The boundary of ``unit`` as a GeoJSON ``Polygon`` or ``MultiPolygon``
+        in ``EPSG:4326`` (longitude, latitude; plain lists, coordinates
+        rounded to 7 decimals, exterior rings counter-clockwise like
+        ``SheetOutline.outline``), simplified with a tolerance of 10 m. ``None``
+        when ``unit`` is ``None``, its boundary is not known, or the boundary
+        does not fit the file (the envelopes overlap by less than half of the
+        smaller one).
     """
 
     native: BBox
     wgs84: BBox
     source: str
+    unit: tuple[str, str] | None = None
+    outline: dict[str, Any] | None = None
 
 
 def pinned_transform(src_crs: str, dst_crs: str) -> PinnedTransform:
@@ -433,7 +528,7 @@ def _header_bbox(entry: StoreEntry, meta: Sidecar | None) -> BBox | None:
     return None
 
 
-def _teryt_bbox(code: str) -> BBox | None:
+def _teryt_extent(code: str) -> UnitExtent | None:
     from kartograf.providers.pl.prg import (
         POWIAT_LAYER,
         PRG_WFS_ENDPOINT,
@@ -482,10 +577,27 @@ def _teryt_bbox(code: str) -> BBox | None:
     if len(lower) != 2 or len(upper) != 2:
         return None
     # WFS 2.0 EPSG:2180 axis order is northing, easting.
-    return _valid_bbox((lower[1], lower[0], upper[1], upper[0]), "EPSG:2180")
+    bbox = _valid_bbox((lower[1], lower[0], upper[1], upper[0]), "EPSG:2180")
+    return (
+        None if bbox is None else UnitExtent(bbox, _gml_outline(feature, layer, code))
+    )
 
 
-def _ku_bbox(code: str) -> BBox | None:
+def _gml_outline(feature: ET.Element, layer: str, code: str) -> dict[str, Any] | None:
+    """Read the outline of a PRG WFS feature (GML 3.2, axes N,E), or ``None``."""
+    from kartograf.providers.pl.prg import feature_geometry
+
+    try:
+        geometry = shape(feature_geometry(feature, layer))
+    except (DownloadError, ValueError, ShapelyError) as error:
+        logger.debug(
+            "file_footprint: PRG unit %s has no usable boundary: %s", code, error
+        )
+        return None
+    return _planar_outline(geometry, f"teryt {code}")
+
+
+def _ku_extent(code: str) -> UnitExtent | None:
     from kartograf.providers.cuzk.client import CuzkClient
     from kartograf.providers.cuzk.sheets import _rings_envelope
 
@@ -503,7 +615,26 @@ def _ku_bbox(code: str) -> BBox | None:
         return None
     if not str(actual).isdigit() or int(actual) != int(code):
         return None
-    return _rings_envelope(features[0], "EPSG:5514")
+    feature = features[0]
+    bbox = _rings_envelope(feature, "EPSG:5514")
+    return UnitExtent(bbox, _esri_outline(feature, code))
+
+
+def _esri_outline(feature: dict[str, Any], code: str) -> dict[str, Any] | None:
+    """Read the outline of an ArcGIS polygon (exteriors clockwise), or ``None``."""
+    import shapefile
+
+    try:
+        rings = [
+            [(float(x), float(y)) for x, y, *_ in ring]
+            for ring in feature["geometry"]["rings"]
+        ]
+        polygons = shapefile.organize_polygon_rings(rings)
+        geometry = shape({"type": "MultiPolygon", "coordinates": polygons})
+    except Exception as error:  # pyshp raises a plain Exception, shapely its own
+        logger.debug("file_footprint: KU %s has no usable boundary: %s", code, error)
+        return None
+    return _planar_outline(geometry, f"ku {code}")
 
 
 def _sm5_bbox(code: str) -> BBox | None:
@@ -513,6 +644,16 @@ def _sm5_bbox(code: str) -> BBox | None:
         return SheetIndex().sm5_sheet(code).bbox
     except ValidationError:  # not in the index (like an unknown TERYT or KU)
         return None
+
+
+def _index_extent(kind: str, code: str) -> UnitExtent | None:
+    """Ask the unit index for the extent of a unit: PRG WFS, RUIAN or SM5 index."""
+    if kind == "ku":
+        return _ku_extent(code)
+    if kind == "sm5":
+        bbox = _sm5_bbox(code)
+        return None if bbox is None else UnitExtent(bbox)
+    return _teryt_extent(code)
 
 
 def _unit_key(entry: StoreEntry, meta: Sidecar | None) -> tuple[str, str] | None:
@@ -533,25 +674,269 @@ def _unit_key(entry: StoreEntry, meta: Sidecar | None) -> tuple[str, str] | None
     return None
 
 
-def _unit_bbox(
+def _polygonal(geometry: Any) -> Any:
+    """Return the polygonal parts of a geometry as one (Multi)Polygon, or ``None``."""
+    parts = shapely.get_parts(shapely.get_parts(geometry))  # a collection of multis
+    polygons = [p for p in parts if isinstance(p, shapely.Polygon) and not p.is_empty]
+    if not polygons:
+        return None
+    return polygons[0] if len(polygons) == 1 else shapely.MultiPolygon(polygons)
+
+
+def _geojson(geometry: Any, move: Callable[[Any], Any]) -> tuple[dict[str, Any], Any]:
+    """Return the GeoJSON of a polygonal geometry after ``move`` of its coordinates.
+
+    Exterior rings counter-clockwise and holes clockwise (RFC 7946, as
+    ``SheetOutline.outline``); the moved geometry comes along.
+    """
+    moved = shapely.orient_polygons(shapely.transform(geometry, move))
+    outline: dict[str, Any] = json.loads(shapely.to_geojson(moved))
+    return outline, moved
+
+
+def _planar_outline(geometry: Any, unit: str) -> dict[str, Any] | None:
+    """Return the outline of a unit's boundary given in its planar CRS, or ``None``.
+
+    Simplified with the tolerance ``_OUTLINE_TOLERANCE_M``, its topology kept,
+    made valid, its polygonal parts only, coordinates rounded to centimetres.
+    """
+    try:
+        simple = shapely.simplify(
+            geometry, _OUTLINE_TOLERANCE_M, preserve_topology=True
+        )
+        polygonal = _polygonal(shapely.make_valid(simple))
+        if polygonal is not None:
+            return _geojson(polygonal, lambda xy: np.round(xy, _PLANAR_DECIMALS))[0]
+    except (ValueError, ShapelyError) as error:
+        logger.debug("file_footprint: the boundary of %s is unusable: %s", unit, error)
+        return None
+    logger.debug("file_footprint: the boundary of %s has no area", unit)
+    return None
+
+
+def _moved(geometry: Any, source: str, target: str) -> Any:
+    """Move ``geometry`` from CRS ``source`` to ``target`` by the pinned operation."""
+    if _same_crs(source, target):
+        return geometry
+    pinned = pinned_transform(source, target)
+    return shapely.transform(
+        geometry, lambda xy: np.column_stack(pinned.transform(xy[:, 0], xy[:, 1]))
+    )
+
+
+def _wgs84_outline(
+    extent: UnitExtent,
+) -> tuple[dict[str, Any], tuple[float, float, float, float]] | None:
+    """Return the outline of a unit in WGS84 with its envelope, or ``None``."""
+    try:
+        polygonal = _polygonal(shape(extent.outline))
+        if polygonal is None:
+            return None
+        pinned = pinned_transform(extent.bbox.crs, _WGS84)
+        outline, moved = _geojson(
+            polygonal,
+            lambda xy: np.round(
+                np.column_stack(pinned.transform(xy[:, 0], xy[:, 1])), _WGS84_DECIMALS
+            ),
+        )
+    except (
+        AttributeError,
+        IndexError,
+        KeyError,
+        TypeError,
+        ValueError,
+        CRSError,
+        ShapelyError,
+        TransformError,
+    ) as error:
+        logger.debug(
+            "file_footprint: the outline of the unit %s is unusable: %s",
+            extent.bbox,
+            error,
+        )
+        return None
+    min_x, min_y, max_x, max_y = (float(value) for value in moved.bounds)
+    return outline, (min_x, min_y, max_x, max_y)
+
+
+def _covers_half(bounds: tuple[float, float, float, float], envelope: BBox) -> bool:
+    """Check whether two envelopes overlap by at least half of the smaller one."""
+    min_x, min_y, max_x, max_y = bounds
+    width = min(max_x, envelope.max_x) - max(min_x, envelope.min_x)
+    height = min(max_y, envelope.max_y) - max(min_y, envelope.min_y)
+    if width <= 0 or height <= 0:
+        return False
+    smaller = min(
+        (max_x - min_x) * (max_y - min_y),
+        (envelope.max_x - envelope.min_x) * (envelope.max_y - envelope.min_y),
+    )
+    return width * height >= _OUTLINE_OVERLAP * smaller
+
+
+def _store_root(entry: StoreEntry) -> Path | None:
+    """Return the store root of an entry, from the depth of its path (ARCHITECTURE 3.3).
+
+    ``<root>/<segment>/[full_sheet/ or versions/]<hierarchy>/[<label>_<sha8>/]
+    <name>``; ``None`` for a problem and for a path not below its segment.
+    """
+    below = _BELOW_SEGMENT.get(entry.kind)
+    if below is None:
+        return None
+    depth = below + sum(1 for part in entry.hierarchy.split("/") if part)
+    parents = entry.path.parents
+    if depth + 2 >= len(parents):
+        return None
+    if parents[depth].parts[-2:] != tuple(entry.segment.split("/")):
+        return None
+    return parents[depth + 2]
+
+
+class _BoundaryLayer:
+    """The units of one layer of a boundary package, each read once per process.
+
+    One object per package file and layer, replaced when the file's size or
+    mtime changes (``_boundary_layer``). ``extent`` holds the lock while it
+    reads, so concurrent calls read the package once and share the result.
+    """
+
+    def __init__(
+        self, path: str, signature: tuple[int, int], package: _BoundaryPackage
+    ) -> None:
+        self.signature = signature
+        self._package = package
+        self._source = f"/vsizip/{path}/{package.member}"
+        self._lock = threading.Lock()
+        self._crs: str | None = None
+        # code -> the WKB of its features (a whole layer) or their feature ids;
+        # None until the codes are read, a code dropped once its unit is read
+        self._units: dict[str, list[Any]] | None = None
+        self._extents: dict[str, UnitExtent | None] = {}
+
+    def extent(self, code: str, crs: str) -> UnitExtent | None:
+        """Return the extent of unit ``code`` in its planar ``crs``, or ``None``."""
+        with self._lock:
+            if code not in self._extents:
+                self._extents[code] = self._read(code, crs)
+            return self._extents[code]
+
+    def _read(self, code: str, crs: str) -> UnitExtent | None:
+        import pyogrio.raw
+        from pyogrio.errors import DataLayerError, DataSourceError
+
+        try:
+            if self._units is None:
+                self._units = {}  # an unreadable layer stays empty
+                self._units = self._index()
+            found = self._units.pop(code, None)
+            if found is None or self._crs is None:
+                return None
+            if not self._package.whole:
+                found = list(pyogrio.raw.read(self._source, columns=[], fids=found)[2])
+            parts = [
+                g for g in shapely.from_wkb(found) if g is not None and not g.is_empty
+            ]
+            if not parts:
+                return None
+            geometry = parts[0] if len(parts) == 1 else shapely.union_all(parts)
+            planar = _moved(geometry, self._crs, crs)
+        except (
+            OSError,
+            IndexError,
+            ValueError,
+            CRSError,
+            ShapelyError,
+            TransformError,
+            DataSourceError,
+            DataLayerError,
+        ) as error:
+            logger.debug(
+                "file_footprint: %s of %s unreadable: %s", code, self._source, error
+            )
+            return None
+        bbox = _valid_bbox(shapely.bounds(planar).tolist(), crs)
+        outline = _planar_outline(planar, code)
+        return None if bbox is None or outline is None else UnitExtent(bbox, outline)
+
+    def _index(self) -> dict[str, list[Any]]:
+        """Read the codes of the layer with their WKB (whole layer) or feature ids."""
+        import pyogrio.raw
+
+        field = self._package.field
+        if self._package.whole:
+            meta, _, items, values = pyogrio.raw.read(self._source, columns=[field])
+        else:
+            meta, fids, _, values = pyogrio.raw.read(
+                self._source, columns=[field], read_geometry=False, return_fids=True
+            )
+            items = [int(fid) for fid in fids]
+        if not meta["crs"]:
+            raise ValueError("the layer has no CRS")
+        self._crs = meta["crs"]
+        units: dict[str, list[Any]] = {}
+        for value, item in zip(values[0], items, strict=True):
+            if item is not None:
+                units.setdefault(str(value).strip(), []).append(item)
+        return units
+
+
+# The layers of the boundary packages read by this process: (path, member) -> layer.
+_LAYERS: dict[tuple[str, str], _BoundaryLayer] = {}
+_LAYERS_LOCK = threading.Lock()
+
+
+def _boundary_layer(path: Path, package: _BoundaryPackage) -> _BoundaryLayer | None:
+    """Return the layer of a store's boundary package, or ``None`` without one.
+
+    Memoised per process by the package's path and layer, renewed when its size
+    or mtime changes (a new version at the standard path).
+    """
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(status.st_mode):
+        return None
+    key = (os.path.abspath(path), package.member)
+    signature = (status.st_size, status.st_mtime_ns)
+    with _LAYERS_LOCK:
+        layer = _LAYERS.get(key)
+        if layer is None or layer.signature != signature:
+            layer = _LAYERS[key] = _BoundaryLayer(key[0], signature, package)
+    return layer
+
+
+def _stored_extent(entry: StoreEntry, kind: str, code: str) -> UnitExtent | None:
+    """Read the extent of a unit from the boundary package of the entry's store."""
+    package = _BOUNDARY_PACKAGES.get((kind, len(code)))
+    root = _store_root(entry) if package is not None else None
+    if package is None or root is None:
+        return None
+    layer = _boundary_layer(root / package.path, package)
+    return None if layer is None else layer.extent(code, _UNIT_CRS[kind])
+
+
+def _unit_extent(
     entry: StoreEntry,
-    meta: Sidecar | None,
-    cache: MutableMapping[tuple[str, str], BBox] | None,
+    key: tuple[str, str],
+    cache: MutableMapping[tuple[str, str], UnitExtent] | None,
     network: bool,
-) -> BBox | None:
-    key = _unit_key(entry, meta)
-    if key is None:
-        return None
-    if cache is not None and key in cache:
-        return cache[key]
-    if not network:
-        return None
+) -> UnitExtent | None:
+    """Find the extent of a file's unit: the cache, the store's package, the index.
+
+    An extent read from a package or an index goes into ``cache``; the index
+    is asked only with ``network`` (its errors propagate).
+    """
+    if cache is not None:
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
     kind, code = key
-    load = _ku_bbox if kind == "ku" else _sm5_bbox if kind == "sm5" else _teryt_bbox
-    bbox = load(code)
-    if bbox is not None and cache is not None:
-        cache[key] = bbox
-    return bbox
+    extent = _stored_extent(entry, kind, code)
+    if extent is None and network:
+        extent = _index_extent(kind, code)
+    if extent is not None and cache is not None:
+        cache[key] = extent
+    return extent
 
 
 def _sidecar_of(entry: StoreEntry) -> Sidecar | None:
@@ -579,23 +964,37 @@ def _header_footprint(entry: StoreEntry, meta: Sidecar | None) -> Footprint | No
     return None if bbox is None else _footprint(bbox, "header")
 
 
-def _unit_footprint(
-    entry: StoreEntry,
-    meta: Sidecar | None,
-    cache: MutableMapping[tuple[str, str], BBox] | None,
-    network: bool,
-) -> Footprint | None:
-    bbox = _unit_bbox(entry, meta, cache, network)
-    return None if bbox is None else _footprint(bbox, "unit")
+def _unit_footprint(extent: UnitExtent | None) -> Footprint | None:
+    return None if extent is None else _footprint(extent.bbox, "unit")
+
+
+def _outlined(
+    footprint: Footprint,
+    key: tuple[str, str],
+    extent: UnitExtent | None,
+    path: Path,
+) -> Footprint:
+    """Add the unit, and the unit's outline if it fits, to a unit file's footprint."""
+    drawn = None
+    if extent is not None and extent.outline is not None:
+        drawn = _wgs84_outline(extent)
+    if drawn is not None and not _covers_half(drawn[1], footprint.wgs84):
+        logger.debug(
+            "file_footprint %s: the boundary of %s %s does not fit the file",
+            path,
+            *key,
+        )
+        drawn = None
+    return replace(footprint, unit=key, outline=None if drawn is None else drawn[0])
 
 
 def file_footprint(
     entry: StoreEntry,
     *,
     network: bool = False,
-    cache: MutableMapping[tuple[str, str], BBox] | None = None,
+    cache: MutableMapping[tuple[str, str], UnitExtent] | None = None,
 ) -> Footprint | None:
-    """Extent of a store file from the first trustworthy source.
+    """Extent of a store file from the first trustworthy source, with its unit.
 
     Order: the request bbox (``request.bbox`` + ``bbox_crs``; not for a LAZ
     tile selected for an area - its ``request.bbox`` is that area and the
@@ -608,31 +1007,52 @@ def file_footprint(
     the next source decides, never an approximated envelope. A file without
     any (a national package) has no footprint.
 
+    A file of one TERYT unit or one KU (slot ``teryt/`` or ``ku/``) gets its
+    ``unit`` whichever source gave the envelope, and its unit's boundary as
+    ``outline`` when the boundary is known and fits the file: the WGS84
+    envelopes of the two overlap by at least half of the smaller one (a
+    sidecar's code that does not describe the file draws nothing). The
+    extent of a unit - the envelope of the source ``unit`` and the boundary -
+    comes from ``cache``, else from the store's whole-country package
+    (``boundaries/pl_prg_shp/country/pl.zip``: counties
+    ``A02_Granice_powiatow``, voivodeships ``A01_Granice_wojewodztw``;
+    ``boundaries/cz_ruian_shp/country/cz.zip``: ``1/KATUZE_P``), else, with
+    ``network``, from the unit index (PRG WFS, RUIAN layer 7; the SM5 index
+    gives envelopes only). Boundaries are simplified in the unit's CRS
+    (EPSG:2180, EPSG:5514) with a tolerance of 10 m (GEOS may exceed it next
+    to the start of a ring: up to 15.2 m on the PRG counties of 2026-12); one
+    that cannot be read, parsed or moved gives no outline.
+
     Parameters
     ----------
     entry : StoreEntry
         An entry of ``iter_store``; without ``sidecar`` (``skipped``) the
-        sidecar is read first (one small file).
+        sidecar is read first (one small file). Its path gives the store whose
+        boundary packages are read.
     network : bool, default False
         Allow queries of the unit indexes (PRG WFS, RUIAN, CUZK SM5 index);
-        without it no request leaves the process.
+        without it no request leaves the process. With it the index is asked
+        for a unit that neither ``cache`` nor the store knows also when
+        another source gives the file's envelope (for the outline).
     cache : MutableMapping, optional
-        The caller's memory of unit envelopes, ``(kind, code) -> BBox``
-        (kind ``teryt``, ``ku``, ``sm5``; native CRS). Read also without
-        ``network``; filled by network queries.
+        The caller's memory of unit extents, ``(kind, code) -> UnitExtent``
+        (kind ``teryt``, ``ku``, ``sm5``; the unit's CRS). Read also without
+        ``network``; filled by index queries and by reads of the store's
+        boundary packages.
 
     Returns
     -------
     Footprint or None
-        Native and WGS84 envelopes with their ``source``; ``None`` when no
-        source gives a trustworthy extent that has a safe WGS84 operation.
+        Native and WGS84 envelopes with their ``source``, the ``unit`` and
+        its ``outline``; ``None`` when no source gives a trustworthy extent
+        that has a safe WGS84 operation.
 
     Raises
     ------
     DownloadError
         A unit index failed (only with ``network=True``).
     ParseError
-        A unit index feature without usable geometry (only with
+        A KU feature of the index without geometry (only with
         ``network=True``).
 
     Notes
@@ -642,16 +1062,30 @@ def file_footprint(
     WGS 84: the envelope is the same numbers, no operation is needed.
 
     Thread-safe: may be called concurrently from any number of threads
-    (e.g. a thread pool over ``iter_store`` entries). The only state shared
-    between calls is ``cache``: one plain ``dict`` may serve all threads;
-    two threads missing the same unit may both query its index.
+    (e.g. a thread pool over ``iter_store`` entries). The state shared
+    between calls is ``cache`` - one plain ``dict`` may serve all threads;
+    two threads missing the same unit may both query its index - and the
+    process's memory of the boundary packages: a package layer is read once
+    per process (by its path, size and mtime), under a lock that makes
+    concurrent calls wait for that read.
     """
     meta = _sidecar_of(entry)
+    key = _unit_key(entry, meta)
+    found: list[UnitExtent | None] = []
+
+    def unit() -> UnitExtent | None:
+        # Looked up once per call: for the envelope and for the outline.
+        if not found:
+            found.append(
+                None if key is None else _unit_extent(entry, key, cache, network)
+            )
+        return found[0]
+
     sources: tuple[tuple[str, Callable[[], Footprint | None]], ...] = (
         ("request", lambda: _request_footprint(meta)),
         ("sheet", lambda: _sheet_footprint(entry, meta)),
         ("header", lambda: _header_footprint(entry, meta)),
-        ("unit", lambda: _unit_footprint(entry, meta, cache, network)),
+        ("unit", lambda: _unit_footprint(unit())),
     )
     for source, make in sources:
         try:
@@ -661,6 +1095,9 @@ def file_footprint(
                 "file_footprint %s: source %s skipped: %s", entry.path, source, error
             )
             continue
-        if footprint is not None:
+        if footprint is None:
+            continue
+        if key is None or key[0] not in _UNIT_CRS:
             return footprint
+        return _outlined(footprint, key, unit(), entry.path)
     return None

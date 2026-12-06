@@ -137,6 +137,7 @@ _CLEAN_CONSUMER = textwrap.dedent(
     from collections.abc import Iterator
     from concurrent.futures import ThreadPoolExecutor
     from pathlib import Path
+    from typing import Any
 
     import numpy as np
     import numpy.typing as npt
@@ -152,6 +153,7 @@ _CLEAN_CONSUMER = textwrap.dedent(
         SegmentInfo,
         Sidecar,
         StoreEntry,
+        UnitExtent,
     )
     from kartograf.catalog.model import CommandCatalog, CommandList
     from kartograf.commands import CommandCall
@@ -159,7 +161,7 @@ _CLEAN_CONSUMER = textwrap.dedent(
     from kartograf.store_geometry import Footprint
 
 
-    def store(root: Path, cache: dict[tuple[str, str], BBox]) -> None:
+    def store(root: Path, cache: dict[tuple[str, str], UnitExtent]) -> None:
         segments: list[str] = kartograf.list_segments(root)
         info: SegmentInfo = kartograf.describe_segment(segments[0])
         name: str = info.name
@@ -181,8 +183,15 @@ _CLEAN_CONSUMER = textwrap.dedent(
             if footprint is not None:
                 native: BBox = footprint.native
                 source: str = footprint.source
+                unit: tuple[str, str] | None = footprint.unit
+                outline: dict[str, Any] | None = footprint.outline
             target: Path | None = kartograf.link_target(path)
-            print(name, embedded, product, native, source, target)
+            print(name, embedded, product, native, source, unit, outline, target)
+        known: UnitExtent | None = cache.get(("teryt", "1465"))
+        if known is not None:
+            envelope: BBox = known.bbox
+            boundary: dict[str, Any] | None = known.outline
+            print(envelope, boundary)
 
 
     def transforms(xs: npt.NDArray[np.float64]) -> None:
@@ -234,6 +243,10 @@ _BAD_CONSUMER = textwrap.dedent(
     triple: tuple[float, float, float] = pinned.transform(1.0, 2.0)  # BAD transform
     pinned.transform("x", "y")  # BAD argument type
     kartograf.link_target(Path(".")).exists()  # BAD optional
+
+
+    def scan(entry: kartograf.StoreEntry, box: kartograf.BBox) -> None:
+        kartograf.file_footprint(entry, cache={("teryt", "1465"): box})  # BAD cache
     """
 )
 

@@ -1,27 +1,41 @@
 """Read-only file extents (``file_footprint``) and pinned CRS operations."""
 
 import json
+import os
+import shutil
 import sqlite3
 import struct
 import threading
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qsl, urlsplit
 
 import numpy as np
 import pytest
 import rasterio
+import shapely
 from pyogrio.raw import write as write_features
 from rasterio.transform import from_origin
+from shapely.geometry import shape
 
 from kartograf import store_geometry
 from kartograf.core.bbox import BBox
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.exceptions import DownloadError
 from kartograf.store import StoreEntry, read_sidecar
-from kartograf.store_geometry import Footprint, file_footprint, pinned_transform
+from kartograf.store_geometry import (
+    Footprint,
+    UnitExtent,
+    file_footprint,
+    pinned_transform,
+)
 from kartograf.transform.crs import TransformError, TransformUnavailableError
+from tests.conftest import recorded_response
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
 def _entry(
@@ -34,8 +48,9 @@ def _entry(
     crs: str | None = "EPSG:2180",
     country: str = "PL",
     body: bytes | None = None,
+    segment: str = "nmt/pl_1992",
 ) -> StoreEntry:
-    path = root / "data" / "nmt" / "pl_1992" / hierarchy / name
+    path = root / "data" / segment / hierarchy / name
     path.parent.mkdir(parents=True, exist_ok=True)
     if body is not None:
         path.write_bytes(body)
@@ -51,7 +66,7 @@ def _entry(
     Path(f"{path}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return StoreEntry(
         kind="link",
-        segment="nmt/pl_1992",
+        segment=segment,
         hierarchy=hierarchy,
         name=name,
         path=path,
@@ -65,6 +80,130 @@ def _entry(
 
 def _coords(bbox: BBox) -> tuple[float, float, float, float]:
     return bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y
+
+
+def _gpkg_header(path: Path, extents: list[tuple[float, ...]]) -> None:
+    """The metadata tables a GeoPackage header is read from (EPSG:2180 layers)."""
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "CREATE TABLE gpkg_spatial_ref_sys (srs_id INTEGER, organization TEXT,"
+            " organization_coordsys_id INTEGER, definition TEXT)"
+        )
+        conn.execute("INSERT INTO gpkg_spatial_ref_sys VALUES (2180,'EPSG',2180,'')")
+        conn.execute(
+            "CREATE TABLE gpkg_contents (data_type TEXT, srs_id INTEGER,"
+            " min_x REAL, min_y REAL, max_x REAL, max_y REAL)"
+        )
+        conn.executemany(
+            "INSERT INTO gpkg_contents VALUES ('features',2180,?,?,?,?)", extents
+        )
+    conn.close()
+
+
+def _ragged(x: float, y: float, radius: float, vertices: int, seed: int):
+    """A round unit of ``vertices`` points with teeth of up to 3 m (planar CRS)."""
+    rng = np.random.default_rng(seed)
+    angles = np.linspace(0.0, 2 * np.pi, vertices, endpoint=False)
+    radii = radius + rng.uniform(-3.0, 3.0, vertices)
+    return shapely.Polygon(
+        np.column_stack([x + radii * np.cos(angles), y + radii * np.sin(angles)])
+    )
+
+
+# The units of the boundary packages, drawn in their planar CRS: a county of
+# 2,000 points (Warsaw, EPSG:2180), a far county (Krakow), the voivodeship of the
+# first and a KU (Cesky Tesin, EPSG:5514).
+_COUNTY = _ragged(637000, 487000, 10000, 2000, seed=1)
+_FAR_COUNTY = _ragged(566000, 244000, 8000, 1000, seed=2)
+_VOIVODESHIP = _ragged(637000, 487000, 60000, 400, seed=3)
+_KU = _ragged(-447700, -1114400, 2000, 1000, seed=4)
+
+
+def _moved(geometry, src: str, dst: str):
+    pinned = pinned_transform(src, dst)
+    return shapely.transform(
+        geometry, lambda xy: np.column_stack(pinned.transform(xy[:, 0], xy[:, 1]))
+    )
+
+
+def _shapefile_zip(archive: Path, layers: dict) -> Path:
+    """A ZIP of shapefiles, as GUGiK and CUZK publish whole-country boundaries.
+
+    ``layers``: member -> (code field, CRS, {code: geometry in that CRS}).
+    """
+    work = archive.parent.parent / "members"
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+        for member, (field, crs, units) in layers.items():
+            shp = work / member
+            shp.parent.mkdir(parents=True, exist_ok=True)
+            write_features(
+                shp,
+                geometry=np.array([shapely.to_wkb(g) for g in units.values()]),
+                field_data=[np.array(list(units), dtype=object)],
+                fields=[field],
+                geometry_type="Polygon",
+                crs=crs,
+                driver="ESRI Shapefile",
+            )
+            for part in sorted(shp.parent.glob(f"{shp.stem}.*")):
+                package.write(part, Path(member).with_suffix(part.suffix).as_posix())
+    shutil.rmtree(work)
+    return archive
+
+
+def _prg_package(root: Path) -> Path:
+    """``pl.zip`` of PRG: two counties and a voivodeship in EPSG:4258 (as published)."""
+    counties = {"1465": _COUNTY, "1261": _FAR_COUNTY}
+    return _shapefile_zip(
+        root / "boundaries" / "pl_prg_shp" / "country" / "pl.zip",
+        {
+            "A01_Granice_wojewodztw.shp": (
+                "JPT_KOD_JE",
+                "EPSG:4258",
+                {"14": _moved(_VOIVODESHIP, "EPSG:2180", "EPSG:4258")},
+            ),
+            "A02_Granice_powiatow.shp": (
+                "JPT_KOD_JE",
+                "EPSG:4258",
+                {
+                    code: _moved(county, "EPSG:2180", "EPSG:4258")
+                    for code, county in counties.items()
+                },
+            ),
+        },
+    )
+
+
+def _ruian_package(root: Path) -> Path:
+    """``cz.zip`` of RUIAN: the KU layer ``1/KATUZE_P`` in EPSG:5514."""
+    return _shapefile_zip(
+        root / "boundaries" / "cz_ruian_shp" / "country" / "cz.zip",
+        {
+            "1/KATUZE_P.shp": (
+                "KOD",
+                "EPSG:5514",
+                {"623164": _KU, "600121": _ragged(-451000, -1111000, 1500, 200, 5)},
+            )
+        },
+    )
+
+
+def _county_file(
+    root: Path, name: str = "1465.gpkg", county=_COUNTY, **kwargs
+) -> StoreEntry:
+    """A BDOT10k GeoPackage of a county whose header envelope is the county's."""
+    entry = _entry(
+        root, name, hierarchy="teryt", segment="landcover/pl_bdot10k_gpkg", **kwargs
+    )
+    _gpkg_header(entry.path, [county.bounds])
+    return entry
+
+
+def _recorded_request(answer: Path) -> tuple[str, dict[str, str]]:
+    meta = json.loads(answer.with_name(f"{answer.name}.headers.json").read_text())
+    parts = urlsplit(meta["url"])
+    return f"{parts.scheme}://{parts.netloc}{parts.path}", dict(parse_qsl(parts.query))
 
 
 def test_request_bbox_precedes_sheet_and_header(tmp_path):
@@ -107,11 +246,12 @@ def test_computable_sheet_extent_without_file_or_network(
         request={"sheet": sheet},
     )
     monkeypatch.setattr(
-        "kartograf.store_geometry._unit_bbox",
+        "kartograf.store_geometry._unit_extent",
         lambda *_: pytest.fail("sheet must not query unit index"),
     )
     fp = file_footprint(entry, network=True)
     assert fp.source == "sheet" and fp.native.crs == expected_crs
+    assert fp.unit is None and fp.outline is None
     assert fp.native.min_x < fp.native.max_x
     assert fp.wgs84.crs == "EPSG:4326"
     assert -180 < fp.wgs84.min_x < fp.wgs84.max_x < 180
@@ -309,21 +449,9 @@ def test_versioned_jpeg_finds_world_file_in_same_edition_not_current_link(tmp_pa
 
 def test_gpkg_union_of_layers_from_immutable_metadata(tmp_path, monkeypatch):
     entry = _entry(tmp_path, "unit.gpkg")
-    with sqlite3.connect(entry.path) as conn:
-        conn.execute(
-            "CREATE TABLE gpkg_spatial_ref_sys (srs_id INTEGER, organization TEXT,"
-            " organization_coordsys_id INTEGER, definition TEXT)"
-        )
-        conn.execute("INSERT INTO gpkg_spatial_ref_sys VALUES (2180,'EPSG',2180,'')")
-        conn.execute(
-            "CREATE TABLE gpkg_contents (data_type TEXT, srs_id INTEGER,"
-            " min_x REAL, min_y REAL, max_x REAL, max_y REAL)"
-        )
-        conn.executemany(
-            "INSERT INTO gpkg_contents VALUES ('features',2180,?,?,?,?)",
-            [(500000, 300000, 501000, 301000), (499000, 300500, 500500, 302000)],
-        )
-    from kartograf import store_geometry
+    _gpkg_header(
+        entry.path, [(500000, 300000, 501000, 301000), (499000, 300500, 500500, 302000)]
+    )
 
     connect = sqlite3.connect
     seen = []
@@ -547,8 +675,20 @@ def test_pinned_transform_is_built_once_per_thread(monkeypatch):
 def test_footprints_and_transforms_are_safe_from_a_thread_pool(tmp_path, monkeypatch):
     """Archiwista calls ``file_footprint`` and ``pinned_transform`` from a
     thread pool with one shared ``cache`` dict: every thread gets the same
-    results as a sequential run and its own transform object."""
+    results as a sequential run and its own transform object, and the store's
+    boundary package is read once for all of them."""
+    import pyogrio.raw
+
     monkeypatch.setattr(store_geometry, "_LOCAL", threading.local())
+    reads: list[str] = []
+    read = pyogrio.raw.read
+
+    def counted(source, **kwargs):
+        reads.append(source)
+        return read(source, **kwargs)
+
+    monkeypatch.setattr(pyogrio.raw, "read", counted)
+    _prg_package(tmp_path / "data")
     tiff = _entry(tmp_path, "tile.tif")
     with rasterio.open(
         tiff.path,
@@ -591,8 +731,16 @@ def test_footprints_and_transforms_are_safe_from_a_thread_pool(tmp_path, monkeyp
         ),
         tiff,
         _entry(tmp_path, "1465.zip", hierarchy="teryt", request={"teryt": "1465"}),
+        _county_file(tmp_path, "1261.gpkg", _FAR_COUNTY),
     ]
-    cache = {("teryt", "1465"): BBox(630000, 480000, 660000, 500000, "EPSG:2180")}
+    square = [[630000, 480000], [660000, 480000], [660000, 500000], [630000, 500000]]
+    square.append(square[0])
+    cache = {
+        ("teryt", "1465"): UnitExtent(
+            BBox(630000, 480000, 660000, 500000, "EPSG:2180"),
+            {"type": "Polygon", "coordinates": [square]},
+        )
+    }
     # (src, dst, lon, lat) inside the area of each operation (PL, CZ)
     pairs = [
         (
@@ -626,7 +774,10 @@ def test_footprints_and_transforms_are_safe_from_a_thread_pool(tmp_path, monkeyp
         "sheet",
         "header",
         "unit",
+        "header",
     ]
+    assert [fp.unit for fp in footprints[-2:]] == [("teryt", "1465"), ("teryt", "1261")]
+    assert all(fp.outline is not None for fp in footprints[-2:])
 
     workers = 8
     start = threading.Barrier(workers)
@@ -648,7 +799,8 @@ def test_footprints_and_transforms_are_safe_from_a_thread_pool(tmp_path, monkeyp
         for got, want in zip(got_points, points, strict=True):
             np.testing.assert_array_equal(got, want)
     assert len({id(obj) for obj in objects.values()}) == len(objects) == workers
-    assert set(cache) == {("teryt", "1465")}
+    assert set(cache) == {("teryt", "1465"), ("teryt", "1261")}
+    assert len(reads) == 1
 
 
 def test_unit_indexes_are_opt_in_and_cached_in_memory(tmp_path, monkeypatch):
@@ -659,7 +811,7 @@ def test_unit_indexes_are_opt_in_and_cached_in_memory(tmp_path, monkeypatch):
     def prg(code):
         assert code == "1465"
         calls["prg"] += 1
-        return BBox(500000, 300000, 501000, 301000, "EPSG:2180")
+        return UnitExtent(BBox(500000, 300000, 501000, 301000, "EPSG:2180"))
 
     def query(self, endpoint, layer, **kwargs):
         calls["ruian"] += 1
@@ -688,7 +840,7 @@ def test_unit_indexes_are_opt_in_and_cached_in_memory(tmp_path, monkeypatch):
             bbox=BBox(-455000, -1115000, -450000, -1110000, "EPSG:5514")
         )
 
-    monkeypatch.setattr(store_geometry, "_teryt_bbox", prg)
+    monkeypatch.setattr(store_geometry, "_teryt_extent", prg)
     monkeypatch.setattr(client.CuzkClient, "query", query)
     monkeypatch.setattr(sheets.SheetIndex, "sm5_sheet", sm5)
     cases = [
@@ -720,18 +872,21 @@ def test_unit_indexes_are_opt_in_and_cached_in_memory(tmp_path, monkeypatch):
             "sm5",
         ),
     ]
-    memory: dict[tuple[str, str], BBox] = {}
+    memory: dict[tuple[str, str], UnitExtent] = {}
     for entry, kind, method in cases:
         assert file_footprint(entry, cache=memory) is None
         assert calls[method] == 0
         first = file_footprint(entry, network=True, cache=memory)
         assert first.source == "unit"
-        assert first.native == memory[(kind, entry.path.stem)]
+        assert first.native == memory[(kind, entry.path.stem)].bbox
         assert first.wgs84.crs == "EPSG:4326"
         assert file_footprint(entry, network=True, cache=memory) == first
         # A known unit needs no network: offline scans keep the extent.
         assert file_footprint(entry, cache=memory) == first
         assert calls[method] == 1
+    # The SM5 sheet is no unit with a boundary; the KU's rings are its outline.
+    assert memory[("sm5", "CTES96")].outline is None
+    assert memory[("ku", "623164")].outline["type"] == "Polygon"
 
 
 def test_prg_wfs_unit_query_uses_filtered_real_protocol(tmp_path, monkeypatch):
@@ -758,6 +913,8 @@ def test_prg_wfs_unit_query_uses_filtered_real_protocol(tmp_path, monkeypatch):
     fp = file_footprint(entry, network=True)
     assert fp.source == "unit"
     assert fp.native == BBox(500000, 300000, 501000, 301000, "EPSG:2180")
+    # An answer without geometry keeps its envelope and draws no outline.
+    assert fp.unit == ("teryt", "1465") and fp.outline is None
 
 
 def test_broken_network_source_does_not_invent_extent(tmp_path, monkeypatch):
@@ -854,3 +1011,297 @@ def test_laz_tile_without_a_readable_header_has_no_extent_not_its_area(tmp_path)
         body=b"LASF",
     )
     assert file_footprint(entry) is None
+
+
+# --- the boundaries of unit files (ADR-065) ---------------------------------------
+
+_PRG_ANSWER = FIXTURES / "gugik_prg" / "real_2026_12_06" / "prg_a02_2262.xml"
+_RUIAN_ANSWER = FIXTURES / "cuzk" / "real_2026_12_06" / "ruian_7_where_623164.json"
+# An outline is simplified with a 10 m tolerance, which GEOS may exceed next to the
+# start of a ring (10.8 m on ``_COUNTY``, up to 15.2 m on the PRG counties of
+# 2026-12): a drawn unit lies within 20 m of its boundary.
+_NEAR_M = 20.0
+
+
+def _distance_m(outline: dict, unit, crs: str) -> float:
+    """Hausdorff distance (m) of a WGS84 outline from a unit given in ``crs``."""
+    drawn = _moved(shape(outline), "EPSG:4326", crs)
+    return float(shapely.hausdorff_distance(drawn.boundary, unit.boundary))
+
+
+def _ku_file(root: Path, code: str) -> StoreEntry:
+    return _entry(
+        root,
+        f"{code}.zip",
+        hierarchy="ku",
+        country="CZ",
+        crs="EPSG:5514",
+        request={"ku": code},
+        segment="cadastre/cz_cadastral-map_shp",
+    )
+
+
+def _counted_reads(monkeypatch) -> list[dict]:
+    """Record the arguments of every GDAL vector read (``pyogrio.raw.read``)."""
+    import pyogrio.raw
+
+    reads: list[dict] = []
+    read = pyogrio.raw.read
+
+    def counted(source, **kwargs):
+        reads.append({"source": source, **kwargs})
+        return read(source, **kwargs)
+
+    monkeypatch.setattr(pyogrio.raw, "read", counted)
+    return reads
+
+
+def test_unit_file_keeps_its_envelope_and_gets_its_county_from_the_store(tmp_path):
+    """A BDOT10k GeoPackage of a county: the envelope stays that of its header, the
+    outline is the county of the store's PRG package simplified with a 10 m
+    tolerance, and the cache keeps the county for the next scan."""
+    _prg_package(tmp_path / "data")
+    cache: dict[tuple[str, str], UnitExtent] = {}
+
+    fp = file_footprint(_county_file(tmp_path), cache=cache)
+
+    alone = file_footprint(_county_file(tmp_path / "no-package"))
+    assert (fp.native, fp.wgs84, fp.source) == (alone.native, alone.wgs84, "header")
+    assert fp.unit == alone.unit == ("teryt", "1465")
+    assert alone.outline is None  # no package, cache or network: no boundary known
+    assert fp.outline["type"] == "Polygon"
+    exterior = fp.outline["coordinates"][0]
+    assert 20 < len(exterior) < 500  # the 2,000 points simplified
+    assert shapely.LinearRing(exterior).is_ccw
+    assert all(round(value, 7) == value for point in exterior for value in point)
+    assert json.loads(json.dumps(fp.outline)) == fp.outline
+    assert _distance_m(fp.outline, _COUNTY, "EPSG:2180") <= _NEAR_M
+    unit = cache[("teryt", "1465")]
+    assert unit.bbox.crs == "EPSG:2180"
+    assert _coords(unit.bbox) == pytest.approx(_COUNTY.bounds, abs=0.01)
+    planar = shape(unit.outline)
+    assert shapely.hausdorff_distance(planar.boundary, _COUNTY.boundary) <= _NEAR_M
+
+
+def test_a_boundary_package_is_read_once_per_process(tmp_path, monkeypatch):
+    """The next file of the same or another county reads nothing; a new version of
+    the package at its standard path is read again. Nothing is extracted."""
+    package = _prg_package(tmp_path / "data")
+    reads = _counted_reads(monkeypatch)
+    county = _county_file(tmp_path)
+    far = _entry(
+        tmp_path, "1261.zip", hierarchy="teryt", segment="landcover/pl_bdot10k_shp"
+    )
+    files = sorted(tmp_path.rglob("*"))
+
+    first = file_footprint(county)
+
+    assert [read["source"] for read in reads] == [
+        f"/vsizip/{package}/A02_Granice_powiatow.shp"
+    ]
+    assert file_footprint(county) == first
+    other = file_footprint(far)
+    assert other.source == "unit" and other.outline is not None
+    assert _coords(other.native) == pytest.approx(_FAR_COUNTY.bounds, abs=0.01)
+    assert len(reads) == 1
+    assert sorted(tmp_path.rglob("*")) == files
+    os.utime(package, ns=(0, 0))  # another version at the standard path
+    assert file_footprint(county) == first
+    assert len(reads) == 2
+
+
+def test_threads_share_one_read_of_a_boundary_package(tmp_path, monkeypatch):
+    """Eight threads ask at once for the counties of a package nobody has read:
+    one read, and every thread gets the footprint a single call gets."""
+    _prg_package(tmp_path / "data")
+    reads = _counted_reads(monkeypatch)
+    files = [_county_file(tmp_path), _county_file(tmp_path, "1261.gpkg", _FAR_COUNTY)]
+    workers = 8
+    start = threading.Barrier(workers)
+
+    def job(index: int) -> Footprint | None:
+        start.wait()
+        return file_footprint(files[index % 2])
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(job, range(workers)))
+
+    assert len(reads) == 1
+    assert results[0::2] == [results[0]] * 4 and results[1::2] == [results[1]] * 4
+    assert results[:2] == [file_footprint(entry) for entry in files]
+    assert all(fp is not None and fp.outline is not None for fp in results)
+
+
+def test_a_cached_unit_is_outlined_without_its_package(tmp_path):
+    _prg_package(tmp_path / "data")
+    cache: dict[tuple[str, str], UnitExtent] = {}
+    first = file_footprint(_county_file(tmp_path), cache=cache)
+
+    again = file_footprint(_county_file(tmp_path / "no-package"), cache=cache)
+
+    assert again == first and again.outline is not None
+
+
+def test_a_sidecar_code_of_a_far_county_draws_no_outline(tmp_path):
+    """The sidecar names a county far from the file: the file keeps its envelope
+    and its unit, and that county's boundary is not drawn on it."""
+    _prg_package(tmp_path / "data")
+    cache: dict[tuple[str, str], UnitExtent] = {}
+
+    fp = file_footprint(_county_file(tmp_path, request={"teryt": "1261"}), cache=cache)
+
+    assert fp.source == "header" and fp.unit == ("teryt", "1261")
+    assert fp.outline is None
+    assert cache[("teryt", "1261")].outline is not None
+
+
+@pytest.mark.parametrize(("shift", "drawn"), [(0.3, True), (0.6, False)])
+def test_an_outline_is_drawn_when_it_covers_half_of_the_smaller_envelope(
+    tmp_path, shift, drawn
+):
+    """The file's envelope moved east by a share of its width: 70 % of the county's
+    envelope still overlaps it, 40 % does not."""
+    _prg_package(tmp_path / "data")
+    min_x, _, max_x, _ = _COUNTY.bounds
+    offset = np.array([shift * (max_x - min_x), 0.0])
+    entry = _county_file(
+        tmp_path, county=shapely.transform(_COUNTY, lambda xy: xy + offset)
+    )
+
+    fp = file_footprint(entry)
+
+    assert fp.unit == ("teryt", "1465")
+    assert (fp.outline is not None) is drawn
+
+
+def test_a_voivodeship_file_takes_the_voivodeship_layer(tmp_path):
+    """A 2-digit TERYT code is a voivodeship: ``A01_Granice_wojewodztw``."""
+    _prg_package(tmp_path / "data")
+    cache: dict[tuple[str, str], UnitExtent] = {}
+    entry = _entry(
+        tmp_path,
+        "14.zip",
+        hierarchy="teryt",
+        request={"teryt": "14"},
+        segment="landcover/pl_bdoo_2023",
+    )
+
+    fp = file_footprint(entry, cache=cache)
+
+    assert fp.source == "unit" and fp.unit == ("teryt", "14")
+    assert fp.native == cache[("teryt", "14")].bbox
+    assert _coords(fp.native) == pytest.approx(_VOIVODESHIP.bounds, abs=0.01)
+    assert _distance_m(fp.outline, _VOIVODESHIP, "EPSG:2180") <= _NEAR_M
+
+
+def test_a_ku_file_reads_only_its_territory_of_the_ruian_package(tmp_path, monkeypatch):
+    """``KATUZE_P`` holds 13,073 KUs: its codes are read once without geometry,
+    then the feature of the one KU; a KU it does not hold has no extent."""
+    _ruian_package(tmp_path / "data")
+    reads = _counted_reads(monkeypatch)
+
+    fp = file_footprint(_ku_file(tmp_path, "623164"))
+
+    assert fp.source == "unit" and fp.unit == ("ku", "623164")
+    assert fp.native.crs == "EPSG:5514"
+    assert _coords(fp.native) == pytest.approx(_KU.bounds, abs=0.01)
+    assert _distance_m(fp.outline, _KU, "EPSG:5514") <= _NEAR_M
+    assert [read.get("read_geometry", True) for read in reads] == [False, True]
+    assert reads[1]["fids"] == [0]
+    assert file_footprint(_ku_file(tmp_path, "999999")) is None
+    assert len(reads) == 2
+
+
+def test_an_unusable_boundary_gives_no_outline_and_no_error(tmp_path):
+    """A damaged package or a damaged outline in the cache: the file keeps its
+    envelope and its unit, without an outline."""
+    package = tmp_path / "data" / "boundaries" / "pl_prg_shp" / "country" / "pl.zip"
+    package.parent.mkdir(parents=True)
+    package.write_bytes(b"PK\x03\x04 damaged")
+    damaged = UnitExtent(
+        BBox(*_COUNTY.bounds, "EPSG:2180"),
+        {"type": "Polygon", "coordinates": [[[0, 0]]]},
+    )
+
+    from_package = file_footprint(_county_file(tmp_path))
+    from_cache = file_footprint(
+        _county_file(tmp_path / "cached"), cache={("teryt", "1465"): damaged}
+    )
+
+    for fp in (from_package, from_cache):
+        assert fp.source == "header" and fp.unit == ("teryt", "1465")
+        assert fp.outline is None
+
+
+def test_prg_index_answer_gives_the_county_boundary(tmp_path, monkeypatch):
+    """The recorded GetFeature of Gdynia (a MultiSurface of two polygons): the
+    county's envelope and boundary go into the cache; a GeoPackage of the county
+    keeps its header and asks the index for its outline."""
+    from kartograf.providers.pl.prg import _feature_collection, feature_geometry
+    from kartograf.transport import http
+
+    url, recorded = _recorded_request(_PRG_ANSWER)
+    asked: list[str] = []
+
+    def replay(session, address, *, params, **kwargs):
+        assert (address, params) == (url, recorded)
+        asked.append(address)
+        return recorded_response(_PRG_ANSWER)
+
+    monkeypatch.setattr(http, "get_with_retry", replay)
+    answer = _feature_collection(_PRG_ANSWER.read_bytes())
+    member = answer.find("{http://www.opengis.net/wfs/2.0}member")
+    county = shape(feature_geometry(member[0], "ms:A02_Granice_powiatow"))
+    package = _entry(
+        tmp_path,
+        "2262.zip",
+        hierarchy="teryt",
+        request={"teryt": "2262"},
+        segment="landcover/pl_bdot10k_shp",
+    )
+    cache: dict[tuple[str, str], UnitExtent] = {}
+
+    fp = file_footprint(package, network=True, cache=cache)
+
+    assert fp.source == "unit" and fp.unit == ("teryt", "2262")
+    assert fp.native == BBox(
+        458427.754663, 728860.48821, 494188.34613, 751216.680583, "EPSG:2180"
+    )
+    assert cache[("teryt", "2262")].bbox == fp.native
+    assert fp.outline["type"] == "MultiPolygon"
+    assert len(fp.outline["coordinates"]) == 2
+    assert _distance_m(fp.outline, county, "EPSG:2180") <= _NEAR_M
+    gpkg = file_footprint(
+        _county_file(tmp_path / "other", "2262.gpkg", county), network=True
+    )
+    assert gpkg.source == "header" and gpkg.outline == fp.outline
+    assert len(asked) == 2
+
+
+def test_ruian_index_answer_gives_the_ku_boundary(tmp_path, monkeypatch):
+    """The recorded layer-7 answer of KU 623164: its ring (an ArcGIS exterior,
+    clockwise) becomes a counter-clockwise outline, the envelope that of the
+    ring."""
+    from kartograf.providers.cuzk import client
+
+    url, recorded = _recorded_request(_RUIAN_ANSWER)
+
+    def replay(session, address, *, params, **kwargs):
+        assert (address, params) == (url, recorded)
+        response = recorded_response(_RUIAN_ANSWER)
+        response.json.return_value = json.loads(response.content)
+        return response
+
+    monkeypatch.setattr(client, "get_with_retry", replay)
+    ring = json.loads(_RUIAN_ANSWER.read_bytes())["features"][0]["geometry"]["rings"][0]
+    cache: dict[tuple[str, str], UnitExtent] = {}
+
+    fp = file_footprint(_ku_file(tmp_path, "623164"), network=True, cache=cache)
+
+    assert fp.source == "unit" and fp.unit == ("ku", "623164")
+    assert _coords(fp.native) == shapely.Polygon(ring).bounds
+    assert cache[("ku", "623164")].bbox == fp.native
+    assert not shapely.LinearRing(ring).is_ccw
+    assert fp.outline["type"] == "Polygon"
+    assert shapely.LinearRing(fp.outline["coordinates"][0]).is_ccw
+    assert _distance_m(fp.outline, shapely.Polygon(ring), "EPSG:5514") <= _NEAR_M

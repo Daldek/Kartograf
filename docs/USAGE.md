@@ -2771,14 +2771,19 @@ gives the name with variants, `known=False` for an unknown segment. The
 data); `link_target` confirms the content — on some SMB shares it forces
 a read of the whole file, so call it for the links of interest, not 50
 thousand slots at once. `file_footprint` returns `native`, `wgs84`,
-`source` (`request`, `sheet`, `header`, `unit`); it does not accept an
+`source` (`request`, `sheet`, `header`, `unit`), `unit` and `outline`; it does not accept an
 invented country outline. A file that is that area (cutout, `bbox/`) has
 an outline from the task bbox (`request`); a LAZ tile selected for an
 area or sheet (its `request.bbox` is the task area) has an outline from
 the LAS header (`header`), and its `Sidecar.unit` is the tile's sheet
-code (`extra.tile_sheet`), so `iter_store(units=[unit])` finds it. Unit
-outlines from the PRG/RUIAN/SM5 indexes require `network=True` or a
-previously filled `cache` (zero network queries in the default call). The
+code (`extra.tile_sheet`), so `iter_store(units=[unit])` finds it. A file of
+one county, voivodeship or KU (`teryt/`, `ku/`) carries its `unit` (`("teryt", "1465")`) and,
+as `outline`, the unit's boundary in WGS84 (GeoJSON, simplified with a 10 m tolerance) when it
+fits the file's envelope (ADR-065). Unit envelopes and boundaries come from a previously
+filled `cache` (`(kind, code) -> UnitExtent`), the store's own whole-country packages
+(`boundaries/pl_prg_shp/country/pl.zip`, `boundaries/cz_ruian_shp/country/cz.zip`; each read
+once per process) and, only with `network=True`, the PRG/RUIAN/SM5 indexes (zero network
+queries in the default call). The
 conversion to WGS84 is the pinned operation `pinned_transform`, not the
 default pyproj. Cost, threads and layout variants: ARCHITECTURE 3.3.1.
 
