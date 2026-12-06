@@ -746,7 +746,9 @@ kartograf/
 │                        # skip_versions), read_sidecar -> Sidecar, describe_segment
 │                        # -> SegmentInfo, link_target
 ├── store_geometry.py    # file_footprint -> Footprint (task bbox, sheet code, header,
-│                        # unit index), pinned_transform (envelope policy, per thread)
+│                        # unit index; the unit and its outline from the cache, the
+│                        # store's PRG/RUIAN package or the index, UnitExtent: ADR-065),
+│                        # pinned_transform (envelope policy, per thread)
 ├── cache/metadata.py    # MetadataCache — SQLite WAL, thread-safe; tables record_cache,
 │                        # campaigns_cache, teryt_cache, teryt_bbox_cache, index_area_cache
 │                        # (availability report; area records of the WFS tile index),
@@ -1803,7 +1805,7 @@ for Archiwista and other readers - a single `data/` contract
 from 3.2-3.3, with no private parser on the consumer side. In
 `kartograf.__all__`: `list_segments`, `list_partitions`, `iter_store`,
 `read_sidecar`, `describe_segment`, `link_target` (module `src/kartograf/store.py`),
-`file_footprint`, `pinned_transform` (`src/kartograf/store_geometry.py`), `store_state`
+`file_footprint`, `pinned_transform`, `UnitExtent` (`src/kartograf/store_geometry.py`), `store_state`
 (`src/kartograf/marker.py`), the types
 below and `InvalidSidecarError` (attribute `path`). The functions do not create
 directories, caches or files in the store; the index and cache are kept
@@ -1814,7 +1816,8 @@ locally by the caller. Public records:
 | `StoreEntry` | `kind`: `version`, `link` (standard path), `full_sheet`, `problem`; `segment` (`<product>/<variant>`), `hierarchy` (the slot directory relative to the segment, and for a version and `full_sheet` - relative to `versions/` and `full_sheet/`; `""` for a segment problem), `name`, `path` (built from `root` in the given form), `version_path` (the version pointed to by the link's `extra.link_target`, checked lexically: it lies in the slot of this link; for a version its own path; `None` = unknown), `label` and `sha8` (from the directory name `<label>_<sha8>`; for a link without a known version - from the sidecar), `sidecar` (`Sidecar` or `None`), `problem` (`missing_sidecar`, `invalid_sidecar`, `unknown_segment`, `legacy_campaigns`, `stale_incoming`) and `skipped` (`True` = a version from `skip_versions`, sidecar not read). |
 | `Sidecar` | Typed fields from 3.2 (`schema`, `producer`, `producer_version`, raw `dataset`, `dataset_key` from the registry or `None`, `country`, `product`, `provider`, `horizontal_crs`, `vertical_crs`, `vertical_source`, `resolution`, `nodata`, `request`, `license`, `downloaded_at`, `kartograf_version`, `transform`, `extra`, `sha256`, `size_bytes`) and the computed fields `data_year`, `data_date`, `campaign`, `survey_work_id`, `edition`, `full_sheet`, `coverage`, `unit`, `raw`. A missing value or a value of an unexpected type is `None`, and the original JSON (`raw`) remains unchanged; `producer` and `producer_version` of a sidecar that has neither are derived (`kartograf` and `kartograf_version`). |
 | `SegmentInfo` | `segment`, `product`, `country`, `dataset_key`, `name`, `known`. The name is human-readable: descriptor name + variant (CRS, vertical CRS, format, vintage, LoD, level); no match in the registry = `known=False`, never a presumed descriptor. |
-| `Footprint` | `native: BBox`, `wgs84: BBox` (EPSG:4326, longitude/latitude), `source`: `request`, `sheet`, `header`, `unit`. No verified footprint = `None` (including country-wide packages). |
+| `Footprint` | `native: BBox`, `wgs84: BBox` (EPSG:4326, longitude/latitude), `source` (where the envelope came from): `request`, `sheet`, `header`, `unit`; `unit` (`(kind, code)` of a file of one TERYT unit, `("teryt", 2 or 4 digits)`, or one KU, `("ku", 6 digits)`, whichever source gave the envelope; `None` for an SM5 sheet and every other file) and `outline` (the boundary of `unit` as a GeoJSON `Polygon` or `MultiPolygon` in EPSG:4326: plain lists, coordinates rounded to 7 decimals, exterior rings counter-clockwise like `SheetOutline.outline`, simplified with a tolerance of 10 m; `None` when `unit` is `None`, its boundary is not known or does not fit the file; ADR-065). No verified footprint = `None` (including country-wide packages). |
+| `UnitExtent` | The value of `file_footprint`'s `cache` per `(kind, code)`: `bbox` (the unit's envelope in its CRS: EPSG:2180 TERYT, EPSG:5514 KU and SM5) and `outline` (the GeoJSON `Polygon` or `MultiPolygon` of its boundary in `bbox.crs`, coordinates rounded to centimetres, simplified with a tolerance of 10 m; `None` for an SM5 sheet and for a unit whose index gave an envelope without a usable boundary; ADR-065). |
 
 `list_segments(root)` returns the sorted `<product>/<variant>`
 of all real second-level directories (excluding symbolic links
@@ -1935,11 +1938,13 @@ apart from the immutable registry and `functools.lru_cache`; one iterator belong
 to one thread, while a single `skip_versions` mapping can serve many
 calls at once (the scan neither copies nor modifies it). The same applies to
 `read_sidecar`, `describe_segment`, `file_footprint` and `link_target`;
-`file_footprint` shares between threads only the caller's `cache` (one
+`file_footprint` shares between threads the caller's `cache` (one
 plain `dict` can serve all threads - in the worst case two threads
-query the index for the same unit). `pinned_transform` can also be called
+query the index for the same unit) and the process's memory of the store's
+boundary packages (a package layer is read once per process, under a lock per
+layer that makes concurrent calls wait for that read). `pinned_transform` can also be called
 from many threads at once (below). This guarantee is enforced by the parallel-use
-test in `tests/unit/test_store_geometry.py`.
+tests in `tests/unit/test_store_geometry.py`.
 
 Cost of CPU (test store of 50k slots, SSD, single thread, 131,111
 entries): incremental scan (`skip_versions` = all versions) 6.3 s,
@@ -1973,9 +1978,7 @@ PL-1992/PL-2000/TM33 (PL-1992: WGS84 = exact rectangle of the sheet code), the f
 from the GeoTIFF/ASC header, JPG/JGW (the georeference file of the same version),
 GPKG (SQLite `immutable=1`, without `-wal`/`-shm` files), LAS/LAZ, the footprint of a
 TERYT unit (PRG), KU (RUIAN) or SM5 sheet (CUZK index); it does not fake
-a country footprint. A unit footprint from `cache` (`(kind, code) -> BBox`, memory of the
-caller) is also used without network; a query to the index only with
-`network=True`. An entry without `sidecar` (e.g. `skipped`) first reads the sidecar.
+a country footprint. An entry without `sidecar` (e.g. `skipped`) first reads the sidecar.
 An SM5 sheet or a unit unknown to the index has no footprint (`None`, not an
 error). A source whose envelope cannot be safely converted to WGS84
 (`TransformError`: no operation in the policy or the envelope outside the area of the
@@ -1985,6 +1988,38 @@ EPSG:4326 are the same longitude/latitude: the envelope is the same numbers with
 an operation. Exceptions: `DownloadError` (index unavailable) and `ParseError`
 (KU feature without geometry) - only with `network=True`. The PRG query
 presents itself like the other GUGiK queries (`make_gugik_session`).
+
+The unit of a file and its outline (ADR-065): a file of one TERYT unit or one KU (its unit
+key: slot `teryt/` with a 2- or 4-digit code, slot `ku/` with 6 digits, from `request.teryt`/`ku`
+or the file name) gets `Footprint.unit` whichever source gave its envelope, and its unit's
+boundary as `outline`. The extent of a unit, `UnitExtent` (its envelope for the source `unit`
+and its boundary), comes from (1) `cache` (`(kind, code) -> UnitExtent`, memory of the
+caller, read also without network), (2) the store's whole-country boundary package, (3) only
+with `network=True` the unit index (PRG WFS `GetFeature` by `JPT_KOD_JE` - the same request
+as the envelope, the `gml:Polygon`/`gml:MultiSurface` of `ms:msGeometry` in the axis order
+N,E of `urn:ogc:def:crs:EPSG::2180`; RUIAN `MapServer/7`, ArcGIS rings in EPSG:5514, exterior
+rings clockwise); a package or index extent goes into `cache`. With `network=True` the index
+is asked for a unit that the cache and the store do not know also when the header gives the
+envelope (one query per unit). The store is that of the entry: its root follows from the
+depth of the entry's path (kind, segment and hierarchy, 3.3), and its packages are the
+standard paths `boundaries/pl_prg_shp/country/pl.zip` (`A02_Granice_powiatow.shp` for a
+4-digit code, `A01_Granice_wojewodztw.shp` for a 2-digit one, field `JPT_KOD_JE`, EPSG:4258)
+and `boundaries/cz_ruian_shp/country/cz.zip` (`1/KATUZE_P.shp`, field `KOD`, EPSG:5514), read
+through GDAL's `/vsizip/` (pyogrio), never extracted; PRG's voivodeship GML package and the
+area GeoPackages are not read. A PRG layer is read whole once per process (0.25-0.5 s for the
+380 counties of the real package on a share); of `KATUZE_P` (13,073 KUs, 119 MB) the codes
+once without geometry and each KU by its feature id (about 0.25 s). A process keeps each
+layer by the package's path, size and mtime (a new version at the standard path is read
+again) and the extent of every unit read; a unit not in the cache costs one `stat` of the
+package. A boundary is moved to the unit's planar CRS (EPSG:2180 by `pinned_transform` from
+EPSG:4258; EPSG:5514), simplified by `shapely.simplify(tolerance=10 m,
+preserve_topology=True)` (GEOS may exceed the tolerance next to the start of a ring: up to
+15.2 m on the PRG counties of 2026-12), made valid with only its polygonal parts kept, then
+moved by `pinned_transform(<unit CRS>, "EPSG:4326")` and rounded to 7 decimals. The outline is
+attached only when the intersection of its WGS84 envelope with the file's WGS84 envelope
+covers at least half of the smaller of the two (a sidecar's code that does not describe the
+file draws nothing). A boundary that cannot be read, parsed or moved gives no outline (a
+debug log), never an exception.
 
 `StoreEntry` and `Sidecar` are unhashable (dict fields; `__hash__ =
 None`): the key is `StoreEntry.path` or `(kind, path)`.

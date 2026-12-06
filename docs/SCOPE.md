@@ -3,7 +3,7 @@
 
 **Version:** 3.33
 **Date:** 2026-11-29
-**Status:** v0.10.1 released (2026-12-03); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]
 
 ---
 
@@ -504,7 +504,7 @@ from kartograf import (
     get_with_retry, make_gugik_session, mosaic_and_crop, check_source_grid,
     # Store reading without writing (Archiwista, ADR-045, ARCHITECTURE 3.3.1)
     list_segments, list_partitions, iter_store, StoreEntry, read_sidecar, Sidecar,
-    describe_segment, SegmentInfo, file_footprint, Footprint, link_target,
+    describe_segment, SegmentInfo, file_footprint, Footprint, UnitExtent, link_target,
     pinned_transform, PinnedTransform,
     # Store marker (`kartograf store init`, ADR-054)
     init_store, check_store, StoreInit, store_state,
@@ -1285,7 +1285,7 @@ kartograf/
 ├── notices.py            # Notice, NoticeSink, data notice codes (ADR-037)
 ├── exceptions.py         # KartografError (code, exit_code, hint), ValidationError (option, allowed) -> UsageError/ParseError/ConfigError, DownloadError -> NoCoverageError/YearRangeError/ResolutionMismatchError/ReleaseLayoutError, CacheError, InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError, ForbiddenError, MissingDependencyError (MCP server), CommandNotRebuildableError
 ├── store.py              # Store read without writing (ADR-045): list_segments, list_partitions, iter_store, read_sidecar, describe_segment, link_target
-├── store_geometry.py     # file_footprint (native and WGS84 outline), pinned_transform (pinned operation, per thread)
+├── store_geometry.py     # file_footprint (native and WGS84 envelope; the unit's outline, UnitExtent: ADR-065), pinned_transform (pinned operation, per thread)
 ├── core/                 # Core logic
 │   ├── bbox.py              # BBox, validate_bbox, transform_bbox, is_czech_crs
 │   ├── sheet_parser.py      # SheetParser — topographic map sheet code parser
@@ -1539,4 +1539,4 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 
 **Document version:** 3.34
 **Last updated:** 2026-11-30
-**Status:** v0.10.1 released (2026-12-03); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]

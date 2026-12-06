@@ -5,6 +5,42 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-07
+
+A minor release with a breaking change of the `file_footprint` cache: the footprints of unit files as
+the boundaries of their units, for Archiwista's map (the author's request of 2026-12-06; plan
+`docs/plans/2026-12-06-unit-outlines.md`, ADR-065).
+
+### Added
+
+- `file_footprint` outlines a file of one TERYT unit or one KU by its unit's boundary (ADR-065):
+  `Footprint.unit` is `("teryt", <2 or 4 digits>)` or `("ku", <6 digits>)` whichever source gave
+  the envelope (`None` for an SM5 sheet and every other file), and `Footprint.outline` the unit's
+  boundary as a GeoJSON `Polygon` or `MultiPolygon` in EPSG:4326 (plain lists, 7 decimals,
+  exterior rings counter-clockwise like `SheetOutline.outline`), simplified with a tolerance of
+  10 m in the unit's CRS (EPSG:2180, EPSG:5514). The boundary comes from the caller's `cache`,
+  else from the store's own whole-country package, read in place through GDAL's `/vsizip/` once
+  per process (`boundaries/pl_prg_shp/country/pl.zip`: `A02_Granice_powiatow`, for a 2-digit code
+  `A01_Granice_wojewodztw`; `boundaries/cz_ruian_shp/country/cz.zip`: `1/KATUZE_P`, one KU by its
+  feature id), else, only with `network=True`, from the PRG WFS and RUIAN layer-7 answers that
+  already gave the envelope. It is drawn only when its WGS84 envelope and the file's overlap by
+  at least half of the smaller one, so a sidecar's code that does not describe the file draws
+  nothing; a boundary that cannot be read, parsed or moved gives no outline, never an error. The
+  envelopes, their `source` and their order are unchanged. On the author's store the 112 entries
+  of its 56 BDOT10k counties get their counties from the store's PRG package without network:
+  3.8 s for the 112 calls against 2.6 s for the envelopes alone, a median of 1,072 points and
+  25.5 kB of GeoJSON per county.
+- `UnitExtent(bbox, outline=None)` in `kartograf.__all__`: the extent of a unit of a unit index,
+  its envelope in the unit's CRS and its boundary (`None` for an SM5 sheet).
+
+### Changed
+
+- BREAKING for a caller of `file_footprint(cache=...)`: the cache maps `(kind, code)` to
+  `UnitExtent` instead of `BBox` and is filled also by reads of the store's boundary packages.
+  With `network=True` a unit file whose header gives its envelope may now ask the index for its
+  boundary (once per unit) and raise its `DownloadError`. What to do: start a new cache (drop one
+  of `BBox` values) and read `UnitExtent.bbox` where the cache gave a `BBox`.
+
 ## [0.10.1] - 2026-12-03
 
 A patch, the member of Nogat `v0.7.1` (Nogat plans `2026-12-02-english-identifiers.md` and
@@ -5612,7 +5648,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Daldek/Kartograf/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Daldek/Kartograf/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Daldek/Kartograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Kartograf/compare/v0.8.2...v0.9.0
