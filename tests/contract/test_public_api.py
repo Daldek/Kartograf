@@ -123,7 +123,12 @@ def test_store_read_api_exported():
         list_segments,
         read_sidecar,
     )
-    from kartograf.store_geometry import Footprint, file_footprint, pinned_transform
+    from kartograf.store_geometry import (
+        Footprint,
+        UnitExtent,
+        file_footprint,
+        pinned_transform,
+    )
     from kartograf.transform.crs import PinnedTransform
 
     expected = {
@@ -138,6 +143,7 @@ def test_store_read_api_exported():
         "SegmentInfo": SegmentInfo,
         "file_footprint": file_footprint,
         "Footprint": Footprint,
+        "UnitExtent": UnitExtent,
         "link_target": link_target,
         "pinned_transform": pinned_transform,
         "PinnedTransform": PinnedTransform,

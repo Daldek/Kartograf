@@ -1685,6 +1685,7 @@ from kartograf import (
     SegmentInfo,
     file_footprint,
     Footprint,
+    UnitExtent,
     link_target,
     pinned_transform,
     PinnedTransform,

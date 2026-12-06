@@ -21,7 +21,8 @@ result (ADR-037, ADR-044): ``elevation download`` and ``imagery download`` =
 ``failed`` (``UnitFile``/``UnitFailure``), ``stale``, ``notices`` and ``ok``.
 The store is read without writing to it (ADR-045): ``list_segments``,
 ``list_partitions``, ``iter_store``, ``read_sidecar``, ``describe_segment``,
-``file_footprint``, ``link_target`` and ``pinned_transform``; ``store_state`` says what
+``file_footprint`` (with ``UnitExtent``, the boundaries of TERYT units and KUs:
+ADR-065), ``link_target`` and ``pinned_transform``; ``store_state`` says what
 a directory is to a write into the store (``marked``, ``layout``, ``new``,
 ``foreign``), the judgement of the writer, for a consumer that reads a store;
 ``command_for_file`` gives the command that selects a stored file again, from its
@@ -306,7 +307,12 @@ from kartograf.store_documents import (
     list_store_entries,
     read_store_sidecar,
 )
-from kartograf.store_geometry import Footprint, file_footprint, pinned_transform
+from kartograf.store_geometry import (
+    Footprint,
+    UnitExtent,
+    file_footprint,
+    pinned_transform,
+)
 from kartograf.stored_command import command_for_file
 from kartograf.transform.crs import PinnedTransform
 from kartograf.transport.http import get_with_retry, make_gugik_session
@@ -456,6 +462,7 @@ __all__ = [
     "StoreSidecar",
     "file_footprint",
     "Footprint",
+    "UnitExtent",
     "link_target",
     "pinned_transform",
     "PinnedTransform",

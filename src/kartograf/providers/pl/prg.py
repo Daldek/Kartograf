@@ -168,29 +168,39 @@ def _land_geometries(root: ET.Element, layer: str) -> tuple[dict[str, Any], ...]
         raise DownloadError(
             message("providers.incomplete_matched", layer=layer, matched=matched)
         )
-    geometries: list[dict[str, Any]] = []
-    for member in members:
-        feature = member.find(layer.replace("ms:", _MS))
-        geom = feature.find(f"{_MS}msGeometry") if feature is not None else None
-        if geom is None or len(geom) != 1:
-            raise DownloadError(message("providers.no_layer_geometry", layer=layer))
-        shape = geom[0]
-        if shape.tag == f"{_GML}Polygon":
-            geometries.append({"type": "Polygon", "coordinates": _polygon(shape)})
-        elif shape.tag == f"{_GML}MultiSurface":
-            surfaces = shape.findall(f"{_GML}surfaceMember/{_GML}Polygon")
-            if not surfaces:
-                raise DownloadError(
-                    message("providers.empty_multisurface", layer=layer)
-                )
-            geometries.append(
-                {"type": "MultiPolygon", "coordinates": [_polygon(p) for p in surfaces]}
-            )
-        else:
-            raise DownloadError(
-                message("providers.unknown_geometry", layer=layer, tag=shape.tag)
-            )
-    return tuple(geometries)
+    return tuple(
+        feature_geometry(member.find(layer.replace("ms:", _MS)), layer)
+        for member in members
+    )
+
+
+def feature_geometry(feature: ET.Element | None, layer: str) -> dict[str, Any]:
+    """Decode the ``msGeometry`` of one feature of ``layer`` as GeoJSON (E, N).
+
+    A ``gml:Polygon`` becomes a ``Polygon``, a ``gml:MultiSurface`` a
+    ``MultiPolygon``; the land mask and ``file_footprint`` (the boundary of a
+    TERYT unit) read the features of the PRG WFS through it.
+
+    Raises
+    ------
+    DownloadError
+        No single geometry, an empty multi-surface, another geometry type or
+        a ring that is no 2D point list.
+    """
+    geom = feature.find(f"{_MS}msGeometry") if feature is not None else None
+    if geom is None or len(geom) != 1:
+        raise DownloadError(message("providers.no_layer_geometry", layer=layer))
+    shape = geom[0]
+    if shape.tag == f"{_GML}Polygon":
+        return {"type": "Polygon", "coordinates": _polygon(shape)}
+    if shape.tag == f"{_GML}MultiSurface":
+        surfaces = shape.findall(f"{_GML}surfaceMember/{_GML}Polygon")
+        if not surfaces:
+            raise DownloadError(message("providers.empty_multisurface", layer=layer))
+        return {"type": "MultiPolygon", "coordinates": [_polygon(p) for p in surfaces]}
+    raise DownloadError(
+        message("providers.unknown_geometry", layer=layer, tag=shape.tag)
+    )
 
 
 # Classes of ``LandMask.burn``: abroad, land, Polish sea water (W02/W03).

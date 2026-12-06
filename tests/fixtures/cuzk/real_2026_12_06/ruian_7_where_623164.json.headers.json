@@ -1,0 +1,6 @@
+{
+  "url": "https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer/7/query?f=json&outFields=kod&returnGeometry=true&resultOffset=0&resultRecordCount=2000&where=kod%3D623164&outSR=5514",
+  "status": 200,
+  "Content-Type": "application/json; charset=UTF-8",
+  "ETag": "\"de68feb1\""
+}
