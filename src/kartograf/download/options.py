@@ -142,15 +142,21 @@ def product_directory(product: str) -> str:
 _COUNTRY_TEXT = {
     "pl": "pl (GUGiK)",
     "cz": "cz (CUZK)",
+    "ee": "ee (MaRu)",
+    "fi": "fi (MML)",
+    "lt": "lt (RC)",
+    "lv": "lv (VZD)",
+    "sk": "sk (GKU)",
     "auto": message("options.country_auto"),
 }
 
 
-def country_choices(codes: Iterable[str] = tuple(_COUNTRY_TEXT)) -> str:
+def country_choices(codes: Iterable[str] = ("pl", "cz", "auto")) -> str:
     """Return the ``--country`` values of a command as text.
 
     ``pl (GUGiK), cz (CUZK), auto (...)``: the ``--country`` values of a
-    command (a CLI group names only the countries of its products).
+    command (a CLI group names only the countries of its products; the
+    countries of ``FILE_COUNTRY_KEYS`` only where a product has their file).
     """
     return message("options.choices", items=[_COUNTRY_TEXT[code] for code in codes])
 
@@ -329,6 +335,10 @@ _PRODUCTS = tuple(_PRODUCT_TEXT)
 # of a data request (also the CLI choices).
 COUNTRY_KEYS = ("pl", "cz")
 COUNTRIES = (*COUNTRY_KEYS, "auto")
+# Countries whose registers Kartograf reads only as the national file of a
+# collection product (``--whole-country``; ADR-066): never an area, never part of
+# ``auto`` or of a per-country value.
+FILE_COUNTRY_KEYS = ("ee", "fi", "lt", "lv", "sk")
 _SHEET_SYSTEMS = ("1992", "2000")
 
 PerCountry = str | Mapping[str, str] | None
@@ -974,8 +984,8 @@ def _spelling[T](value: T, known: Mapping[str, str]) -> T:
 
 
 def canonical_country[T](value: T) -> T:
-    """``PL`` -> ``pl``, ``Auto`` -> ``auto`` (``--country``)."""
-    return _spelling(value, {code: code for code in COUNTRIES})
+    """``PL`` -> ``pl``, ``Auto`` -> ``auto``, ``FI`` -> ``fi`` (``--country``)."""
+    return _spelling(value, {code: code for code in (*COUNTRIES, *FILE_COUNTRY_KEYS)})
 
 
 @functools.cache

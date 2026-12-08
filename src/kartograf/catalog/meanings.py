@@ -58,6 +58,11 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
     "country": {
         "pl": message("meanings.country_pl"),
         "cz": message("meanings.country_cz"),
+        "ee": message("meanings.country_ee"),
+        "fi": message("meanings.country_fi"),
+        "lt": message("meanings.country_lt"),
+        "lv": message("meanings.country_lv"),
+        "sk": message("meanings.country_sk"),
         "auto": message("meanings.country_auto"),
     },
     "format": {

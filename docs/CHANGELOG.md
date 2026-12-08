@@ -5,6 +5,30 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their national
+  registers (ADR-066; step K of Nogat's plan `2026-12-08-obserwator-national-services.md`):
+  `boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk` stores each
+  register's file as published, its sidecar naming the register (`dataset`, `provider`), the URL
+  (`extra.source.url`), the licence and the day: `ee.maru.ehak` (Maa- ja Ruumiamet, EHAK
+  municipalities to the sea border, SHP, EPSG:3301), `fi.mml.inspire_au` (Maanmittauslaitos, the
+  INSPIRE state unit as one WFS GetFeature, GML, EPSG:3067), `lt.rc.address_register` (Registru
+  centras, the 10 counties, GeoJSON, EPSG:3346), `lv.vzd.address_register` (VZD, the spatial data
+  of the state address register, SHP, EPSG:10306) and `sk.gku.inspire_au` (GKU, INSPIRE
+  administrative units, GeoPackage, EPSG:4258). These countries take `--whole-country` only: no
+  area, never part of `--country auto` or of a value per country. Sweden (Lantmäteriet) and
+  Denmark (DAGI) need an account and come later.
+- The unit package file kinds `gml` (one complete WFS 2.0 answer: `numberReturned` equal to
+  `numberMatched` and not 0) and `geojson` (a GeoJSON feature collection), stored as published.
+
+### Changed
+
+- `FILE_SUFFIX` moved from `kartograf.transport.unit_package` to `kartograf.sources.descriptor`,
+  beside `FileKind`.
+
 ## [0.11.0] - 2026-12-07
 
 A minor release with a breaking change of the `file_footprint` cache: the footprints of unit files as

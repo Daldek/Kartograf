@@ -118,8 +118,19 @@ class SheetIndexParams:
 # the CZ cadastral area code and the theme of a national file.
 PACKAGE_URL_TOKENS = ("teryt", "woj", "sheet", "ku", "theme")
 
-# Kind of a file that is not a ZIP package, checked by its content (ADR-043).
-FileKind = Literal["zip", "tiff", "pdf", "txt"]
+# Kind of a file that is not a ZIP package, checked by its content (ADR-043): the
+# answer of a WFS GetFeature (``gml``) and a GeoJSON file (``geojson``) are the state
+# territories of the registers that publish no ZIP (ADR-066).
+FileKind = Literal["zip", "tiff", "pdf", "txt", "gml", "geojson"]
+# Suffix of the stored file of each kind (a ZIP without ``unpack`` included).
+FILE_SUFFIX: dict[FileKind, str] = {
+    "zip": ".zip",
+    "tiff": ".tif",
+    "pdf": ".pdf",
+    "txt": ".txt",
+    "gml": ".gml",
+    "geojson": ".geojson",
+}
 
 
 @dataclass(frozen=True)
@@ -192,7 +203,8 @@ class PackageVariant:
     ``index_layer``: the sheets of an area and the index layer of this
     variant (a map scale has its own grid and layer). ``file_kind``: a file
     other than a ZIP is stored as published and checked by its content (TIFF
-    magic, ``%PDF``, a text header) instead of a ZIP directory. ``classes``:
+    magic, ``%PDF``, a text header, the root of a complete WFS feature
+    collection, a GeoJSON feature collection) instead of a ZIP directory. ``classes``:
     the class codes of the release that ``layers`` may select (BDOO: the
     union over its voivodeship packages; ``()`` = no class selection), the
     members of a class found by ``UnitPackageParams.class_pattern``.

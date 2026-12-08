@@ -1,10 +1,10 @@
 """
 Formulas that keep their wording in every language.
 
-The attributions of the GUGiK licence and of the PGW Wody Polskie publication are
-stored in the sidecar of every file, so a file must not depend on the language of the
-person or program that wrote it. The Polish text is the English one by design (the
-guard test allows it for this area only).
+The attributions of the GUGiK licence, of the PGW Wody Polskie publication and of the
+registers of the state territories (ADR-066) are stored in the sidecar of every file, so
+a file must not depend on the language of the person or program that wrote it. The
+Polish text is the English one by design (the guard test allows it for this area only).
 """
 
 from kartograf.messages import Text
@@ -27,9 +27,29 @@ _CAMELS_ATTRIBUTION = (
     "gauges of IMGW-PIB; the sidecar of a file carries the provider lines S, P and L "
     "and the terms line RD of its release"
 )
+# The registers of the state territories (ADR-066), each in the words its licence asks
+# for, read on 2026-12-08; the date a formula adds (the delivery month of the National
+# Land Survey, the validity date of the Estonian data) is the file's: the day of
+# ``downloaded_at``, the ``EKSPORT`` field of the Estonian file. ASCII: the Lithuanian,
+# Latvian and Slovak letters are folded.
+_MARU_ATTRIBUTION = "Haldus- ja asustusjaotus: Maa- ja Ruumiamet"
+_MML_ATTRIBUTION = (
+    "Contains data from the National Land Survey of Finland INSPIRE Administrative "
+    "Units, CC BY 4.0"
+)
+_RC_ATTRIBUTION = "VI Registru centras, Adresu registras, CC BY 4.0"
+_VZD_ATTRIBUTION = (
+    "Valsts zemes dienests, Valsts adresu registra atvertie dati, CC BY 4.0"
+)
+_GKU_ATTRIBUTION = "GKU Bratislava, INSPIRE Spravne jednotky, CC BY 4.0"
 
 MESSAGES = {
     "gugik_attribution": Text(_GUGIK_ATTRIBUTION, _GUGIK_ATTRIBUTION),
     "pgw_attribution": Text(_PGW_ATTRIBUTION, _PGW_ATTRIBUTION),
     "camels_attribution": Text(_CAMELS_ATTRIBUTION, _CAMELS_ATTRIBUTION),
+    "maru_attribution": Text(_MARU_ATTRIBUTION, _MARU_ATTRIBUTION),
+    "mml_attribution": Text(_MML_ATTRIBUTION, _MML_ATTRIBUTION),
+    "rc_attribution": Text(_RC_ATTRIBUTION, _RC_ATTRIBUTION),
+    "vzd_attribution": Text(_VZD_ATTRIBUTION, _VZD_ATTRIBUTION),
+    "gku_attribution": Text(_GKU_ATTRIBUTION, _GKU_ATTRIBUTION),
 }

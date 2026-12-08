@@ -669,7 +669,7 @@ COLLECTION_OPTION_SCENARIOS = [
         {"product": "map", "root": _STORE, "bbox": _AREA, "country": "xx"},
         "country",
         None,
-        ("pl", "cz", "auto"),
+        ("pl", "cz", "ee", "fi", "lt", "lv", "sk", "auto"),
         "Unknown country --country 'xx'",
     ),
     _row(
@@ -736,7 +736,7 @@ COLLECTION_OPTION_SCENARIOS = [
         },
         "country",
         None,
-        ("pl", "cz"),
+        ("pl", "cz", "ee", "fi", "lt", "lv", "sk"),
         "--whole-country requires --country pl or --country cz",
     ),
     _row(

@@ -355,5 +355,5 @@ def test_whole_country_names_only_the_countries_of_the_product(tmp_path):
         validate_collection_request(
             product="admin", root=tmp_path, whole_country=True, country="auto"
         )
-    assert "--country pl or --country cz" in str(admin.value)
-    assert admin.value.allowed == ("pl", "cz")
+    assert "--country pl or --country cz or --country ee" in str(admin.value)
+    assert admin.value.allowed == ("pl", "cz", "ee", "fi", "lt", "lv", "sk")

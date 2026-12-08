@@ -1637,7 +1637,8 @@ data/
    or voivodeship (Polish województwo) - also when the area was split into counties from PRG; BDOO:
    the voivodeships of those counties), `bbox/<coords>` (area result; coordinates
    in the service's NATIVE CRS, `.10g`, `_`) or `country/<code>` (nationwide
-   file, `pl`/`cz`); versions in `<segment>/versions/<the same
+   file, `pl`/`cz` and the countries of national files only, `ee`, `fi`, `lt`, `lv`, `sk`:
+   ADR-066); versions in `<segment>/versions/<the same
    hierarchy>/`. Tokens = content variant: level (`pl_prg_gmina`), LoD
    and year (`pl_buildings_lod1_2024`), format and archive annual edition
    (`pl_bdot10k_shp_2024`), annual edition and selected BDOO classes
@@ -4076,6 +4077,7 @@ of one dataset (QGZU; `atom.single_dataset`); sheet and voivodeship feeds
 | area of a product with a tile channel (`unit="tile"`) | `unit_package` of tiles from WFS index records | area records (`next` pages), `year` = record filter (`Notice` `unit_list`) | `<crs>[/<zone>]/<tile>` |
 | area of a product without `feature_bbox` (county) | `unit_package` of the county | counties from PRG (`discover_teryts_for_bbox`, metadata cache; `Notice` `unit_list`) | `teryt/<T>` of each county |
 | `whole_country` | `unit_package` of the unit `country` or `atom_files` (file from the ATOM feed of CUZK; `horizontal_crs` required when the file has several CRSs) | `pl` or `cz` (PRNG: topics) | `country/<code>` (PRNG: `pl_<topic>`) |
+| `whole_country` with a country of national files only (`ee`, `fi`, `lt`, `lv`, `sk`; product `admin`; ADR-066) | `unit_package` of the unit `country`: the register's ZIP, the answer of one WFS GetFeature (`file_kind="gml"`) or its GeoJSON (`"geojson"`), stored as published | the country | `country/<code>` (`boundaries/<country>_<dataset>_<format>`); any other selection with such a country is a `ValidationError` |
 | `whole_country` of a product published in releases (`ReleaseFilesParams`, CAMELS-PL, ADR-062) | `download/releases.py` instead of unit jobs (section 4.10.1) | the files of the release of `version` (the newest supported without it) | `country/<country>_<theme>` |
 
 Area: `bbox` in a CRS from the `--bbox-crs` list, `sheet` = extent of the PL

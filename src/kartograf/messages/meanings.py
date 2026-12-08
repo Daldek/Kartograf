@@ -144,6 +144,26 @@ MESSAGES = {
     # ``country``
     "country_pl": Text("Poland (GUGiK sources).", "Polska (źródła GUGiK)."),
     "country_cz": Text("Czechia (CUZK sources).", "Czechy (źródła CUZK)."),
+    "country_ee": Text(
+        "Estonia: the national file of Maa- ja Ruumiamet (MaRu) only.",
+        "Estonia: tylko plik krajowy Maa- ja Ruumiamet (MaRu).",
+    ),
+    "country_fi": Text(
+        "Finland: the national file of Maanmittauslaitos (MML) only.",
+        "Finlandia: tylko plik krajowy Maanmittauslaitos (MML).",
+    ),
+    "country_lt": Text(
+        "Lithuania: the national file of Registru centras (RC) only.",
+        "Litwa: tylko plik krajowy Registru centras (RC).",
+    ),
+    "country_lv": Text(
+        "Latvia: the national file of Valsts zemes dienests (VZD) only.",
+        "Łotwa: tylko plik krajowy Valsts zemes dienests (VZD).",
+    ),
+    "country_sk": Text(
+        "Slovakia: the national file of GKU Bratislava only.",
+        "Słowacja: tylko plik krajowy GKU Bratislava.",
+    ),
     "country_auto": Text(
         "Both: the area is split by the bounding boxes of PL and CZ, one file per "
         "country.",
