@@ -179,6 +179,13 @@ CHANNEL_SIGNALS = [
     ("pl.gugik.nmt_100m", TransportKind.DIRECT_FILES, "metadata"),
     ("pl.pgw.pgw", TransportKind.DIRECT_FILES, "none"),
     ("pl.camels.camels", TransportKind.DIRECT_FILES, "metadata"),
+    # ADR-066: the national files of the state territories (recorded 2026-12-08,
+    # tests/fixtures/borders): ETag files, the WFS answer and the file without one.
+    ("ee.maru.ehak", TransportKind.DIRECT_FILES, "http"),
+    ("fi.mml.inspire_au", TransportKind.DIRECT_FILES, "none"),
+    ("lt.rc.address_register", TransportKind.DIRECT_FILES, "none"),
+    ("lv.vzd.address_register", TransportKind.DIRECT_FILES, "http"),
+    ("sk.gku.inspire_au", TransportKind.DIRECT_FILES, "http"),
 ]
 
 

@@ -487,6 +487,58 @@ MESSAGES = {
         "national SHP file (approx. 377 MB), only with --whole-country",
         "plik krajowy SHP (ok. 377 MB), tylko z --whole-country",
     ),
+    # The state territories of national registers (ADR-066).
+    "ee_ehak_name": Text(
+        "EHAK - municipalities to the sea border",
+        "EHAK - gminy do granicy morskiej",
+    ),
+    "ee_ehak_notes": Text(
+        "national SHP file (approx. 1.8 MB, EPSG:3301): 78 municipalities with the "
+        "territorial sea and the large lakes, only with --whole-country",
+        "plik krajowy SHP (ok. 1,8 MB, EPSG:3301): 78 gmin z morzem terytorialnym i "
+        "dużymi jeziorami, tylko z --whole-country",
+    ),
+    "fi_inspire_au_name": Text(
+        "INSPIRE AU - the state unit of Finland",
+        "INSPIRE AU - jednostka państwa Finlandii",
+    ),
+    "fi_inspire_au_notes": Text(
+        "national GML file (approx. 0.6 MB, EPSG:3067): the WFS answer of the state "
+        "unit with its sea areas, only with --whole-country",
+        "plik krajowy GML (ok. 0,6 MB, EPSG:3067): odpowiedź WFS z jednostką państwa i "
+        "jej obszarami morskimi, tylko z --whole-country",
+    ),
+    "lt_address_register_name": Text(
+        "Address register - county boundaries",
+        "Rejestr adresów - granice okręgów",
+    ),
+    "lt_address_register_notes": Text(
+        "national GeoJSON file (approx. 9.6 MB, EPSG:3346): 10 counties to the "
+        "coastline, only with --whole-country",
+        "plik krajowy GeoJSON (ok. 9,6 MB, EPSG:3346): 10 okręgów do linii brzegowej, "
+        "tylko z --whole-country",
+    ),
+    "lv_address_register_name": Text(
+        "Address register - spatial data (administrative units, addresses, streets)",
+        "Rejestr adresów - dane przestrzenne (jednostki administracyjne, adresy, "
+        "ulice)",
+    ),
+    "lv_address_register_notes": Text(
+        "national SHP file (approx. 53 MB, EPSG:10306): the state is Novadi and the "
+        "Pilsetas of VKUR_TIPS 101, to the coastline, only with --whole-country",
+        "plik krajowy SHP (ok. 53 MB, EPSG:10306): państwo to Novadi i Pilsetas z "
+        "VKUR_TIPS 101, do linii brzegowej, tylko z --whole-country",
+    ),
+    "sk_inspire_au_name": Text(
+        "INSPIRE AU - administrative units (state, regions, districts, municipalities)",
+        "INSPIRE AU - jednostki administracyjne (państwo, kraje, okresy, gminy)",
+    ),
+    "sk_inspire_au_notes": Text(
+        "national GeoPackage file (approx. 48 MB, EPSG:4258): the state is the unit of "
+        "nationalLevel 1stOrder, only with --whole-country",
+        "plik krajowy GeoPackage (ok. 48 MB, EPSG:4258): państwo to jednostka "
+        "nationalLevel 1stOrder, tylko z --whole-country",
+    ),
     "product_name_egib_map": Text(
         "EGiB - cadastral map (parcels and buildings)",
         "EGiB - mapa ewidencyjna (działki i budynki)",

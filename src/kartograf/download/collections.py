@@ -126,11 +126,13 @@ from kartograf.download.options import (
     COUNTRIES,
     COUNTRY_CHOICES,
     COUNTRY_KEYS,
+    FILE_COUNTRY_KEYS,
     canonical_country,
     canonical_crs,
     canonical_format,
     check_layer,
     check_per_country,
+    country_choices,
     country_value,
     validate_request_bbox,
 )
@@ -193,6 +195,7 @@ from kartograf.providers.pl.bdot10k import WOJEWODZTWO_NAMES
 from kartograf.providers.pl.prg import discover_teryts_for_bbox
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
+    FILE_SUFFIX,
     AccessChannel,
     ArchiveLayersParams,
     AtomFilesParams,
@@ -227,7 +230,6 @@ from kartograf.transport.atom import (
 from kartograf.transport.http import SessionPerThread, head_signal
 from kartograf.transport.index_records import IndexRecord, gfi_records, wfs_records
 from kartograf.transport.unit_package import (
-    FILE_SUFFIX,
     choice_keys,
     fetch_package,
     index_url,
@@ -375,12 +377,17 @@ def collection_product_sources(product: str) -> str:
     )
 
 
+# Every ``--country`` value of a collection request: the countries of areas, the
+# countries of national files only (ADR-066) and ``auto``.
+_COLLECTION_COUNTRIES = (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS, "auto")
+
+
 def collection_countries(products: Sequence[str]) -> tuple[str, ...]:
     """Return the countries of the sources of collection ``products``.
 
     ``("pl", "cz")``: the countries (``--country`` values) of the sources of
-    collection ``products``, in ``COUNTRY_KEYS`` order (``--help`` of a group
-    offers only these, plus ``auto``).
+    collection ``products``, in ``COUNTRY_KEYS`` and then ``FILE_COUNTRY_KEYS``
+    order (``--help`` of a group offers only these, plus ``auto``).
     """
     found = {
         descriptor.country.lower()
@@ -388,7 +395,7 @@ def collection_countries(products: Sequence[str]) -> tuple[str, ...]:
         for descriptor in sources_for(product=product)
         if _is_collection(descriptor)
     }
-    return tuple(code for code in COUNTRY_KEYS if code in found)
+    return tuple(code for code in (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS) if code in found)
 
 
 def _distinct(values: Iterable[str]) -> tuple[str, ...]:
@@ -1983,15 +1990,30 @@ def _resolve(
     kind = _selection_kind(args, descriptors)
     check_per_country(args["level"], "--level")
     country = args["country"]
-    if country is not None and country not in ("pl", "cz", "auto"):
+    if country is not None and country not in _COLLECTION_COUNTRIES:
         raise ValidationError(
             message(
                 "collections.unknown_country",
                 country=country,
-                country_choices=COUNTRY_CHOICES,
+                country_choices=country_choices(_COLLECTION_COUNTRIES),
             ),
             option="country",
-            allowed=COUNTRIES,
+            allowed=_COLLECTION_COUNTRIES,
+        )
+    if country in FILE_COUNTRY_KEYS and kind != "whole_country":
+        # the register of the country is read only as its national file (ADR-066)
+        selection = next(
+            name
+            for name in ("teryt", "ku", "sheet", "bbox", "geometry")
+            if args[name] is not None
+        )
+        raise ValidationError(
+            message(
+                "collections.national_file_country",
+                country=country,
+                cli_flag=cli_flag(selection),
+            ),
+            options=("country", selection),
         )
     auto = country == "auto"
     options = {name: args[name] for name in _OPTION_NAMES}
@@ -2077,9 +2099,13 @@ def _resolve(
             )
         return CollectionRequest(product, root, None, False, (part("CZ", "ku"),), ku=ku)
     if kind == "whole_country":
-        if country not in ("pl", "cz"):
+        if country not in (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS):
             # the countries of this product: hydro has CZ only, so no --country pl
-            countries = tuple(c for c in COUNTRY_KEYS if c.upper() in descriptors)
+            countries = tuple(
+                c
+                for c in (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS)
+                if c.upper() in descriptors
+            )
             choices = [f"--country {c}" for c in countries]
             what = (
                 message("collections.national_file_one_country")

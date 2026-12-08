@@ -25,15 +25,18 @@ MESSAGES = {
     ),
     "download_description": Text(
         "`admin`: PRG (PL) voivodeship package, national file or the units of one "
-        "`level` in an area; RUIAN (CZ) national file or units of a level. "
+        "`level` in an area; RUIAN (CZ) national file or units of a level; national "
+        "file of EE, FI, LT, LV, SK. "
         "`addresses` (PL): address points and streets, a county package or the "
-        "national file. `special` (PL): 44 kinds of special boundaries. "
+        "national file. `special` (PL): special boundaries. "
         "`geomorphology` (CZ): units of a `level`. Never overwrites.",
         "Pobierz do magazynu wersji. --product admin: PRG (PL) - paczka województwa "
         "(--teryt 2 cyfry; GML wszystkich poziomów), plik krajowy (--whole-country "
         "--country pl; SHP) albo jednostki jednego poziomu przecinające obszar "
         "(--level; GeoPackage w EPSG:2180); RUIAN (CZ) - plik krajowy (SHP) albo "
-        "jednostki poziomu obszaru (GeoPackage w EPSG:5514). --product addresses "
+        "jednostki poziomu obszaru (GeoPackage w EPSG:5514); terytorium państwa EE, "
+        "FI, LT, LV albo SK - tylko plik krajowy jego rejestru (--whole-country "
+        "--country ee|fi|lt|lv|sk, zapisany 1:1). --product addresses "
         "(PL): punkty adresowe i ulice obszaru (GeoPackage w EPSG:2180), paczka SHP "
         "powiatu (--teryt 4 cyfry) albo plik krajowy (--whole-country --format "
         "SHP|GML). --product special (PL): 44 rodzaje granic specjalnych (sądy, "
@@ -59,10 +62,12 @@ MESSAGES = {
         "poziomu --level)",
     ),
     "whole_country_description": Text(
-        "National file of one country (needs `country` pl or cz; `addresses` and "
-        "`special` also need `format`). The size is in a notice before the download.",
-        "Plik krajowy jednego kraju (wymaga --country pl albo cz; addresses i special "
-        "także --format); rozmiar z serwera w Warning przed pobraniem",
+        "National file of one country (needs `country`: pl, cz, or for `admin` also "
+        "ee, fi, lt, lv or sk; `addresses` and `special` also need `format`). The size "
+        "is in a notice before the download.",
+        "Plik krajowy jednego kraju (wymaga --country pl albo cz, dla admin także ee, "
+        "fi, lt, lv albo sk; addresses i special także --format); rozmiar z serwera w "
+        "Warning przed pobraniem",
     ),
     "commands_rule": Text(
         "Give `level` with an area for `admin` and `geomorphology`.",
@@ -96,16 +101,26 @@ MESSAGES = {
         "CZ geomorphological units (celky) for a rectangle",
         "Jednostki geomorfologiczne CZ (celky) dla prostokąta",
     ),
+    "example_fi_state_territory_national_file": Text(
+        "The state territory of Finland: the national file of the NLS register",
+        "Terytorium państwa Finlandii: plik krajowy rejestru MML",
+    ),
     "group_summary": Text(
-        "Boundaries and addresses: PRG (PL), RUIAN and geomorphological units (CZ)",
-        "Granice i adresy: PRG (PL), RUIAN i jednostki geomorfologiczne (CZ)",
+        "Boundaries and addresses: PRG (PL), RUIAN and geomorphological units (CZ), "
+        "state territories (EE, FI, LT, LV, SK)",
+        "Granice i adresy: PRG (PL), RUIAN i jednostki geomorfologiczne (CZ), "
+        "terytoria państw (EE, FI, LT, LV, SK)",
     ),
     "group_description": Text(
         "Administrative and cadastral boundaries, address points and special "
         "boundaries from PRG (GUGiK, PL), territorial units from RUIAN and "
-        "geomorphological units (CUZK, CZ) in the versioned store.",
+        "geomorphological units (CUZK, CZ), and the state territories of Estonia "
+        "(MaRu), Finland (MML), Lithuania (RC), Latvia (VZD) and Slovakia (GKU) from "
+        "their registers, in the versioned store.",
         "Granice jednostek administracyjnych i ewidencyjnych, punkty adresowe i "
         "granice specjalne z PRG (GUGiK, PL), jednostki terytorialne z RUIAN i "
-        "jednostki geomorfologiczne (CUZK, CZ) w magazynie wersji.",
+        "jednostki geomorfologiczne (CUZK, CZ) oraz terytoria państw z ich rejestrów: "
+        "Estonii (MaRu), Finlandii (MML), Litwy (RC), Łotwy (VZD) i Słowacji (GKU), w "
+        "magazynie wersji.",
     ),
 }
