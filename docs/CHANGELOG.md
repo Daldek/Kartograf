@@ -23,11 +23,32 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Denmark (DAGI) need an account and come later.
 - The unit package file kinds `gml` (one complete WFS 2.0 answer: `numberReturned` equal to
   `numberMatched` and not 0) and `geojson` (a GeoJSON feature collection), stored as published.
+- The group `sea`: EMODnet's bathymetry and coastline of the European seas (ADR-067; step K1 of Nogat's plan
+  `2026-12-09-koga.md`, decision 14: EMODnet only, no national depth data). `sea download --product bathymetry`
+  with `--bbox` or `--geometry` writes one NetCDF-3 cutout of the DTM 2024 grid from EMODnet's ERDDAP
+  (`bathymetry_dtm_2024`, every layer, LAT, the cells the area overlaps; within 36 W-43 E, 15 N-90 N and at
+  most 10,000,000 cells, else an error naming the tiles), and with `--tile A1`..`H8` the published tile ZIP as
+  is (LAT `--format NETCDF|TIFF|ASC`, MSL `ASC`); `--product coastline --region europe --vertical-crs
+  LAT|MSL|HAT` reads the shapefile ZIP of one level out of the 2022 release's ZIP by range requests, checked
+  against the length, size and CRC the registry pins (`data_error` on a difference, no whole-ZIP fallback); the
+  coastline 2024 is refused with its reason (one 2.6 GB ZIP of deflated archives). `--vertical-crs` is
+  required; `--version` defaults to the newest release Kartograf reads. Files go to
+  `sea/eu_bathymetry_<lat|msl>_<netcdf|tiff|asc>/{bbox|tile}/...` and
+  `sea/eu_coastline_<lat|msl|hat>/region/europe.zip`, labelled by the day the release was published
+  (`2024-12-31`, `2023-03-15`); the sidecar names
+  the vertical reference (EPSG:5861 LAT, EPSG:5714 MSL, EPSG:5872 HAT, with a note on the Baltic's BSCD2000
+  sources), the release with its DOI and the two lines EMODnet asks for (the release's citation and its
+  acknowledgement of data products). `download_sea`, `check_sea` in `kartograf.__all__`; the MCP tools
+  `kartograf_sea_download` and `kartograf_sea_list_sources`; `TransportKind.ERDDAP` and the capability
+  `region_files`. The basin outline of the plan is not part of it (the author's decision).
 
 ### Changed
 
 - `FILE_SUFFIX` moved from `kartograf.transport.unit_package` to `kartograf.sources.descriptor`,
   beside `FileKind`.
+- The plans of the sea sources carry the lines of the release (`download/plan.py`), the store names the sea
+  segments by their tokens (`describe_segment`, ` · LAT · NETCDF`) and takes `request.region` as a unit, and
+  `command_for_file` rebuilds `sea download` for every sea file (ADR-067).
 
 ## [0.11.0] - 2026-12-07
 

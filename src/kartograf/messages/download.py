@@ -479,6 +479,10 @@ MESSAGES = {
         "Invalid CUZK sheet code: {mapnom!r}",
         "Nieprawidłowe godło arkusza CUZK: {mapnom!r}",
     ),
+    "invalid_region": Text(
+        "Invalid region of a sea product: {region!r}",
+        "Nieprawidłowy region produktu morskiego: {region!r}",
+    ),
     # ``download.versions``.
     "coverage_not_measured": Text(
         "No coverage measurement for {name}: {error}",

@@ -1,6 +1,6 @@
 # Kartograf: official spatial data of Poland and Czechia for GIS and hydrology
 
-Kartograf downloads spatial data: digital elevation models (DEM, Polish NMT), surface models (NMPT), orthophotos and LAZ point clouds from GUGiK (Poland) and CUZK (Czechia), BDOT10k and CORINE land cover, SoilGrids soils with hydrologic soil groups (HSG), boundaries, cadastre and 3D models. Every file is saved as an immutable version with metadata. CLI, Python library and MCP server.
+Kartograf downloads spatial data: digital elevation models (DEM, Polish NMT), surface models (NMPT), orthophotos and LAZ point clouds from GUGiK (Poland) and CUZK (Czechia), BDOT10k and CORINE land cover, SoilGrids soils with HSG, boundaries, cadastre, 3D models and EMODnet sea bathymetry and coastline. Every file is saved as an immutable version with metadata. CLI, Python library and MCP server.
 
 ## When to use
 
@@ -14,7 +14,7 @@ Kartograf downloads spatial data: digital elevation models (DEM, Polish NMT), su
 - IMGW-PIB and CHMU measurement series, PMAXTP: [Obserwator](https://github.com/Daldek/Obserwator).
 - Watershed delineation and design hydrographs in a web application: [Hydrograf](https://github.com/Daldek/Hydrograf), which takes its elevation and land cover data from Kartograf.
 - Browsing and managing a store in a browser: [Archiwista](https://github.com/Daldek/Archiwista). Projects (task lists with pinned versions) are kept by Archiwista (ADR-057).
-- Areas outside Poland and Czechia: use the provider of that country. The only global source is SoilGrids.
+- Areas outside Poland and Czechia: use the provider of that country. The only sources beyond them are SoilGrids (global) and EMODnet (the European seas).
 
 ## Install
 
@@ -157,6 +157,7 @@ The CLI group is `kartograf <group> download` and `product` selects the data; `k
 | Geographic names (PRNG, Geonames, world) | `names` | `download_collection` | GUGiK, CUZK |
 | Topographic maps (BDOT10k visualisations, ZTM) | `maps` | `download_collection` | GUGiK, CUZK |
 | Geodetic control networks, quasi-geoid models | `geodesy` | `download_collection` | GUGiK, CUZK |
+| Bathymetry of the European seas (a NetCDF cutout of an area or a published tile, LAT or MSL) and the coastline of Europe (LAT, MSL, HAT) | `sea` (`bathymetry`, `coastline`) | `download_sea` | EMODnet: CC BY 4.0; the files carry the citation of the release and EMODnet's acknowledgement |
 | Sheet codes: parse one, find the sheets of an area | `sheet parse`, `sheet find` | `describe_sheet`, `find_sheets` | none (offline) |
 | Read a store without writing | `store overview`, `store entries`, `store sidecar` | `describe_store`, `list_store_entries`, `read_store_sidecar`; `command_for_file` (the command that selects a stored file again) | none (offline) |
 | A bash or PowerShell script of a request for another machine: the line with the pinned release, or `curl`/`Invoke-WebRequest` of the URLs of its plan | `script generate` | `generate_script` | the sources of the plan (only the direct script reads their index) |
@@ -172,7 +173,7 @@ The full list is `kartograf commands list --json`. Python names are keyword-only
 
 ## MCP server
 
-`kartograf-mcp` serves 37 tools named `kartograf_<group>_<verb>` over stdio. Each client below starts it as in the Install section:
+`kartograf-mcp` serves 39 tools named `kartograf_<group>_<verb>` over stdio. Each client below starts it as in the Install section:
 
 ```bash
 claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.8.0" kartograf-mcp
@@ -264,9 +265,10 @@ Sources, as in the [Nogat registry](https://github.com/Daldek/Nogat/blob/main/ec
 | PGW Wody Polskie (Poland) | IIaPGW geodatabase of the water management plans, 2022-2027 | no licence named; auxiliary materials, the plans in Dziennik Ustaw are binding |
 | CAMELS-PL (Zenodo) | catchment boundaries and gauging stations of the gauges of IMGW-PIB | CC BY 4.0; the files carry the provider lines of IMGW-PIB and CAMELS-PL (Nogat DEV §20) |
 | Copernicus CLMS | CORINE Land Cover | Copernicus data policy, attribution required |
+| EMODnet Bathymetry | DTM of the European seas (release 2024), satellite-derived coastline of Europe (release 2022) | CC BY 4.0, not for navigation; the files carry the citation of the release and EMODnet's acknowledgement of data products |
 | ISRIC SoilGrids | soil properties, input of HSG | CC BY 4.0 |
 
-Every file of the store has a sidecar `<file>.meta.json` (`kartograf-meta/1`) with the CRS, the source, the request, the SHA-256 and the licence; its `license.attribution` carries the provider lines of Nogat DEV §20 (G of GUGiK, SG of ISRIC SoilGrids, Z of ČÚZK, the lines of a CAMELS-PL release; Kartograf's text of the source for CORINE and PGW). Pass them on when you publish results. A plain file (`-o`) has no sidecar: every plain write keeps the lines of its files in `ATTRIBUTION.txt` of the directory, and the JSON results and plans carry them in `attribution` and `terms_notice`.
+Every file of the store has a sidecar `<file>.meta.json` (`kartograf-meta/1`) with the CRS, the source, the request, the SHA-256 and the licence; its `license.attribution` carries the provider lines of Nogat DEV §20 (G of GUGiK, SG of ISRIC SoilGrids, Z of ČÚZK, the lines of a CAMELS-PL release; Kartograf's text of the source for CORINE and PGW; the release's citation and EMODnet's acknowledgement for the seas). Pass them on when you publish results. A plain file (`-o`) has no sidecar: every plain write keeps the lines of its files in `ATTRIBUTION.txt` of the directory, and the JSON results and plans carry them in `attribution` and `terms_notice`.
 
 Files go to the directory of `--root` (`root`), one directory per product: `<root>/<product>/<country>_<system>[_<variant>]/...`. A version is a file in `versions/<label>_<sha8>/`; the standard path and `full_sheet/` are hard links to the newest local version ([ARCHITECTURE.md](https://github.com/Daldek/Kartograf/blob/main/docs/ARCHITECTURE.md), section 3). With `-o DIR` the same file names lie flat in `DIR` (`N-34-139-C-a-3-1.asc`), with nothing else but `ATTRIBUTION.txt`.
 

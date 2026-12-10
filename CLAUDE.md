@@ -1,6 +1,6 @@
 # Kartograf: instructions for Claude Code
 
-Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE and ISRIC SoilGrids (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
+Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE, ISRIC SoilGrids and EMODnet's bathymetry and coastline of the European seas (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG, the sea DTM and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
 
 Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/SCOPE.md](docs/SCOPE.md). Requirements are cited by ID (DEV, DOC, AGI, ERR, REL) from the [Nogat standard 1.0](https://github.com/Daldek/Nogat/tree/main/standards); this repository holds no copy of it (DEV-1.3).
 
@@ -22,7 +22,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 
 - The CLI only translates: a handler in `src/kartograf/cli/` turns flags into the arguments of one library function and prints its result. No data logic there: no validation of values, no choice of countries, sheets or campaigns, no `parent_request`, no reading of sidecars to decide (ADR-037; `tests/contract/test_cli_translation.py`).
 - A command is a declaration in `src/kartograf/catalog/commands/<group>.py`. The CLI parser and the MCP tools are built from it, a data command also has its entry in `src/kartograf/data_commands.py`, and the library and `catalog` never import `kartograf.cli` or `mcp` (ADR-046).
-- Command-level functions take keyword-only arguments, check their types before any network or write (`download/arguments.py`) and have no default that changes which data is chosen (product, variant, resolution, vertical CRS, area, output): a missing value is an error that names the option and its allowed values (ADR-044). The one exception is the release of CAMELS-PL: `version=None` reads the newest release the registry supports (ADR-062, as the Nogat plan designs it), and the sidecar names the release read.
+- Command-level functions take keyword-only arguments, check their types before any network or write (`download/arguments.py`) and have no default that changes which data is chosen (product, variant, resolution, vertical CRS, area, output): a missing value is an error that names the option and its allowed values (ADR-044). The one exception is the release of a published data set, CAMELS-PL and EMODnet's sea products: `version=None` reads the newest release the registry supports (ADR-062, ADR-067), and the sidecar names the release read.
 - Every exception is a `KartografError` subclass with its own registry `code` and a `reason` (ADR-049). Invalid input is `ValidationError` (a sheet code `ParseError`), never `ValueError`; validators set `option`, `options` and `allowed` (the API argument, not the flag); keep the chain with `raise ... from err`; carry facts as attributes, not in the text.
 - Data messages are `Notice(level, code, text)` in the `notices` of the result (`notices.py`); the library does not print. Results are `@dataclass(frozen=True)` with the `Document` mixin (`serialization.py`): a new document is a class, a row in `tests/contract/test_json_contract.py` and a row in ARCHITECTURE 3.5; schemas `/1` only grow (ADR-046).
 - Logging: `logging.getLogger(__name__)`, `%`-style arguments, never an f-string; the library does not call `print` or configure handlers (DEV-12).
@@ -62,8 +62,10 @@ commands.py        parse_command, validate_command, format_command, run_command,
 data_commands.py   DATA_COMMANDS: the data commands with their checks, download and check calls
 download/          data.py (download_data/check_data), collections.py, manager.py (sheets,
                    campaigns, versions), availability.py, laz.py, cutouts, cz_*.py, storage.py,
-                   releases.py (the files of a release of a published data set: CAMELS-PL)
-sources/           registry.py (source descriptors, channels, licences), variants.py
+                   releases.py (the files of a release of a published data set: CAMELS-PL),
+                   sea.py (EMODnet's seas: an ERDDAP cutout, a published tile, a coastline member by range)
+sources/           registry.py (source descriptors, channels, licences), variants.py, sea.py (the pinned
+                   EMODnet releases)
 providers/         pl/ (GUGiK), cuzk/, corine.py, soilgrids.py: talk to one source
 transport/         engines shared by products: http.py, unit_package, feature_bbox, atom, chunks,
                    zip_range (the members of a ZIP by HTTP range requests)

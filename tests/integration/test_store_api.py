@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 
+from kartograf.core.bbox import BBox
 from kartograf.core.parser_registry import path_parts
 from kartograf.download.fetch import fetch_version
 from kartograf.download.links import ensure_link
+from kartograf.download.sea import validate_sea_request
 from kartograf.download.storage import content_segment, token_segment, unit_slot
 from kartograf.download.versions import VersionRef
 from kartograf.exceptions import InvalidSidecarError, KartografError, ValidationError
@@ -37,6 +39,13 @@ from kartograf.sources.descriptor import (
     layer_groups_token,
 )
 from kartograf.sources.registry import all_sources
+from kartograf.sources.sea import (
+    BATHYMETRY_KEY,
+    COASTLINE_KEY,
+    COASTLINE_RELEASES,
+    DTM_RELEASES,
+    read_releases,
+)
 from kartograf.sources.sidecar import emit_sidecar
 from kartograf.store import (
     describe_segment,
@@ -347,6 +356,13 @@ def test_missing_sidecar_raises_specific_kartograf_error(tmp_path):
         ),
         ("maps/cz_ztm_10000_sjtsk_tiff", "cz.cuzk.ztm", "topographic", "10000"),
         ("cadastre/cz_cadastral-map_shp", "cz.cuzk.cadastral_map", "map", "shp"),
+        (
+            "sea/eu_bathymetry_lat_netcdf",
+            "eu.emodnet.bathymetry",
+            "bathymetry",
+            "LAT · NETCDF",
+        ),
+        ("sea/eu_coastline_msl", "eu.emodnet.coastline", "coastline", "MSL"),
     ],
 )
 def test_segment_inverse_names_the_registered_variant(
@@ -357,11 +373,42 @@ def test_segment_inverse_names_the_registered_variant(
     assert variant.lower() in info.name.lower()
 
 
+def _sea_segments(key: str) -> Iterator[str]:
+    """The segments ``sea download`` writes for the source ``key``: those of its own
+    requests of every published file of a tile, of a cutout and of every level of the
+    coastline (ADR-067)."""
+    if key == BATHYMETRY_KEY:
+        for dtm in read_releases(DTM_RELEASES):
+            for file in dtm.files:
+                yield validate_sea_request(
+                    product="bathymetry",
+                    tile=dtm.tiles[0],
+                    vertical_crs=file.vertical_crs,
+                    format=file.format,
+                    version=dtm.version,
+                ).slot.segment
+        area = BBox(12.55, 55.45, 12.85, 55.65, "EPSG:4326")
+        cutout = validate_sea_request(
+            product="bathymetry", bbox=area, vertical_crs="LAT"
+        )
+        yield cutout.slot.segment
+        return
+    for coast in read_releases(COASTLINE_RELEASES):
+        for member in coast.members:
+            yield validate_sea_request(
+                product="coastline",
+                region=coast.regions[0],
+                vertical_crs=member.vertical_crs,
+                version=coast.version,
+            ).slot.segment
+
+
 def _writer_segments() -> Iterator[tuple[str, str]]:
     """``(descriptor key, segment)`` of every segment the writers produce,
     built with the writers' own helpers (``resolve_subdir``,
     ``content_segment``, ``token_segment``, orthophoto variants and
-    cutouts, land cover tokens, ``hsg_segment``, ``layer_groups_token``)."""
+    cutouts, land cover tokens, ``hsg_segment``, ``layer_groups_token``,
+    the requests of ``sea download``)."""
     land: dict[str, list[tuple[str, ...]]] = {
         "pl.gugik.bdot10k": [
             ("gpkg",),
@@ -407,6 +454,9 @@ def _writer_segments() -> Iterator[tuple[str, str]]:
                     if coverage is not None:
                         pixel = (coverage, label)
                     yield d.key, token_segment(d.resolve_subdir(system="1992"), pixel)
+            continue
+        if d.key in (BATHYMETRY_KEY, COASTLINE_KEY):
+            yield from ((d.key, segment) for segment in _sea_segments(d.key))
             continue
         for content in land.get(d.key, []):
             yield d.key, content_segment(d.key, content)
@@ -476,6 +526,8 @@ def test_every_segment_the_writers_produce_is_known_with_its_source():
         "hsg/global_soilgrids_0-5cm_q0.5",  # HSG uses the mean only
         "orto/pl_1992_true",  # 0.8.0 development directory (ADR-044 D7)
         "cadastre/cz_km_shp",  # 0.8.0 development directory (ADR-044 D7)
+        "sea/eu_bathymetry",  # prefix requires the vertical reference and format
+        "sea/eu_bathymetry_msl_netcdf",  # MSL is published as ESRI ASCII only
         "foo/bar",
     ],
 )

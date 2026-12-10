@@ -1877,14 +1877,23 @@ class TestCmdDownloadProduct:
         mock_manager_cls.assert_not_called()
 
     @pytest.mark.parametrize(
-        "flag",
-        [["--vertical-crs", "KRON86"], ["--min-density", "4"]],
-        ids=lambda flag: flag[0],
+        ("flag", "owners"),
+        [
+            # ``sea download`` takes a vertical reference too (ADR-067)
+            pytest.param(
+                ["--vertical-crs", "KRON86"],
+                "elevation, sea download",
+                id="--vertical-crs",
+            ),
+            pytest.param(
+                ["--min-density", "4"], "elevation download", id="--min-density"
+            ),
+        ],
     )
     @patch("kartograf.download.data._create_provider_and_storage")
     @patch("kartograf.download.data.DownloadManager")
     def test_imagery_rejects_elevation_only_flags(
-        self, mock_manager_cls, mock_create, flag, capsys, tmp_path
+        self, mock_manager_cls, mock_create, flag, owners, capsys, tmp_path
     ):
         """Orthophoto has no vertical CRS or point density: an elevation flag
         in ``imagery download`` is an input error, not a no-op."""
@@ -1894,7 +1903,7 @@ class TestCmdDownloadProduct:
             main(argv)
 
         assert exc.value.code == 2
-        assert f"nieznana opcja {flag[0]} (maja ja: elevation download)" in (
+        assert f"nieznana opcja {flag[0]} (maja ja: {owners})" in (
             capsys.readouterr().err
         )
         mock_create.assert_not_called()

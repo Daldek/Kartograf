@@ -64,6 +64,7 @@ from kartograf.output import Action, Mode, Staging, plain_of, wrapping
 from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.descriptor import LicenseInfo, ReleaseFilesParams
 from kartograf.sources.registry import get_source
+from kartograf.sources.sea import release_lines as sea_release_lines
 
 PLAN_SCHEMA = "kartograf-plan/1"
 ItemStatus = Literal["current", "newer", "missing", "unverifiable", "check_failed"]
@@ -550,6 +551,9 @@ def _source_lines(
     key: str, years: tuple[int, ...], release: str | None
 ) -> tuple[str, ...]:
     """Return the lines of a file of the source ``key`` (`item_lines`)."""
+    sea = sea_release_lines(key, release)
+    if sea is not None:
+        return sea  # a release of EMODnet (ADR-067)
     try:
         source = get_source(key)
     except KeyError:
@@ -572,9 +576,10 @@ def item_lines(item: PlanItem) -> tuple[str, ...]:
 
     The line of its source (``kartograf.attribution.source_line``) with the year the
     position names and the day of the download unknown (``b.d.``: nothing is
-    downloaded yet); the lines of the release of CAMELS-PL the position names
-    (``available_signal.version`` or the ZIP of ``archive``, ADR-062); else the text
-    of its source. None for a position without a source and for ``ATTRIBUTION.txt``.
+    downloaded yet); the lines of the release of CAMELS-PL (``available_signal.version``
+    or the ZIP of ``archive``, ADR-062) or of EMODnet (``available_signal.version``,
+    ADR-067) the position names; else the text of its source. None for a position
+    without a source and for ``ATTRIBUTION.txt``.
     """
     if item.source is None or is_attribution(item):
         return ()

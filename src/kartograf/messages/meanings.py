@@ -478,4 +478,44 @@ MESSAGES = {
         "Wydanie {value} opublikowanego zbioru danych (CAMELS-PL), w numeracji "
         "wydawcy.",
     ),
+    "version_year": Text(
+        "Release {value} of an EMODnet product (DTM 2024, coastline 2022), as "
+        "EMODnet names it.",
+        "Wydanie {value} produktu EMODnet (DTM 2024, linia brzegowa 2022), w "
+        "nazewnictwie EMODnet.",
+    ),
+    "tile": Text(
+        "Tile {value} of the EMODnet DTM grid.",
+        "Kafel {value} siatki DTM EMODnet.",
+    ),
+    # the sea group (ADR-067)
+    "product_bathymetry": Text(
+        "EMODnet's Digital Terrain Model of the European seas: a NetCDF cutout of an "
+        "area or a published tile; EU.",
+        "Cyfrowy model terenu dna mórz Europy EMODnet: wycinek NetCDF obszaru albo "
+        "opublikowany kafel; UE.",
+    ),
+    "product_coastline": Text(
+        "EMODnet's satellite-derived coastline of Europe at one vertical level; EU.",
+        "Linia brzegowa Europy EMODnet z obrazów satelitarnych na jednym poziomie; UE.",
+    ),
+    "format_netcdf": Text("NetCDF grid.", "Siatka NetCDF."),
+    "vertical_crs_lat": Text(
+        "Lowest Astronomical Tide: the reference EMODnet publishes its DTM in.",
+        "Najniższy pływ astronomiczny: układ, w którym EMODnet publikuje DTM.",
+    ),
+    "vertical_crs_msl": Text(
+        "Mean sea level: EMODnet's GTSM conversion of its DTM (ESRI ASCII tiles), a "
+        "coastline level.",
+        "Średni poziom morza: przeliczenie DTM EMODnet modelem GTSM (kafle ESRI "
+        "ASCII), poziom linii brzegowej.",
+    ),
+    "vertical_crs_hat": Text(
+        "Highest Astronomical Tide: a level of the coastline.",
+        "Najwyższy pływ astronomiczny: poziom linii brzegowej.",
+    ),
+    "region_europe": Text(
+        "Europe: the European coastline of the release.",
+        "Europa: europejska linia brzegowa wydania.",
+    ),
 }

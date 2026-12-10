@@ -5,7 +5,7 @@ The parser of the catalog marks each parsed command line with the id of its
 command (``_command_id``); ``HANDLERS`` maps that id to the function that
 translates the line to the library. A group that shares a handler binds its own
 arguments with ``functools.partial`` (``cmd_download(products=...)``,
-``cmd_collection_download(group=...)``).
+``cmd_collection_download(group=...)``); ``sea download`` has its own (ADR-067).
 """
 
 import argparse
@@ -29,6 +29,7 @@ from kartograf.cli.landcover_cmd import cmd_landcover_download
 from kartograf.cli.layers_cmd import cmd_list_layers
 from kartograf.cli.parse_cmd import cmd_find_sheets, cmd_parse
 from kartograf.cli.script_cmd import cmd_script_generate
+from kartograf.cli.sea_cmd import cmd_sea_download
 from kartograf.cli.soil_cmd import cmd_soil_download, cmd_soil_hsg
 from kartograf.cli.sources_cmd import cmd_list_sources
 from kartograf.cli.store_cmd import (
@@ -69,6 +70,7 @@ HANDLERS: dict[str, Handler] = {
     "soil download": cmd_soil_download,
     "soil hsg": cmd_soil_hsg,
     "soil list-layers": partial(cmd_list_layers, group="soil"),
+    "sea download": cmd_sea_download,
     **{
         f"{group} list-sources": partial(cmd_list_sources, group=group)
         for group in SOURCE_GROUPS

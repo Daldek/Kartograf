@@ -59,7 +59,13 @@ from kartograf.providers.pl.gugik_orto import (
     cutout_resolution_labels,
     image_source,
 )
-from kartograf.sources.registry import sources_for
+from kartograf.sources.registry import get_source, sources_for
+from kartograf.sources.sea import (
+    BATHYMETRY_KEY,
+    COASTLINE_KEY,
+    COASTLINE_RELEASES,
+    DTM_RELEASES,
+)
 from kartograf.sources.variants import parse_resolution, variants
 
 
@@ -452,6 +458,20 @@ def _collected(group: str, key: str) -> set[str]:
     }
 
 
+def _sea_allowed(name: str) -> list[str] | set[str]:
+    """The products of the two sources of EMODnet, the vertical references and
+    formats of the release tables of ``kartograf.sources.sea`` (ADR-067)."""
+    if name == "product":
+        return [get_source(key).product for key in (BATHYMETRY_KEY, COASTLINE_KEY)]
+    if name == "format":
+        return {f.format for release in DTM_RELEASES for f in release.files}
+    if name == "vertical_crs":
+        return {f.vertical_crs for release in DTM_RELEASES for f in release.files} | {
+            m.vertical_crs for release in COASTLINE_RELEASES for m in release.members
+        }
+    raise KeyError(("sea", name))
+
+
 def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
     """The allowed values of a registry parameter, read from the registry in
     another way than the declaration does (a set: the order is the registry's)."""
@@ -468,6 +488,8 @@ def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
     collection = group in _COLLECTION_GROUPS
     if name == "bbox_crs":
         return list(BBOX_CRS_CHOICES)
+    if group == "sea":
+        return _sea_allowed(name)
     if name in ("scale", "sheet_system", "format") and collection:
         return _collected(group, name)
     if name == "scale":

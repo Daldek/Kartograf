@@ -47,6 +47,7 @@ from kartograf.sources.descriptor import (
     layer_groups_token,
 )
 from kartograf.sources.registry import all_sources, get_source
+from kartograf.sources.sea import BATHYMETRY_KEY, COASTLINE_KEY, segment_tokens
 from kartograf.sources.variants import parse_resolution
 
 EntryKind = Literal["version", "link", "full_sheet", "problem"]
@@ -364,6 +365,8 @@ def _unit(
         request.get("ku"),
         request.get("sheet"),
         request.get("tile"),
+        # the region of a coastline of the seas (``sea download``, ADR-067)
+        request.get("region"),
         source.get("sheet"),
         # A LAZ tile selected for an area keeps that area in ``request.bbox``
         # (0.7.x-0.8.0 sidecars): its own unit is the tile, never the area.
@@ -649,6 +652,12 @@ def _content_variant(descriptor: SourceDescriptor, suffix: str) -> str | None:
             and parts[2] in (s.lower() for s in SoilGridsProvider.STATS)
         ):
             return " · " + " · ".join(parts)
+    if key in (BATHYMETRY_KEY, COASTLINE_KEY):
+        # download/sea.py: the vertical reference and format of a DTM file
+        # (``lat_netcdf``), the vertical level of a coastline (``msl``; ADR-067).
+        if tuple(parts) in segment_tokens(key):
+            return " · " + " · ".join(part.upper() for part in parts)
+        return None
     if not parts:
         # The prefix itself is a segment when a channel needs no tokens.
         for channel in descriptor.channels:
@@ -714,10 +723,16 @@ def _content_variant(descriptor: SourceDescriptor, suffix: str) -> str | None:
     return None
 
 
-# Sources whose ``storage_subdir`` is only a prefix: the land cover manager
-# always completes it with content tokens (rule 8).
+# Sources whose ``storage_subdir`` is only a prefix: the land cover manager and the
+# engine of the seas always complete it with content tokens (rule 8, ADR-067).
 _PREFIX_ONLY = frozenset(
-    {"pl.gugik.bdot10k", "eu.clms.corine", "global.isric.soilgrids"}
+    {
+        "pl.gugik.bdot10k",
+        "eu.clms.corine",
+        "global.isric.soilgrids",
+        BATHYMETRY_KEY,
+        COASTLINE_KEY,
+    }
 )
 _COLLECTION_PARAMS = (
     UnitPackageParams,

@@ -35,6 +35,7 @@ from kartograf.download.options import (
     require_product,
 )
 from kartograf.download.plan import UpdatePlan
+from kartograf.download.sea import check_sea, download_sea, validate_sea_request
 from kartograf.hydrology.hsg import calculate_hsg, check_hsg, validate_hsg_request
 from kartograf.landcover.manager import (
     check_landcover,
@@ -385,6 +386,53 @@ def _collection_command(name: str, group: str) -> DataCommand:
     return DataCommand(name, _options(name), validate, download, check)
 
 
+def _sea_command(name: str) -> DataCommand:
+    """Return ``download_sea``/``check_sea`` (``sea download``, ADR-067).
+
+    One file a request: no ``workers``; no metadata cache is read.
+    """
+
+    def validate(root: Path, opts: Options) -> None:
+        validate_sea_request(root=root, **opts)
+
+    def download(
+        root: Path | None,
+        opts: Options,
+        *,
+        output_dir: Path | None = None,
+        update: UpdateMode | None,
+        plan: UpdatePlan | None,
+        workers: int | None,
+        summary: bool,
+        cache: MetadataCache | bool,
+        on_progress: Callable[[DownloadProgress], None] | None,
+        on_notice: Callable[[Notice], None] | None,
+    ) -> Document:
+        return download_sea(
+            root=root,
+            output_dir=output_dir,
+            update=update,
+            plan=plan,
+            on_notice=on_notice,
+            **opts,
+        )
+
+    def check(
+        root: Path | None,
+        opts: Options,
+        *,
+        output_dir: Path | None = None,
+        force: bool = False,
+        cache: MetadataCache | bool,
+        on_notice: Callable[[Notice], None] | None,
+    ) -> UpdatePlan:
+        return check_sea(
+            root=root, output_dir=output_dir, force=force, on_notice=on_notice, **opts
+        )
+
+    return DataCommand(name, _options(name), validate, download, check)
+
+
 DATA_COMMANDS: Mapping[str, DataCommand] = MappingProxyType(
     {
         command.name: command
@@ -401,6 +449,7 @@ DATA_COMMANDS: Mapping[str, DataCommand] = MappingProxyType(
             _collection_command("names download", "names"),
             _collection_command("maps download", "maps"),
             _collection_command("geodesy download", "geodesy"),
+            _sea_command("sea download"),
         )
     }
 )

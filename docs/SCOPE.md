@@ -1,8 +1,8 @@
 # SCOPE.md - Scope of the Kartograf project
 **Tool for Downloading Spatial Data**
 
-**Version:** 3.33
-**Date:** 2026-11-29
+**Version:** 3.35
+**Date:** 2026-12-10
 **Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]
 
 ---
@@ -380,6 +380,7 @@ kartograf landcover download --product zabaged --bbox=... --bbox-crs EPSG:5514 -
 kartograf boundaries download --product admin --country cz --level obec --bbox=... --bbox-crs EPSG:5514 --root ./data # RUIAN; auto: --level pl=gmina,cz=obec
 kartograf hydro download --product network --country cz --bbox=... --bbox-crs EPSG:5514 --root ./data # HY-NET; --whole-country (EPSG:3045)
 kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --version 2.0.0|2.1.0
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data # EMODnet DTM cutout (2.16.1); --tile D5 --format NETCDF; --product coastline --region europe
 kartograf elevation download --geometry area.shp --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # NMT from a geometry file
 kartograf elevation download --geometry area.gpkg --layer catchments --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation download --sheet <sheet_code> --resolution 5m --product nmt --vertical-crs EVRF2007 --root ./data # NMT 5m
@@ -442,7 +443,7 @@ kartograf commands list --json                   # command catalog (groups, comm
 kartograf commands guide --format agents|llms|agents-md-block # guide for AI agents (AGENTS.md, llms.txt) generated from the catalog
 kartograf script generate --shell bash|powershell --command "<line>" [--direct [--target DIR]] # script of a data command for another machine: runs the line with the pinned release, or curl/Invoke-WebRequest of the URLs of its plan; `--direct --plan FILE` of a saved plan (USAGE 1.15)
 kartograf elevation availability --product nmt --sheet <sheet_code> --json # --json in every command: one kartograf-result/1 envelope, error kartograf-error/1 on stderr, exit codes of the Nogat registry (USAGE 8.3)
-kartograf-mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 37 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
+kartograf-mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 39 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
 kartograf server [--host 127.0.0.1] [--port 8065] # read-only HTTP server (extra `kartograf[server]`): the catalog, the queries without paths, the plans and `script generate` at /api/v1, OpenAPI, problem documents, limits per client; never runs or writes (USAGE 8.8, ADR-063)
 kartograf gui serve [--host 127.0.0.1] [--port 8065] [--no-browser] # the page of plans and scripts with the read-only server on this computer (extra `kartograf[gui]`): map, form, plan, then the line, the Kartograf script or the direct script; downloads and stores nothing (USAGE 1.16, ADR-063)
 # Full list of options: kartograf <group> <command> --help
@@ -466,6 +467,8 @@ from kartograf import (
     download_data, check_data, DataReport, UnitFile, UnitFailure,
     # Download (collections: `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, ADR-042)
     download_collection, check_collection, CollectionReport,
+    # Download (EMODnet's seas: `sea download`, ADR-067)
+    download_sea, check_sea,
     # Download (orthophoto: CZ SM5 sheet; PL image cutout, ADR-042 D13-D14, ADR-044)
     download_cz_orto_sheet, check_cz_orto_sheet, CzOrtoResult,
     download_image_cutout, check_image_cutout, ImageCutoutResult,
@@ -904,6 +907,27 @@ from kartograf import (
 # API: WFS (PL networks), ArcGIS REST (Bodove pole), ATOM, OpenData
 ```
 
+### 2.16.1 EMODnet's bathymetry and coastline of the European seas (ADR-067) - IN SCOPE
+
+```text
+# `sea` CLI group (download, list-sources; download_sea/check_sea, CollectionReport, track collection);
+# Nogat plan 2026-12-09-koga.md step K1, decision 14: EMODnet only, no national depth data; PROGRESS item 39.
+- bathymetry (eu.emodnet.bathymetry), DTM 2024 (1/16 arc minute, EPSG:4326, 36 W-43 E, 15 N-90 N):
+  area (--bbox/--geometry) -> one NetCDF-3 cutout of the ERDDAP grid bathymetry_dtm_2024 (every layer, LAT,
+  at most 10,000,000 cells) -> sea/eu_bathymetry_lat_netcdf/bbox/<cell edges>.nc;
+  --tile A1..H8 -> the published ZIP as is (LAT NETCDF|TIFF|ASC, MSL ASC) -> sea/eu_bathymetry_<vcrs>_<format>/tile/<T>.zip
+- coastline (eu.emodnet.coastline), release 2022: --region europe --vertical-crs LAT|MSL|HAT -> the stored member
+  of the release's ZIP read by HTTP range requests, checked against the pinned length, size and CRC
+  -> sea/eu_coastline_<vcrs>/region/europe.zip; the release 2024 (one 2.6 GB ZIP of deflated archives) is refused
+- --vertical-crs required (LAT EPSG:5861, MSL EPSG:5714, HAT EPSG:5872); --version = the newest release read;
+  label = the day the release was published; the release's citation and EMODnet's acknowledgement in the sidecar
+- out of scope: national depth data, the Caribbean tile, the OSM-derived coastline (ODbL by origin), the
+  Baltic's drainage basin outline (the author's later decision), any conversion between vertical references
+
+# Source: EMODnet Bathymetry (CC BY 4.0, not for navigation)
+# API: ERDDAP griddap (cutout), file download (tiles), HTTP range requests (coastline ZIP)
+```
+
 ### 2.17 Interface for AI agents - IN SCOPE
 
 ```text
@@ -915,7 +939,7 @@ from kartograf import (
 # - library: `to_dict()`/`to_json()` of every report, exceptions with a stable `code`,
 #   `exit_code` and `hint` (`ValidationError.option`/`allowed`), `error_report`;
 # - MCP server `kartograf-mcp` (stdio; optional extra `kartograf[mcp]`, `mcp>=2.3.0,<3`):
-#   37 tools, one per command except `commands guide`, `cache stats|clear|path`, `config show` and `gui serve`
+#   39 tools, one per command except `commands guide`, `cache stats|clear|path`, `config show` and `gui serve`
 #   (`kartograf_<group>_<command>`), result = the `kartograf-result/1` envelope
 #   with `outputSchema`, `is_error` only for an error, progress via MCP notifications, absolute paths,
 #   `--tools`, `--allow-dir`, `--allow-writes` (without it only plans), no default values
@@ -1271,7 +1295,7 @@ kartograf/
 ├── testing.py            # offline fixtures of the store and sidecars for consumers (build_fixture_store, build_pgw_store, build_camels_store)
 ├── messages/             # message catalog: English default and Polish variant of every text for a person
 ├── commands.py           # command layer: parse_command, validate_command, format_command, run_command, check_command
-├── data_commands.py      # DATA_COMMANDS: the 12 data commands as library calls (call options, validation without network, download, check_*)
+├── data_commands.py      # DATA_COMMANDS: the 13 data commands as library calls (call options, validation without network, download, check_*)
 ├── stored_command.py     # command_for_file: the command that selects a stored file again (KB-6, ADR-057)
 ├── sheet_info.py         # describe_sheet, find_sheets (kartograf-sheet/1, kartograf-sheets/1)
 ├── source_info.py        # list_sources, list_layers (kartograf-sources/1, kartograf-layers/1)
@@ -1298,6 +1322,7 @@ kartograf/
 ├── sources/               # Source descriptors as data (zero IO on import)
 │   ├── descriptor.py        # SourceDescriptor (+variants), AccessChannel (+endpoint, +params: UnitPackageParams/FeatureBBoxParams, ADR-042; ReleaseFilesParams, ADR-062), TransportKind, LicenseInfo, CountryProfile
 │   ├── registry.py          # PL/CZ/EU/GLOBAL registry — get_source, sources_for, get_country, all_countries, vertical_crs_code, resolve_vertical_crs; NMT/NMPT descriptors per (product, format, resolution)
+│   ├── sea.py               # the pinned releases of EMODnet's DTM and coastline (ADR-067): DTM_RELEASES, COASTLINE_RELEASES, release_lines
 │   ├── variants.py          # Variant registry (ADR-041): ProductVariant, IndexRef, FORMATS, variants(), K2 labels, source_format
 │   ├── edition.py           # Edition — source release (metadata signal: SoilGrids, CORINE CLMS)
 │   └── sidecar.py           # ResultMetadata, build_metadata (capability=, nodata=), write_sidecar (<file>.meta.json)
@@ -1348,6 +1373,7 @@ kartograf/
 │   ├── availability.py       # Availability report: check_availability, AvailabilityReport (ADR-041)
 │   ├── collections.py        # download_collection/check_collection = `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download` (ADR-042); area limit; landcover collections
 │   ├── releases.py           # the files of the releases of a published data set (CAMELS-PL): run_release, plan_release (ADR-062)
+│   ├── sea.py                # EMODnet's seas: download_sea/check_sea, ERDDAP cutout, tile, coastline member by range (ADR-067)
 │   ├── cz_orto.py            # CZ orthophoto: download_cz_orto_sheet/check_cz_orto_sheet (ADR-042 D13)
 │   ├── cz_contours.py        # ZABAGED CZ contours: SM5 sheet ZIP 1:1 (download_cz_contours_sheet, ADR-043)
 │   ├── orto_cutout.py        # PL WCS image cutout (orthophoto, true ortho): download_image_cutout/check_image_cutout (ADR-042 D14, ADR-044)
@@ -1387,6 +1413,7 @@ kartograf/
     ├── layers_cmd.py          # `landcover list-layers` / `soil list-layers` -> list_layers
     ├── sources_cmd.py         # `<group> list-sources` -> list_sources
     ├── collection_cmd.py      # `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download` -> download_collection/check_collection
+    ├── sea_cmd.py             # `sea download` -> download_sea/check_sea
     ├── soil_cmd.py            # `soil download` -> download_soil/check_soil; `soil hsg` -> calculate_hsg/check_hsg
     ├── cache_cmd.py           # `kartograf cache` -> get_cache_info/get_cache_path/clear_cache
     ├── catalog_cmd.py         # `kartograf commands list|schema|guide` -> list_commands, command_schema, agent_guide
@@ -1428,6 +1455,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | CUZK | NMT, NMPT, LAZ, orthophoto, contours, ZABAGED, Data50, Data250, RUIAN, HY-NET, geomorphology, cadastral map, Geonames, ZTM, Bodove pole, QGZU-2013, CZ availability report | ArcGIS REST (query, exportImage), WFS 2.0 (HY-NET), ATOM, sheet index + openzu files and services.cuzk.gov.cz | None |
 | PGW Wody Polskie | IIaPGW geodatabase of the water management plans (national archive; layers of an area) | file download (ZIP) | None |
 | CAMELS-PL (Zenodo) | Catchment boundaries and gauging stations of the gauges of IMGW-PIB (the two GeoPackages of a release) | HTTP range requests of the ZIP of a release, Zenodo records API | None |
+| EMODnet Bathymetry | DTM of the European seas (cutout, tiles), satellite-derived coastline of Europe | ERDDAP griddap, file download, HTTP range requests | None |
 | Copernicus CLMS | CORINE | REST API | OAuth2 RSA |
 | EEA Discomap | CORINE (preview) | WMS | None |
 | DLR | CORINE 1990 (preview, fallback) | WMS | None |
@@ -1472,7 +1500,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
   images, CZ contours, NMT 100 m, BDOO, ZABAGED, Data50, Data250, RUIAN,
   HY-NET, geomorphology, CZ cadastral map, PRG addresses and special
   boundaries, RCN, mesh, trees, names, maps, control networks, quasi-geoids, the PGW water
-  management plan geodatabase, the CAMELS-PL catchments and gauging stations) are downloaded
+  management plan geodatabase, the CAMELS-PL catchments and gauging stations, EMODnet's sea DTM and coastline) are downloaded
   from the CLI and library with versions and a sidecar; a collection area of more than 100
   files or 10 GB ends with an error before download
 - Integration with Hydrograf/Hydrolog works
@@ -1534,9 +1562,10 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-11-23 | 3.32 | CAMELS-PL catchments and gauging stations (2.14.2; ADR-062): `hydro download --product camels`, CLI (2.9), `ReleaseLayoutError` (2.10), modules (4.1), sources (5), criteria (6.1) |
 | 2026-11-29 | 3.33 | The GUI, plans and scripts (ADR-063): `kartograf gui serve` and the read-only `kartograf server` leave the 1.0+ list and the "web GUI = Archiwista" lines (3.1, 3.3), `script generate`, `gui serve` and `server` in the CLI (2.9), counts of commands and documents (2.17), modules (4.1), Starlette and uvicorn (4.2); status v0.9.0 released |
 | 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; ADR-062 erratum 2): `attribution.py` in the module tree (4.1) |
+| 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; ADR-067): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
 
 ---
 
-**Document version:** 3.34
-**Last updated:** 2026-11-30
+**Document version:** 3.35
+**Last updated:** 2026-12-10
 **Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]
