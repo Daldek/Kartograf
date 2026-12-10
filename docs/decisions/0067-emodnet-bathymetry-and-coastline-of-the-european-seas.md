@@ -2,17 +2,18 @@
 
 **Date:** 2026-12-10
 **Status:** Accepted (step K1 of Nogat's plan `docs/plans/2026-12-09-koga.md`, approved by the author on 2026-12-10,
-decision 14: „EMODnet only, without national depth data”; the basin outline left out of K1 by the author's decision
-of the same day; developed on the branch `feat/emodnet`)
+decision 14: „EMODnet only, without national depth data”; the basin outline dropped for good by the author's
+decision 15 of the same day; developed on the branch `feat/emodnet`)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
 `transport/http.py`), DEV §20 (no `emodnet` line yet: decision 10), ADR-044 (no default that chooses the data),
 ADR-062 (the release default of a published data set)
 
 **Context:** Koga, the regional hydrodynamic model of the Baltic (D-Flow FM) of the Nogat plan, needs the depth of
-the sea, the coastline and, later, the outline of the Baltic's drainage basin. Kartograf had none of them: its
-sources were national (PL, CZ and the state territories of ADR-066) or global soil and land cover. The author
-decided (plan decision 14) that the depth comes from EMODnet only, without national depth data, and on 2026-12-10
-that the basin outline is not part of K1. EMODnet Bathymetry publishes, read live on 2026-12-10:
+the sea and the coastline. Kartograf had neither: its sources were national (PL, CZ and the state territories of
+ADR-066) or global soil and land cover. The author decided (plan decision 14) that the depth comes from EMODnet
+only, without national depth data, and on 2026-12-10 (plan decision 15) that the outline of the Baltic's drainage
+basin is dropped: E-HYPE gives Koga the discharge at every river mouth, and a later comparison with Polish gauges
+uses the CAMELS-PL or PGW catchments. EMODnet Bathymetry publishes, read live on 2026-12-10:
 
 - the Digital Terrain Model of the European seas, release DTM 2024 (published 2024-12-31, record and DOI
   10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1, CC BY 4.0, „do not use for navigation”): a grid of 1/16 arc
@@ -144,9 +145,8 @@ tile would add GTSM's LAT-to-MSL offset to both.
 10. **The lines.** Each sidecar's `license.attribution` (and `extra.attribution`, plans, reports and
     `ATTRIBUTION.txt` of a plain write) carries the release's citation and EMODnet's acknowledgement of data
     products, until Nogat DEV §20 has an `emodnet` line (the author's decision; then the line replaces them).
-11. **No basin outline in K1** (option 6, the author's decision of 2026-12-10). No code, descriptor or licence of
-    HydroBASINS or any basin product is added; the choice between HydroBASINS, BasinATLAS and others is the
-    author's, later.
+11. **No basin outline** (option 6, dropped for good by the author's decision of 2026-12-10, Nogat plan decision
+    15). No code, descriptor or licence of HydroBASINS or any basin product is added.
 
 **Smoke, 2026-12-10.** Drogden cutout 12.55-12.85 E, 55.45-55.65 N: 288 x 192 cells, 1,394,220 B, label
 `2024-12-31`. Szczecin Lagoon 13.9-14.8 E, 53.6-54.0 N: 864 x 384 cells, 8,312,364 B. The coastline MSL by range
@@ -162,4 +162,4 @@ at one of three levels, each file naming its release, DOI and vertical reference
 only as the 80 MB ESRI ASCII tiles, whose shift in the Baltic Koga has to judge (the German part of the Szczecin
 Lagoon needs BSH's datum before the parts are mixed). A new release of the DTM or the coastline is a registry row
 (and the cutout's ERDDAP id), with its citation; a new layout of the coastline ZIP is refused until then. Open,
-the author's: the `emodnet` line of Nogat DEV §20 and the source of the basin outline.
+the author's: the `emodnet` line of Nogat DEV §20.

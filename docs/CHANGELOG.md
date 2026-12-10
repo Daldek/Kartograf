@@ -40,7 +40,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   sources), the release with its DOI and the two lines EMODnet asks for (the release's citation and its
   acknowledgement of data products). `download_sea`, `check_sea` in `kartograf.__all__`; the MCP tools
   `kartograf_sea_download` and `kartograf_sea_list_sources`; `TransportKind.ERDDAP` and the capability
-  `region_files`. The basin outline of the plan is not part of it (the author's decision).
+  `region_files`. The basin outline of the plan is dropped (the author's decision 15 of Nogat's plan).
 
 ### Changed
 
