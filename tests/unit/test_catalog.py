@@ -239,6 +239,7 @@ _GROUPS = (
     "maps",
     "models3d",
     "names",
+    "sea",
     "sheet",
     "soil",
     "store",
@@ -274,7 +275,7 @@ def test_real_parser_matches_the_catalog():
     leaves = dict(_leaf_parsers(create_parser()))
     commands = {c.id: c for c in _DECLARED.commands}
 
-    assert len(commands) == 43 and set(leaves) == set(commands)
+    assert len(commands) == 45 and set(leaves) == set(commands)
     for command_id, command in commands.items():
         leaf = leaves[command_id]
         expected_flags = {
@@ -325,11 +326,11 @@ def test_real_parser_matches_the_catalog():
                 assert action.choices is None, where
 
 
-def test_data_commands_are_the_twelve_in_DATA_COMMANDS_order():
+def test_data_commands_are_the_thirteen_in_DATA_COMMANDS_order():
     commands = [c for c in _DECLARED.commands if c.kind == "data"]
 
     assert [c.id for c in commands] == list(DATA_COMMANDS)
-    assert len(commands) == 12
+    assert len(commands) == 13
     for command in commands:
         names = {p.name for p in command.params}
         # the target and the update mode of a run
@@ -342,7 +343,7 @@ def test_the_list_has_every_group_and_command():
 
     assert [g.name for g in document.groups] == list(_GROUPS)
     assert [c.name for c in document.commands] == [c.id for c in _DECLARED.commands]
-    assert len(document.commands) == 43
+    assert len(document.commands) == 45
     for group in document.groups:
         assert [c.name for c in document.commands if c.name.startswith(group.name)]
     assert {c.name for c in document.commands if "core" in c.families} == {

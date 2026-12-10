@@ -18,64 +18,56 @@ MESSAGES = {
         "wydaniem, DOI i układem wysokości.",
     ),
     "download_summary": Text(
-        "Download EMODnet's bathymetry of an area or a tile, or its coastline of "
-        "Europe",
-        "Pobierz batymetrię EMODnet obszaru albo kafla albo linię brzegową Europy",
+        "Download EMODnet's sea bathymetry (an area or a tile) or coastline",
+        "Pobierz batymetrię mórz EMODnet (obszar albo kafel) albo linię brzegową",
     ),
     "download_description": Text(
-        "Bathymetry: a NetCDF cutout of an area (bbox, geometry) from the release's "
-        "ERDDAP grid, LAT, every layer; or a published tile (tile) in LAT (NETCDF, "
-        "TIFF, ASC) or MSL (ASC). Coastline: one level (LAT, MSL, HAT) of the 2022 "
-        "release, read out of its ZIP by range requests. Never overwrites.",
-        "Batymetria: wycinek NetCDF obszaru (--bbox, --geometry) z siatki wydania w "
-        "ERDDAP, LAT, wszystkie warstwy; albo opublikowany kafel (--tile) w LAT "
-        "(NETCDF, TIFF, ASC) albo MSL (ASC). Linia brzegowa: jeden poziom (LAT, MSL, "
-        "HAT) wydania 2022, czytany z jego ZIP zapytaniami o zakres. Nigdy nie "
-        "nadpisuje.",
+        "Bathymetry: a NetCDF cutout of an area in LAT (every layer) or a published "
+        "tile (LAT NETCDF, TIFF or ASC; MSL ASC). Coastline: one level (LAT, MSL, HAT) "
+        "of the 2022 release, read by range requests. Never overwrites.",
+        "Batymetria: wycinek NetCDF obszaru w LAT (wszystkie warstwy) albo "
+        "opublikowany kafel (LAT NETCDF, TIFF albo ASC; MSL ASC). Linia brzegowa: "
+        "jeden poziom (LAT, MSL, HAT) wydania 2022, czytany zapytaniami o zakres. "
+        "Nigdy nie nadpisuje.",
     ),
     "area_result_description": Text(
-        "Bathymetry only: the cells of the DTM grid the area overlaps (1/16 arc "
-        "minute), one NetCDF cutout in LAT from EMODnet's ERDDAP; at most 10 million "
-        "cells, within 36 W to 43 E, 15 N to 90 N.",
-        "tylko batymetria: komórki siatki DTM, które obszar przecina (1/16 minuty "
-        "kątowej), jeden wycinek NetCDF w LAT z ERDDAP EMODnet; najwyżej 10 mln "
-        "komórek, w granicach 36 W - 43 E, 15 N - 90 N",
+        "Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at "
+        "most 10 million; 36 W-43 E, 15-90 N).",
+        "tylko batymetria: wycinek NetCDF w LAT z komórek DTM, które przecina "
+        "(najwyżej 10 mln; 36 W-43 E, 15-90 N)",
     ),
     "tile_description": Text(
-        "Bathymetry only: a tile of the published European grid (A1 to H8: rows from "
-        "90 N, columns from 36 W), its ZIP as published (approx. 80-260 MB).",
-        "Tylko batymetria: kafel opublikowanej siatki europejskiej (A1 do H8: wiersze "
-        "od 90 N, kolumny od 36 W), jego ZIP 1:1 (ok. 80-260 MB)",
+        "Bathymetry only: a published tile as its ZIP (80-260 MB), A1-H8: rows of "
+        "9.375 degrees from 90 N, columns of 9.875 from 36 W.",
+        "Tylko batymetria: opublikowany kafel jako jego ZIP (80-260 MB), A1-H8: "
+        "wiersze po 9,375 stopnia od 90 N, kolumny po 9,875 od 36 W",
     ),
     "region_description": Text(
-        "Coastline only: the region of the coastline (the 2022 release has europe).",
-        "Tylko linia brzegowa: region linii (wydanie 2022 ma europe)",
+        "Coastline only: the region (the 2022 release has europe).",
+        "Tylko linia brzegowa: region (wydanie 2022 ma europe)",
     ),
     "vertical_crs_description": Text(
-        "Vertical reference (required): LAT for a cutout of an area; LAT or MSL for "
-        "a tile (MSL is EMODnet's GTSM conversion, ESRI ASCII only); LAT, MSL or HAT "
-        "for the level of the coastline.",
-        "Układ wysokości (wymagany): LAT dla wycinka obszaru; LAT albo MSL dla kafla "
-        "(MSL to przeliczenie EMODnet modelem GTSM, tylko ESRI ASCII); LAT, MSL albo "
-        "HAT dla poziomu linii brzegowej",
+        "Vertical reference (required): LAT for a cutout, LAT or MSL (EMODnet's GTSM "
+        "conversion, ASC) for a tile, LAT, MSL or HAT for the coastline.",
+        "Układ wysokości (wymagany): LAT dla wycinka, LAT albo MSL (przeliczenie "
+        "EMODnet modelem GTSM, ASC) dla kafla, LAT, MSL albo HAT dla linii brzegowej",
     ),
     "format_description": Text(
-        "Bathymetry only: a tile in LAT is NETCDF, TIFF or ASC (required), in MSL ASC; "
-        "a cutout is NETCDF. Not given where one format fits.",
-        "Tylko batymetria: kafel w LAT to NETCDF, TIFF albo ASC (wymagane), w MSL ASC; "
-        "wycinek to NETCDF. Bez opcji, gdy pasuje jeden format",
+        "Bathymetry only: NETCDF, TIFF or ASC for a tile in LAT (required), ASC in "
+        "MSL, NETCDF for a cutout; optional where one fits.",
+        "Tylko batymetria: NETCDF, TIFF albo ASC dla kafla w LAT (wymagane), ASC w "
+        "MSL, NETCDF dla wycinka; opcjonalne, gdy pasuje jeden",
     ),
     "version_description": Text(
-        "The release (DTM 2024, coastline 2022); without it the newest the registry "
-        "reads. A release the registry refuses (the coastline 2024) or does not know "
-        "is an error that names the releases it reads.",
-        "Wydanie (DTM 2024, linia brzegowa 2022); bez opcji najnowsze obsługiwane. "
-        "Wydanie odrzucone (linia brzegowa 2024) albo nieznane to błąd, który podaje "
-        "czytane wydania",
+        "The release (DTM 2024, coastline 2022); default: the newest the registry "
+        "reads. Another one (coastline 2024 is refused) is an error naming those read.",
+        "Wydanie (DTM 2024, linia brzegowa 2022); domyślnie najnowsze obsługiwane. "
+        "Inne (linia brzegowa 2024 jest odrzucana) to błąd, który podaje czytane "
+        "wydania",
     ),
     "check_description": Text(
-        "Signal: the release the registry pins; a file is current when a version was "
-        "read from the requested release (no request; a tile's size from HEAD).",
+        "Signal: the registry's release; current = a version read from it (no "
+        "transfer; a tile's size from HEAD).",
         "Porównaj z wydaniem przypiętym w rejestrze bez pobierania: plik jest "
         "aktualny, gdy wersję przeczytano z żądanego wydania (bez zapytań; rozmiar "
         "kafla z HEAD); brakujący plik = do pobrania",
@@ -124,10 +116,10 @@ MESSAGES = {
         "--format jest wymagane dla kafla w LAT",
     ),
     "download_rule": Text(
-        "Bathymetry is LAT unless a tile is MSL: say which in vertical_crs, and "
-        "read extra.vertical_reference of the sidecar.",
-        "Batymetria jest w LAT, chyba że kafel w MSL: podaj układ w --vertical-crs "
-        "i czytaj extra.vertical_reference sidecara",
+        "Read extra.vertical_reference of the sidecar: bathymetry is LAT unless a "
+        "tile is MSL.",
+        "Czytaj extra.vertical_reference sidecara: batymetria jest w LAT, chyba że "
+        "kafel w MSL",
     ),
     "example_drogden_cutout": Text(
         "Bathymetry of the Drogden sill (the Sound) as a NetCDF cutout in LAT",

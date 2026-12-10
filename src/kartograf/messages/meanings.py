@@ -485,10 +485,8 @@ MESSAGES = {
         "nazewnictwie EMODnet.",
     ),
     "tile": Text(
-        "Tile {value} of the EMODnet DTM grid: rows A-H from 90 N, columns 1-8 from "
-        "36 W, 9.375 x 9.875 degrees.",
-        "Kafel {value} siatki DTM EMODnet: wiersze A-H od 90 N, kolumny 1-8 od 36 W, "
-        "9,375 x 9,875 stopnia.",
+        "Tile {value} of the EMODnet DTM grid.",
+        "Kafel {value} siatki DTM EMODnet.",
     ),
     # the sea group (ADR-067)
     "product_bathymetry": Text(

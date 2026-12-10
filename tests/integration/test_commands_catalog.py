@@ -44,7 +44,7 @@ from tests.contract.test_cli_json import OFFLINE, SERVING, _offline_lines, relea
 
 CATALOG = {command.id: command for command in declared().commands}
 # What runs offline has a command line in the CLI tests of ``--json``. The other
-# commands are the twelve data commands (``test_commands_layer``, the parity tests),
+# commands are the thirteen data commands (``test_commands_layer``, the parity tests),
 # ``elevation availability`` (``test_availability``, ``test_cli_json``) and the ones
 # that serve until they are stopped (``SERVING``: ``test_parity_gui``).
 NETWORK = {"elevation availability", *DATA_COMMANDS}

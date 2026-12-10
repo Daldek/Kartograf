@@ -1,0 +1,10 @@
+{
+  "url": "https://downloads.emodnet-bathymetry.eu/v12/D5_2024.nc.zip",
+  "method": "HEAD",
+  "status": 200,
+  "Content-Type": "application/zip",
+  "Content-Length": "242049435",
+  "Accept-Ranges": "bytes",
+  "ETag": "\"5dbf8d1b4d4a969804f81b81025f06eb-29\"",
+  "Last-Modified": "Wed, 19 Feb 2025 13:22:58 GMT"
+}

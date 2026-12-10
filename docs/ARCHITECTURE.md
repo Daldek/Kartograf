@@ -27,7 +27,7 @@ module does no IO on import — it is pure data and a few lookup
 functions. The registry is the source of truth for the storage subdirectory
 (`storage_subdir`), the extension (`default_extension`), the licence in the sidecar
 and the channel capabilities — the vocabulary of names is `sheet_files`, `bbox_raster`,
-`area_files`, `admin_unit_files`, `archive_unit_files`, `country_files`,
+`area_files`, `admin_unit_files`, `archive_unit_files`, `country_files`, `region_files`,
 `bbox_vector` (which of them a given dataset declares is stated by its entry
 in `registry.py`). Execution logic stays in the providers —
 the descriptor says WHAT the source can do and where the result should land, not HOW to download it.
@@ -37,7 +37,8 @@ area objects, CUZK ATOM feed files, the area layers of a stored national archive
 (ADR-059) and the files of the releases of a published data set (ADR-062), so such a product has no
 provider (section 4.10); the CZ orthophoto uses the ATOM engine in its own track
 (section 4.4), and the WCS channels of the PL orthophoto cutout (`WcsCutoutParams`)
-configure `GugikOrtoProvider` (section 4.3).
+configure `GugikOrtoProvider` (section 4.3). EMODnet's seas have an engine of their own on the same
+parts, `download/sea.py` (section 4.10.2, ADR-067), whose releases are pinned in `sources/sea.py`.
 
 **A sidecar for every successful download.** Next to every data file a
 `<full_file_name>.meta.json` is created with schema `kartograf-meta/1`: horizontal and vertical
@@ -51,7 +52,7 @@ transformations performed. Sidecars are written by the **managing layers** —
 CZ orthophoto (`download/cz_orto.py`, section 4.4), the PL orthophoto cutout
 (`download/orto_cutout.py`, section 4.3) and collection files
 (`download/collections.py::run_job`/`run_layers_job`, section 4.10; the files of a release:
-`download/releases.py::run_release`, section 4.10.1)
+`download/releases.py::run_release`, section 4.10.1; the seas: `download/sea.py`, section 4.10.2)
 — never the providers; a provider returns a `Path`, and the metadata is assembled one level up,
 where the task context is known. It follows that a direct call of a
 provider from the library (e.g. `GugikProvider.download`,
@@ -301,6 +302,11 @@ Notes that are easy to overlook:
   provider lines of a release: `release_lines`, `split_terms`), `output`, `marker` and
   `sources.sidecar`; `download/collections.py` imports it at module level and calls it instead of
   the unit jobs.
+- `download/sea.py` (EMODnet's seas, ADR-067, section 4.10.2) imports at module level `transport.http`
+  (`download_to`, `head_signal`, `SessionPerThread`), `transport.zip_range` (a member of the coastline
+  release's ZIP by range requests), `sources.sea` (the pinned releases), `download.fetch` (slots,
+  `store_file`), `download.plan`, `download.collections` (`CollectionReport` only), `output` and `marker`;
+  `data_commands` and `source_info` import it.
 - `cli` only translates flags into command-level function arguments
   and prints the result (Z1, Z8; ADR-037, ADR-046): it builds the parser from the catalog
   declaration (`catalog.cliparser`; `cli/_parser.py::create_parser` is a facade),
@@ -346,7 +352,7 @@ Notes that are easy to overlook:
   (CZ sheets, plan B), `transform.crs` (`build_pinned_transform`: CZ sheet frames in the
   CRS of the area) and `transport.http` (`SessionPerThread`,
   `head_signal`); it does not import `DownloadManager` or the store.
-- `data_commands` (`DATA_COMMANDS`) maps each of the 12 data commands to the
+- `data_commands` (`DATA_COMMANDS`) maps each of the 13 data commands to the
   `download`/`landcover`/`hydrology` library functions (validation without network,
   download, `check_*`); it does not implement per-product logic. The names and kinds of the
   options of a call (`DataCommand.options`) come from the catalog (`Command.call_options`),
@@ -556,7 +562,7 @@ kartograf/
 │   └── coverage.py         # Convex polygons: intersection, difference, buffer (LAZ tile selection)
 ├── sources/             # Source descriptors as data (zero IO on import)
 │   ├── descriptor.py    # SourceDescriptor (+ resolve_subdir, variants), AccessChannel,
-│   │                    # TransportKind, LicenseInfo, CountryProfile;
+│   │                    # TransportKind (ERDDAP: an EMODnet griddap subset, ADR-067), LicenseInfo, CountryProfile;
 │   │                    # collection channel parameters (AccessChannel.params, ADR-042):
 │   │                    # UnitPackageParams/PackageVariant, FeatureBBoxParams/FeatureLayer,
 │   │                    # AtomFilesParams (CUZK ATOM feed), ArchiveLayersParams (area layers of a
@@ -574,6 +580,9 @@ kartograf/
 │   │                    # source_format (hard format filter), variant_error/find_variant;
 │   │                    # CZ (plan B): CZ_MODELS, cz_sheet_system, find_cz_variant/
 │   │                    # cz_variant_error (raster route), find_cz_laz_variant/cz_laz_error
+│   ├── sea.py           # The releases of EMODnet's sea products (ADR-067): DtmRelease/DTM_RELEASES,
+│   │                    # CoastlineRelease/COASTLINE_RELEASES (members, sizes, CRCs, refusal),
+│   │                    # release_lines, segment_tokens, dtm_cells/DtmCells, within_extent, dtm_tiles_of
 │   ├── edition.py       # Edition (source release, metadata signal D29), edition_label
 │   └── sidecar.py       # ResultMetadata, build_metadata, write_sidecar, emit_sidecar
 │                        # (the only write policy), pl_sheet_horizontal_crs, read_asc_nodata
@@ -673,7 +682,7 @@ kartograf/
 │                        # read_store_sidecar -> StoreSidecar (reading the store as documents, ADR-045)
 ├── commands.py          # command layer (KB-2..KB-5): parse_command, validate_command,
 │                        # format_command, run_command, check_command, CommandCall
-├── data_commands.py     # DATA_COMMANDS: the 12 data commands as library calls (call options,
+├── data_commands.py     # DATA_COMMANDS: the 13 data commands as library calls (call options,
 │                        # validation without network, download and check_*; no per-product logic)
 ├── stored_command.py    # command_for_file -> CommandCall: the command that selects a stored file
 │                        # again, from its sidecar (KB-6, ADR-057); refusals by family
@@ -820,6 +829,9 @@ kartograf/
 │   │                    # choose_release, holders, release_jobs, run_release (range
 │   │                    # reads, the whole ZIP as the fallback, checks, publish), plan_release,
 │   │                    # newer_release (the record of the concept DOI)
+│   ├── sea.py           # EMODnet's seas (ADR-067, section 4.10.2): download_sea/check_sea/
+│   │                    # validate_sea_request; an ERDDAP cutout, a published tile or a coastline
+│   │                    # member by range; run_sea, plan_sea; CollectionReport, track collection
 │   ├── updates.py       # Internal PL plan items (kartograf-plan/1, ADR-036)
 │   └── versions.py      # Versioned store (ADR-036): exclusive write, labels,
 │                        # version list, cleaning up .incoming/
@@ -1126,6 +1138,18 @@ of a coded answer as the length of a file.
 10.5281/zenodo.20133182), `lines` `S`, `P`, `L`. The descriptor's `license` is `CC-BY-4.0`; its attribution text
 (`messages/legal.py`) is that of `list-sources`, and the sidecar of a file carries the lines of its release instead.
 
+`eu.emodnet.bathymetry` (`sea --product bathymetry`, ADR-067) has two channels with the signal `metadata` (the
+registry pins the release, `sources/sea.py`): `ERDDAP`, `bbox_raster`, EPSG:4326, LAT (EPSG:5861), endpoint
+`https://erddap.emodnet.eu/erddap/griddap` (the release's grid, `bathymetry_dtm_2024`), and `DIRECT_FILES`,
+`sheet_files` (the published tiles `A1`..`H8`), LAT and MSL (EPSG:5714), endpoint
+`https://downloads.emodnet-bathymetry.eu`. `eu.emodnet.coastline` (`--product coastline`) has one, `DIRECT_FILES`,
+`region_files` (a region of a release, `unit_slot(region=)`), LAT, MSL and HAT (EPSG:5872). Both are `country`
+`EU`, `provider_name` `EMODnet`, licence `CC-BY-4.0` with EMODnet's terms of use; the sidecar carries the lines of
+the release instead of the descriptor's text. The releases (`DtmRelease`: version, published day, record, DOI,
+ERDDAP id, layers, tile URL, tiles, files per vertical reference and format, lines; `CoastlineRelease`: the ZIP's
+URL and length, regions, members with size and CRC-32, lines, or a `refusal`) are data of `sources/sea.py`, not
+channel parameters: no other engine reads them.
+
 Plan E1 channels (ADR-043; `download_data` products, not collections):
 
 | Descriptor (selection) | Channel, capability | Parameters |
@@ -1331,6 +1355,14 @@ version was written), `extra.attribution` = the attribution lines as a list (S, 
 terms lines as a list (RD; DEV-20.7, ADR-062 erratum 1) and `extra.version` (`label` = the date of the first
 release with these bytes, `label_source="edition"`); no `extra.http`.
 
+**The seas (ADR-067) in the sidecar.** `download/sea.py` writes `vertical_crs` (EPSG:5861 LAT, EPSG:5714 MSL,
+EPSG:5872 HAT), `request` = the selection with `vertical_crs`, `format` and `version` (the release read),
+`license.attribution` and `extra.attribution` = the release's citation and EMODnet's acknowledgement of data
+products, `extra.vertical_reference` = `{name, note}`, `extra.release` = `{version, record, doi, published}`,
+`extra.source` (`url`; a cutout's `erddap`, `layers`, `columns`, `rows`; a coastline's `member`, `crc32`, `read`
+`range`), `extra.parent_request` for a cutout and `extra.version` (`label` = the day the release was published,
+`label_source="edition"`).
+
 **Versioned store (ADR-036).** The VERSION sidecar (`versions/.../<label>_<sha8>/<file>.meta.json`)
 is MANDATORY and immutable in all paths (PL and CZ sheets,
 PL and CZ cutouts, LAZ, land cover, HSG): `emit_sidecar(..., exclusive=True)`
@@ -1482,6 +1514,10 @@ data/
 ├── maps/
 │   ├── pl_bdot10k_10000_tiff/M-34/64/D/d/1/M-34-64-D-d-1.tif   # BDOT10k visualisation; label = database state date
 │   └── cz_ztm_10000_sjtsk_tiff/0510/D/11/0510-D-11.zip   # ZTM: sheet code hierarchy (PDF: .pdf; http signal)
+├── sea/
+│   ├── eu_bathymetry_lat_netcdf/bbox/12.55_55.45_12.85_55.65.nc   # ERDDAP cutout (cell edges, EPSG:4326); versions 2024-12-31_<sha8>
+│   ├── eu_bathymetry_msl_asc/tile/D6.zip      # published tile 1:1 (+ _lat_netcdf, _lat_tiff, _lat_asc)
+│   └── eu_coastline_msl/region/europe.zip     # coastline of one level read by range (+ _lat, _hat); versions 2023-03-15_<sha8>
 ├── soil/global_soilgrids_clay_0-5cm_mean/bbox/<coords>.tif   # versions 2.0_<sha8> (release)
 └── hsg/global_soilgrids_0-5cm_mean/bbox/<coords>.tif         # derived from clay/sand/silt versions (D33)
 ```
@@ -1674,6 +1710,10 @@ data/
    `maps/cz_ztm_<scale>_<crs>_<format>`, `boundaries/pl_prg_addresses[_<format>]`,
    `boundaries/pl_prg_special[_<format>]`, `boundaries/cz_geomorphology_<level>`,
    `cadastre/pl_rcn` and `cadastre/cz_cadastral-map_<format>`.
+   The seas (ADR-067): `sea/eu_bathymetry_<lat|msl>_<netcdf|tiff|asc>` with `bbox/<w>_<s>_<e>_<n>` (the
+   cutout's cell edges in EPSG:4326) or `tile/<T>`, and `sea/eu_coastline_<lat|msl|hat>` with `region/<name>`;
+   the two sea keys are prefix-only (`sea/eu_bathymetry` alone is no segment), and a unit has one slot across
+   releases, its versions labelled by the day the release was published.
    Different contents never share a slot. Identical content of another release of the same
    unit, format and LoD (`FileSlot.related_roots`, D7) does not take
    space a second time: the new version is a hard link to the existing data
@@ -1686,7 +1726,7 @@ data/
     before the release (no migration). It is enforced by the registry test
     `tests/unit/test_sources_registry.py::TestNamingConvention`.
     - **Source key** = `<country>.<provider>.<name>`: descriptor country (`pl`,
-      `cz`, `eu`, `global`), provider (`gugik`, `cuzk`, `pgw`, `camels`, `clms`, `isric`),
+      `cz`, `eu`, `global`), provider (`gugik`, `cuzk`, `pgw`, `camels`, `clms`, `isric`, `emodnet`),
       `<name>` - words `[a-z0-9]` joined by `_` (no `-` or dot in the key:
       `0.5m` -> `0_5m`), composed of whole words of the `data/` path:
       the dataset name from the segment (`hynet`, `geoid2021`, `cadastral-map` ->
@@ -1737,7 +1777,7 @@ data/
       `Sidecar.dataset_key` gives the descriptor's current key, and a key
       unknown to the registry gives `dataset_key=None`, not an error (3.3.1).
       The provider is in the sidecar's `provider` field (`provider_name`
-      of the descriptor: `GUGiK`, `CUZK`, `PGW Wody Polskie`, `CAMELS-PL`, `Copernicus CLMS`, `ISRIC`), the country in the
+      of the descriptor: `GUGiK`, `CUZK`, `PGW Wody Polskie`, `CAMELS-PL`, `Copernicus CLMS`, `ISRIC`, `EMODnet`), the country in the
       `country` field; the middle part of the key is not a provider identifier,
       and the consumer compares the key as a whole and does not derive from it
       the product, variant, provider or country (it takes them from the sidecar
@@ -1771,6 +1811,7 @@ simply a descriptor entry with the channel parameters.
 | `names/` | `names` | `--product geographic`, `world` |
 | `maps/` | `maps` | `--product topographic` |
 | `geodesy/` | `geodesy` | `--product control`, `geoid` |
+| `sea/` | `sea` | `--product bathymetry`, `coastline` |
 
 **Migration 0.6.x -> 0.7.0 (BREAKING):**
 
@@ -4412,6 +4453,57 @@ plain plan has the targets of the two files, and `new_plan` adds the position of
 <request.version>`. `kartograf.testing.build_camels_store` runs `run_release` against a registry copy that pins the
 bytes of its fixture archive, the range requests answered from memory.
 
+### 4.10.2 The seas: EMODnet's bathymetry and coastline (ADR-067)
+
+`download_sea(product=..., vertical_crs=..., bbox=|geometry=|tile=|region=, format=None, version=None)` (and
+`check_sea`, `validate_sea_request`) is the engine of `sea download`, outside `download_collection`: it reuses
+the slots, versions and `store_file` of `download/fetch.py`, the plan of `download/plan.py` (track `collection`),
+`transport/zip_range` and the plain write of `kartograf.output`, and returns `CollectionReport` (3.5 is
+unchanged). One request is one file (`SeaFile`), resolved without network (`_resolve`):
+
+1. `product` names a descriptor whose `storage_subdir` starts with `sea/`; exactly one selection of the product's
+   capabilities (`bbox_raster`: `bbox`, `geometry`; `sheet_files`: `tile`; `region_files`: `region`).
+2. The release: `version` or the newest the registry reads (`read_releases`); an unknown one, or one with a
+   `refusal` (the coastline 2024), is a `ValidationError` (`option="version"`, `allowed` the releases read).
+3. `vertical_crs` (required) among the references of the release's files or members; a cutout takes `LAT` only and
+   `NETCDF` only, a tile in LAT requires `format`, the coastline takes no `format`.
+4. A cutout: the area's envelope in EPSG:4326 (`transform_bbox`; a geometry's features through `layer`) must lie
+   within `DTM_EXTENT` (36 W-43 E, 15 N-90 N); `dtm_cells` snaps it out to the cell edges (1/960 degree); more than
+   `CUTOUT_CELLS` (10,000,000) cells is refused, naming `dtm_tiles_of` the area. The slot is
+   `bbox/<edges>.nc` of `sea/eu_bathymetry_lat_netcdf`, `extra.parent_request` the area as asked.
+5. A tile among the release's `tiles`; a region among its `regions`. The slots are `tile/<T>.zip` and
+   `region/<name>.zip` (`unit_slot(region=)`); the version label is the release's `published` day.
+
+**Run (`run_sea`).** A plain write checks its target first (`preflight`). In the store, a version of the slot whose
+`extra.release.version` is the requested release is used without a request (`local`), unless `update="force"`; a
+plan (`--upgrade --plan`) takes only its position. Otherwise `_transfer` stages the file:
+
+- cutout: the `info` `CUTOUT_SIZE` (cells x 25 bytes), one griddap request
+  (`<erddap>.nc?<layer>[(south):1:(north)][(west):1:(east)],...`, the cell centres, every layer of the release)
+  with a validator that refuses an answer that is not NetCDF (ERDDAP's errors are `text/plain`), then the file
+  checked to be NetCDF-3 with the `latitude` and `longitude` dimensions of the cells asked for;
+- tile: a `HEAD` for its size (the `warning` `DOWNLOAD_SIZE` above `LARGE_FILE_BYTES` or without a size), the ZIP by
+  `download_to` (`Accept-Encoding: identity`), checked to be a ZIP holding its file;
+- coastline: `read_directory` of the release's ZIP (its length against the registry), the member found once, its size
+  and CRC-32 against the registry and its method in `READ_METHODS`, not encrypted (else `ReleaseLayoutError`,
+  `data_error`, exit 7, nothing written), the `warning` `DOWNLOAD_SIZE` (member, transfer, ZIP), then
+  `fetch_member` (size and CRC checked after unpacking). `RANGE_UNSUPPORTED` is not caught: no whole-ZIP fallback.
+
+`store_file` publishes it under `VersionRef(published, "edition")` with the sidecar of 3.2; the same bytes again are
+`unchanged`. ERDDAP writes the request time into a cutout's `history`, so a cutout read again is a new version.
+Read timeouts: 300 s for a cutout (ERDDAP builds it before its first byte), 120 s for a tile or a member, 60 s for
+the ranges of the directory, 30 s for the `HEAD`.
+
+**Plan (`plan_sea`).** No transfer: `current` (a version of the requested release), `newer` (versions of other
+releases only), `missing`; `available_label` the release's day, `available_signal` `{version, doi}`; a tile's
+`fetch.size_bytes` from a `HEAD` (a failure is `check_failed`), a cutout's `CUTOUT_SIZE` notice. A plan's lines are
+the release's (`download/plan.py::_source_lines` reads `sources.sea.release_lines`).
+
+**Store and read API.** `store.py` labels the sea segments by their tokens (`_content_variant`: ` · LAT · NETCDF`,
+` · MSL`) and takes `request.region` as a unit; `command_for_file` rebuilds `sea download` from the sidecar (a
+cutout: `--bbox <cell edges> --bbox-crs EPSG:4326 --vertical-crs LAT --format NETCDF --version 2024`; a tile:
+`--tile`; a coastline: `--region`).
+
 ### 4.11 Interface for agents: command catalog, documents and MCP server (ADR-046)
 
 **Principle.** The same task run through the CLI with `--json`, through the library (`to_dict()`) and
@@ -4423,7 +4515,7 @@ rationale: ADR-046.
 **Command catalog (`src/kartograf/catalog/`).** The declarations (`catalog/spec.py`: `Command`, `Param`,
 `Constraint`, `Example`, `Group`) live in `catalog/commands/<module>.py`, one module per
 CLI group (`MODULE_ORDER`: elevation, imagery, landcover, soil, boundaries, cadastre,
-models3d, hydro, names, maps, geodesy, misc, config); `declared()` finds the modules by
+models3d, hydro, names, maps, geodesy, sea, script, misc, config, gui); `declared()` finds the modules by
 name, so a new group is one new file. `Param` carries the name, kind (`str`, `int`,
 `flag`, `bbox`, `bbox_crs`, `path`, `per_country`, `str_list`, `plan`, `json`: a JSON object, its text on the
 CLI), the CLI flag,
@@ -4450,7 +4542,7 @@ for the parser only (`dest`, `metavar`...). The declarations produce:
   `null` for the groups `store`, `cache`, `config` and `gui`, `POST` with `key` for a data command, `POST`
   for a read-only command with an option of type `object`, `GET` for another read-only command, `null` for a
   command that writes; the path `/api/v1/<group>/<verb>`. The exit code and error tables:
-  `error_report.EXIT_CODES`, `ERROR_CODES` (USAGE 8.3); the 12 data commands: kind `data`
+  `error_report.EXIT_CODES`, `ERROR_CODES` (USAGE 8.3); the 13 data commands: kind `data`
   in the declarations (`data_commands.DATA_COMMANDS`, KB-1);
 - the CLI parser (`catalog/cliparser.py::build_parser`; `cli/_parser.py::create_parser` is a
   facade): `--help`, `choices`, flag exclusion and examples (`epilog` from the catalog
@@ -4527,7 +4619,7 @@ command of the catalog that has a family (37), named by the `operation_id` (`kar
 examples, `dependentRequired` `bbox` -> `bbox_crs`, JSON Schema 2020-12 with
 `additionalProperties: false`; `anyOf` for a value per country) and from the mode of the server:
 `tool_specs(allow_writes=)` gives, with writes, the commands as declared, and without writes the commands that have a
-plan (the 12 data commands and `store init`) in a plan-only variant (without the run options `update`, `plan`,
+plan (the 13 data commands and `store init`) in a plan-only variant (without the run options `update`, `plan`,
 `workers`, `summary`; `check` fixed to `true`; `readOnlyHint: true`); a command that wrote without a
 plan would vanish from the list (`hidden_tools`: a call is `forbidden`), and no declared command does.
 `_output_schema.py` is the `outputSchema` of all tools: the schema `result-1` from `schemas/nogat/`
@@ -4788,6 +4880,12 @@ supported one is the default) with the record, the release DOI, `published`, the
 licence Kartograf does not read gets a `refusal` (a catalog message) instead of members. `--version` and the
 catalog values follow the registry; the release goes out in a patch release with its CHANGELOG entry. A release
 with the same bytes makes no new version in a store; other bytes are a new version labelled by its `published`.
+
+**A new release of EMODnet's DTM or coastline (ADR-067)** is a row of `DTM_RELEASES` or `COASTLINE_RELEASES` in
+`sources/sea.py`, after its layout is checked: for the DTM its ERDDAP id and the order of its layers (the DAS), the
+tile URL, tiles and files; for the coastline the length of the ZIP and the path, size and CRC-32 of each stored member
+(a release whose members cannot be read by range gets a `refusal`); and its citation in `lines`. The newest read is
+the default; nothing asks EMODnet for a newer release.
 
 ---
 

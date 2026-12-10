@@ -26,7 +26,9 @@ Families (``details.family``):
   recorded grid is the envelope of the requested area, not that area;
 - ``laz``: a PL LAZ tile (the area of its request) or a CZ LAZ sheet;
 - ``unit``: a land cover, soil or collection file of one unit: TERYT, CZ cadastral
-  area, sheet or the whole country;
+  area, sheet or the whole country; and a file of the seas (``sea download``,
+  ADR-067), whose request is its whole selection: the box of the cells of a DTM
+  cutout, a tile or a region, with the vertical reference, format and release;
 - ``area`` (refused): a land cover, soil or collection file chosen by a box or an
   index tile of an area, and a NMT 100 m voivodeship file - the selection a command
   could repeat is not in the sidecar;
@@ -433,6 +435,10 @@ def command_for_file(sidecar: Sidecar) -> CommandCall:
                 keys=", ".join(request) or "-",
                 command=command,
             )
+    elif command == "sea download":
+        # A request of the seas is the whole selection, a box included: the edges of
+        # the cells of a cutout select those cells again (ADR-067).
+        options = _unit_options(sidecar, descriptor, request, declaration)
     elif any(key in request for key in _AREA_KEYS):
         _refuse(sidecar, "area", "commands.file_area")
     elif any(key in request for key in _UNIT_KEYS):
