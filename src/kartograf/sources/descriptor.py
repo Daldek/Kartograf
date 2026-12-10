@@ -52,6 +52,7 @@ class TransportKind(StrEnum):
     ARCGIS_IMAGE = "arcgis_image"  # stage 1 (CZ exportImage)
     ARCGIS_QUERY = "arcgis_query"  # stage 3 (ZABAGED), SK
     OGC_API_FEATURES = "ogc_api_features"  # DE basemap.de
+    ERDDAP = "erddap"  # EMODnet: a griddap subset of an area (ADR-067)
 
 
 # Cheap freshness signal of a channel (versioned store spec 4.1, 8): the
@@ -503,7 +504,8 @@ class AccessChannel:
     vertical_source: str = "native"  # "native" | "ellipsoidal" | "server"
     capabilities: frozenset[str] = frozenset()
     # {"bbox_raster","bbox_vector","sheet_files","area_files","admin_unit_files",
-    #  "archive_unit_files","country_files"}; the sidecar of a collection file
+    #  "archive_unit_files","country_files","region_files"}; ``region_files`` is the
+    # file of a region of a sea product (ADR-067); the sidecar of a collection file
     # reads the CRSs from the first channel of the capability naming its
     # channel (``build_metadata(capability=)``): a capability no other channel
     # of the descriptor has, or one shared by channels of one kind with the

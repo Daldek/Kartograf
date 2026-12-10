@@ -24,6 +24,7 @@ from typing import get_args
 
 from kartograf.download.collections import collection_layers, collection_products
 from kartograf.download.options import ELEVATION_PRODUCTS, IMAGERY_PRODUCTS
+from kartograf.download.sea import SEA_GROUP, sea_products
 from kartograf.exceptions import ValidationError
 from kartograf.landcover.manager import (
     COLLECTION_SOURCES,
@@ -54,6 +55,7 @@ SOURCE_GROUPS: tuple[str, ...] = (
     "names",
     "maps",
     "geodesy",
+    "sea",
 )
 LAYER_GROUPS: tuple[str, ...] = ("landcover", "soil")
 
@@ -364,6 +366,8 @@ def _group_products(group: str) -> tuple[str, ...]:
         return LANDCOVER_PRODUCTS
     if group == "soil":
         return _SOIL_PRODUCTS
+    if group == SEA_GROUP:
+        return sea_products()
     return collection_products(group)
 
 
@@ -397,6 +401,9 @@ def _select(group: str, source: SourceDescriptor) -> dict[str, SelectValue]:
     if group == "soil":
         # SoilGrids: one source, the layer is a free choice (``list_layers``)
         return {"property": None, "depth": None, "stat": None}
+    if group == SEA_GROUP:
+        # no country: the sources of the seas are EMODnet's (ADR-067)
+        return {"product": source.product}
     # imagery and the collection groups: the product and the country of the source
     return {"product": source.product, "country": source.country.lower()}
 

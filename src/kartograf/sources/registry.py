@@ -52,6 +52,12 @@ _VERTICAL_CRS_CODES = {
     "EVRF2007": "EPSG:5621",  # pan-European EVRF2007 (decision 2026-08-11)
     "EVRF2007-PL": "EPSG:9651",  # Polish realization PL-EVRF2007-NH
     "Bpv": "EPSG:8357",  # Baltic 1957 (CZ)
+    # The vertical references EMODnet names (ADR-067): EPSG has LAT only as a depth
+    # (5861), MSL and HAT as heights (5714, 5872); EMODnet's grids are elevations
+    # (positive up) relative to LAT or MSL, its coastlines the lines of a level.
+    "LAT": "EPSG:5861",
+    "MSL": "EPSG:5714",
+    "HAT": "EPSG:5872",
 }
 
 # Family -> national realizations; consumed when building the sidecar: if the family
@@ -112,6 +118,18 @@ _CAMELS_LICENSE = LicenseInfo(
     id="CC-BY-4.0",
     attribution=message("legal.camels_attribution"),
     url="https://creativecommons.org/licenses/by/4.0/",
+)
+
+# EMODnet's data products are the EU's under CC BY 4.0 (its terms of use, read on
+# 2026-12-10; ADR-067). No row of Nogat DEV §20 names them yet (``line`` None): the
+# sidecar of a file carries the lines of its release (``kartograf.sources.sea``).
+_EMODNET_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.emodnet_attribution"),
+    url=(
+        "https://emodnet.ec.europa.eu/en/"
+        "terms-use-emodnet-online-services-data-and-data-products"
+    ),
 )
 
 _PL_VERTICAL_BOTH = ("EPSG:9650", "EPSG:9651")
@@ -2951,6 +2969,73 @@ _STATE_FILE_SOURCES = (
     ),
 )
 
+# --- The seas (ADR-067) --------------------------------------------------------
+# EMODnet's Digital Terrain Model of the European seas (a cutout of the release's
+# ERDDAP grid, LAT, or a published tile, LAT or MSL) and its satellite-derived
+# coastline of Europe (one vertical level, a member of the release's ZIP). The
+# releases are pinned in ``kartograf.sources.sea``; a file is labelled by the release
+# it was read from, so the signal is the registry's (``metadata``).
+_SEA_SOURCES = (
+    SourceDescriptor(
+        key="eu.emodnet.bathymetry",
+        country="EU",
+        product="bathymetry",
+        name=message("sources.emodnet_bathymetry_name"),
+        provider_name="EMODnet",
+        channels=(
+            AccessChannel(
+                transport=TransportKind.ERDDAP,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(_VERTICAL_CRS_CODES["LAT"],),
+                capabilities=frozenset({"bbox_raster"}),
+                endpoint="https://erddap.emodnet.eu/erddap/griddap",
+                notes=message("sources.emodnet_bathymetry_cutout_notes"),
+            ),
+            AccessChannel(
+                transport=TransportKind.DIRECT_FILES,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(
+                    _VERTICAL_CRS_CODES["LAT"],
+                    _VERTICAL_CRS_CODES["MSL"],
+                ),
+                capabilities=frozenset({"sheet_files"}),
+                endpoint="https://downloads.emodnet-bathymetry.eu",
+                notes=message("sources.emodnet_bathymetry_tile_notes"),
+            ),
+        ),
+        storage_subdir="sea/eu_bathymetry",
+        default_extension=".nc",
+        license=_EMODNET_LICENSE,
+    ),
+    SourceDescriptor(
+        key="eu.emodnet.coastline",
+        country="EU",
+        product="coastline",
+        name=message("sources.emodnet_coastline_name"),
+        provider_name="EMODnet",
+        channels=(
+            AccessChannel(
+                transport=TransportKind.DIRECT_FILES,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(
+                    _VERTICAL_CRS_CODES["LAT"],
+                    _VERTICAL_CRS_CODES["MSL"],
+                    _VERTICAL_CRS_CODES["HAT"],
+                ),
+                capabilities=frozenset({"region_files"}),
+                endpoint="https://downloads.emodnet-bathymetry.eu",
+                notes=message("sources.emodnet_coastline_notes"),
+            ),
+        ),
+        storage_subdir="sea/eu_coastline",
+        default_extension=".zip",
+        license=_EMODNET_LICENSE,
+    ),
+)
+
 _SOURCES: dict[str, SourceDescriptor] = {
     d.key: d
     for d in (
@@ -3307,6 +3392,8 @@ _SOURCES: dict[str, SourceDescriptor] = {
         *_E5_CZ_SOURCES,
         # The state territories of national registers (ADR-066).
         *_STATE_FILE_SOURCES,
+        # The seas: EMODnet's DTM and coastline (ADR-067).
+        *_SEA_SOURCES,
     )
 }
 
