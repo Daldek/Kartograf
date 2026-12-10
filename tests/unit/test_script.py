@@ -62,6 +62,9 @@ RUNTIME = (
 )
 
 needs_pwsh = pytest.mark.skipif(shutil.which("pwsh") is None, reason="no pwsh")
+# The bash on PATH, as a shell finds it: Windows resolves a bare "bash" in
+# System32 first, the WSL launcher, which fails without a WSL distribution.
+BASH = shutil.which("bash") or "bash"
 
 
 @pytest.fixture
@@ -123,7 +126,11 @@ def _bash_syntax(text: str, tmp_path: Path) -> None:
     script = tmp_path / "check.sh"
     script.write_text(text, encoding="utf-8")
     done = subprocess.run(
-        ["bash", "-n", str(script)], capture_output=True, text=True, check=False
+        [BASH, "-n", str(script)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
     )
     assert done.returncode == 0, done.stderr
 
@@ -307,9 +314,10 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
     (tmp_path / "bin" / "uv").chmod(0o755)
     env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)}
     done = subprocess.run(
-        ["bash", "-c", script.text],
+        [BASH, "-c", script.text],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
         env=env,
     )
@@ -541,13 +549,27 @@ def _run(text: str, env: dict[str, str], tmp_path: Path):
     script = tmp_path / "direct.sh"
     script.write_text(text, encoding="utf-8")
     return subprocess.run(
-        ["bash", str(script)],
+        [BASH, str(script)],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
         env=env,
         cwd=tmp_path,
     )
+
+
+def _shell_home(env: dict[str, str]) -> str:
+    """``$HOME`` as the shell of a run names it: Git Bash on Windows reads a Windows
+    ``HOME`` as ``/c/...``; elsewhere it is the variable as given."""
+    return subprocess.run(
+        [BASH, "-c", 'printf %s "$HOME"'],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        env=env,
+    ).stdout
 
 
 def _saved_plan(tmp_path: Path, *items: PlanItem) -> UpdatePlan:
@@ -591,7 +613,8 @@ def test_the_bash_direct_script_downloads_checks_and_attributes_once(tmp_path):
     assert (target / odd).read_bytes() == ASC
     assert (target / "CTES96.zip").read_bytes() == ZIP
     assert attribution == f"own line\n{Z_DMR5G}\n{G_NMT}\n"
-    assert first.stdout.splitlines()[-1] == f"3 files downloaded into {target}"
+    home = _shell_home(env)
+    assert first.stdout.splitlines()[-1] == f"3 files downloaded into {home}/data dir"
     assert second.returncode == 0, second.stderr
     assert (target / "ATTRIBUTION.txt").read_text(encoding="utf-8") == attribution
     assert sorted(p.name for p in target.iterdir()) == sorted(

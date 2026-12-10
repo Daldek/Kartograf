@@ -922,7 +922,8 @@ from kartograf import (
 - --vertical-crs required (LAT EPSG:5861, MSL EPSG:5714, HAT EPSG:5872); --version = the newest release read;
   label = the day the release was published; the release's citation and EMODnet's acknowledgement in the sidecar
 - out of scope: national depth data, the Caribbean tile, the OSM-derived coastline (ODbL by origin), the
-  Baltic's drainage basin outline (the author's later decision), any conversion between vertical references
+  Baltic's drainage basin outline (dropped by the author's decision 15 of Nogat's plan `2026-12-09-koga.md`), any
+  conversion between vertical references
 
 # Source: EMODnet Bathymetry (CC BY 4.0, not for navigation)
 # API: ERDDAP griddap (cutout), file download (tiles), HTTP range requests (coastline ZIP)
