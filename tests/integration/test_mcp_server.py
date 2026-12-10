@@ -13,6 +13,7 @@ command line and of the install hint are not.
 import importlib.util
 import json
 import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -1124,9 +1125,11 @@ def test_output_dir_is_confined_like_every_path_and_excludes_root(tmp_path):
 
 
 def _scripted(geometry: str) -> str:
-    """A line of a data command that reads the geometry file ``geometry``."""
+    """A line of a data command that reads the geometry file ``geometry``, quoted
+    for the shell the line is read like (a Windows path keeps its backslashes)."""
     return (
-        f"elevation download --product nmt --country pl --geometry {geometry}"
+        "elevation download --product nmt --country pl --geometry"
+        f" {shlex.quote(geometry)}"
         " --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992"
     )
 

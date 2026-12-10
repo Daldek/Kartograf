@@ -50,6 +50,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   segments by their tokens (`describe_segment`, ` · LAT · NETCDF`) and takes `request.region` as a unit, and
   `command_for_file` rebuilds `sea download` for every sea file (ADR-067).
 
+### Fixed
+
+- Tests: the bash scripts of `script generate` are run on Windows by the bash on `PATH` (Git Bash), not by
+  `System32\bash.exe`, the WSL launcher, which fails without a distribution; their output is read as UTF-8
+  and the direct script's target is expected as the shell names it (`/c/...`). The MCP test of a scripted
+  line quotes its geometry path, so a Windows path keeps its backslashes (CI run 48647337771).
+
 ## [0.11.0] - 2026-12-07
 
 A minor release with a breaking change of the `file_footprint` cache: the footprints of unit files as
