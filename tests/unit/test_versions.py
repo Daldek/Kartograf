@@ -375,14 +375,17 @@ def test_same_http_signal_rules(local, remote, expected):
 
 
 @pytest.mark.parametrize(
-    "variant", ["removed_after_create", "exists_but_gone", "delete_pending"]
+    "variant",
+    ["removed_after_create", "exists_but_gone", "delete_pending", "invalid_on_macos"],
 )
 def test_new_incoming_dir_survives_concurrent_cleanup(tmp_path, monkeypatch, variant):
     """A failed download of another worker removes the empty ``.incoming``
     tree while we create it; staging must still be created.
 
     On Windows a directory being removed is "delete pending" until its last handle
-    closes: creating it, or a directory in it, is denied (``PermissionError``).
+    closes: creating it, or a directory in it, is denied (``PermissionError``). On
+    macOS a ``mkdir`` racing the removal of a parent fails with ``EINVAL`` (Nogat
+    candidate-21, run 48759448156).
     """
     real_mkdir = os.mkdir
     raced = []
@@ -395,6 +398,8 @@ def test_new_incoming_dir_survives_concurrent_cleanup(tmp_path, monkeypatch, var
                 raise FileExistsError(path)
             if variant == "delete_pending":
                 raise PermissionError(errno.EACCES, "Access is denied", path)
+            if variant == "invalid_on_macos":
+                raise OSError(errno.EINVAL, "Invalid argument", path)
             real_mkdir(path, mode)
             os.rmdir(path)
             return

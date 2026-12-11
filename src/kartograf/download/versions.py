@@ -170,21 +170,27 @@ def ensure_dir(path: Path, *, exist_ok: bool = True) -> None:
     A failed first download removes the empty ``versions/.incoming`` tree
     up to the output directory (``fetch.py``); another worker creating a
     directory below the same parents may see a parent vanish between two
-    ``mkdir`` calls (``FileNotFoundError``) or, on Windows, find it still being
-    removed: a directory stays "delete pending" until its last handle closes, and
-    creating it or a directory in it is denied meanwhile (``PermissionError``).
-    The creation is retried after a pause that doubles each time (5 to 40 ms) —
-    the cleanup only removes EMPTY directories, so it cannot win twice in a row
-    against a writer that just created a child. A denial that lasts is raised by
-    the last attempt.
+    ``mkdir`` calls (``FileNotFoundError``), on macOS be refused with ``EINVAL``
+    while a parent is being removed (``OSError``, Invalid argument), or, on
+    Windows, find it still being removed: a directory stays "delete pending"
+    until its last handle closes, and creating it or a directory in it is denied
+    meanwhile (``PermissionError``). The creation is retried after a pause that
+    doubles each time (5 to 40 ms) — the cleanup only removes EMPTY directories,
+    so it cannot win twice in a row against a writer that just created a child.
+    A denial that lasts is raised by the last attempt.
     """
     for attempt in range(_MKDIR_ATTEMPTS):
         try:
             path.mkdir(parents=True, exist_ok=exist_ok)
             return
-        except (FileNotFoundError, FileExistsError, PermissionError):
+        except OSError as err:
             # FileExistsError: pathlib saw a parent created by another worker
             # and removed by the cleanup before its is_dir() check
+            raced = isinstance(
+                err, (FileNotFoundError, FileExistsError, PermissionError)
+            )
+            if not (raced or err.errno == errno.EINVAL):
+                raise
             if attempt == _MKDIR_ATTEMPTS - 1:
                 raise
             time.sleep(_MKDIR_PAUSE_S * 2**attempt)
