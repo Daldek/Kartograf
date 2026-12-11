@@ -1,0 +1,11 @@
+{
+  "url": "https://downloads.emodnet-bathymetry.eu/v11/EMODnet_Bathymetry_2022_coastlines.zip",
+  "range": "bytes=812963544-812964073",
+  "status": 206,
+  "Content-Type": "binary/octet-stream",
+  "Content-Length": "530",
+  "Content-Range": "bytes 812963544-812964073/812964074",
+  "Accept-Ranges": "bytes",
+  "ETag": "\"92f66bbe8622555e83086eb650557eed-156\"",
+  "Last-Modified": "Tue, 28 Feb 2023 18:52:55 GMT"
+}

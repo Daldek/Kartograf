@@ -144,6 +144,26 @@ MESSAGES = {
     # ``country``
     "country_pl": Text("Poland (GUGiK sources).", "Polska (źródła GUGiK)."),
     "country_cz": Text("Czechia (CUZK sources).", "Czechy (źródła CUZK)."),
+    "country_ee": Text(
+        "Estonia: the national file of Maa- ja Ruumiamet (MaRu) only.",
+        "Estonia: tylko plik krajowy Maa- ja Ruumiamet (MaRu).",
+    ),
+    "country_fi": Text(
+        "Finland: the national file of Maanmittauslaitos (MML) only.",
+        "Finlandia: tylko plik krajowy Maanmittauslaitos (MML).",
+    ),
+    "country_lt": Text(
+        "Lithuania: the national file of Registru centras (RC) only.",
+        "Litwa: tylko plik krajowy Registru centras (RC).",
+    ),
+    "country_lv": Text(
+        "Latvia: the national file of Valsts zemes dienests (VZD) only.",
+        "Łotwa: tylko plik krajowy Valsts zemes dienests (VZD).",
+    ),
+    "country_sk": Text(
+        "Slovakia: the national file of GKU Bratislava only.",
+        "Słowacja: tylko plik krajowy GKU Bratislava.",
+    ),
     "country_auto": Text(
         "Both: the area is split by the bounding boxes of PL and CZ, one file per "
         "country.",
@@ -457,5 +477,45 @@ MESSAGES = {
         "numbers it.",
         "Wydanie {value} opublikowanego zbioru danych (CAMELS-PL), w numeracji "
         "wydawcy.",
+    ),
+    "version_year": Text(
+        "Release {value} of an EMODnet product (DTM 2024, coastline 2022), as "
+        "EMODnet names it.",
+        "Wydanie {value} produktu EMODnet (DTM 2024, linia brzegowa 2022), w "
+        "nazewnictwie EMODnet.",
+    ),
+    "tile": Text(
+        "Tile {value} of the EMODnet DTM grid.",
+        "Kafel {value} siatki DTM EMODnet.",
+    ),
+    # the sea group (ADR-067)
+    "product_bathymetry": Text(
+        "EMODnet's Digital Terrain Model of the European seas: a NetCDF cutout of an "
+        "area or a published tile; EU.",
+        "Cyfrowy model terenu dna mórz Europy EMODnet: wycinek NetCDF obszaru albo "
+        "opublikowany kafel; UE.",
+    ),
+    "product_coastline": Text(
+        "EMODnet's satellite-derived coastline of Europe at one vertical level; EU.",
+        "Linia brzegowa Europy EMODnet z obrazów satelitarnych na jednym poziomie; UE.",
+    ),
+    "format_netcdf": Text("NetCDF grid.", "Siatka NetCDF."),
+    "vertical_crs_lat": Text(
+        "Lowest Astronomical Tide: the reference EMODnet publishes its DTM in.",
+        "Najniższy pływ astronomiczny: układ, w którym EMODnet publikuje DTM.",
+    ),
+    "vertical_crs_msl": Text(
+        "Mean sea level: EMODnet's GTSM conversion of its DTM (ESRI ASCII tiles), a "
+        "coastline level.",
+        "Średni poziom morza: przeliczenie DTM EMODnet modelem GTSM (kafle ESRI "
+        "ASCII), poziom linii brzegowej.",
+    ),
+    "vertical_crs_hat": Text(
+        "Highest Astronomical Tide: a level of the coastline.",
+        "Najwyższy pływ astronomiczny: poziom linii brzegowej.",
+    ),
+    "region_europe": Text(
+        "Europe: the European coastline of the release.",
+        "Europa: europejska linia brzegowa wydania.",
     ),
 }

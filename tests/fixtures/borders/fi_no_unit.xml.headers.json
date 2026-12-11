@@ -1,0 +1,5 @@
+{
+  "url": "https://inspire-wfs.maanmittauslaitos.fi/inspire-wfs/au/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=au:AdministrativeUnit&resourceId=FI_AU_ADMINISTRATIVEUNIT_COUNTRY_XX&srsName=http://www.opengis.net/def/crs/EPSG/0/3067",
+  "status": 200,
+  "Content-Type": "text/xml; subtype=gml/3.2"
+}

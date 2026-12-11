@@ -1,0 +1,86 @@
+{
+  "ee_country": {
+    "url": "https://s3.pilw.io/rp-kemit-kataster/EHAK/omavalitsus_valispiirini_shp.zip",
+    "headers": {
+      "Content-Length": "1771283",
+      "Content-Type": "binary/octet-stream",
+      "ETag": "\"5bebc7cfd753a9c8f899eca62f8ded66\"",
+      "Last-Modified": "Mon, 09 Nov 2026 12:35:11 GMT"
+    },
+    "members": [
+      "omavalitsus_valispiirini.dbf",
+      "omavalitsus_valispiirini.prj",
+      "omavalitsus_valispiirini.shp",
+      "omavalitsus_valispiirini.shx"
+    ]
+  },
+  "lv_country": {
+    "url": "https://data.gov.lv/dati/dataset/6b06a7e8-dedf-4705-a47b-2a7c51177473/resource/b643b1b3-223f-4394-9beb-18524f8b0b82/download/aw_shp.zip",
+    "headers": {
+      "Content-Length": "52604164",
+      "Content-Type": "application/zip",
+      "ETag": "\"1796705412.1309013-52604164-1009128804\"",
+      "Last-Modified": "Tue, 08 Dec 2026 04:50:12 GMT"
+    },
+    "members": [
+      "Adm_rob.cpg",
+      "Adm_rob.dbf",
+      "Adm_rob.prj",
+      "Adm_rob.shp",
+      "Adm_rob.shx",
+      "Autoceli.cpg",
+      "Autoceli.dbf",
+      "Autoceli.prj",
+      "Autoceli.shp",
+      "Autoceli.shx",
+      "Ciemi.cpg",
+      "Ciemi.dbf",
+      "Ciemi.prj",
+      "Ciemi.shp",
+      "Ciemi.shx",
+      "Ekas.cpg",
+      "Ekas.dbf",
+      "Ekas.prj",
+      "Ekas.shp",
+      "Ekas.shx",
+      "Ielas.cpg",
+      "Ielas.dbf",
+      "Ielas.prj",
+      "Ielas.shp",
+      "Ielas.shx",
+      "Mazciemi.cpg",
+      "Mazciemi.dbf",
+      "Mazciemi.prj",
+      "Mazciemi.shp",
+      "Mazciemi.shx",
+      "Novadi.cpg",
+      "Novadi.dbf",
+      "Novadi.prj",
+      "Novadi.shp",
+      "Novadi.shx",
+      "Pagasti.cpg",
+      "Pagasti.dbf",
+      "Pagasti.prj",
+      "Pagasti.shp",
+      "Pagasti.shx",
+      "Pilsetas.cpg",
+      "Pilsetas.dbf",
+      "Pilsetas.prj",
+      "Pilsetas.shp",
+      "Pilsetas.shx"
+    ]
+  },
+  "sk_country": {
+    "url": "https://opendata.skgeodesy.sk/static/INSPIRE/Administrative_units/inspire_au_gpkg.zip",
+    "headers": {
+      "Content-Length": "47598741",
+      "Content-Type": "application/zip",
+      "ETag": "\"6acc7c0c-2d64c95\"",
+      "Last-Modified": "Mon, 12 Oct 2026 06:19:56 GMT"
+    },
+    "members": [
+      "INSPIRE_AU.gpkg",
+      "_license_terms.pdf"
+    ]
+  }
+}

@@ -139,9 +139,10 @@ def build_instructions(
     schema = _tool("commands schema")
     flow = (
         "Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, "
-        "Copernicus, ISRIC) into a versioned store (root: one directory per "
-        "product, versions never overwritten) or, with output_dir, as plain files "
-        "named as in the store. Order: discover, check, run, "
+        "Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, "
+        "Latvia and Slovakia from their registers into a versioned store (root: one "
+        "directory per product, versions never overwritten) or, with output_dir, as "
+        "plain files named as in the store. Order: discover, check, run, "
         f"read. Discover with {_tool('commands list')} (groups, products and commands) "
         f'and {schema}(command="elevation download") (the options of one command, '
         "its allowed values with their meanings, rules, examples and errors). What "
@@ -159,7 +160,8 @@ def build_instructions(
         "default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), "
         "exactly "
         "one; some commands also take teryt, ku or whole_country. country is pl, cz or "
-        "auto: required with bbox and geometry, implied by a sheet code. Select data "
+        "auto: required with bbox and geometry, implied by a sheet code; boundaries "
+        "admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data "
         "explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A "
         'value per country is a string or {"pl": ..., "cz": ...}.'
     )

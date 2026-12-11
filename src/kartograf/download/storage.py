@@ -739,6 +739,8 @@ _TILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 # Directory of the CRS of a tile: ``1992`` or ``2000/<zone>`` (ADR-044 D7).
 _ZONE = re.compile(r"[a-z0-9-]+(?:/[a-z0-9-]+)*")
 _MAPNOM = re.compile(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+# A region of a sea product (``europe``, ADR-067): lowercase words joined by ``-``.
+_REGION = re.compile(r"[a-z]+(?:-[a-z]+)*")
 
 
 def token_segment(prefix: str, tokens: Sequence[str]) -> str:
@@ -789,6 +791,7 @@ def unit_slot(
     tile: str | None = None,
     zone: str | None = None,
     mapnom: str | None = None,
+    region: str | None = None,
     related_roots: Sequence[Path] = (),
 ) -> FileSlot:
     """Return the version slot of one file of a unit.
@@ -807,20 +810,23 @@ def unit_slot(
     (a tile of an index; ``zone`` = the directory of its CRS, ``1992`` or
     ``2000/<zone number>``; without a zone ``tile/``); ``mapnom`` ->
     ``<segment>/<hierarchy>/<MAPNOM><ext>`` (a sheet of a CUZK sheet index
-    layer, ``parser_registry.cuzk_map_path_parts``). Versions live in
-    ``<segment>/versions/<same hierarchy>/``; ``related_roots`` as in
-    ``FileSlot``.
+    layer, ``parser_registry.cuzk_map_path_parts``); ``region`` ->
+    ``<segment>/region/<region><ext>`` (the file of a region of a sea product,
+    ADR-067). Versions live in ``<segment>/versions/<same hierarchy>/``;
+    ``related_roots`` as in ``FileSlot``.
 
     Raises
     ------
     ValidationError
         Not exactly one selection, a TERYT code that is not 2-7 digits, a
         country code that is not two letters (optionally ``_<theme>``), a KU
-        code that is not 6 digits, a tile, zone or MAPNOM with other
+        code that is not 6 digits, a tile, zone, MAPNOM or region with other
         characters, a zone without a tile, or an invalid sheet code.
     """
     given = [
-        v for v in (teryt, bbox, sheet, country, ku, tile, mapnom) if v is not None
+        v
+        for v in (teryt, bbox, sheet, country, ku, tile, mapnom, region)
+        if v is not None
     ]
     if len(given) != 1 or (zone is not None and tile is None):
         raise ValidationError(message("download.exactly_one_selection"))
@@ -864,6 +870,10 @@ def unit_slot(
                 message("download.invalid_cuzk_sheet_code", mapnom=mapnom)
             )
         parts, name = parser_registry.cuzk_map_path_parts(mapnom), mapnom
+    elif region is not None:
+        if not _REGION.fullmatch(region):
+            raise ValidationError(message("download.invalid_region", region=region))
+        parts, name = ["region"], region
     else:
         assert sheet is not None
         name = SheetParser(sheet).sheet

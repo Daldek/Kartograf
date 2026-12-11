@@ -17,6 +17,7 @@ from kartograf.core.sheet_parser import SheetParser
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message
 from kartograf.sources.descriptor import (
+    FILE_SUFFIX,
     AccessChannel,
     ArchiveLayersParams,
     AtomFilesParams,
@@ -51,6 +52,12 @@ _VERTICAL_CRS_CODES = {
     "EVRF2007": "EPSG:5621",  # pan-European EVRF2007 (decision 2026-08-11)
     "EVRF2007-PL": "EPSG:9651",  # Polish realization PL-EVRF2007-NH
     "Bpv": "EPSG:8357",  # Baltic 1957 (CZ)
+    # The vertical references EMODnet names (ADR-067): EPSG has LAT only as a depth
+    # (5861), MSL and HAT as heights (5714, 5872); EMODnet's grids are elevations
+    # (positive up) relative to LAT or MSL, its coastlines the lines of a level.
+    "LAT": "EPSG:5861",
+    "MSL": "EPSG:5714",
+    "HAT": "EPSG:5872",
 }
 
 # Family -> national realizations; consumed when building the sidecar: if the family
@@ -111,6 +118,18 @@ _CAMELS_LICENSE = LicenseInfo(
     id="CC-BY-4.0",
     attribution=message("legal.camels_attribution"),
     url="https://creativecommons.org/licenses/by/4.0/",
+)
+
+# EMODnet's data products are the EU's under CC BY 4.0 (its terms of use, read on
+# 2026-12-10; ADR-067). No row of Nogat DEV §20 names them yet (``line`` None): the
+# sidecar of a file carries the lines of its release (``kartograf.sources.sea``).
+_EMODNET_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.emodnet_attribution"),
+    url=(
+        "https://emodnet.ec.europa.eu/en/"
+        "terms-use-emodnet-online-services-data-and-data-products"
+    ),
 )
 
 _PL_VERTICAL_BOTH = ("EPSG:9650", "EPSG:9651")
@@ -2760,6 +2779,263 @@ _CZ_QGZU2013 = SourceDescriptor(
 )
 _E5_CZ_SOURCES = (_CZ_CONTROL, _CZ_QGZU2013)
 
+# --- State territories of national registers (ADR-066) ------------------------
+# The national file of each register that carries its state's territory, read on
+# 2026-12-08 (tests/fixtures/borders, README there): one file per country, stored as
+# published, the only selection of these countries (``--whole-country``; no area, no
+# ``auto``). Each licence is the register's own; no line of Nogat DEV §20 names these
+# registers yet (``line`` None: the sidecar carries the attribution below).
+# Maa- ja Ruumiamet: the open data of its land operations platform (the MTP terms of
+# use of its data services): commercial use, derivatives and redistribution with the
+# source and the date of the data.
+_MARU_LICENSE = LicenseInfo(
+    id="EE-MTP-open-data",
+    attribution=message("legal.maru_attribution"),
+    url="https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus-p119.html",
+)
+_MML_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.mml_attribution"),
+    url="https://www.maanmittauslaitos.fi/en/opendata-licence-cc40",
+)
+_RC_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.rc_attribution"),
+    url=(
+        "https://www.registrucentras.lt/atviri-duomenys-ir-statistika/"
+        "adresu-registro-pirminiai-duomenys-raw-data"
+    ),
+)
+_VZD_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.vzd_attribution"),
+    url="https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati",
+)
+_GKU_LICENSE = LicenseInfo(
+    id="CC-BY-4.0",
+    attribution=message("legal.gku_attribution"),
+    url="https://www.gku.sk/geoportal-en/inspire/download-services/",
+)
+
+
+def _state_file(
+    *,
+    key: str,
+    name: str,
+    provider: str,
+    crs: str,
+    signal: SignalKind,
+    endpoint: str,
+    notes: str,
+    variant: PackageVariant,
+    license: LicenseInfo,
+) -> SourceDescriptor:
+    """Return the descriptor of the national file of a state's territory (ADR-066).
+
+    The product ``admin`` of the group ``boundaries``: one ``country_files`` channel of
+    one variant, stored under ``boundaries/<country>_<name>_<format>/country/``.
+    """
+    country, _, dataset = key.split(".")
+    return SourceDescriptor(
+        key=key,
+        country=country.upper(),
+        product="admin",
+        name=name,
+        provider_name=provider,
+        channels=(
+            AccessChannel(
+                transport=TransportKind.DIRECT_FILES,
+                update_signal=signal,
+                horizontal_crs=crs,
+                capabilities=frozenset({"country_files"}),
+                endpoint=endpoint,
+                notes=notes,
+                params=UnitPackageParams(unit="country", variants=(variant,)),
+            ),
+        ),
+        storage_subdir=f"boundaries/{country}_{dataset.replace('_', '-')}",
+        default_extension=FILE_SUFFIX[variant.file_kind],
+        license=license,
+    )
+
+
+_EHAK = "https://s3.pilw.io/rp-kemit-kataster/EHAK/"
+_MML_AU_WFS = "https://inspire-wfs.maanmittauslaitos.fi/inspire-wfs/au/wfs"
+_RC_FILES = "https://www.registrucentras.lt/aduomenys/"
+_GKU_AU = "https://opendata.skgeodesy.sk/static/INSPIRE/Administrative_units/"
+_STATE_FILE_SOURCES = (
+    # The municipalities with their sea border (78 polygons, territorial sea and the
+    # large lakes included) of the administrative and settlement division (EHAK).
+    _state_file(
+        key="ee.maru.ehak",
+        name=message("sources.ee_ehak_name"),
+        provider="MaRu",
+        crs="EPSG:3301",
+        signal="http",
+        endpoint=_EHAK,
+        notes=message("sources.ee_ehak_notes"),
+        variant=PackageVariant(
+            choice=(),
+            url_template=f"{_EHAK}omavalitsus_valispiirini_shp.zip",
+            segment_tokens=("shp",),
+            members=("omavalitsus_valispiirini.shp",),
+        ),
+        license=_MARU_LICENSE,
+    ),
+    # The state unit of the INSPIRE administrative units (1stOrder, the sea areas
+    # included): ONE GetFeature by its resourceId, no paging, no filter (the service's
+    # firewall refuses a filter in a GET); the answer has no validators and carries
+    # its timeStamp, so every download is other bytes.
+    _state_file(
+        key="fi.mml.inspire_au",
+        name=message("sources.fi_inspire_au_name"),
+        provider="MML",
+        crs="EPSG:3067",
+        signal="none",
+        endpoint=_MML_AU_WFS,
+        notes=message("sources.fi_inspire_au_notes"),
+        variant=PackageVariant(
+            choice=(),
+            url_template=(
+                f"{_MML_AU_WFS}?service=WFS&version=2.0.0&request=GetFeature"
+                "&typeNames=au:AdministrativeUnit"
+                "&resourceId=FI_AU_ADMINISTRATIVEUNIT_COUNTRY_FI"
+                "&srsName=http://www.opengis.net/def/crs/EPSG/0/3067"
+            ),
+            segment_tokens=("gml",),
+            file_kind="gml",
+        ),
+        license=_MML_LICENSE,
+    ),
+    # The 10 counties of the address register, to the coastline with the Lithuanian
+    # part of the Curonian Lagoon; no validators (a monthly file, Cloudflare).
+    _state_file(
+        key="lt.rc.address_register",
+        name=message("sources.lt_address_register_name"),
+        provider="RC",
+        crs="EPSG:3346",
+        signal="none",
+        endpoint=_RC_FILES,
+        notes=message("sources.lt_address_register_notes"),
+        variant=PackageVariant(
+            choice=(),
+            url_template=(
+                "https://www.registrucentras.lt/aduomenys/?byla=adr_gra_apskritys.json"
+            ),
+            segment_tokens=("geojson",),
+            file_kind="geojson",
+        ),
+        license=_RC_LICENSE,
+    ),
+    # The spatial data of the state address register: the state is the 35
+    # municipalities (Novadi) and the 7 state cities (Pilsetas, VKUR_TIPS 101), to the
+    # coastline; LKS-2020 / Latvia TM since 2026-10-07; a daily file.
+    _state_file(
+        key="lv.vzd.address_register",
+        name=message("sources.lv_address_register_name"),
+        provider="VZD",
+        crs="EPSG:10306",
+        signal="http",
+        endpoint="https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati",
+        notes=message("sources.lv_address_register_notes"),
+        variant=PackageVariant(
+            choice=(),
+            url_template=(
+                "https://data.gov.lv/dati/dataset/6b06a7e8-dedf-4705-a47b-2a7c51177473"
+                "/resource/b643b1b3-223f-4394-9beb-18524f8b0b82/download/aw_shp.zip"
+            ),
+            segment_tokens=("shp",),
+            members=("Novadi.shp", "Pilsetas.shp"),
+        ),
+        license=_VZD_LICENSE,
+    ),
+    # The INSPIRE administrative units (HVD) of GKU taken from ZBGIS, in ETRS89: the
+    # state is the unit of nationalLevel 1stOrder; Slovakia is landlocked.
+    _state_file(
+        key="sk.gku.inspire_au",
+        name=message("sources.sk_inspire_au_name"),
+        provider="GKU",
+        crs="EPSG:4258",
+        signal="http",
+        endpoint=_GKU_AU,
+        notes=message("sources.sk_inspire_au_notes"),
+        variant=PackageVariant(
+            choice=(),
+            url_template=f"{_GKU_AU}inspire_au_gpkg.zip",
+            segment_tokens=("gpkg",),
+            members=("INSPIRE_AU.gpkg",),
+        ),
+        license=_GKU_LICENSE,
+    ),
+)
+
+# --- The seas (ADR-067) --------------------------------------------------------
+# EMODnet's Digital Terrain Model of the European seas (a cutout of the release's
+# ERDDAP grid, LAT, or a published tile, LAT or MSL) and its satellite-derived
+# coastline of Europe (one vertical level, a member of the release's ZIP). The
+# releases are pinned in ``kartograf.sources.sea``; a file is labelled by the release
+# it was read from, so the signal is the registry's (``metadata``).
+_SEA_SOURCES = (
+    SourceDescriptor(
+        key="eu.emodnet.bathymetry",
+        country="EU",
+        product="bathymetry",
+        name=message("sources.emodnet_bathymetry_name"),
+        provider_name="EMODnet",
+        channels=(
+            AccessChannel(
+                transport=TransportKind.ERDDAP,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(_VERTICAL_CRS_CODES["LAT"],),
+                capabilities=frozenset({"bbox_raster"}),
+                endpoint="https://erddap.emodnet.eu/erddap/griddap",
+                notes=message("sources.emodnet_bathymetry_cutout_notes"),
+            ),
+            AccessChannel(
+                transport=TransportKind.DIRECT_FILES,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(
+                    _VERTICAL_CRS_CODES["LAT"],
+                    _VERTICAL_CRS_CODES["MSL"],
+                ),
+                capabilities=frozenset({"sheet_files"}),
+                endpoint="https://downloads.emodnet-bathymetry.eu",
+                notes=message("sources.emodnet_bathymetry_tile_notes"),
+            ),
+        ),
+        storage_subdir="sea/eu_bathymetry",
+        default_extension=".nc",
+        license=_EMODNET_LICENSE,
+    ),
+    SourceDescriptor(
+        key="eu.emodnet.coastline",
+        country="EU",
+        product="coastline",
+        name=message("sources.emodnet_coastline_name"),
+        provider_name="EMODnet",
+        channels=(
+            AccessChannel(
+                transport=TransportKind.DIRECT_FILES,
+                update_signal="metadata",
+                horizontal_crs="EPSG:4326",
+                vertical_crs_options=(
+                    _VERTICAL_CRS_CODES["LAT"],
+                    _VERTICAL_CRS_CODES["MSL"],
+                    _VERTICAL_CRS_CODES["HAT"],
+                ),
+                capabilities=frozenset({"region_files"}),
+                endpoint="https://downloads.emodnet-bathymetry.eu",
+                notes=message("sources.emodnet_coastline_notes"),
+            ),
+        ),
+        storage_subdir="sea/eu_coastline",
+        default_extension=".zip",
+        license=_EMODNET_LICENSE,
+    ),
+)
+
 _SOURCES: dict[str, SourceDescriptor] = {
     d.key: d
     for d in (
@@ -3114,6 +3390,10 @@ _SOURCES: dict[str, SourceDescriptor] = {
         *_E4_CZ_SOURCES,
         # plan E - E5: CZ survey control and QGZU.
         *_E5_CZ_SOURCES,
+        # The state territories of national registers (ADR-066).
+        *_STATE_FILE_SOURCES,
+        # The seas: EMODnet's DTM and coastline (ADR-067).
+        *_SEA_SOURCES,
     )
 }
 

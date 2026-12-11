@@ -54,10 +54,17 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
         "topographic": message("meanings.product_topographic"),
         "control": message("meanings.product_control"),
         "geoid": message("meanings.product_geoid"),
+        "bathymetry": message("meanings.product_bathymetry"),
+        "coastline": message("meanings.product_coastline"),
     },
     "country": {
         "pl": message("meanings.country_pl"),
         "cz": message("meanings.country_cz"),
+        "ee": message("meanings.country_ee"),
+        "fi": message("meanings.country_fi"),
+        "lt": message("meanings.country_lt"),
+        "lv": message("meanings.country_lv"),
+        "sk": message("meanings.country_sk"),
         "auto": message("meanings.country_auto"),
     },
     "format": {
@@ -78,6 +85,7 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
         "XLSX": message("meanings.format_xlsx"),
         "FGDB": message("meanings.format_fgdb"),
         "VFK": message("meanings.format_vfk"),
+        "NETCDF": message("meanings.format_netcdf"),
         "agents": message("meanings.format_agents"),
         "llms": message("meanings.format_llms"),
         "agents-md-block": message("meanings.format_agents_md_block"),
@@ -106,6 +114,12 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
         "EVRF2007": message("meanings.vertical_crs_evrf2007"),
         "KRON86": message("meanings.vertical_crs_kron86"),
         "Bpv": message("meanings.vertical_crs_bpv"),
+        "LAT": message("meanings.vertical_crs_lat"),
+        "MSL": message("meanings.vertical_crs_msl"),
+        "HAT": message("meanings.vertical_crs_hat"),
+    },
+    "region": {
+        "europe": message("meanings.region_europe"),
     },
     "model": {
         "dmr5g": message("meanings.model_dmr5g"),
@@ -202,6 +216,8 @@ _PATTERNS: Final[tuple[tuple[frozenset[str], re.Pattern[str], str], ...]] = (
         re.compile(r"[0-9]+\.[0-9]+\.[0-9]+"),
         "meanings.version",
     ),
+    (frozenset({"version"}), re.compile(r"[0-9]{4}"), "meanings.version_year"),
+    (frozenset({"tile"}), re.compile(r"[A-H][1-8]"), "meanings.tile"),
 )
 
 

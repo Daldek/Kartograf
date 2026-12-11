@@ -179,6 +179,18 @@ CHANNEL_SIGNALS = [
     ("pl.gugik.nmt_100m", TransportKind.DIRECT_FILES, "metadata"),
     ("pl.pgw.pgw", TransportKind.DIRECT_FILES, "none"),
     ("pl.camels.camels", TransportKind.DIRECT_FILES, "metadata"),
+    # ADR-066: the national files of the state territories (recorded 2026-12-08,
+    # tests/fixtures/borders): ETag files, the WFS answer and the file without one.
+    ("ee.maru.ehak", TransportKind.DIRECT_FILES, "http"),
+    ("fi.mml.inspire_au", TransportKind.DIRECT_FILES, "none"),
+    ("lt.rc.address_register", TransportKind.DIRECT_FILES, "none"),
+    ("lv.vzd.address_register", TransportKind.DIRECT_FILES, "http"),
+    ("sk.gku.inspire_au", TransportKind.DIRECT_FILES, "http"),
+    # ADR-067: the releases of EMODnet are pinned in the registry
+    # (kartograf.sources.sea): the ERDDAP grid and the files of a release.
+    ("eu.emodnet.bathymetry", TransportKind.ERDDAP, "metadata"),
+    ("eu.emodnet.bathymetry", TransportKind.DIRECT_FILES, "metadata"),
+    ("eu.emodnet.coastline", TransportKind.DIRECT_FILES, "metadata"),
 ]
 
 
@@ -265,6 +277,7 @@ class TestDescriptorDataclasses:
         assert TransportKind.ARCGIS_IMAGE == "arcgis_image"
         assert TransportKind.ARCGIS_QUERY == "arcgis_query"
         assert TransportKind.OGC_API_FEATURES == "ogc_api_features"
+        assert TransportKind.ERDDAP == "erddap"
 
     def test_access_channel_defaults(self):
         ch = self._channel()

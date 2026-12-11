@@ -257,6 +257,12 @@ MESSAGES = {
         "Unknown country --country {country!r}: {country_choices}",
         "Nieznany kraj --country {country!r}: {country_choices}",
     ),
+    "national_file_country": Text(
+        "--country {country} has only the national file of its register: give "
+        "--whole-country instead of {cli_flag}",
+        "--country {country} ma tylko plik krajowy swojego rejestru: podaj "
+        "--whole-country zamiast {cli_flag}",
+    ),
     "product_limited_availability": Text(
         "--product {product} is available only for {descriptors}",
         "--product {product} jest dostępny tylko dla {descriptors}",

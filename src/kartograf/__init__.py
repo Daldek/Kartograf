@@ -213,6 +213,7 @@ from kartograf.download.orto_cutout import (
     download_image_cutout,
 )
 from kartograf.download.plan import PlanItem, UpdatePlan
+from kartograf.download.sea import check_sea, download_sea
 from kartograf.download.storage import FileStorage
 from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
@@ -318,7 +319,7 @@ from kartograf.transform.crs import PinnedTransform
 from kartograf.transport.http import get_with_retry, make_gugik_session
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 __all__ = [
     # Cache
@@ -349,6 +350,9 @@ __all__ = [
     "download_collection",
     "check_collection",
     "CollectionReport",
+    # Download (`sea download`: EMODnet's bathymetry and coastline; ADR-067)
+    "download_sea",
+    "check_sea",
     # Availability report (`elevation availability`, ADR-041)
     "check_availability",
     "AvailabilityReport",

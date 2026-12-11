@@ -494,6 +494,8 @@ MESSAGES = {
     "kind_tiff": Text("a TIFF file", "pliku TIFF"),
     "kind_pdf": Text("a PDF file", "pliku PDF"),
     "kind_txt": Text("a text file", "pliku tekstowego"),
+    "kind_gml": Text("a GML feature collection", "kolekcji obiektów GML"),
+    "kind_geojson": Text("a GeoJSON feature collection", "kolekcji obiektów GeoJSON"),
     "default_subject": Text("this product", "tego produktu"),
     "flag_not_applicable": Text(
         "{cli_flag} does not apply to {subject}{choices_note}",
@@ -537,6 +539,12 @@ MESSAGES = {
         "the expected data",
         "{url}: oczekiwano {kind_text}, a plik zaczyna się od {head!r} - to nie są "
         "oczekiwane dane",
+    ),
+    "feature_collection_incomplete": Text(
+        "{url}: the feature collection returns {returned} of {matched} features - "
+        "not one complete answer of the source",
+        "{url}: kolekcja obiektów zwraca {returned} z {matched} obiektów - to nie "
+        "jest jedna pełna odpowiedź źródła",
     ),
     "package_missing_files": Text(
         "{url}: package lacks files {missing} ({files_count} "

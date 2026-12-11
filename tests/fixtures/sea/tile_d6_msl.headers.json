@@ -1,0 +1,10 @@
+{
+  "url": "https://downloads.emodnet-bathymetry.eu/v12/D6_2024.msl.zip",
+  "method": "HEAD",
+  "status": 200,
+  "Content-Type": "application/zip",
+  "Content-Length": "80184983",
+  "Accept-Ranges": "bytes",
+  "ETag": "\"7993c7522378b512acb840b45722abb7-10\"",
+  "Last-Modified": "Wed, 19 Feb 2025 13:19:58 GMT"
+}

@@ -5,6 +5,68 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-11
+
+A minor release, the member of Nogat `v0.8.0` (the author's patch plan of 2026-12-11 for the release round
+after `candidate-21`): the group `sea` of EMODnet's bathymetry and coastline (ADR-067) and the state
+territories of Estonia, Finland, Lithuania, Latvia and Slovakia (ADR-066).
+
+### Added
+
+- The state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their national
+  registers (ADR-066; step K of Nogat's plan `2026-12-08-obserwator-national-services.md`):
+  `boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk` stores each
+  register's file as published, its sidecar naming the register (`dataset`, `provider`), the URL
+  (`extra.source.url`), the licence and the day: `ee.maru.ehak` (Maa- ja Ruumiamet, EHAK
+  municipalities to the sea border, SHP, EPSG:3301), `fi.mml.inspire_au` (Maanmittauslaitos, the
+  INSPIRE state unit as one WFS GetFeature, GML, EPSG:3067), `lt.rc.address_register` (Registru
+  centras, the 10 counties, GeoJSON, EPSG:3346), `lv.vzd.address_register` (VZD, the spatial data
+  of the state address register, SHP, EPSG:10306) and `sk.gku.inspire_au` (GKU, INSPIRE
+  administrative units, GeoPackage, EPSG:4258). These countries take `--whole-country` only: no
+  area, never part of `--country auto` or of a value per country. Sweden (Lantmäteriet) and
+  Denmark (DAGI) need an account and come later.
+- The unit package file kinds `gml` (one complete WFS 2.0 answer: `numberReturned` equal to
+  `numberMatched` and not 0) and `geojson` (a GeoJSON feature collection), stored as published.
+- The group `sea`: EMODnet's bathymetry and coastline of the European seas (ADR-067; step K1 of Nogat's plan
+  `2026-12-09-koga.md`, decision 14: EMODnet only, no national depth data). `sea download --product bathymetry`
+  with `--bbox` or `--geometry` writes one NetCDF-3 cutout of the DTM 2024 grid from EMODnet's ERDDAP
+  (`bathymetry_dtm_2024`, every layer, LAT, the cells the area overlaps; within 36 W-43 E, 15 N-90 N and at
+  most 10,000,000 cells, else an error naming the tiles), and with `--tile A1`..`H8` the published tile ZIP as
+  is (LAT `--format NETCDF|TIFF|ASC`, MSL `ASC`); `--product coastline --region europe --vertical-crs
+  LAT|MSL|HAT` reads the shapefile ZIP of one level out of the 2022 release's ZIP by range requests, checked
+  against the length, size and CRC the registry pins (`data_error` on a difference, no whole-ZIP fallback); the
+  coastline 2024 is refused with its reason (one 2.6 GB ZIP of deflated archives). `--vertical-crs` is
+  required; `--version` defaults to the newest release Kartograf reads. Files go to
+  `sea/eu_bathymetry_<lat|msl>_<netcdf|tiff|asc>/{bbox|tile}/...` and
+  `sea/eu_coastline_<lat|msl|hat>/region/europe.zip`, labelled by the day the release was published
+  (`2024-12-31`, `2023-03-15`); the sidecar names
+  the vertical reference (EPSG:5861 LAT, EPSG:5714 MSL, EPSG:5872 HAT, with a note on the Baltic's BSCD2000
+  sources), the release with its DOI and the two lines EMODnet asks for (the release's citation and its
+  acknowledgement of data products). `download_sea`, `check_sea` in `kartograf.__all__`; the MCP tools
+  `kartograf_sea_download` and `kartograf_sea_list_sources`; `TransportKind.ERDDAP` and the capability
+  `region_files`. The basin outline of the plan is dropped (the author's decision 15 of Nogat's plan).
+
+### Changed
+
+- `FILE_SUFFIX` moved from `kartograf.transport.unit_package` to `kartograf.sources.descriptor`,
+  beside `FileKind`.
+- The plans of the sea sources carry the lines of the release (`download/plan.py`), the store names the sea
+  segments by their tokens (`describe_segment`, ` · LAT · NETCDF`) and takes `request.region` as a unit, and
+  `command_for_file` rebuilds `sea download` for every sea file (ADR-067).
+
+### Fixed
+
+- A parallel download on macOS no longer fails with `io_error` (`OSError: [Errno 22] Invalid argument`)
+  when one unit fails: macOS refuses a `mkdir` with `EINVAL` while the failed unit's cleanup removes the
+  empty `versions/.incoming` tree above it, and `ensure_dir` now retries that refusal as it retries the
+  vanished parent and Windows' "delete pending" (Nogat candidate-21, run 48759448156:
+  `test_bdoo_area_voivodeship_without_package_fails_alone` and
+  `test_laz_tile_failures_are_error_with_full_list`, exit 9 instead of 10).
+- Tests: the bash scripts of `script generate` are run on Windows by the bash on `PATH` (Git Bash), not by
+  `System32\bash.exe`, the WSL launcher, which fails without a distribution; their output is read as UTF-8
+  and the direct script's target is expected as the shell names it (`/c/...`). The MCP test of a scripted
+  line quotes its geometry path, so a Windows path keeps its backslashes (CI run 48647337771).
+
 ## [0.11.0] - 2026-12-07
 
 A minor release with a breaking change of the `file_footprint` cache: the footprints of unit files as
@@ -5648,7 +5710,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Daldek/Kartograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Kartograf/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Daldek/Kartograf/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Daldek/Kartograf/compare/v0.9.0...v0.10.0

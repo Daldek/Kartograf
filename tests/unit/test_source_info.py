@@ -14,6 +14,7 @@ from kartograf import (
     download_collection,
     download_data,
     download_landcover,
+    download_sea,
     download_soil,
 )
 from kartograf.exceptions import ValidationError
@@ -21,7 +22,7 @@ from kartograf.serialization import SCHEMAS
 from kartograf.source_info import LayerList, SourceList, list_layers, list_sources
 from kartograf.sources.registry import all_sources, get_source
 
-# The 11 groups with ``list-sources`` (spec 5.4.6) - a literal on purpose: a new
+# The 12 groups with ``list-sources`` (spec 5.4.6) - a literal on purpose: a new
 # group is a deliberate edit of this table.
 GROUPS = (
     "elevation",
@@ -35,6 +36,7 @@ GROUPS = (
     "names",
     "maps",
     "geodesy",
+    "sea",
 )
 
 GROUP_FUNCTIONS = {
@@ -46,6 +48,7 @@ GROUP_FUNCTIONS = {
         ("boundaries", "cadastre", "models3d", "hydro", "names", "maps", "geodesy"),
         download_collection,
     ),
+    "sea": download_sea,
 }
 
 
@@ -217,6 +220,12 @@ def test_product_filter_keeps_the_sources_of_that_product_only():
             "global.isric.soilgrids",
             {"property": None, "depth": None, "stat": None},
             id="soil-is-a-free-choice-from-list-layers",
+        ),
+        pytest.param(
+            "sea",
+            "eu.emodnet.bathymetry",
+            {"product": "bathymetry"},
+            id="sea-has-no-country",
         ),
     ],
 )

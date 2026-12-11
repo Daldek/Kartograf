@@ -24,9 +24,13 @@ directory first and its ``gpkg_contents`` must name every required layer:
 SQLite opens only that local copy (a store on a network volume has no
 working byte-range locks, ADR-042 D5), the checked file then moves to the
 staging path. Another kind is stored as published and checked by its
-content: TIFF magic (``tiff``), ``%PDF-`` (``pdf``) or a text head
-(``txt``: no NUL bytes, the first non-empty line is not markup). HTTP 404
-is ``NoCoverageError`` (the source publishes no file of the unit), every
+content: TIFF magic (``tiff``), ``%PDF-`` (``pdf``), a text head (``txt``:
+no NUL bytes, the first non-empty line is not markup), the root of one
+complete WFS 2.0 answer (``gml``: a ``FeatureCollection`` whose
+``numberReturned`` equals its ``numberMatched`` and is not 0; an XML content
+type is accepted for it, HTML never) or a GeoJSON feature collection
+(``geojson``: an object that names ``FeatureCollection`` in its head). HTTP
+404 is ``NoCoverageError`` (the source publishes no file of the unit), every
 other failure ``DownloadError``; the file never sits in memory and a failure
 leaves no result file.
 """
@@ -59,19 +63,23 @@ _TOKEN = re.compile(r"{(\w+)}")
 _HEAD_BYTES = 4096
 # Classic and BigTIFF byte-order marks with the version number.
 _TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
-# Suffix of the stored file of each kind (a ZIP without ``unpack`` included).
-FILE_SUFFIX: dict[FileKind, str] = {
-    "zip": ".zip",
-    "tiff": ".tif",
-    "pdf": ".pdf",
-    "txt": ".txt",
-}
+_BOM = b"\xef\xbb\xbf"
+# The root element of an XML document after its prolog (the declaration,
+# comments, processing instructions, a doctype): its local name and attributes.
+_XML_ROOT = re.compile(
+    rb"(?:\s|<\?.*?\?>|<!--.*?-->|<!DOCTYPE[^>]*>)*<(?:[\w.-]+:)?([\w.-]+)([^>]*)>",
+    re.DOTALL,
+)
+# ``numberMatched`` and ``numberReturned`` of a WFS 2.0 feature collection.
+_FEATURE_NUMBERS = re.compile(rb'\bnumber(Matched|Returned)\s*=\s*"([^"]*)"')
 # Kind of the expected file in messages ("zamiast <...>", "oczekiwano <...>").
 _KIND_TEXT: dict[FileKind, str] = {
     "zip": message("transport.kind_zip"),
     "tiff": message("transport.kind_tiff"),
     "pdf": message("transport.kind_pdf"),
     "txt": message("transport.kind_txt"),
+    "gml": message("transport.kind_gml"),
+    "geojson": message("transport.kind_geojson"),
 }
 
 
@@ -267,11 +275,16 @@ def index_url(variant: PackageVariant, urls: Mapping[str, str], *, unit: str) ->
 def reject_documents(
     url: str, kind: FileKind = "zip"
 ) -> Callable[[requests.Response], None]:
-    """``download_to`` validator: an HTML/XML document instead of the file."""
+    """``download_to`` validator: an HTML/XML document instead of the file.
+
+    The answer of a WFS GetFeature (``gml``) is an XML document itself: only an HTML
+    one is refused before the transfer, its content is checked after it.
+    """
+    documents = ("html",) if kind == "gml" else ("html", "xml")
 
     def validate(response: requests.Response) -> None:
         content_type = str(response.headers.get("Content-Type", "")).lower()
-        if "html" in content_type or "xml" in content_type:
+        if any(document in content_type for document in documents):
             raise DownloadError(
                 message(
                     "transport.unexpected_document_type",
@@ -380,10 +393,15 @@ def _check_content(url: str, path: Path, kind: FileKind) -> None:
         raise DownloadError(
             message("transport.file_read_failed", url=url, error=reason(e))
         ) from e
+    if kind == "gml":
+        _check_feature_collection(url, head)
+        return
     if kind == "tiff":
         valid = head[:4] in _TIFF_MAGIC
     elif kind == "pdf":
         valid = head.startswith(b"%PDF-")
+    elif kind == "geojson":
+        valid = _is_geojson(head)
     else:
         valid = _is_text(head)
     if not valid:
@@ -395,6 +413,53 @@ def _check_content(url: str, path: Path, kind: FileKind) -> None:
                 head=head[:16],
             )
         )
+
+
+def _check_feature_collection(url: str, head: bytes) -> None:
+    """Reject an answer that is not one complete WFS 2.0 feature collection.
+
+    Its root element must be a ``FeatureCollection`` (an ``ows:ExceptionReport`` on
+    HTTP 200 or an HTML page is no data) whose ``numberReturned`` equals its
+    ``numberMatched`` and is not 0: the file is the answer of ONE GetFeature, never a
+    page of a longer answer, and a request that finds nothing is no file of the state.
+    """
+    root = _XML_ROOT.match(head.removeprefix(_BOM))
+    if root is None or root[1] != b"FeatureCollection":
+        raise DownloadError(
+            message(
+                "transport.unexpected_file_head",
+                url=url,
+                kind_text=_KIND_TEXT["gml"],
+                head=head[:16],
+            )
+        )
+    numbers = {
+        name.decode("ascii"): value.decode("ascii", "replace")
+        for name, value in _FEATURE_NUMBERS.findall(root[2])
+    }
+    matched, returned = numbers.get("Matched"), numbers.get("Returned")
+    if matched != returned or returned in (None, "0"):
+        raise DownloadError(
+            message(
+                "transport.feature_collection_incomplete",
+                url=url,
+                returned=returned or "?",
+                matched=matched or "?",
+            )
+        )
+
+
+def _is_geojson(head: bytes) -> bool:
+    """Check whether a head of bytes opens a GeoJSON feature collection.
+
+    An object (``{`` first, after a byte-order mark and white space) without NUL bytes
+    that names ``"FeatureCollection"`` in its head: an HTML page or a JSON error of the
+    server is no data.
+    """
+    text = head.removeprefix(_BOM).lstrip()
+    return (
+        text.startswith(b"{") and b"\x00" not in head and b'"FeatureCollection"' in head
+    )
 
 
 def _is_text(head: bytes) -> bool:

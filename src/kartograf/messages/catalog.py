@@ -184,9 +184,9 @@ MESSAGES = {
     # ``catalog.commands._collection``: the collection groups.
     "collection_country_description": Text(
         "Country of the source; required with bbox or geometry{whole}. auto splits "
-        "the area between PL and CZ.{teryt}{ku}{sheet}{choices:skip}",
+        "the area between PL and CZ.{teryt}{ku}{sheet}{files}{choices:skip}",
         "Kraj źródła - wymagany z --bbox/--geometry{whole}: "
-        "{choices}{teryt}{ku}{sheet}",
+        "{choices}{teryt}{ku}{sheet}{files}",
     ),
     "collection_country_whole": Text(
         " and whole_country (auto is not allowed with it)",
@@ -197,6 +197,11 @@ MESSAGES = {
     "collection_country_sheet": Text(
         " A sheet code implies its country.",
         ". Z --sheet kraj wynika z godła",
+    ),
+    "collection_country_files": Text(
+        " {countries:join} only with whole_country: the national file of their "
+        "registers.",
+        ". {countries:join} tylko z --whole-country (plik krajowy ich rejestrów)",
     ),
     "collection_area_description": Text("{text} {result}", "{text}; {result}"),
     "collection_workers_description": Text(

@@ -41,7 +41,7 @@ from kartograf.download.collections import (
     collection_product_sources,
     collection_products,
 )
-from kartograf.download.options import country_choices, store_files
+from kartograf.download.options import FILE_COUNTRY_KEYS, country_choices, store_files
 from kartograf.messages import message
 
 WORKERS_HELP = message("catalog.collection_workers_description")
@@ -143,6 +143,7 @@ def collection_commands(
 
     def country_description() -> str:
         countries = (*collection_countries(products()), "auto")
+        files = [code for code in countries if code in FILE_COUNTRY_KEYS]
         return message(
             "catalog.collection_country_description",
             choices=country_choices(countries),
@@ -152,6 +153,9 @@ def collection_commands(
             teryt=_fragment("catalog.collection_country_teryt", teryt is not None),
             ku=_fragment("catalog.collection_country_ku", ku is not None),
             sheet=_fragment("catalog.collection_country_sheet", sheet),
+            files=message("catalog.collection_country_files", countries=files)
+            if files
+            else "",
         )
 
     def area_text(text: str) -> str:

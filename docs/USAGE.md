@@ -28,6 +28,7 @@ list of the public API: `src/kartograf/__init__.py` (`__all__`).
    - [1.14 CAMELS-PL: catchments and gauging stations (Poland)](#114-camels-pl-catchments-and-gauging-stations-poland)
    - [1.15 Scripts for another machine (`script generate`)](#115-scripts-for-another-machine-script-generate)
    - [1.16 The GUI: plans and scripts in a browser (`gui serve`)](#116-the-gui-plans-and-scripts-in-a-browser-gui-serve)
+   - [1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)](#117-emodnet-bathymetry-and-coastline-of-the-european-seas-sea)
 2. [Python library](#2-python-library)
 3. [Download result](#3-download-result)
 4. [GUGiK campaigns](#4-gugik-campaigns)
@@ -63,6 +64,7 @@ Commands are grouped by data type (`kartograf <group> <command>`, ADR-039):
 | `names` | `download`, `list-sources` | geographic names (`geographic`): PRNG RP (PL), Geonames (CZ); Polish names of the world (`world`, PL) |
 | `maps` | `download`, `list-sources` | topographic maps (`topographic`): BDOT10k visualisations (PL), ZTM (CZ) |
 | `geodesy` | `download`, `list-sources` | geodetic control networks (`control`): PL (GUGiK) and CZ (Bodove pole); quasi-geoids (`geoid`): PL-geoid2021 and QGZU-2013 |
+| `sea` | `download`, `list-sources` | EMODnet's bathymetry of the European seas (`bathymetry`: a NetCDF cutout of an area or a published tile) and its coastline of Europe (`coastline`: one vertical level); section 1.17 |
 | `store` | `overview`, `entries`, `sidecar`, `init` | store reads (no network, no writes): segments, entries with sidecars, the sidecar of one file; `init` writes the marker `kartograf-store.json` of a store (section 1.12) |
 
 Outside the data groups there are `kartograf sheet parse` and `kartograf sheet find` (group `sheet`), `kartograf cache`, `kartograf config` (settings, section 9),
@@ -82,7 +84,7 @@ Archiwista (ADR-057).
 
 Since 0.8.0 the CLI has no default values that affect the data: `--product`,
 `--country` (with `--bbox`/`--geometry`),
-`--vertical-crs` (digital terrain model (NMT), digital surface model (NMPT), LAZ), `--model` (LAZ CZ), `--resolution` (NMT
+`--vertical-crs` (digital terrain model (NMT), digital surface model (NMPT), LAZ, `sea`), `--model` (LAZ CZ), `--resolution` (NMT
 and NMPT, where there is a choice; orthophoto cutout pixel), `--sheet-system` (PL
 `--bbox`/`--geometry` without `--cutout`; ZTM CZ area in `maps`),
 `--horizontal-crs` (with `--cutout`; national files ZABAGED, Data50, Data250
@@ -92,13 +94,13 @@ and `--year` (`models3d`, when there are several releases; BDOO and CORINE year)
 `--network` (`geodesy --product control`), `--property`, `--depth`
 and `--stat` (`soil download`; `soil hsg` — `--depth` or `--depth-rule`) and `--format`
 (CZ contours, `maps`, national `names` files, PRG address points and special
-boundaries, CZ cadastral map, BDOT10k archive with `--year`) are given
+boundaries, CZ cadastral map, BDOT10k archive with `--year`, a `sea` tile in LAT) are given
 explicitly. A missing value gives an `Error:` with the list of permitted values
 (code 2, before the network; exit codes: section 8.3); the lists and meanings of values are also given by `kartograf
 <group> <command> --help`. Only the format of NMT and NMPT
 (ASC grid; the GUGiK archive selects `--format`) and of current BDOT10k
-(GPKG), the `--bbox-crs EPSG:2180` CRS, the release of CAMELS-PL (`--version`: the newest Kartograf
-reads, ADR-062), switches and technical parameters (`--workers`) remain default.
+(GPKG), the `--bbox-crs EPSG:2180` CRS, the release of CAMELS-PL and of EMODnet's sea products (`--version`: the
+newest Kartograf reads, ADR-062, ADR-067), switches and technical parameters (`--workers`) remain default.
 
 **The store without `--root`.** `--root` names the store (`<root>/<product>/<variant>/versions/...`);
 a command given none works on the default store, the first of `KARTOGRAF_ROOT`, `[kartograf] root`
@@ -2262,6 +2264,116 @@ Content-Security-Policy naming no remote origin but those of the base maps offer
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
 `page_views`. In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
 
+### 1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)
+
+`sea download` downloads EMODnet Bathymetry's Digital Terrain Model of the European seas (`--product bathymetry`,
+source `eu.emodnet.bathymetry`) and its satellite-derived coastline of Europe (`--product coastline`,
+`eu.emodnet.coastline`), one file per request, from a release Kartograf pins
+([ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)). EMODnet is the only source of
+the group: no national depth data. `--vertical-crs` is required; `--version` is the release (DTM `2024`, coastline
+`2022`), the newest Kartograf reads when it is left out, as for CAMELS-PL. `sea list-sources` lists the two
+sources offline.
+
+```bash
+# Drogden sill: a cutout of an area, NetCDF with the 7 layers of the DTM, LAT (bbox in EPSG:4326)
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ~/kartograf-data
+#   Info: DTM EMODnet 2024: wycinek 288 x 192 komorek (1382400 B (ok. 1 MB)) z siatki ERDDAP bathymetry_dtm_2024
+#   sea/eu_bathymetry_lat_netcdf/bbox/12.55_55.45_12.85_55.65.nc: nowa wersja 2024-12-31_d42b8470
+# again: the version of the release, without a request
+#   sea/eu_bathymetry_lat_netcdf/bbox/12.55_55.45_12.85_55.65.nc: lokalna wersja 2024-12-31
+# the Szczecin Lagoon with its German part (Kleines Haff): 864 x 384 cells, 8.3 MB
+kartograf sea download --product bathymetry --bbox 13.9,53.6,14.8,54.0 --bbox-crs EPSG:4326 --vertical-crs LAT --root ~/kartograf-data
+#   -> sea/eu_bathymetry_lat_netcdf/bbox/13.9_53.6_14.8_54.nc
+# a published tile as is: D5 (3.5-13.375 E, 52.5-61.875 N, Drogden in it), NetCDF in LAT, 242 MB
+kartograf sea download --product bathymetry --tile D5 --vertical-crs LAT --format NETCDF --version 2024 --root ~/kartograf-data
+#   -> sea/eu_bathymetry_lat_netcdf/tile/D5.zip (the ZIP holds D5_2024.nc)
+# the tile D6 (the southern Baltic) in MSL, ESRI ASCII (the only format of MSL), 80 MB
+kartograf sea download --product bathymetry --tile D6 --vertical-crs MSL --format ASC --root ~/kartograf-data
+#   -> sea/eu_bathymetry_msl_asc/tile/D6.zip (the ZIP holds D6_MSL_2024.asc)
+# the coastline of Europe at mean sea level: one member of the 813 MB ZIP of release 2022, read by range requests
+kartograf sea download --product coastline --region europe --vertical-crs MSL --root ~/kartograf-data
+#   Warning: Linia brzegowa EMODnet 2022 w MSL: czlonek Europe_2022_satellite_coastline_MSL.zip (189202822 B (ok. 189 MB), 189202822 B (ok. 189 MB) do przeslania) ZIP https://downloads.emodnet-bathymetry.eu/v11/EMODnet_Bathymetry_2022_coastlines.zip (812964074 B (ok. 813 MB)) jest czytany zapytaniami o zakres
+#   -> sea/eu_coastline_msl/region/europe.zip (version 2023-03-15_0406d718)
+# the plan: no transfer (a tile's size from a HEAD)
+kartograf sea download --product bathymetry --tile D6 --vertical-crs MSL --format ASC --check --root ~/kartograf-data
+#   sea/eu_bathymetry_msl_asc/tile/D6.zip: do pobrania (2024-12-31)
+# plain files: the cutout under its store name and ATTRIBUTION.txt
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT -o ./drogden
+#   12.55_55.45_12.85_55.65.nc: zapisano
+#   ATTRIBUTION.txt: zapisano
+```
+
+```python
+from kartograf import BBox, download_sea, read_sidecar
+
+# = sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT
+report = download_sea(
+    product="bathymetry",
+    bbox=BBox(12.55, 55.45, 12.85, 55.65, "EPSG:4326"),
+    vertical_crs="LAT",
+    root=out,
+)
+meta = read_sidecar(report.files[0].file.path)
+meta.vertical_crs                     # "EPSG:5861"
+meta.extra["vertical_reference"]      # {"name": "LAT", "note": "Elevations in metres relative to ..."}
+meta.extra["release"]                 # {"version": "2024", "record": ..., "doi": "10.12770/cf51df64-...", "published": "2024-12-31"}
+```
+
+**What each selection writes.**
+
+| Selection | File | Vertical reference, format |
+|---|---|---|
+| `--product bathymetry --bbox` or `--geometry` | `sea/eu_bathymetry_lat_netcdf/bbox/<w>_<s>_<e>_<n>.nc`: the cells of the grid (1/16 arc minute, about 115 m) that the area's envelope in EPSG:4326 overlaps, cut from the release's grid on EMODnet's ERDDAP (`bathymetry_dtm_2024`), every layer (`elevation`, `value_count`, `cdi_index`, `interpolation_flag`, `elevation_max`, `elevation_min`, `stdev`); the name gives the cell edges | LAT, `NETCDF` (NetCDF-3) only |
+| `--product bathymetry --tile <A1..H8>` | `sea/eu_bathymetry_<lat\|msl>_<netcdf\|tiff\|asc>/tile/<T>.zip`: the published ZIP of the tile as is (80-261 MB); rows A-H from 90 N, columns 1-8 from 36 W, 58 tiles | LAT with `--format NETCDF`, `TIFF` or `ASC` (required); MSL with `ASC` |
+| `--product coastline --region europe` | `sea/eu_coastline_<lat\|msl\|hat>/region/europe.zip`: the ZIP of one shapefile of the level (about 190-200 MB; MSL: `EMODnet_satellite_coastline_MSL.shp`, 658 MB unpacked), read out of the release's ZIP | LAT, MSL or HAT; one format, `--format` is an error |
+
+A file is labelled by the day its release was published (`2024-12-31` for DTM 2024, `2023-03-15` for the coastline
+2022): a version of the slot read from the requested release is used without a request (`lokalna wersja`), `--check`
+says `aktualne` for it and `do pobrania` without it, and `--force` reads the file again. ERDDAP writes the time of
+the request into the cutout's `history`, so a cutout read again is a new version. The Caribbean tile (another grid
+with its own citation) and the OSM-derived coastline (ODbL by its origin) are not offered.
+
+**Vertical reference.** The sidecar's `vertical_crs` is EPSG:5861 for LAT (EPSG has the Lowest Astronomical Tide
+only as a depth; the values are elevations, negative below it), EPSG:5714 for MSL and EPSG:5872 for HAT, and
+`extra.vertical_reference` gives `name` and a `note`. The note of the bathymetry in LAT says that its source grids
+keep the datum each provider states, in the Baltic mostly the Baltic Sea Chart Datum 2000, close to mean sea level;
+that in MSL says that EMODnet added the LAT-MSL difference of Deltares' GTSM tide model to its LAT grid, so where a
+source grid was not LAT, as in most of the Baltic, it was added to data that were not LAT. The sources of the
+Szczecin Lagoon and of the Baltic, country by country, are in ADR-067. Kartograf converts nothing.
+
+**Notices.** Before its request a cutout gives the `Info:` `cutout_size` (its cells and about 25 bytes a cell), in
+`--check` too. A tile larger than 100 MiB, or whose `HEAD` gives no size, gives the `Warning:` `download_size`
+before its transfer (D5 NETCDF, 242 MB; not D6 MSL, 80 MB), and the coastline always does (the member, the bytes to
+transfer and the ZIP).
+
+**Errors** (`validation_error`, exit 2, before any request, unless named otherwise):
+
+- `--vertical-crs` missing (`LAT, MSL` for the bathymetry, `LAT, MSL, HAT` for the coastline), or `MSL` for a cutout
+  (MSL is published as the ESRI ASCII tiles only);
+- none or more than one of `--bbox`, `--geometry`, `--tile`, `--region`, or one that does not belong to the product;
+- a cutout outside 36 W-43 E, 15 N-90 N, or of more than 10,000,000 cells: the error names the tiles of the area
+  (`--bbox 0,50,30,66 --bbox-crs EPSG:4326`: 442,368,000 cells, the tiles C4 to E7);
+- a tile Kartograf does not know (the error lists the 58), a tile in LAT without `--format`, a `--format` the
+  vertical reference is not published in, `--format` with the coastline;
+- a `--version` the registry does not know, or the coastline `2024`, refused with its reason: its only download is
+  one ZIP of 2.6 GB whose inner archives are compressed, so no range request reads one level;
+- a coastline ZIP whose length, member, size or CRC differs from the release Kartograf knows: `data_error` (exit 7,
+  `release_layout`, `ReleaseLayoutError`), nothing written; a server that answers a range request with the whole
+  file: `DownloadError` (`RANGE_UNSUPPORTED`), never the whole ZIP for one member; an ERDDAP answer that is not
+  NetCDF of the cells asked for, or a tile ZIP without its file: `DownloadError`.
+
+**Rights.** CC BY 4.0, EMODnet's terms of use; not for navigation. The sidecar (`license.attribution`,
+`extra.attribution`), the plans, the reports and `ATTRIBUTION.txt` of a plain write carry two lines: the citation
+of the release EMODnet asks for and its acknowledgement of data products (Nogat DEV §20 has no EMODnet line yet):
+
+```text
+EMODnet Digital Bathymetry (DTM 2024). EMODnet Bathymetry Consortium https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1
+This data product was created by EMODnet (https://emodnet.ec.europa.eu/en/), and is owned by the EU and licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
+```
+
+The coastline's first line is „EMODnet Bathymetry - World Coastline version 2022. Deltares (2023): EMODnet
+Bathymetry consortium https://doi.org/10.12770/36821cff-56db-4e96-8426-ddfe68240c4b”.
+
 ---
 
 ## 2. Python library
@@ -2275,7 +2387,7 @@ Every CLI command has one library function with the same choices
 `elevation availability` = `check_availability`,
 `boundaries download`, `cadastre download`, `models3d download`, `hydro
 download`, `names download`, `maps download` and `geodesy download` =
-`download_collection`/`check_collection`. An input error
+`download_collection`/`check_collection`, `sea download` = `download_sea`/`check_sea` (section 1.17). An input error
 is a `ValidationError` with the message of the `Error:` line of the CLI (English; the CLI prints it in the language of `--lang`, section 9); messages about data
 (CLI: `Info:`/`Warning:`) are a `Notice` in the result's `notices` field and via
 `on_notice`.
@@ -2808,11 +2920,11 @@ default pyproj. Cost, threads and layout variants: ARCHITECTURE 3.3.1.
 | `sheet_crs_mismatch`, `incomplete_campaign` | warning | sheet file in a different CRS than the sheet code; the latest campaign declares an incomplete sheet | `elevation`, `imagery download` |
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
-| `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request) | `--cutout` (PL) |
+| `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
-| `download_size`, `whole_country_size` | warning | unit file over 100 MiB or a country file: size before transfer (CAMELS-PL: the size of its two files, the bytes to transfer and the size of the ZIP) | collections, `landcover --whole-country`, true orthophoto and oblique orthophoto sheets |
+| `download_size`, `whole_country_size` | warning | unit file over 100 MiB or a country file: size before transfer (CAMELS-PL: the size of its two files, the bytes to transfer and the size of the ZIP); a `sea` tile over 100 MiB and every coastline member (its size, the bytes to transfer and the size of the release's ZIP) | collections, `landcover --whole-country`, true orthophoto and oblique orthophoto sheets, `sea download` |
 | `whole_archive` | warning | the server does not answer range requests: the whole ZIP of the release is downloaded to read the files from it | `hydro --product camels` |
 | `newer_release` | info | the record of the concept DOI names a release newer than every one Kartograf knows; it is not read until a Kartograf release adds it | `hydro --product camels` |
 | `area_omitted` | info | the area result deliberately omits source layers that are in the country file (PRG special boundaries, HY-NET, ZABAGED, the 34 attribute tables of PGW) | `boundaries`, `hydro`, `landcover download` |
@@ -4087,8 +4199,8 @@ failure to start prints `Error: ...` and the `kartograf-error/1` document as the
 | `--no-cache` | no metadata cache (exclusive with `--cache-file`) |
 | `--version` | the version |
 
-**Read only by default (AGI-1.3).** Without `--allow-writes` the 24 tools that only read work
-as usual, and each of the 13 tools that write and have a plan (the twelve data commands and
+**Read only by default (AGI-1.3).** Without `--allow-writes` the 25 tools that only read work
+as usual, and each of the 14 tools that write and have a plan (the thirteen data commands and
 `store init`) is offered as its **plan-only variant**: its input schema has no `update`,
 `plan`, `workers` or `summary`, `check` is fixed to `true` (the call may leave it
 out), its hints say `readOnlyHint: true`, and every call is the plan (`check: true` in the
@@ -4135,6 +4247,8 @@ not write does with the tool.
 | `kartograf_maps_list_sources` | `maps list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_geodesy_download` | `geodesy download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_geodesy_list_sources` | `geodesy list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_sea_download` | `sea download` | `download_sea` | `data` | `kartograf-download/1` | I, OW | plan |
+| `kartograf_sea_list_sources` | `sea list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_script_generate` | `script generate` | `generate_script` | `data` | `kartograf-script/1` | RO, I, OW | same |
 | `kartograf_sheet_parse` | `sheet parse` | `describe_sheet` | `discovery` | `kartograf-sheet/1` | RO, I | same |
 | `kartograf_commands_list` | `commands list` | `list_commands` | `discovery`, `core` | `kartograf-command-list/1` | RO, I | same |
@@ -4222,9 +4336,9 @@ them with the meaning of every allowed value. The same task, run and then planne
   client cancels does not stop a running download (versions are committed atomically, the
   result is dropped); closing stdio ends the server process.
 - Cost for the context of the agent: `tools/list` is long, because every property has its
-  catalog description and every tool the 3,000-character `outputSchema`: about 212,000
-  characters of compact JSON for the 37 tools of a server that writes (96,000 without the
-  `outputSchema`), 206,000 (90,000) for the same 37 tools of a server that does not, and 67,000
+  catalog description and every tool the 3,000-character `outputSchema`: about 226,000
+  characters of compact JSON for the 39 tools of a server that writes (103,000 without the
+  `outputSchema`), 220,000 (96,000) for the same 39 tools of a server that does not, and 67,000
   (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 17,000
   characters, and `structuredContent` repeats `content`. Claude Code defers the definitions
   and loads only the names and the `alwaysLoad` tools; for a client that loads all of them,
@@ -4241,8 +4355,8 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 
 <!-- generated: mcp-instructions from kartograf.mcp_server by scripts/generate_docs.py; do not edit -->
 ```text
-Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability. Read the store: kartograf_store_overview, kartograf_store_entries, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
-Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, path) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in bbox_crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt, ku or whole_country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
+Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability. Read the store: kartograf_store_overview, kartograf_store_entries, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
+Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, path) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in bbox_crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt, ku or whole_country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. update omitted fetches what is missing, update=upgrade fetches newer content when the source signals it (store only), update=force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with update=upgrade and plan.
 This server does not write: a command that writes only plans (check is true; update, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
 Results. A result is the envelope kartograf-result/1: status (ok, partial, failed), result (the document of the command), items (one per unit; a failed one has code and reason) and notices. partial and failed are results (isError false): read items. An error (isError true) is kartograf-error/1 with code, message, hint and details; details.option names the argument to fix. forbidden is a path outside --allow-dir or a write on a server that only plans.
@@ -4313,7 +4427,7 @@ requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, rea
 
 | Route | Commands |
 |---|---|
-| `POST /api/v1/<group>/download?check=true`, `POST /api/v1/soil/hsg?check=true` | the twelve data commands (eleven `download` and `soil hsg`): the plan only |
+| `POST /api/v1/<group>/download?check=true`, `POST /api/v1/soil/hsg?check=true` | the thirteen data commands (twelve `download` and `soil hsg`): the plan only |
 | `GET /api/v1/<group>/list-sources`, `GET .../list-layers`, `GET /api/v1/elevation/availability` | the sources, layers and availability |
 | `GET /api/v1/sheet/parse`, `GET /api/v1/sheet/find` | the sheets |
 | `GET /api/v1/commands/list`, `.../schema`, `.../guide`, `.../parse`; `POST /api/v1/commands/format` | the catalog, the guide and the line of a call |

@@ -1,7 +1,8 @@
 """Declare ``kartograf boundaries``.
 
-Boundaries and addresses - PRG (GUGiK), RUIAN and geomorphological units (CUZK) (ADR-042
-D9, D17; plan E, E3).
+Boundaries and addresses - PRG (GUGiK), RUIAN and geomorphological units (CUZK)
+(ADR-042 D9, D17; plan E, E3) and the state territories of national registers
+(ADR-066).
 """
 
 from kartograf.catalog.commands._collection import (
@@ -123,6 +124,12 @@ COMMANDS = collection_commands(
             },
             title=message(
                 "catalog_boundaries.example_cz_geomorphological_units_celky_rectangle"
+            ),
+        ),
+        Example(
+            {"product": "admin", "country": "fi", "whole_country": True},
+            title=message(
+                "catalog_boundaries.example_fi_state_territory_national_file"
             ),
         ),
     ),
