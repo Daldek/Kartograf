@@ -319,7 +319,7 @@ from kartograf.transform.crs import PinnedTransform
 from kartograf.transport.http import get_with_retry, make_gugik_session
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 __all__ = [
     # Cache

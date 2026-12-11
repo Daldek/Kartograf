@@ -3,7 +3,7 @@
 
 **Version:** 3.35
 **Date:** 2026-12-10
-**Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.12.0 released (2026-12-11); the changes after it in `docs/CHANGELOG.md` [Unreleased]
 
 ---
 
@@ -1569,4 +1569,4 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 
 **Document version:** 3.35
 **Last updated:** 2026-12-10
-**Status:** v0.11.0 released (2026-12-07); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.12.0 released (2026-12-11); the changes after it in `docs/CHANGELOG.md` [Unreleased]

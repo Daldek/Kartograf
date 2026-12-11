@@ -5,7 +5,11 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-11
+
+A minor release, the member of Nogat `v0.8.0` (the author's patch plan of 2026-12-11 for the release round
+after `candidate-21`): the group `sea` of EMODnet's bathymetry and coastline (ADR-067) and the state
+territories of Estonia, Finland, Lithuania, Latvia and Slovakia (ADR-066).
 
 ### Added
 
@@ -5706,7 +5710,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Daldek/Kartograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Kartograf/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Daldek/Kartograf/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Daldek/Kartograf/compare/v0.9.0...v0.10.0
