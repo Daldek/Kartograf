@@ -52,6 +52,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A parallel download on macOS no longer fails with `io_error` (`OSError: [Errno 22] Invalid argument`)
+  when one unit fails: macOS refuses a `mkdir` with `EINVAL` while the failed unit's cleanup removes the
+  empty `versions/.incoming` tree above it, and `ensure_dir` now retries that refusal as it retries the
+  vanished parent and Windows' "delete pending" (Nogat candidate-21, run 48759448156:
+  `test_bdoo_area_voivodeship_without_package_fails_alone` and
+  `test_laz_tile_failures_are_error_with_full_list`, exit 9 instead of 10).
 - Tests: the bash scripts of `script generate` are run on Windows by the bash on `PATH` (Git Bash), not by
   `System32\bash.exe`, the WSL launcher, which fails without a distribution; their output is read as UTF-8
   and the direct script's target is expected as the shell names it (`/c/...`). The MCP test of a scripted
