@@ -5,6 +5,14 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Tests: the browser test of a sheet picked on the map waits until that sheet is rendered under the
+  point it clicks, not only until some sheet of the view is: the sheets' tiles load one by one, and a
+  click on a tile not loaded yet picked nothing.
+
 ## [0.12.0] - 2026-12-11
 
 A minor release, the member of Nogat `v0.8.0` (the author's patch plan of 2026-12-11 for the release round
