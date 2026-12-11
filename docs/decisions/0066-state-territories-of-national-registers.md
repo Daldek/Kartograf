@@ -3,7 +3,7 @@
 **Date:** 2026-12-08
 **Status:** Accepted (step K of Nogat's plan `docs/plans/2026-12-08-obserwator-national-services.md`, approved by
 the author on 2026-12-08: „chyba ze bedzie ostry konflikt z licencja”; developed on the branch
-`feat/state-borders`); amends ADR-042 (D2: `--whole-country` of countries without areas; the unit package kinds
+`feat/state-borders`, released in 0.12.0); amends ADR-042 (D2: `--whole-country` of countries without areas; the unit package kinds
 `gml` and `geojson`)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
 `transport/http.py`), DEV §20 (the registers' lines come with step N of the plan)

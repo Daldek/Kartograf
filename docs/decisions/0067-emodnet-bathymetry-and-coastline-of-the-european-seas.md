@@ -3,7 +3,7 @@
 **Date:** 2026-12-10
 **Status:** Accepted (step K1 of Nogat's plan `docs/plans/2026-12-09-koga.md`, approved by the author on 2026-12-10,
 decision 14: „EMODnet only, without national depth data”; the basin outline dropped for good by the author's
-decision 15 of the same day; developed on the branch `feat/emodnet`)
+decision 15 of the same day; developed on the branch `feat/emodnet`, released in 0.12.0)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
 `transport/http.py`), DEV §20 (no `emodnet` line yet: decision 10), ADR-044 (no default that chooses the data),
 ADR-062 (the release default of a published data set)
