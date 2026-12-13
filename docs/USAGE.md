@@ -33,9 +33,10 @@ uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0
 uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
 ```
 
+`kartograf --version` checks the installation (it prints `kartograf 0.12.0`).
 The `server` extra adds the read-only HTTP server, and `gui` adds its page;
 the `mcp` extra adds the MCP SDK. The GUI is started with `kartograf gui serve`
-(section 1.16). For development, clone the repository and run
+and opens `http://127.0.0.1:8065/` (section 1.16). For development, clone the repository and run
 `uv sync --locked --all-extras`. No `.env` file is read (section 9).
 
 Kartograf is an alpha release (0.x); the source and user documentation are
