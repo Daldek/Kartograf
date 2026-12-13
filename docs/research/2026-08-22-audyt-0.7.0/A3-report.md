@@ -4,7 +4,7 @@ Zakres: przeczytane W CALOSCI: `kartograf/providers/cuzk/{client.py,sheets.py,dm
 `kartograf/cli/{_parser.py,download_cmd.py,parse_cmd.py,landcover_cmd.py,soilgrids_cmd.py,cache_cmd.py,commands.py}`.
 Pomocniczo (do weryfikacji kontraktow, nie audytowane jako obszar): `transform/crs.py`,
 `transport/{http.py,mosaic.py}`, `sources/{registry.py,sidecar.py,descriptor.py}`,
-`core/{parser_registry.py,parser_tm33.py}`, `docs/DECISIONS.md` (ADR-023, ADR-024), `docs/SCOPE.md`, `CLAUDE.md`.
+`core/{parser_registry.py,parser_tm33.py}`, [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1), [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)), [`docs/SCOPE.md`](../../SCOPE.md), `CLAUDE.md`.
 
 Metoda: czytanie pelnych plikow + grep; 343 testy `tests/test_cli.py tests/test_cuzk_*.py tests/test_parser_tm33.py`
 (zielone, 6,5 s); `mypy kartograf/cli/ kartograf/providers/cuzk/`; 8 wywolan `.venv/bin/kartograf download ...`
@@ -57,7 +57,7 @@ przejrzane, ale nie sa nowym kodem etapu 1 i nie znalazlem tam bledow logicznych
   Symulacja calego zadania (CZ=0, GUGiK rzuca `DownloadError` jak w `providers/pl/gugik.py:544`
   "No NMT ... data available for ..."): `rc = 1` przy poprawnie pobranym pliku CZ.
 - Weryfikacja: skrypty `h7.py` (kraje + lista arkuszy, `find_sheets_for_bbox` liczone realnie) i `h14.py`
-  (patch `_run_cz` -> 0, `_download_godlo_list` -> `DownloadError`; wynik `rc=1`). ADR-023 "Ustalenia dodatkowe" pkt 4
+  (patch `_run_cz` -> 0, `_download_godlo_list` -> `DownloadError`; wynik `rc=1`). [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) "Ustalenia dodatkowe" pkt 4
   opisuje wylacznie kierunek odwrotny (zadanie do CUZK dla bboxa w PL) i zapewnia, ze skutkiem jest raster nodata,
   "a nie blad" — kierunek PL nie jest udokumentowany i konczy sie twardym bledem plus 9-16 zbednymi zapytaniami HTTP.
 - Proponowana naprawa: w trybie `auto` traktowac kraj, ktorego zadanie sie nie powiodlo, jako "brak pokrycia" gdy
@@ -169,12 +169,12 @@ przejrzane, ale nie sa nowym kodem etapu 1 i nie znalazlem tam bledow logicznych
 ### A3-10 [Minor] `server_reprojection=True` w deskryptorach CZ przeczy wiazacej regule ADR-024
 - Plik: `kartograf/sources/registry.py:240` i `:281`
 - Twierdzenie: deskryptor (deklarowane "zrodlo prawdy") nadal reklamuje reprojekcje serwerowa dla kanalow
-  `ARCGIS_IMAGE` CZ, mimo ze ADR-024 zakazuje jej uzycia takze dla przyszlych zrodel DE/SK; pole nie jest
+  `ARCGIS_IMAGE` CZ, mimo ze [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zakazuje jej uzycia takze dla przyszlych zrodel DE/SK; pole nie jest
   konsumowane przez zaden kod produkcyjny (tylko asercje w `tests/test_sources_registry.py:190,216`).
 - Dowod: `grep -rn "server_reprojection" kartograf/` -> definicja (`descriptor.py:45`) + dwa `True` w registry;
   zero odczytow poza testami. `notes` obu kanalow puste.
 - Weryfikacja: grep.
-- Proponowana naprawa: dopisac w `notes` kanalu (albo w docstringu pola) zdanie z ADR-024
+- Proponowana naprawa: dopisac w `notes` kanalu (albo w docstringu pola) zdanie z [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)
   ("serwer POTRAFI reprojektowac, ale Kartograf tego nie uzywa — gubi datum shift"), zeby kolejny silnik
   nie potraktowal flagi jako zaproszenia.
 - Pewnosc: wysoka
@@ -206,8 +206,8 @@ przejrzane, ale nie sa nowym kodem etapu 1 i nie znalazlem tam bledow logicznych
 
 ### A3-13 [Minor] Sidecary LAZ w trybie `--bbox`/`--geometry` nie dostaja `extra.parent_request`
 - Plik: `kartograf/cli/download_cmd.py:864-891` (`_write_laz_sidecar` — `extra` bez `parent_request`)
-- Twierdzenie: CHANGELOG ("Sidecary PL w trybie `--bbox`/`--geometry` ... dostaja teraz dodatkowo
-  `extra.parent_request`") i ADR-023 (f.1: "zawsze w trybie bbox/geometry") czytane doslownie obejmuja takze
+- Twierdzenie: [CHANGELOG](../../CHANGELOG.md) ("Sidecary PL w trybie `--bbox`/`--geometry` ... dostaja teraz dodatkowo
+  `extra.parent_request`") i [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (f.1: "zawsze w trybie bbox/geometry") czytane doslownie obejmuja takze
   `--product laz`, ktory omija `_dispatch_area` i pisze sidecary wlasnym helperem.
 - Dowod: `_cmd_download_laz` nigdy nie wola `_build_parent_request`; `_write_laz_sidecar` przekazuje
   `extra={"godlo_kafla", "rok", "gestosc", "url"}`.
@@ -217,7 +217,7 @@ przejrzane, ale nie sa nowym kodem etapu 1 i nie znalazlem tam bledow logicznych
 - Pewnosc: srednia (mozliwe, ze zakres reguly byl od poczatku wezszy)
 
 ## Pozytywy (krotko, max 5 punktow)
-1. **ADR-024 dotrzymany**: `imageSR` w `_export_single` pochodzi wylacznie od `image_sr` przekazanego przez
+1. **[ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) dotrzymany**: `imageSR` w `_export_single` pochodzi wylacznie od `image_sr` przekazanego przez
    `_export_raster`, ktore w OBU galeziach ustawia `NATIVE_CRS`; nie znalazlem sciezki (godlo TM33, `--target-crs`,
    kafelkowanie), ktora wyslalaby do serwera uklad inny niz 5514. Warp lokalny wymusza przypieta operacje.
 2. **Sidecar CZ zgodny z kontraktem** — sprawdzony end-to-end offline (`--country cz --bbox ... --target-crs EPSG:2180

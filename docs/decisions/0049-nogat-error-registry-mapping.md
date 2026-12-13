@@ -36,7 +36,7 @@ release 0.8.0 is not tagged, so the change breaks consumers without a migration 
    `hint` and `command` are left out when empty. The `exception` field is dropped: the class
    name is an implementation detail, and `code` with `reason` identifies the failure.
 4. The tables of the exit codes and of the errors are data of `kartograf.error_report`;
-   the two tables of `docs/USAGE.md` 9.3 are generated from them and a contract test checks
+   the two tables of [`docs/USAGE.md`](../USAGE.md) 9.3 are generated from them and a contract test checks
    them.
 5. A result with `ok: false` keeps exit code 1 until the result envelope replaces it with
    the outcomes 10 and 11 (a later step of the adoption).

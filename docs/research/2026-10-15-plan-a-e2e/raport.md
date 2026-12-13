@@ -3,8 +3,8 @@
 Galaz `feat/plan-a-elevation-pl` po rebase na `develop` z manifestem projektu
 (`2004f73`). CLI z korzenia worktree (`python -m kartograf.cli.commands`),
 cache metadanych w korzeniu worktree, dane wylacznie w `<katalog-danych>`
-(jawne `-o`). Plan: `docs/superpowers/plans/2026-10-15-plan-a-elevation-pl.md`
-(Task 9), decyzje: ADR-041 z uzupelnieniem.
+(jawne `-o`). Plan: [`docs/superpowers/plans/2026-10-15-plan-a-elevation-pl.md`](../../superpowers/plans/2026-10-15-plan-a-elevation-pl.md)
+(Task 9), decyzje: [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) z uzupelnieniem.
 
 ## Brama (koncowe drzewo)
 

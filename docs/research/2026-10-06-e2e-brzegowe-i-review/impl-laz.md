@@ -1,9 +1,9 @@
 # Naprawa LAZ — implementacja (2026-10-07)
 
 Galaz `refactor/laz` (worktree `Kartograf-laz`), baza `a7bf7a8`. Zrodla:
-`e2e-b-orto-laz-wycinek.md` (C13, UWAGI LAZ 1 i 3), `review-1-duplikacje.md`
-(D17), `review-2-deklaracje.md` (N6, N15), `raport-koncowy.md` (backlog: LAZ
-dubluje obszar, LAZ bez `parent_request`). Decyzja: nowy **ADR-029**.
+[`e2e-b-orto-laz-wycinek.md`](e2e-b-orto-laz-wycinek.md) (C13, UWAGI LAZ 1 i 3), [`review-1-duplikacje.md`](review-1-duplikacje.md)
+(D17), [`review-2-deklaracje.md`](review-2-deklaracje.md) (N6, N15), [`raport-koncowy.md`](raport-koncowy.md) (backlog: LAZ
+dubluje obszar, LAZ bez `parent_request`). Decyzja: nowy **[ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)**.
 
 ## Wynik koncowy
 
@@ -13,7 +13,7 @@ dubluje obszar, LAZ bez `parent_request`). Decyzja: nowy **ADR-029**.
   96 files already formatted.
 - `mypy kartograf/`: 32 bledy; lista bez numerow linii **identyczna** z baza
   `a7bf7a8` (zaden z nich nie lezy w zmienianych plikach).
-- `docs/DECISIONS.md`: CRLF zachowane (1453 linii = 1453 `\r`); pozostale
+- [`docs/DECISIONS.md`](../../DECISIONS.md): CRLF zachowane (1453 linii = 1453 `\r`); pozostale
   pliki bez zmian koncowek.
 - Nietkniete (zgodnie z zadaniem): `_download_with_retry`, `_make_request`,
   `_save_response` w `gugik_laz.py`, sekcje CLI spoza LAZ.
@@ -26,7 +26,7 @@ dubluje obszar, LAZ bez `parent_request`). Decyzja: nowy **ADR-029**.
    (50 MB).
 2. **D17.** Pula watkow, sidecar kafla i porazki kafli zyly w
    `_cmd_download_laz`; biblioteka nie miala API pobierania LAZ.
-3. **N15.** Sidecar LAZ bez `extra.parent_request` (errata ADR-023 pkt 8).
+3. **N15.** Sidecar LAZ bez `extra.parent_request` (errata [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 8).
 
 ## Decyzje projektowe
 
@@ -116,9 +116,9 @@ CLI dwuetapowe (select -> `Info:`/`Found N` -> run), bo drukuje miedzy krokami.
 ### `parent_request` (N15)
 
 `_laz_parent_request(args, bbox)` w CLI: tylko `--bbox`/`--geometry`
-(ADR-023 (f).1, godlo -> brak klucza); `--bbox` w ukladzie PODANYM (jak
+([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (f).1, godlo -> brak klucza); `--bbox` w ukladzie PODANYM (jak
 tory NMT), `--geometry` jako obwiednia EPSG:2180, `countries: ["PL"]`.
-Errata ADR-023 pkt 8 usunieta, ARCHITECTURE 3.4 / README poprawione.
+Errata ADR-023 pkt 8 usunieta, [ARCHITECTURE 3.4](../../ARCHITECTURE.md#34-extraparent_request) / README poprawione.
 
 ### Zachowane
 
@@ -167,7 +167,7 @@ Kazda mutacja przywracana z kopii zrodla; `git status` czysty po przebiegu.
 | `dfe1372` | feat(laz): wybor kafli wg pokrycia obszaru od najnowszego rocznika |
 | `a14febe` | feat(laz): API biblioteki download_laz_area, parent_request w sidecarze |
 | `a184194` | test(laz): kolejnosc w roku po akt_data (mutacja M8) |
-| `bd07710` | docs(laz): ADR-029, ARCHITECTURE 3.4/4.7, CLAUDE.md, README/PRD/SCOPE, CHANGELOG; errata N15 usunieta |
+| `bd07710` | docs(laz): [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library), [ARCHITECTURE 3.4](../../ARCHITECTURE.md#34-extraparent_request)/4.7, CLAUDE.md, README/PRD/SCOPE, [CHANGELOG](../../CHANGELOG.md); errata N15 usunieta |
 | (ten) | docs(research): raport impl-laz |
 
 ## Weryfikacja na zywo (jedno uruchomienie, 2026-10-07)

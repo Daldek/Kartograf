@@ -6,7 +6,7 @@ bez zmian kodu. **Metoda:** `kartograf <komenda> --help` kazdej komendy,
 `inspect.signature` wszystkich wywolywalnych z `__all__`, lektura torow CLI
 (`cli/download_cmd.py`, `landcover_cmd.py`, `soilgrids_cmd.py`,
 `parse_cmd.py`, `cache_cmd.py`, `commands.py`), parsowanie 67 przykladow CLI
-z `README.md`/`docs/USAGE.md`/`docs/ARCHITECTURE.md` przez
+z `README.md`/[`docs/USAGE.md`](../../USAGE.md)/[`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) przez
 `create_parser().parse_args` i sprawdzenie wymaganych flag (bez sieci), smoke
 bibliotek z bbox spoza EPSG:2180 (walidacja przed siecia).
 
@@ -120,7 +120,7 @@ dopuszczalna wartoscia").
 ### R4. Arkusz CZ bez publicznego API — znana decyzja, do zapisania
 
 `check_cz_sheet`/`run_cz_sheet` (`download/cz_sheets.py`) poza `__all__`;
-decyzja 9 planu 2/3 magazynu. Nie ma jej w `docs/DECISIONS.md`
+decyzja 9 planu 2/3 magazynu. Nie ma jej w [`docs/DECISIONS.md`](../../DECISIONS.md)
 [INFERENCE: nie przeszukiwano wszystkich ADR pod tym katem; backlog wymienia
 ja jako "do zapisania"].
 
@@ -186,7 +186,7 @@ polsku; `parse`, `cache`, `landcover list-*` po angielsku), bledy tez
 - `README.md:83` `print(result.path)` — `PlCutoutResult` nie ma `path`
   (pola: `file`, `all_nodata`, `masked_pixels`, `zero_pixels`, `stale`);
   ma byc `result.file.path`. BLAD.
-- 67 przykladow CLI (`README.md`, `docs/USAGE.md`, `docs/ARCHITECTURE.md`):
+- 67 przykladow CLI (`README.md`, [`docs/USAGE.md`](../../USAGE.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)):
   wszystkie parsuja sie i maja wymagane flagi danych.
 
 ## 3. Rekomendacje
@@ -195,7 +195,7 @@ polsku; `parse`, `cache`, `landcover list-*` po angielsku), bledy tez
 |---|---|---|---|
 | R10 | Poprawic `README.md:83` na `result.file.path` | teraz | zepsuty przyklad |
 | R6 | Bledy danych wejsciowych w publicznych sciezkach: `ValueError` -> `ValidationError` (wariant B, bez dziedziczenia z `ValueError`); bledy wewnetrznych niezmiennikow (np. `campaigns.py:121`, `links.py:212`, `providers/pl/wcs.py:145`) zostaja wbudowane; nieznane argumenty = `TypeError` (konwencja Pythona); usunac obejscia CLI `except ValueError` (`landcover_cmd.py:248`, `download_cmd.py:1054`, `2411`); regula w STANDARDS 11 | 0.8.0 | DECYZJA uzytkownika 2026-10-12: wariant B; jedna hierarchia `KartografError`; wariant A (`ValidationError(KartografError, ValueError)`) zmienilby po cichu ~25 wewnetrznych `except ValueError` (np. `skorowidz.py:153`, `cuzk/sheets.py:258`) |
-| R3 | HSG tylko `mean`: usunac `stat` z `calculate_hsg_by_*`/`check_hsg_by_*` (BREAKING w CHANGELOG [0.8.0]) | 0.8.0 | DECYZJA uzytkownika 2026-10-12; parametr z jedna dopuszczalna wartoscia |
+| R3 | HSG tylko `mean`: usunac `stat` z `calculate_hsg_by_*`/`check_hsg_by_*` (BREAKING w [CHANGELOG](../../CHANGELOG.md) [0.8.0]) | 0.8.0 | DECYZJA uzytkownika 2026-10-12; parametr z jedna dopuszczalna wartoscia |
 | R2 | Ujednolicic tor arkuszy PL: `download_sheet(s)` zwraca obiekt wyniku z `VersionedFile` (jak pozostale tory) i przyjmuje `plan=`; `download_pl_cutout`/`download_cz_cutout`/`download_laz_area` dostaja `plan=`; `check_cz_cutout` przyjmuje `target_crs` jak `download_cz_cutout` | 0.8.0 | 0.8.0 i tak lamie API toru PL (Hydrograf migruje raz); po wydaniu kazda z tych zmian bylaby kolejnym BREAKING |
 | R5 | Do `__all__`: `get_overall_bbox`, `transform_bbox`, funkcja budujaca `parent_request`; `find_sheets_for_bbox` z PL-1992 tylko 1:10000 (walidacja w bibliotece, CLI ja woła) | 0.8.0 | CLI nie powinno miec walidacji danych, ktorej nie ma biblioteka |
 | R1 | Przeniesc orkiestracje `--country auto` (`_dispatch_area`, `_pl_only_flags`, `_validate_cross_country`, wartosci per kraj, czesciowy sukces) do publicznej funkcji biblioteki; CLI ja wola (R11) | 0.8.0 | decyzja uzytkownika 2026-10-12: zgodnosc zachowania niezaleznie od sposobu uruchomienia, zamiast zapisu "tylko CLI" |
@@ -211,4 +211,4 @@ Do naprawy bez decyzji: R10. Kolejnosc: R2 (wspolny ksztalt wyniku i planu
 to warunek R11), potem R11 (z R1, R4, R5) i R12; R13 powstaje rownolegle
 jako siatka dla calosci. Wszystkie punkty R1-R13 zdecydowane przez
 uzytkownika 2026-10-12 (R8 pozniej). Projekt wdrozenia:
-`docs/superpowers/specs/2026-10-12-cli-api-consistency-design.md`.
+[`docs/superpowers/specs/2026-10-12-cli-api-consistency-design.md`](../../superpowers/specs/2026-10-12-cli-api-consistency-design.md).

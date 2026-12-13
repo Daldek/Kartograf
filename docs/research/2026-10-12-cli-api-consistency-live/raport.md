@@ -1,6 +1,6 @@
 # Weryfikacja na zywo: spojnosc CLI i API (2026-10-12)
 
-Plan: `docs/superpowers/plans/2026-10-12-cli-api-consistency.md`, Task 17.
+Plan: [`docs/superpowers/plans/2026-10-12-cli-api-consistency.md`](../../superpowers/plans/2026-10-12-cli-api-consistency.md), Task 17.
 Galaz `chore/cli-api-consistency` (stan po `e24c0fc`). Dane w
 `<katalog-danych>/cli-api-2026-10-12/<scenariusz>/{cli,api}` (sciezka od
 uzytkownika, poza repo; STANDARDS 6.4). Uruchomienie z korzenia repo

@@ -10,7 +10,7 @@ zrasteryzowane (`rasterio.features.rasterize`, srodki pikseli) do maski
 "pokrycie wg skorowidza"; pobrane wszystkie arkusze kombinacji, mozaika
 (`rasterio.merge`), maska "sa dane" (wartosc != -9999); maska ladu PL
 z PRG (`providers/pl/prg.py::fetch_land_mask`, ta sama co w wycinkach
-ADR-035). Pliki: `<katalog-probek>/pokrycie/`.
+[ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)). Pliki: `<katalog-probek>/pokrycie/`.
 
 ## Wyniki
 
@@ -39,9 +39,9 @@ pokrycie wg skorowidza dokladnie 100,0000%; 2018 (1 m: 58,38%; 5 m i 25 m:
 3. **Prawdziwe braki sa wewnatrz arkuszy `NIE` i skorowidz ich nie
    pokazuje:** poligon arkusza `NIE` to caly arkusz (pokrycie wg
    skorowidza 100%), a dane pokrywaja 91,5% ladu. Bez pobrania pliku
-   (albo lokalnej wersji z `extra.coverage`, ADR-033/ADR-036 D13) nie da
+   (albo lokalnej wersji z `extra.coverage`, [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)/[ADR-036](../../DECISIONS.md#adr-036-versioned-store) D13) nie da
    sie policzyc pokrycia takiej kombinacji.
-4. **"Pelny arkusz" znaczy "pelny w granicach Polski"** (ADR-033):
+4. **"Pelny arkusz" znaczy "pelny w granicach Polski"** ([ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)):
    arkusze TAK nie maja danych nad morzem - pokrycie trzeba liczyc
    wzgledem ladu PL (maska PRG), inaczej bbox przy brzegu nigdy nie
    bedzie "pelny".

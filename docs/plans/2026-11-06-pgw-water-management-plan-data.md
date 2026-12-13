@@ -6,8 +6,8 @@ plan is that plan's step 1 and carries out its decision D1; design details by de
 author before the merge, DEV-3.3)
 
 Requirements: DEV-17.4, HUB-5.2 (the producer first: Hydrograf's step 3 reads the GeoPackage of this product),
-DEV §19 through ADR-054 (plain mode and the store), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-4. Decision record:
-[ADR-059](../decisions/0059-pgw-water-management-plan-data.md). PROGRESS item 27.
+DEV §19 through [ADR-054](../decisions/0054-data-output-plain-mode-store-and-default-root.md) (plain mode and the store), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-4. Decision record:
+[ADR-059](../decisions/0059-pgw-water-management-plan-data.md). [PROGRESS](../PROGRESS.md) item 27.
 
 ## Goal
 
@@ -28,17 +28,17 @@ reads the GeoPackage; the Hydroni store gets both files in Nogat's step 6.
 
 | Fact | Consequence |
 |---|---|
-| `hydro` has one product, `network` (HY-NET, CZ; ADR-042 D16), and neither `--sheet` nor `--teryt` | `pgw` is the first PL product of the group |
+| `hydro` has one product, `network` (HY-NET, CZ; [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D16), and neither `--sheet` nor `--teryt` | `pgw` is the first PL product of the group |
 | The materials page links one spatial file, `wody.isok.gov.pl/api/repo-mdd/publ/download/file/bccfebcf31ac47799fe1de6294b73c29/geobaza-2apgw-ver-20230915-gdb-zip`: `HEAD` 200 without authentication, `application/zip`, 142,048,450 B, no `ETag`, no `Last-Modified` | a national file without a cheap freshness signal; the URL names the edition |
 | The ZIP holds one File Geodatabase, `Geobaza_2aPGW_ver_20230915.gdb/`: 25 spatial layers in `PGW_WP` (16), `JCWPd` (1) and `SIG` (8), and 34 attribute tables | the area GeoPackage takes the spatial layers; the tables stay in the archive |
 | Every layer carries an ESRI definition of the CS92 grid (ESRI:102173); pyproj 3.8 (PROJ 9.8.1) does not equate it with EPSG:2180, whose datum is ETRF2000-PL in the current EPSG dataset | EPSG:2180 is written after a check of the projection; nothing is reprojected |
 | GDAL reads the geodatabase inside the ZIP: the 25 layers of the Hydroni envelope (70 x 78 km) in 11.2 s from the NAS; its 14 non-empty layers make a 14.7 MB GeoPackage | an area is read from the stored archive in seconds |
 | `pyogrio` (GDAL 3.12.4 in the environment) writes a File Geodatabase with feature datasets offline | test fixtures and the consumer fixture are built without the network |
-| The collection engines (ADR-042, ADR-043), the derived versions of `soil hsg`, plain mode (ADR-054) and `extra.parent_request` exist | reused, see Modules |
+| The collection engines ([ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data), [ADR-043](../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)), the derived versions of `soil hsg`, plain mode ([ADR-054](../decisions/0054-data-output-plain-mode-store-and-default-root.md)) and `extra.parent_request` exist | reused, see Modules |
 
 ## Options
 
-ADR-059 records each option with its reason: the area result (fetch the archive per request; a provider class; the
+[ADR-059](../decisions/0059-pgw-water-management-plan-data.md) records each option with its reason: the area result (fetch the archive per request; a provider class; the
 stored archive and a GeoPackage derived from it), the area of `--geometry` (its features; its envelope), `--layers`
 not given (`PGW_WP`; required; every layer), the freshness signal (`http`; `metadata` from the page; `metadata`
 from the registry; `none` with the edition as label), the CRS (reproject; write EPSG:2180 after a check) and the
@@ -46,7 +46,7 @@ GeoPackage layer names (the source names; ASCII names).
 
 ## Decision
 
-ADR-059, in short:
+[ADR-059](../decisions/0059-pgw-water-management-plan-data.md), in short:
 
 1. `pl.pgw.pgw` in the source registry, product `pgw` of the group `hydro`, `provider` `PGW Wody Polskie`.
 2. One edition, the file of 2023-09-15: version label `2023-09-15` (`label_source="edition"`), a ZIP member ending
@@ -77,7 +77,7 @@ ADR-059, in short:
 - The version label is the publication date `2023-09-15`; the plan's edition `2apgw-20230915` is the name of the
   file of that edition.
 - For `--geometry`, "the features that intersect the area" means its envelope, as for every collection area
-  (ADR-058 decision 4); Hydrograf intersects the units with its own polygon.
+  ([ADR-058](../decisions/0058-geometry-requests-select-by-features.md) decision 4); Hydrograf intersects the units with its own polygon.
 - In plain mode every area request downloads the archive: only the store keeps it for reuse.
 
 ## Interface changes
@@ -119,14 +119,14 @@ runs once before the merge.
 
 | # | Step | Main files | Proof |
 |---|---|---|---|
-| 1 | This plan, ADR-059, PROGRESS item 27 | `docs/plans/`, `docs/decisions/0059-*.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md` | – |
+| 1 | This plan, [ADR-059](../decisions/0059-pgw-water-management-plan-data.md), [PROGRESS](../PROGRESS.md) item 27 | `docs/plans/`, `docs/decisions/0059-*.md`, [`docs/DECISIONS.md`](../DECISIONS.md), `docs/PROGRESS.md` | – |
 | 2 | Descriptor: `ArchiveLayersParams`, `pl.pgw.pgw` with its two channels, licence and attribution, source texts | `sources/descriptor.py`, `sources/registry.py`, `messages/legal.py`, `messages/sources.py` | registry tests: naming convention, signal inventory, one national channel per archive channel, unique layer names |
 | 3 | The national archive (`--whole-country`) in the store and in plain mode, `--check`; fixtures `tests/fixtures/pl/pgw/` (the `HEAD` answer of 2026-11-06; a cut of the real archive written by GDAL with the published datasets, names, fields and CRS definition; `README.md` with the recipe) | the fixtures and `tests/integration/`; no engine change expected (`run_job` labels a package by its `PackageVariant.edition`) | stored 1:1, edition marker missing = error, HTML on 200, 404 |
 | 4 | The writer of the archive layers of an area | `transform/gpkg.py` | unit tests on the cut: rectangle selection with the boundary, empty layer with schema, identifier order and field, ASCII names and `DESCRIPTION`, CRS check, missing layer, no geodatabase, equal bytes twice |
 | 5 | The area: archive channel, parent and derived jobs, reuse by the archive `sha256`, `inputs`, `AREA_OMITTED`, `no_data`, `layers` in the API and the segment, plain mode, `check_collection` items | `download/collections.py` | integration tests of each, offline |
-| 6 | Catalog and CLI: `layers`, rule, examples, the `hydro` texts; regenerate `AGENTS.md`, `llms.txt`, the USAGE 8.3/8.6 tables and `_output_schema.py` where they change | `catalog/commands/hydro.py`, `_collection.py`, `messages/catalog_hydro.py` | parity scenarios in `tests/contract/test_parity_collections.py` (area with `--layers`, `--whole-country`, `--check`), JSON contract with `inputs` |
+| 6 | Catalog and CLI: `layers`, rule, examples, the `hydro` texts; regenerate `AGENTS.md`, `llms.txt`, the [USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes)/8.6 tables and `_output_schema.py` where they change | `catalog/commands/hydro.py`, `_collection.py`, `messages/catalog_hydro.py` | parity scenarios in `tests/contract/test_parity_collections.py` (area with `--layers`, `--whole-country`, `--check`), JSON contract with `inputs` |
 | 7 | `kartograf.testing` fixture; `command_for_file` of both files | `testing.py`, `tests/` | fixture tests, rebuilt and refused commands |
-| 8 | Documentation: ARCHITECTURE 3.1, 3.2, 3.3 (rule 9), 4.10 and 5; USAGE 1 (a PGW section), 2 and 7; SCOPE 2, 5 and 7; PRD (a feature section); README and `CLAUDE.md` (the sources); CHANGELOG `[Unreleased]`; PROGRESS item 27 closed | `docs/`, `README.md`, `CLAUDE.md` | the documentation tests |
+| 8 | Documentation: [ARCHITECTURE 3.1](../ARCHITECTURE.md#31-sourcedescriptor-and-storage_subdir-templates), 3.2, 3.3 (rule 9), 4.10 and 5; [USAGE 1](../USAGE.md#1-cli) (a PGW section), 2 and 7; [SCOPE 2](../SCOPE.md#2-scope---version-080), 5 and 7; [PRD](../PRD.md) (a feature section); README and `CLAUDE.md` (the sources); [CHANGELOG](../CHANGELOG.md) `[Unreleased]`; [PROGRESS](../PROGRESS.md) item 27 closed | `docs/`, `README.md`, `CLAUDE.md` | the documentation tests |
 | 9 | Smoke on the real archive into a store outside `/tmp` (`/mnt/magazyn/agent-tmp/pgw-rozpoznanie/store`): `--whole-country`; the Hydroni area `--geometry /mnt/magazyn/agent-tmp/Hydroni/Obszar_h_07_dissolved.gpkg --layers PGW_WP` twice (download, then `local` and `reused`); `--check`; plain mode; one `live` test of the published `HEAD` | – | the outputs, recorded in Results |
 
 After step 9: `scripts/gate.sh`, the author's review of `git log develop..feature/pgw` and his approval of the merge
@@ -139,7 +139,7 @@ into `develop` (DEV-3.3).
   and the water-body cards (`karty.apgw.gov.pl:4200`): Nogat plan D1.
 - The 34 attribute tables in the area GeoPackage: they stay in the archive (`AREA_OMITTED` says so).
 - Selecting by the features of a geometry instead of its envelope, and a freshness signal for a new edition
-  (ADR-059 options B1 and D).
+  ([ADR-059](../decisions/0059-pgw-water-management-plan-data.md) options B1 and D).
 - `--sheet` and `--teryt` in `hydro`, and the archival materials of earlier cycles.
 
 ## Risks
@@ -159,7 +159,7 @@ into `develop` (DEV-3.3).
 
 (filled in per step)
 
-- Step 1: this plan, ADR-059 and PROGRESS item 27.
+- Step 1: this plan, [ADR-059](../decisions/0059-pgw-water-management-plan-data.md) and [PROGRESS](../PROGRESS.md) item 27.
 - Step 2, with step 3 and the archive part of step 7: `pl.pgw.pgw` and its national channel
   (`--whole-country` stores the ZIP 1:1, label `2023-09-15`, the edition marker required, signal `none`), the
   `hydro` texts and an example, the attribution in `messages/legal.py`; `kartograf.testing.build_pgw_archive` and

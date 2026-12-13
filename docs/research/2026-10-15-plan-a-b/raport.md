@@ -153,7 +153,7 @@ zostaje bez zmian.
 - Arkusze 0,5 m z probek katalogu: NMT `N-33-58-A-c-1-4` (zgloszenie
   84020, 4202x2600 px, piksel 0,5 m) i NMPT `N-33-58-A-d-1-2` (84018);
   WMS i WFS zwracaja je w warstwie 2025.
-- Wycinek WCS (`docs/research/2026-10-11-wcs-cutouts/raport.md` 2-3) daje
+- Wycinek WCS ([`docs/research/2026-10-11-wcs-cutouts/raport.md` 2](../2026-10-11-wcs-cutouts/raport.md#2-siatki-arkuszy)-3) daje
   technicznie 0,5 m, ale jest kompozycja lotow serwera; spec 3.2 zostawia
   `--cutout` w 1 m.
 - `pokrycie.md` (dodatek): pelne kafle LAZ tej samej kampanii nie wyznaczaja

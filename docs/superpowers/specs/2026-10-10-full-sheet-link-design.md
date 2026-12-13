@@ -2,23 +2,23 @@
 
 **Data:** 2026-10-10
 **Status:** zaakceptowany przez uzytkownika 2026-10-10 (decyzje w sekcji 0);
-WDROZONY 2026-10-10 (ADR-033, merge `feat/full-sheet-link` do `develop`);
-plan `docs/superpowers/plans/2026-10-10-full-sheet-link.md`, raport
-`docs/research/2026-10-10-full-sheet-link/raport.md`
+WDROZONY 2026-10-10 ([ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet), merge `feat/full-sheet-link` do `develop`);
+plan [`docs/superpowers/plans/2026-10-10-full-sheet-link.md`](../plans/2026-10-10-full-sheet-link.md), raport
+[`docs/research/2026-10-10-full-sheet-link/raport.md`](../../research/2026-10-10-full-sheet-link/raport.md)
 **Wersja docelowa:** 0.7.2 (galaz `feat/full-sheet-link` z `develop`)
 **Dokumenty zrodlowe:**
-- ADR-028 (wybor rekordu: najnowsza `(aktualnosc, dt_pzgik, url)`, bez
+- [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (wybor rekordu: najnowsza `(aktualnosc, dt_pzgik, url)`, bez
   preferencji pelnego arkusza), decyzja D4/D9 z 2026-09-29
-- ADR-030 (d) (dowiazanie do najnowszej LOKALNEJ kampanii, nigdy wstecz)
+- [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) (dowiazanie do najnowszej LOKALNEJ kampanii, nigdy wstecz)
   + errata 3 (CZ bez kampanii), errata 4 (wylacznie hardlink -> kopia),
   errata 5 (I-1)
-- ADR-032 / spec `2026-10-09-year-range-selection-design.md` sekcja 0
+- [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) / spec [`2026-10-09-year-range-selection-design.md` sekcja 0](2026-10-09-year-range-selection-design.md#0-errata-2026-10-10--model-a-nadrzedna-wobec-sekcji-2-11)
   (model A: flagi roku = filtr, `--campaigns` = liczba lotow; U15
   `Info:` o dowiazaniu spoza przedzialu), Q2a (opcja `--full-sheet`)
-- E13 (`docs/research/2026-10-06-e2e-brzegowe-i-review/cykl-e2e.md`),
+- E13 ([`docs/research/2026-10-06-e2e-brzegowe-i-review/cykl-e2e.md`](../../research/2026-10-06-e2e-brzegowe-i-review/cykl-e2e.md)),
   `raport-koncowy.md` sekcja 4 (kierunki (a)-(c)),
   `pokrycie-kampanii.md` (pomiar 8 par)
-- backlog `docs/PROGRESS.md` "Do 0.7.2" pozycja (c)
+- backlog [`docs/PROGRESS.md`](../../PROGRESS.md) "Do 0.7.2" pozycja (c)
 
 ---
 
@@ -44,7 +44,7 @@ rekordem, w 8 istnieje starszy pelny lot; pokrycie niepelnego od 0,9 %
 (NMT N-34-139-C-a-3-1, okno 255 x 422 px) do 98,9 %. Pozostale 6 to
 glownie NMT 0,5 m bez zadnego pelnego lotu.
 
-Regula ADR-028 zostaje: drugie dowiazanie OBOK standardowego, nie zmiana
+Regula [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) zostaje: drugie dowiazanie OBOK standardowego, nie zmiana
 klucza standardowego.
 
 ### 1.2 Cel
@@ -52,7 +52,7 @@ klucza standardowego.
 1. Dla kazdego arkusza z co najmniej jednym lokalnym lotem pelnym
    (`full_sheet is True`) wsrod lotow zadania powstaje drugie dowiazanie
    `<segment>/full_sheet/<hierarchia>/<godlo>.<ext>` do najnowszego
-   takiego lotu (klucz ADR-028), z sidecarem jak sciezka standardowa.
+   takiego lotu (klucz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)), z sidecarem jak sciezka standardowa.
 2. `--full-sheet` dociaga najnowszy pelny lot, gdy najnowszy nie jest
    pelny — uzytkownik dostaje uzywalny plik bez `--campaigns all`.
 3. Drzewo standardowe nie zmienia znaczenia; biblioteka zwraca sciezke
@@ -60,11 +60,11 @@ klucza standardowego.
 
 ### 1.3 Poza zakresem
 
-- Zmiana klucza sciezki standardowej (ADR-028/ADR-030 (d) bez zmian).
-- Mozaika lotow (nowy + uzupelnienie ze starszego) — SCOPE 3.1.
+- Zmiana klucza sciezki standardowej ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)/[ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) bez zmian).
+- Mozaika lotow (nowy + uzupelnienie ze starszego) — [SCOPE 3.1](../../SCOPE.md#31-planned-functionality---future).
 - Wybor wg zmierzonego pokrycia (`--min-coverage`, Q2a). Flaga TAK
   znaczy "pelne pokrycie w granicach Polski" (pomiar 2026-10-10:
-  `docs/research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md`
+  [`docs/research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md`](../../research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md)
   — 13 plikow TAK, 0 px nodata po stronie PL; Slubice 75 % nodata to
   zagraniczna czesc ramki); NIE nie mowi o skali braku (0,9-98,9 %).
   `full_sheet/` ufa deklaracji skorowidza, co dokumentacja mowi
@@ -86,7 +86,7 @@ klucza standardowego.
 | Usuwanie | `FileStorage.delete(godlo)` usuwa sciezke standardowa + sidecar, kampanie zostaja | `storage.py:452-478` |
 | E13 | `_warn_partial_sheets`: `Warning:` z sidecarow wyniku (`extra.source.full_sheet is False`), takze przy skip | `cli/download_cmd.py:1446-1522` |
 | I-1 | awaria transportu skorowidza przy `newest` bez przedzialu i ze skip: wynik z lokalnej kampanii, dowiazanie bez zmian | `manager.py:905-942` |
-| Straze opcji kampanii | CZ bez PL = `Error:`, PL+CZ pod `auto` = `Info:`; wycinek `--target-crs` z `--campaigns all`/flagami roku = `Error:` przed siecia | `cli/download_cmd.py` (ADR-030 errata 1 [Q2], errata 3; ADR-032) |
+| Straze opcji kampanii | CZ bez PL = `Error:`, PL+CZ pod `auto` = `Info:`; wycinek `--target-crs` z `--campaigns all`/flagami roku = `Error:` przed siecia | `cli/download_cmd.py` ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 1 [Q2], errata 3; [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)) |
 | Wycinek PL | mozaika ze sciezek standardowych arkuszy; `partial_sheets` z `sheet_sources[].full_sheet` | `download/cutout.py` |
 
 Numery linii z pomiaru; plan weryfikuje je przed kazdym zadaniem.
@@ -148,7 +148,7 @@ Numery linii z pomiaru; plan weryfikuje je przed kazdym zadaniem.
 - Z `--campaigns all`: dozwolona, bez skutku (wszystkie loty i tak sa
   pobierane) — jak jawne `--campaigns newest` w modelu A, bez bledu.
 - Dozwolona z flagami roku (przedzial filtruje tez lot pelny).
-- `--help` i USAGE: "pobiera najwyzej jeden dodatkowy lot na arkusz,
+- `--help` i [USAGE](../../USAGE.md): "pobiera najwyzej jeden dodatkowy lot na arkusz,
   tylko gdy najnowszy jest niepelny"; `--campaigns` w `--help` bez zmian.
 
 ### 5.2 Dociaganie — szczegoly
@@ -164,7 +164,7 @@ Numery linii z pomiaru; plan weryfikuje je przed kazdym zadaniem.
 - Sidecar dociagnietego lotu: `request.full_sheet: true` (obok
   `request.campaigns`); bez flagi pole nieobecne.
 - Awaria pobrania lotu pelnego = porazka arkusza (jak kazda kampania,
-  Q10 ADR-030); sciezka standardowa i tak powstaje z najnowszego.
+  Q10 [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)); sciezka standardowa i tak powstaje z najnowszego.
 - Awaria skorowidza przy pelnej liscie: jak dzis przy `all` (wyjatek,
   porazka arkusza).
 
@@ -201,12 +201,12 @@ wskazuje ktore drzewo). Kod wyjscia bez zmian.
 ### 6.1 `--campaigns all`
 
 Wszystkie loty z przedzialu lokalnie -> `full_sheet/` = najnowszy
-pelny wsrod nich. Pomiar pokrycia i `Info:` 6.3 ADR-032 bez zmian.
+pelny wsrod nich. Pomiar pokrycia i `Info:` 6.3 [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) bez zmian.
 
 ### 6.2 LAZ
 
 Bez `full_sheet/`: LAZ nie ma sciezki standardowej ani `kampanie/`;
-ADR-029 juz traktuje kafle NIE jako niepokrywajace. `--full-sheet`
+[ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) juz traktuje kafle NIE jako niepokrywajace. `--full-sheet`
 z `--product laz` = `Error:` przed siecia (wspolny punkt jak
 `_reject_laz_only_opts`, odwrotny kierunek), kod 1.
 
@@ -214,12 +214,12 @@ z `--product laz` = `Error:` przed siecia (wspolny punkt jak
 
 Mozaika ze sciezek standardowych, bez zmian. `--full-sheet`
 z `--target-crs` = `Error:` przed siecia (jak `--campaigns all`,
-ADR-030 errata 1 [Q2]), kod 1. Biblioteka `download_pl_cutout` bez
+[ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 1 [Q2]), kod 1. Biblioteka `download_pl_cutout` bez
 nowego parametru.
 
 ### 6.4 CZ, `--country auto`
 
-Jak pozostale opcje kampanii (ADR-030 errata 3): `--full-sheet` dla CZ
+Jak pozostale opcje kampanii ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 3): `--full-sheet` dla CZ
 bez PL = `Error:`; PL+CZ pod `auto` = `Info:` (CZ biezaca wersja),
 flaga dziala dla arkuszy PL.
 
@@ -266,12 +266,12 @@ Na zywo (katalog danych wskazuje uzytkownik): F1, F2, F3, F5 na C14
 i orto M-34-90-C-b-4-4 (84466 NIE 2026, 81437 TAK 2024); raport w
 `docs/research/<data>-full-sheet-link/raport.md`.
 
-Dokumentacja przy wdrozeniu: nowy ADR-033 (drzewo `full_sheet/`,
-regula, `--full-sheet`, decyzje F-U1..F-U5), errata ADR-030 (d) (drugie
-dowiazanie) i ADR-032 (flaga), ARCHITECTURE 3.3 i 4.1, USAGE 4.x,
-SCOPE 2.12, `--help`, CHANGELOG `[0.7.2]`. Znaczenie TAK ("pelne w
+Dokumentacja przy wdrozeniu: nowy [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) (drzewo `full_sheet/`,
+regula, `--full-sheet`, decyzje F-U1..F-U5), errata [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) (drugie
+dowiazanie) i [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (flaga), [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout) i 4.1, [USAGE 4](../../USAGE.md#4-gugik-campaigns).x,
+[SCOPE 2.12](../../SCOPE.md#212-gugik-campaigns-adr-030---in-scope), `--help`, [CHANGELOG](../../CHANGELOG.md) `[0.7.2]`. Znaczenie TAK ("pelne w
 granicach Polski"; nodata za granica w arkuszach granicznych jest
-normalne) — w ADR-033, ARCHITECTURE 4.1 (akapit E13) i USAGE.
+normalne) — w ADR-033, [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto) (akapit E13) i [USAGE](../../USAGE.md).
 
 ## 9. Pytania otwarte
 

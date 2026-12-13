@@ -5,8 +5,8 @@
 **Data:** 2026-10-18
 
 **Status:** WYKONANY 2026-10-18 na galezi `feat/agent-interface` (T0-T9; raport E2E:
-`docs/research/2026-10-18-agent-interface-e2e/raport.md`; odstepstwa i pomiary: errata 1 ADR-046 i sesja
-2026-10-18 w `docs/PROGRESS.md`; plan liczyl 16 komend w T4d, jest 15, razem 41 deklaracji; E2E poprawilo
+[`docs/research/2026-10-18-agent-interface-e2e/raport.md`](../../research/2026-10-18-agent-interface-e2e/raport.md); odstepstwa i pomiary: errata 1 [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) i sesja
+2026-10-18 w [`docs/PROGRESS.md`](../../PROGRESS.md); plan liczyl 16 komend w T4d, jest 15, razem 41 deklaracji; E2E poprawilo
 liczby i przyklady planu T9: 30 parametrow `elevation download`, arkusz Krakowa `M-34-64-D-d-1-2`, status
 ponownego przebiegu `local`).
 
@@ -32,13 +32,13 @@ z deklaracji, `tools.py` narzedzi MCP), `kartograf/commands.py` (KB-2..KB-5),
 `--json` drukuje `to_json()`, `main()` zamienia wyjatki na `kartograf-error/1`
 i kody wyjscia 0/1/2/130.
 
-**Spec:** `docs/superpowers/specs/2026-10-18-agent-interface-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-18-agent-interface-design.md`](../specs/2026-10-18-agent-interface-design.md)
 (zaakceptowany przez koordynatora 2026-10-18: D1-D21, O1-O9 rozstrzygniete w
 sekcji 16; sekcja 16.1: uzgodnienia z przegladem API odczytu magazynu).
 Dalej "spec N" = sekcja N tego dokumentu.
 
-**Wersja docelowa:** 0.8.0 (bez wydania posredniego). **ADR:** ADR-046 (status
-`Przyjeta`, tekst jest w `docs/DECISIONS.md`; T8 dopisuje errate z wynikami
+**Wersja docelowa:** 0.8.0 (bez wydania posredniego). **ADR:** [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (status
+`Przyjeta`, tekst jest w [`docs/DECISIONS.md`](../../DECISIONS.md); T8 dopisuje errate z wynikami
 E2E).
 
 **Kod wyjsciowy:** `feat/agent-interface` (kod `b721c22` = merge poprawek
@@ -135,7 +135,7 @@ fala 5  T9  (brama pelna, smoke, wheel)
 | 2 | T5 | jeden, `feat/agent-interface` (worktree integracyjny) | scalone A i B | brama zielona, zrzut przed/po bez roznic |
 | 3 | T6 | `feat/agent-interface-mcp`, `../agent-interface-mcp` | po T5 | brama zielona (z `mcp` w `.venv`) |
 | 3 | T7 | `feat/agent-interface-llms`, `../agent-interface-llms` | po T5 | brama zielona |
-| 4 | T8 | jeden, `feat/agent-interface` | scalone T6 i T7 | dokumentacja, CHANGELOG, PROGRESS |
+| 4 | T8 | jeden, `feat/agent-interface` | scalone T6 i T7 | dokumentacja, [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md) |
 | 5 | T9 | jeden, `feat/agent-interface` | po T8 | brama pelna, smoke, raport koncowy |
 
 Worktree tworzy koordynator z worktree integracyjnego:
@@ -162,7 +162,7 @@ zatrzymaj sie i zglos koordynatorowi (nie edytuj).
 Zamrozone w fali 1 (nikt nie edytuje): `kartograf/cli/**` (T3 NIE zmienia CLI;
 przelaczenie CLI na funkcje biblioteki robi T5), `kartograf/project/{commands,manifest}.py`,
 `tests/test_cli*.py`, `tests/test_project_*.py`, `tests/parity.py`, `docs/**`,
-`README.md`, `CLAUDE.md`. CHANGELOG i PROGRESS dopisuje T8 z komunikatow commitow
+`README.md`, `CLAUDE.md`. [CHANGELOG](../../CHANGELOG.md) i [PROGRESS](../../PROGRESS.md) dopisuje T8 z komunikatow commitow
 i raportow torow (commit opisuje zmiane lamiaca wprost: "BREAKING: ...").
 
 **Kontrakt K1 (A -> B), zamrozony tekstem tego planu.** Tor A publikuje go jako
@@ -290,7 +290,7 @@ przyklady, `supports_check`); `create_parser()` jako fasada.
 - Jezyk: identyfikatory i docstringi po angielsku; teksty dla czlowieka
   (`message`, `hint`, `Notice.text`, opisy katalogu i narzedzi) po polsku w ASCII
   (Z5, A9); dokumentacja po polsku; klucze, schematy, kody bledow, nazwy narzedzi
-  i wartosci wyliczen po angielsku, `snake_case`. `docs/DECISIONS.md` ma CRLF.
+  i wartosci wyliczen po angielsku, `snake_case`. [`docs/DECISIONS.md`](../../DECISIONS.md) ma CRLF.
 - Bez wartosci domyslnych wplywajacych na dane (STANDARDS 11.2); nowe funkcje
   biblioteki maja argumenty tylko nazwane (`*`), z wyjatkiem argumentu
   identyfikujacego obiekt (`describe_store(output_dir)`, `read_store_sidecar(path)`).
@@ -311,7 +311,7 @@ przyklady, `supports_check`); `create_parser()` jako fasada.
   albo jawnie nazwany bloker w raporcie.
 - Raport toru/zadania do koordynatora (krotki): co zrobione, commity (hash +
   tytul), wynik bramy (liczby z komend), odchylenia od planu, otwarte kwestie.
-  Raport zastepuje wpis `docs/PROGRESS.md` (wpis robi T8).
+  Raport zastepuje wpis [`docs/PROGRESS.md`](../../PROGRESS.md) (wpis robi T8).
 
 ## Decyzje implementacyjne (bez nowych decyzji produktowych)
 
@@ -566,7 +566,7 @@ przyklady, `supports_check`); `create_parser()` jako fasada.
 | `tests/test_commands_layer.py`, `tests/test_cli_json.py`, `tests/test_cli_handlers.py` oraz aktualizacje `tests/test_cli*.py`, `tests/test_project_*.py`, `tests/test_public_api.py`, `tests/test_cli_translation.py` | NOWE i przepisane | T5 |
 | `kartograf/catalog/tools.py`, `kartograf/mcp_server.py`, `pyproject.toml`, `tests/test_mcp_tools.py`, `tests/test_mcp_server.py` | NOWE / extra `mcp`, skrypt | T6 |
 | `llms.txt`, `MANIFEST.in`, `tests/test_llms_txt.py` | NOWE | T7 |
-| `docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_STANDARDS.md`, `docs/SCOPE.md`, `docs/PRD.md`, `docs/CHANGELOG.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md` (CRLF), `README.md`, `CLAUDE.md`, `tests/test_docs_tables.py` | dokumentacja | T8 |
+| [`docs/USAGE.md`](../../USAGE.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), `docs/DEVELOPMENT_STANDARDS.md`, [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), `README.md`, `CLAUDE.md`, `tests/test_docs_tables.py` | dokumentacja | T8 |
 | `docs/research/2026-10-xx-agent-interface-e2e/raport.md` | NOWY | T9 |
 
 ---
@@ -925,7 +925,7 @@ galaz `feat/agent-interface-a`.
   `-store-sidecar/1`).**
   - Test RED (`tests/test_store_documents.py`; magazyn budowany jak w `tests/test_store_api.py`):
     `test_describe_store_lists_segments_with_info`; `test_describe_store_missing_output_dir_is_oserror`
-    (kontrakt ADR-045: brak magazynu to `OSError`, nie pusty magazyn);
+    (kontrakt [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista): brak magazynu to `OSError`, nie pusty magazyn);
     `test_entries_limit_and_truncated` (3 wpisy, `limit=2` -> 2 i `truncated True`, `limit=3` ->
     `truncated False`); `test_entries_require_segment_and_a_positive_limit` (`option="segment"`,
     `option="limit"` dla `0` i ujemnego); `test_unit_of_a_sidecar_selects_the_same_unit_again`
@@ -1581,20 +1581,20 @@ oczekiwany brak (T6 dotyka `pyproject.toml`, T7 `MANIFEST.in`).
 
 ### Task T8: dokumentacja, CHANGELOG, PROGRESS, errata ADR-046 (spec 10.4, 10.5, 11)
 
-**Files:** `docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_STANDARDS.md`, `docs/SCOPE.md`,
-`docs/PRD.md`, `docs/CHANGELOG.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md` (CRLF), `README.md`,
+**Files:** [`docs/USAGE.md`](../../USAGE.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), `docs/DEVELOPMENT_STANDARDS.md`, [`docs/SCOPE.md`](../../SCOPE.md),
+[`docs/PRD.md`](../../PRD.md), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), `README.md`,
 `CLAUDE.md`, `kartograf/__init__.py` (docstring), `tests/test_docs_tables.py`
 
 - [x] **Step 1: test RED** (`tests/test_docs_tables.py`): `test_usage_error_and_exit_code_tables_equal_the_catalog`
-  (tabele kodow bledow i kodow wyjscia w `docs/USAGE.md` - jedyne w dokumentacji - maja te same kody,
+  (tabele kodow bledow i kodow wyjscia w [`docs/USAGE.md`](../../USAGE.md) - jedyne w dokumentacji - maja te same kody,
   wyjatki i kody wyjscia co `get_catalog().errors` i `exit_codes`); `test_claude_md_has_the_agent_rule_and_no_agents_md`
   (sekcja "Agenci z innych repozytoriow" wymienia `scripts/gate.sh` i `llms.txt`; brak `AGENTS.md`).
-- [x] **Step 2: `docs/USAGE.md`** - nowa sekcja "Interfejs dla agentow": `--json` per komenda (tabela
+- [x] **Step 2: [`docs/USAGE.md`](../../USAGE.md)** - nowa sekcja "Interfejs dla agentow": `--json` per komenda (tabela
   specu 7.2), jedna tabela kodow wyjscia (6.5) i bledow (6.2), `kartograf catalog`, serwer MCP i konfiguracja
   klientow (9.8, `claude mcp add kartograf -- kartograf-mcp`), `llms.txt`; poprawka opisu `--json` raportu
   dostepnosci (`schema` pierwszym kluczem, `notices` bez echa na stderr). Przyklady z prawdziwych wydrukow
   (offline: `kartograf catalog --json`, `parse`, `list-sources`; availability z T9 jesli jest).
-- [x] **Step 3: `docs/ARCHITECTURE.md`** - sekcja 2 (graf: `serialization`, `error_report`, `sheet_info`,
+- [x] **Step 3: [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)** - sekcja 2 (graf: `serialization`, `error_report`, `sheet_info`,
   `source_info`, `cache_info`, `store_documents`, `catalog`, `commands`, `mcp_server`; krawedzie `cli -> catalog`,
   `project -> catalog`, `mcp_server -> catalog, commands, kartograf`; `catalog -> sources, download, landcover,
   hydrology`), drzewo modulow, 3.6 "Dokumenty JSON `kartograf-*/1`" (lista schematow z `SCHEMAS`), 4.11
@@ -1605,12 +1605,12 @@ oczekiwany brak (T6 dotyka `pyproject.toml`, T7 `MANIFEST.in`).
   walidator ustawia `option`), Z11 (schematy `/1` addytywne; nowy dokument = `Document` + test kluczy);
   6.3: `scripts/gate.sh`; 11.1: kody bledow; 17.2: przepis na nowa komende przez katalog (zastepuje wpis
   `COMMANDS` i `*_task_arguments`).
-- [x] **Step 5: `docs/SCOPE.md`, `docs/PRD.md`, `README.md`, `CLAUDE.md`** - zakres 0.8.0 i poza zakresem
+- [x] **Step 5: [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md), `README.md`, `CLAUDE.md`** - zakres 0.8.0 i poza zakresem
   (HTTP MCP, KC, KH); README: sekcja "Dla agentow AI"; `CLAUDE.md` wg specu 10.4 (punkt bramy ->
   `scripts/gate.sh`; sekcja "Agenci z innych repozytoriow": galaz od `develop`, bez merge/push/tagow, bez
   wpisow wydania bez zgody, obowiazkowy przeglad przed tagiem, `llms.txt`, `kartograf catalog --json`,
   serwer `kartograf-mcp`; wiersze mapy dokumentacji; NIE tworzyc `AGENTS.md`).
-- [x] **Step 6: `docs/CHANGELOG.md` `[0.8.0]`** wg specu 11.1: w "Dodane" - `--json` w kazdej komendzie i
+- [x] **Step 6: [`docs/CHANGELOG.md`](../../CHANGELOG.md) `[0.8.0]`** wg specu 11.1: w "Dodane" - `--json` w kazdej komendzie i
   dokumenty `kartograf-*/1`, katalog komend (`kartograf catalog`, `get_catalog`), warstwa komend KB-2..KB-5,
   kody bledow z `hint`, serwer MCP (`kartograf[mcp]`, 29 narzedzi), `py.typed`, `llms.txt`,
   `scripts/gate.sh`, `python -m kartograf`; w "Zmiany lamiace (BREAKING)" - pozycje 1-4 z kolumna "Co
@@ -1618,9 +1618,9 @@ oczekiwany brak (T6 dotyka `pyproject.toml`, T7 `MANIFEST.in`).
   `Info:`/`Warning:`; parser z katalogu: usuniete `cli.groups`, `*_task_arguments`); w "Zmienione" -
   pozycje 5-8 (`calculate_hsg(summary=)`, `TaskDownload.plan`, opcje `COMMANDS` z katalogu); nowy kod
   `io_error`.
-- [x] **Step 7: `docs/DECISIONS.md` (CRLF) i `docs/PROGRESS.md`.** ADR-046: errata 1 (wyniki T9, pomiar
+- [x] **Step 7: [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF) i [`docs/PROGRESS.md`](../../PROGRESS.md).** [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server): errata 1 (wyniki T9, pomiar
   kontekstu narzedzi, rozstrzygniecie importu `mcp_server`, nazwy modulow); sprawdz relacje po obu
-  stronach w ADR-037, ADR-039, ADR-040, ADR-045 (indeks i status). `docs/PROGRESS.md`: wpis konca sesji
+  stronach w [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions), [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista) (indeks i status). `docs/PROGRESS.md`: wpis konca sesji
   wg STANDARDS 15 (struktury PROGRESS nie ruszac). Po edycji: `file docs/DECISIONS.md` i zliczenie CRLF
   (liczba `\r\n` = liczbie `\n`).
 - [x] **Step 8: brama zadania** (`scripts/gate.sh`, w tym `tests/test_docs_tables.py`).
@@ -1704,7 +1704,7 @@ Odpowiadaja kryteriom akceptacji specu (sekcja 14):
 2. Kazda komenda-lisc CLI (36 + `catalog`) przyjmuje `--json` i drukuje jeden dokument znanego schematu;
    stderr pusty; kod wg tabeli (T5 Step 7-8, T9 E2E-1).
 3. CLI `--json` == API `to_dict()` dla scenariuszy z T5 Step 7; raport dostepnosci bajtowo == `to_json()`.
-4. Kazdy `KartografError` ma stabilny `code`; tabele 6.2 i 6.5 jedyne w USAGE i rowne katalogowi (T2,
+4. Kazdy `KartografError` ma stabilny `code`; tabele 6.2 i 6.5 jedyne w [USAGE](../../USAGE.md) i rowne katalogowi (T2,
    T8 `test_docs_tables.py`).
 5. Bledy wejscia z walidatorow wspolnych niosa `option`/`allowed`; w trybie JSON `kartograf-error/1` z
    `hint` (dozwolone wartosci + przyklad) (T2 Step 2-6, T5 Step 2 i 5).
@@ -1719,7 +1719,7 @@ Odpowiadaja kryteriom akceptacji specu (sekcja 14):
    stdio zielone offline; `import kartograf` bez `mcp` (T6).
 10. `llms.txt` (< 150 linii, polecenia prawdziwe) i `scripts/gate.sh` w repozytorium; `CLAUDE.md` z regula dla
     agentow z innych repozytoriow i wskazaniem obu; brak `AGENTS.md` (T0, T7, T8).
-11. Brama pelna zielona (`scripts/gate.sh`); dokumentacja z 10.5, CHANGELOG `[0.8.0]` i PROGRESS
+11. Brama pelna zielona (`scripts/gate.sh`); dokumentacja z 10.5, [CHANGELOG](../../CHANGELOG.md) `[0.8.0]` i [PROGRESS](../../PROGRESS.md)
     zaktualizowane (T8, T9).
 12. Smoke na zywo (poza repo i poza `/tmp`): availability `--json`, `kartograf-mcp` przez stdio z
     `elevation_availability` i `parse_sheet` (T9 E2E-2, E2E-4).

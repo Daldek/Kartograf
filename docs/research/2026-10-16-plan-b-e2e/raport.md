@@ -3,13 +3,13 @@
 Galaz `feat/plan-b-elevation-cz`. CLI z korzenia worktree
 (`python -m kartograf.cli.commands`), cache metadanych w korzeniu worktree,
 dane wylacznie w `<katalog-danych>` (jawne `-o`). Plan:
-`docs/superpowers/plans/2026-10-15-plan-b-elevation-cz.md` (Task 9),
-decyzje: ADR-041 z uzupelnieniami planu B. Kroki E2E-1..4 wykonano na
+[`docs/superpowers/plans/2026-10-15-plan-b-elevation-cz.md`](../../superpowers/plans/2026-10-15-plan-b-elevation-cz.md) (Task 9),
+decyzje: [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) z uzupelnieniami planu B. Kroki E2E-1..4 wykonano na
 `05f4c29`, E2E-5 na `05f4c29` i powtorzono wybor arkuszy (`--check-updates`)
 na `efa7dc4`, E2E-6 na `efa7dc4` (poprawki raportu z `e8a62b4` nie zmieniaja
 wynikow ponizej - wszystkie kombinacje maja pliki). Sumy kontrolne paczek ZIP
 pobranych recznie (`curl`) porownano z
-`docs/research/2026-10-13-katalog-produktow/probki.md`.
+[`docs/research/2026-10-13-katalog-produktow/probki.md`](../2026-10-13-katalog-produktow/probki.md).
 
 ## Brama (`e8a62b4`)
 

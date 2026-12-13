@@ -9,7 +9,7 @@ rok.
 `https://mapy.geoportal.gov.pl/wss/service/PZGIK/BDOT/WFS/PobieranieBDOT10k`
 (`ms:BDOT10k_powiaty`: `TERYT`, `Data_aktualizacji`, `URL_GML`), pliki
 `https://opendata.geoportal.gov.pl/Archiwum/bdot10k/<rok>/<FMT>/<woj>/<teryt>_<FMT>_<rok>.zip`.
-Probki: `pl.gugik.bdot10k_archive` w `probki.md`.
+Probki: `pl.gugik.bdot10k_archive` w [`probki.md`](probki.md).
 
 ## 1. Formaty archiwum
 
@@ -53,9 +53,9 @@ Probki: `pl.gugik.bdot10k_archive` w `probki.md`.
 2. Rok w segmencie jest zgodny ze sposobem udostepniania przez GUGiK
    (jedna paczka na rocznik): `landcover/pl_bdot10k_<format>_<rok>/teryt/<T>`.
 3. Identyczne paczki kolejnych rocznikow (brak aktualizacji powiatu) w
-   magazynie to ta sama tresc - mechanizm `relabeled` (ADR-036 D23), bez
+   magazynie to ta sama tresc - mechanizm `relabeled` ([ADR-036](../../DECISIONS.md#adr-036-versioned-store) D23), bez
    duplikatu danych.
 4. Brak sygnalu swiezosci (`none`); rocznik archiwum sie nie zmienia,
-   cicha poprawke u zrodla wykrywa tylko `--force` (ADR-036 4.1).
+   cicha poprawke u zrodla wykrywa tylko `--force` ([ADR-036](../../DECISIONS.md#adr-036-versioned-store) 4.1).
 5. Wybor powiatow z dzisiejszego PRG: kod TERYT zmieniony od roku R daje
    404 dla tego powiatu (blad per powiat) - tylko opis w dokumentacji.

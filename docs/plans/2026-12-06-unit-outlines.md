@@ -5,7 +5,7 @@ Approved: requested by the author on 2026-12-06 (Archiwista's map: footprints of
 Requirements: DEV-17.4 (a change of the public interface starts with a plan), AGI-7.1 (Archiwista reads
 `kartograf.__all__` only), DEV-10.1 and DEV-10.5 (offline tests, recorded answers), DEV-13.2, DEV-3.3 (no merge, tag or
 release entry without the author). Decision record: [ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md),
-amending ADR-045. Branch `feat/unit-outlines` from `origin/develop` (`1c87604e`).
+amending [ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista). Branch `feat/unit-outlines` from `origin/develop` (`1c87604e`).
 
 ## Goal
 
@@ -20,7 +20,7 @@ below.
 
 | Fact | Consequence |
 |---|---|
-| `Footprint(native, wgs84, source)`: envelopes only; `cache` maps `(kind, code)` to `BBox`; unit envelopes from PRG WFS, RUIAN layer 7 and the SM5 index, only with `network=True` (ADR-045) | the boundary is a new field; the cache must hold it too |
+| `Footprint(native, wgs84, source)`: envelopes only; `cache` maps `(kind, code)` to `BBox`; unit envelopes from PRG WFS, RUIAN layer 7 and the SM5 index, only with `network=True` ([ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista)) | the boundary is a new field; the cache must hold it too |
 | The PRG `GetFeature` of `_teryt_bbox` and the RUIAN query of `_ku_bbox` already return the geometry of the unit (`ms:msGeometry`; `rings`) | the network source needs no new request |
 | The registry's whole-country packages: `pl.gugik.prg` `country_files` (`boundaries/pl_prg_shp/country/pl.zip`, 377 MB, SHP members `A00`, `A01`, `A02`, `A03`, `A05`, `A06`, EPSG:4258 by their `.prj`) and `cz.cuzk.ruian` `country_files` (`boundaries/cz_ruian_shp/country/cz.zip`, 251 MB, `1/*.shp` in EPSG:5514); no other whole-country format of either (PRG's GML package is per voivodeship) | the store's own packages give the boundaries without network |
 | The author's store holds both packages and 56 BDOT10k counties (`landcover/pl_bdot10k_gpkg`, 112 entries: links and versions) | the real case to measure |
@@ -29,13 +29,13 @@ below.
 
 ## Options
 
-ADR-065 records each option with its reason: the envelope only (status quo), the hull of the file's own data, the
+[ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md) records each option with its reason: the envelope only (status quo), the hull of the file's own data, the
 unit's boundary (chosen); the order of the sources; the tolerance; where an outline is drawn; the package formats.
 
 ## Decision
 
 The unit's boundary, from the cache, the store's whole-country package or (with `network`) the index, simplified with a
-tolerance of 10 m in the unit's planar CRS, drawn only where it fits the file (ADR-065, decisions 1 to 7).
+tolerance of 10 m in the unit's planar CRS, drawn only where it fits the file ([ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md), decisions 1 to 7).
 
 ## Interface changes
 
@@ -82,15 +82,15 @@ def file_footprint(entry, *, network=False,
 
 1. The types, the sources of a unit's extent and the processing in `store_geometry.py`, with the offline tests
    (packages in `tmp_path`, recorded answers).
-2. The docs in the same commit: ADR-065 and the index, ARCHITECTURE 3.3.1, USAGE, SCOPE, PRD, CHANGELOG
-   `[Unreleased]`, PROGRESS.
+2. The docs in the same commit: [ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md) and the index, [ARCHITECTURE 3.3.1](../ARCHITECTURE.md#331-public-store-read-access-adr-045-v080), [USAGE](../USAGE.md), [SCOPE](../SCOPE.md), [PRD](../PRD.md), [CHANGELOG](../CHANGELOG.md)
+   `[Unreleased]`, [PROGRESS](../PROGRESS.md).
 3. The measurement on the author's store (read only), `scripts/gate.sh`, the commit and the push of
    `feat/unit-outlines`. The review and any merge are the author's (DEV-3.3).
 
 ## Not in scope
 
 - How envelopes are chosen; SM5 sheets (their envelope is the sheet).
-- PRG's voivodeship GML package and the area GeoPackages of PRG and RUIAN (ADR-065, C4).
+- PRG's voivodeship GML package and the area GeoPackages of PRG and RUIAN ([ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md), C4).
 - Archiwista's map and its cache file (Archiwista's agent).
 - A merge into `develop` or `main`, a tag, a version or a release entry.
 
@@ -100,7 +100,7 @@ def file_footprint(entry, *, network=False,
 - A process keeps the WKB of a PRG layer until each unit is read (35 MB for the counties): acceptable for Archiwista's
   server; a new version of the package replaces it.
 - GEOS may exceed the tolerance next to the start of a ring (up to 15.2 m on the PRG counties of 2026-12): invisible
-  on a map of a county, recorded in ADR-065.
+  on a map of a county, recorded in [ADR-065](../decisions/0065-unit-files-are-outlined-by-their-unit.md).
 
 ## Results (2026-12-06)
 

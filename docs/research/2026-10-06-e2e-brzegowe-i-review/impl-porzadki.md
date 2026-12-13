@@ -1,9 +1,9 @@
 # Implementacja: ostatnia fala porzadkowa (K6, K7b, K9, D6, D9-PL, LAZ, strip)
 
 Galaz `refactor/cleanup` (worktree `Kartograf-cleanup`), baza develop
-`a813ea4`. Zrodla: `ocena-parserow.md` (plan K6-K9), `impl-parsery.md`
-(pozostawione), `impl-dedup-providers.md` (D6, D9 strona PL, sesja LAZ),
-`impl-dedup-download.md` (LAZ sidecar przez `emit_sidecar`). Bez sieci.
+`a813ea4`. Zrodla: [`ocena-parserow.md`](ocena-parserow.md) (plan K6-K9), [`impl-parsery.md`](impl-parsery.md)
+(pozostawione), [`impl-dedup-providers.md`](impl-dedup-providers.md) (D6, D9 strona PL, sesja LAZ),
+[`impl-dedup-download.md`](impl-dedup-download.md) (LAZ sidecar przez `emit_sidecar`). Bez sieci.
 
 ## Bilans
 
@@ -143,7 +143,7 @@ i `_resolve_laz_bbox` (`__all__` i import); zostaja `main`, `create_parser`,
 `cmd_*`, `create_progress_callback`, formatery. 13 importow w `test_cli.py`
 przepietych na `kartograf.cli.download_cmd`. Entry point
 (`pyproject: kartograf.cli.commands:main`) i `kartograf/__init__.py` bez
-zmian. CHANGELOG: BREAKING (prywatne nazwy, uzywaly ich tylko testy).
+zmian. [CHANGELOG](../../CHANGELOG.md): BREAKING (prywatne nazwy, uzywaly ich tylko testy).
 
 **Testy/mutacje.** Refaktoryzacja importow — suita zielona przed/po; brak
 zachowania do mutowania.
@@ -262,10 +262,10 @@ obciete godlo.
 - **`wkid()` w `_country_bbox`/`_cz_download_bbox`/`dmr.download_bbox`**
   (porownanie dwoch ukladow, nie test "czy czeski") — poza zakresem
   `is_czech_crs`, bez zmian.
-- **Opcjonalne z `impl-parsery.md`:** `corine.py`/`soilgrids.py`
+- **Opcjonalne z [`impl-parsery.md`](impl-parsery.md):** `corine.py`/`soilgrids.py`
   `_transform_bbox_to_*` — juz zastapione w deduplikacji (`envelope_from_2180`,
   D19); nic do zrobienia.
-- **Walidacja CZ przez `validate_bbox`** (`impl-parsery.md`, "swiadomie
+- **Walidacja CZ przez `validate_bbox`** ([`impl-parsery.md`](impl-parsery.md), "swiadomie
   niezrobione") — inna semantyka bboxa zdegenerowanego; bez zmian.
 - **Test kodu wyjscia `_dispatch_area` przy `TransformError` z
   `_country_bbox`** — luka znaleziona mutacja (sekcja 5), poza zakresem

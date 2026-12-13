@@ -139,7 +139,7 @@ zmiany zachowania.
 - `tests/test_sheet_parser.py` — nowy test
   `test_top_edge_across_central_meridian_keeps_sheets` w
   `TestFindSheetsForBBox`.
-- `docs/CHANGELOG.md` — nowy wpis w `### Fixed` sekcji `[0.7.0] - Unreleased`
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — nowy wpis w `### Fixed` sekcji `[0.7.0] - Unreleased`
   (tresc dokladnie wg Step 6 briefu), dopisany po istniejacym wpisie o
   "Too many open files" (review max, zn. 3), przed `### Tests`.
 
@@ -204,7 +204,7 @@ kryterium bramki (lista `error:` identyczna).
 8c124fc fix(core): selekcja arkuszy uwzglednia poludnik osiowy przy gornej krawedzi bboxa
 ```
 3 pliki wg briefu (`kartograf/core/sheet_parser.py`, `tests/test_sheet_parser.py`,
-`docs/CHANGELOG.md`), stopka `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`
+[`docs/CHANGELOG.md`](../../../CHANGELOG.md)), stopka `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`
 wg system-remindera atrybucji. Mutacja wykonana PO tym commicie, przywrocona
 `git checkout --`, `git status` czysty na koniec.
 
@@ -224,5 +224,5 @@ wg system-remindera atrybucji. Mutacja wykonana PO tym commicie, przywrocona
   nieobecne w baseline.txt — opisane wyzej, oceniam jako nieistotne dla
   bramki (lista `error:` identyczna 32/32), ale zglaszam zamiast przemilczec.
 - `--system 2000` (PL-2000, `parser_2000.py`) ma osobna funkcje obwiedni i
-  NIE byl w zakresie tego zadania (brief i CHANGELOG jawnie to zaznaczaja
+  NIE byl w zakresie tego zadania (brief i [CHANGELOG](../../../CHANGELOG.md) jawnie to zaznaczaja
   jako backlog) — nie dotykalem tego kodu.

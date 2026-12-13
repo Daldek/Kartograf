@@ -1,7 +1,7 @@
 # A6A9-verify — weryfikacja ustalen A6 (docs top-level vs kod) i A9 (docstringi)
 
 Weryfikator: V6. Zakres: wszystkie ustalenia [Critical] i [Important] z
-`A6-report.md` (A6-1..A6-15) i `A9-report.md` (A9-1..A9-5). Ustalenia [Minor]
+[`A6-report.md`](A6-report.md) (A6-1..A6-15) i [`A9-report.md`](A9-report.md) (A9-1..A9-5). Ustalenia [Minor]
 (A6-16..A6-22, A9-6, A9-7) pominiete zgodnie z VERIFY_FORMAT.
 
 Uwaga metodyczna: zadanie zabranialo ruchu sieciowego. Jedno wywolanie
@@ -27,16 +27,16 @@ zaplanowany). Pozostale reprodukcje sa offline.
   Blokada: `kartograf/cli/download_cmd.py`:338-341 (`_validate_cross_country`,
   check `"CZ" in countries and product != "nmt"`), wolana z `_dispatch_area`
   (l. 398) PRZED jakimkolwiek pobraniem.
-- Uzasadnienie: `docs/SCOPE.md`:202 explicite obiecuje
+- Uzasadnienie: [`docs/SCOPE.md`](../../SCOPE.md):202 explicite obiecuje
   `kartograf download --bbox ... --product orto`, wiec funkcja jest w zakresie
   — pada wylacznie przez domyslne `--country auto`. To blad DOCS (przyklad
   musi zostac poprawiony), nie blad kodu: twarde odrzucenie zamiast cichego
-  pomijania kraju jest swiadome (CHANGELOG l. 119-120 opisuje ten sam
+  pomijania kraju jest swiadome ([CHANGELOG](../../CHANGELOG.md) l. 119-120 opisuje ten sam
   mechanizm dla `--product laz`). ISTOTNA KOREKTA audytu: proponowane
   dopisanie `--country pl` NIE naprawia przykladu — sam bbox lezy w Czechach
   (patrz "Nowe ustalenia" 1), wiec trzeba wymienic wspolrzedne.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `README.md`:49, `docs/PRD.md`:117, :123, :154, :183 —
+- Zakres naprawy: `README.md`:49, [`docs/PRD.md`](../../PRD.md):117, :123, :154, :183 —
   podmienic bbox na taki, ktory lezy w Polsce i poza prostokatem CZ (np.
   `530000,382000,533000,386000`, zweryfikowany jako `('PL',)`); przy
   przykladach `--bbox` dopisac zdanie o domyslnym `--country auto`. Testu nie
@@ -86,15 +86,15 @@ zaplanowany). Pozostale reprodukcje sa offline.
   $ grep -n "country" docs/CHANGELOG.md  ->  105, 109, 119, 259 (zadna linia
     nie podaje wartosci domyslnej; brak wpisu w Breaking Changes / Changed)
   ```
-  Zrodlo decyzji: `docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md`:400
+  Zrodlo decyzji: [`docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md`](../../superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md):400
   — "`--country {pl,cz,auto}`, default `auto`".
 - Uzasadnienie: `default="auto"` to swiadoma decyzja specu etapu 1, wiec kod
-  jest w porzadku — ale CHANGELOG o skutkach milczy, a skutki sa realne i
+  jest w porzadku — ale [CHANGELOG](../../CHANGELOG.md) o skutkach milczy, a skutki sa realne i
   szersze niz opisuje audyt (patrz "Nowe ustalenia" 2: pod `auto` odpadaja
   takze `--system 2000` i `--vertical-crs KRON86`, nie tylko `--product`).
   Zgodnie z regula VERIFY_FORMAT ("docs milcza" => DOCS-ONLY).
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/CHANGELOG.md` sekcja `[0.7.0]` — dodac do `### Changed`
+- Zakres naprawy: [`docs/CHANGELOG.md`](../../CHANGELOG.md) sekcja `[0.7.0]` — dodac do `### Changed`
   (albo `### Breaking Changes`) wpis o domyslnym `--country auto`, o zasiegu
   prostokata CZ (do 18,86°E / 51,06°N), o dodatkowym pliku+sidecarze same-nodata
   oraz o LISCIE flag odrzucanych na takim obszarze (`--product {nmpt,orto,laz}`,
@@ -163,13 +163,13 @@ zaplanowany). Pozostale reprodukcje sa offline.
   ```
 - Uzasadnienie: rozjazd jest realny, ale oba pliki sa SIEROTAMI — `README.md`:29
   instruuje `pip install -e .`, w repo nie ma CI ani Dockerfile'a, a jedyna
-  wzmianka w docs to historyczny wpis `docs/CHANGELOG.md`:579. Zaden
+  wzmianka w docs to historyczny wpis [`docs/CHANGELOG.md`](../../CHANGELOG.md):579. Zaden
   udokumentowany przeplyw ich nie czyta, wiec ryzyko dla uzytkownika jest
-  hipotetyczne — stad Minor zamiast Important. Sprzecznosc z ADR-007
+  hipotetyczne — stad Minor zamiast Important. Sprzecznosc z [ADR-007](../../DECISIONS.md#adr-007-migration-from-black--flake8-to-ruff)
   (black/flake8 w wydaniu) zostaje jako dlug porzadkowy.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: usunac `requirements.txt` i `requirements-dev.txt` (spojne z
-  ADR-007 i DEVELOPMENT_STANDARDS 7.2 "wszystko w pyproject.toml"); alternatywa
+  [ADR-007](../../DECISIONS.md#adr-007-migration-from-black--flake8-to-ruff) i DEVELOPMENT_STANDARDS 7.2 "wszystko w pyproject.toml"); alternatywa
   — dosynchronizowac (dodac `pyshp`, zamienic black/flake8 na ruff, podniesc
   progi pytest/mypy). Zaden test tych plikow nie dotyka. S; ryzyko regresji:
   niskie.
@@ -182,12 +182,12 @@ zaplanowany). Pozostale reprodukcje sa offline.
   kartograf/providers/pl/gugik_orto.py:70-75  WMS_LAYERS = [ ...2026, ...2025, ...2024, ...Starsze ]  (4)
   README.md:142                           4 warstwy WMS - 2026, 2025, 2024 + Starsze
   ```
-- Uzasadnienie: SCOPE jest jedynym dokumentem z nieaktualna liczba; README i
-  CHANGELOG opisuja konsolidacje 9 -> 4 poprawnie. Czysta niezgodnosc tekstu z
+- Uzasadnienie: [SCOPE](../../SCOPE.md) jest jedynym dokumentem z nieaktualna liczba; README i
+  [CHANGELOG](../../CHANGELOG.md) opisuja konsolidacje 9 -> 4 poprawnie. Czysta niezgodnosc tekstu z
   kodem, bez wplywu na dzialanie (runtime i tak koryguje liste przez
   `_get_validated_layers()`).
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/SCOPE.md`:118 -> "4 warstwy WMS (2026, 2025, 2024 +
+- Zakres naprawy: [`docs/SCOPE.md`](../../SCOPE.md):118 -> "4 warstwy WMS (2026, 2025, 2024 +
   Starsze — roczniki 2018-2023 skonsolidowane przez GUGiK)". Test: brak
   (dokument); posrednio pilnuje tego `tests/test_gugik_orto.py` na liscie
   `WMS_LAYERS`. S; ryzyko regresji: niskie.
@@ -207,12 +207,12 @@ zaplanowany). Pozostale reprodukcje sa offline.
   ```
 - Uzasadnienie: dwie niezaleznie falszywe liczby — SoilGrids 60 zamiast 120
   (dwa dokumenty) oraz zbiorcze "30s dla GUGiK", nieprawdziwe dla Orto/LAZ
-  (60 s). Dodatkowo `docs/SCOPE.md`:279 w ogole nie wymienia CUZK, mimo ze
+  (60 s). Dodatkowo [`docs/SCOPE.md`](../../SCOPE.md):279 w ogole nie wymienia CUZK, mimo ze
   IMPLEMENTATION_PROMPT ma juz dla niego wiersz.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: `docs/DEVELOPMENT_STANDARDS.md`:661 i
   `docs/IMPLEMENTATION_PROMPT.md`:117 — SoilGrids 120 s; `CLAUDE.md`:205 i
-  `docs/SCOPE.md`:279 — "30 s dla NMT/NMPT (GUGiK), 60 s dla Ortofoto, LAZ,
+  [`docs/SCOPE.md`](../../SCOPE.md):279 — "30 s dla NMT/NMPT (GUGiK), 60 s dla Ortofoto, LAZ,
   BDOT10k, Land Cover i CUZK, 120 s dla SoilGrids". Test: brak (dokumenty).
   S; ryzyko regresji: niskie.
 
@@ -232,7 +232,7 @@ zaplanowany). Pozostale reprodukcje sa offline.
   LAZ (l. 188-208) i walidacja warstw orto (l. 232+) sa ponizej pierwszej
   sekcji `### Fixed`, wiec czytelnik szukajacy "co nowego" ich nie zobaczy.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/CHANGELOG.md` l. 8-264 — scalic w jeden komplet
+- Zakres naprawy: [`docs/CHANGELOG.md`](../../CHANGELOG.md) l. 8-264 — scalic w jeden komplet
   `Breaking Changes / Added / Changed / Fixed / Tests`, przy scalaniu uzgodnic
   dwa bloki `### Tests` (240 i 252 opisuja rozne etapy, obie podaja 1402).
   Test: brak; kontrola recznym `awk` jak wyzej. M (duze przenoszenie blokow
@@ -250,7 +250,7 @@ zaplanowany). Pozostale reprodukcje sa offline.
 - Uzasadnienie: ta sama sekcja wydania podaje dwie sprzeczne sciezki; obowiazuje
   ta z tabeli BREAKING. Czysta pomylka redakcyjna.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/CHANGELOG.md`:190 -> `kartograf/providers/pl/gugik_laz.py`.
+- Zakres naprawy: [`docs/CHANGELOG.md`](../../CHANGELOG.md):190 -> `kartograf/providers/pl/gugik_laz.py`.
   Test: brak. S; ryzyko regresji: niskie.
 
 ### A6-11 — PRD §5 opisuje Public API sprzed 0.7.0, a §3.5-3.7 uzywaja nieistniejacego `output_dir=`
@@ -269,22 +269,22 @@ zaplanowany). Pozostale reprodukcje sa offline.
   `output_dir` przechodzi przez `**kwargs` do
   `LandCoverProvider.download_by_teryt(..., **kwargs)` i jest CICHO ignorowany
   — sciezka wyniku pozostaje autogenerowana z `output_dir` konstruktora.
-  Wystapienia w PRD: l. 238, 241, 294, 340 (l. 99 dotyczy `DownloadManager`,
+  Wystapienia w [PRD](../../PRD.md): l. 238, 241, 294, 340 (l. 99 dotyczy `DownloadManager`,
   gdzie `output_dir` jest poprawny).
 - Uzasadnienie: obie czesci odtworzone. Wariant (b) jest grozniejszy niz
   brzmi — nie ma bledu, wiec konsument Hydrografa moze latami wierzyc, ze
-  steruje katalogiem wyjsciowym. Kontekst PRD: nota 3.5 celowo zamraza PRD na
+  steruje katalogiem wyjsciowym. Kontekst [PRD](../../PRD.md): nota 3.5 celowo zamraza PRD na
   v0.6.1, ale sama zapowiada koniec tego stanu ("celowo nieopisany DO CZASU
   WYDANIA 0.7.0") — czyli nota NIE wystarcza na release 0.7.0; to decyzja do
   zgloszenia product ownerowi, nie blad audytora. Blad `output_dir=` jest
   niezalezny od snapshotu (dotyczy API v0.6.1, ktore tez go nie mialo).
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/PRD.md`:238, 241, 294, 340 — `output_dir="./data"` ->
+- Zakres naprawy: [`docs/PRD.md`](../../PRD.md):238, 241, 294, 340 — `output_dir="./data"` ->
   `output_path=Path("./data/bdot10k_1465.gpkg")` (realny parametr); §5 (l. 494-541)
   — dopisac `ParserTM33`, `CuzkDmrProvider`, `create_dmr_provider`, zmienic
   komentarz na `# "0.7.0"`. Osobno do decyzji PO: podniesc caly PRD do 0.7.0
   (rekomendacja) albo dopisac w naglowku, ze zrodlem prawdy dla 0.7.0 jest
-  `docs/SCOPE.md` 2.2 — przy drugim wariancie trzeba usunac z PRD liczby
+  [`docs/SCOPE.md` 2.2](../../SCOPE.md#22-nmt-nmpt-and-laz--czechia-cuzk-nmt-since-v070-nmpt-and-laz-since-080---in-scope) — przy drugim wariancie trzeba usunac z PRD liczby
   z 0.7.0 (§2.1 "~89% pokrycia"), bo dokument jest dzis hybryda. Test: brak.
   S (poprawki punktowe) / M (pelne podniesienie PRD); ryzyko regresji: niskie.
 
@@ -344,19 +344,19 @@ zaplanowany). Pozostale reprodukcje sa offline.
 - Uzasadnienie: fakt potwierdzony — Krakow (19,94°E) i Rzeszow (22,0°E) leza
   na wschod od `max_x = 18,86°E`, wiec sa poza prostokatem. ALE audyt myli
   sie co do zasiegu bledu: falszywy przyklad "okolic Krakowa/Rzeszowa" jest
-  TYLKO w `docs/DECISIONS.md`:576-577 (ADR-023). `CLAUDE.md`:222-225 i
-  `docs/SCOPE.md`:296-300 podaja poprawne liczby ("lon<18,86°E, lat<51,06°N")
+  TYLKO w [`docs/DECISIONS.md`](../../DECISIONS.md):576-577 ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)). `CLAUDE.md`:222-225 i
+  [`docs/SCOPE.md`](../../SCOPE.md):296-300 podaja poprawne liczby ("lon<18,86°E, lat<51,06°N")
   i zadnego miasta nie nazywaja — sa co najwyzej nieprecyzyjne w slowie
   "poludniowa". Do tego proponowana przez audyt zamiana jest sama bledna:
   Wroclaw (centrum 51,11°N), Legnica (51,21°N) i Zgorzelec (51,15°N) leza na
   POLNOC od 51,06°N, wiec tez sa poza prostokatem. Jedna zla ilustracja w
   wewnetrznym ADR (liczby obok niej sa poprawne) => Minor.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/DECISIONS.md`:576-577 — zamiast "pas siegajacy np.
+- Zakres naprawy: [`docs/DECISIONS.md`](../../DECISIONS.md):576-577 — zamiast "pas siegajacy np.
   okolic Krakowa/Rzeszowa" wpisac "pas na zachod od 18,86°E i na poludnie od
   51,06°N — m.in. Opole, Walbrzych, Rybnik, poludniowe obrzeza Wroclawia;
   Krakow, Rzeszow i centrum Wroclawia sa poza prostokatem"; opcjonalnie
-  doprecyzowac slowo "poludniowa" w `CLAUDE.md`:222 i `docs/SCOPE.md`:296.
+  doprecyzowac slowo "poludniowa" w `CLAUDE.md`:222 i [`docs/SCOPE.md`](../../SCOPE.md):296.
   Test: brak (dokument); wartosci pilnuje `sources/registry.py`:316. S;
   ryzyko regresji: niskie.
 
@@ -460,12 +460,12 @@ zaplanowany). Pozostale reprodukcje sa offline.
   problem uslugowy, o ktorym `gugik.py` nie mowi ani slowa, a jego jedyny
   przyklad `Examples` prowadzi wlasnie ta sciezka. Naprawy samego endpointu
   (aktualizacja `WCS_ENDPOINTS`/`COVERAGE_IDS`, walidacja WCS analogiczna do
-  WMS) NIE mozna zrobic w wydaniu bez zywej weryfikacji u GUGiK — PROGRESS
+  WMS) NIE mozna zrobic w wydaniu bez zywej weryfikacji u GUGiK — [PROGRESS](../../PROGRESS.md)
   slusznie kieruje ja "do osobnego zgloszenia".
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: `kartograf/providers/pl/gugik.py` — komentarz przy
   `WCS_ENDPOINTS["EVRF2007"]` ("znany problem uslugowy: endpoint zwraca 404 od
-  2026-08, patrz docs/PROGRESS.md") + w docstringu `download_bbox` sekcja
+  2026-08, patrz [docs/PROGRESS.md](../../PROGRESS.md)") + w docstringu `download_bbox` sekcja
   `Notes` z tym samym ostrzezeniem i przykladem zmienionym na
   `GugikProvider(vertical_crs="KRON86")`. Test: brak (docstring; test na zywy
   404 bylby testem `live`). S; ryzyko regresji: zerowe (bez zmian logiki).
@@ -554,7 +554,7 @@ regresji). Pozostale 15 to DOCS-ONLY.
 ## Nowe ustalenia przy okazji (max 3, tylko jesli Critical/Important i z dowodem)
 
 1. **[Critical] Przykladowy bbox `419000,230000,426000,237000` z README:49 i
-   PRD:117/123/154/183 lezy w calosci w Czechach, a nie w Polsce.** Transformacja
+   [PRD](../../PRD.md):117/123/154/183 lezy w calosci w Czechach, a nie w Polsce.** Transformacja
    wlasnym kodem projektu:
    `_bbox_to_wgs84(BBox(419000,230000,426000,237000,'EPSG:2180'))` ->
    `17,870-17,969°E / 49,932-49,996°N` — to okolice Opawy (Opava, CZ), ok. 6 km
@@ -581,7 +581,7 @@ regresji). Pozostale 15 to DOCS-ONLY.
    ```
    (ten sam `--system 2000` z bboxem polnocnym, np. przykladem z CLAUDE.md
    `6500000,5895000,...` w strefie 6 -> `('PL',)`, dziala). To rozszerza A6-3:
-   CHANGELOG musi wymienic pelna liste flag odrzucanych pod `auto`, bo dla
+   [CHANGELOG](../../CHANGELOG.md) musi wymienic pelna liste flag odrzucanych pod `auto`, bo dla
    uzytkownika PL-2000 z Gornego Slaska jest to twarda regresja wzgledem
    v0.6.1 (exit 1 zamiast pobrania), a nie tylko "dodatkowy plik nodata".
    Naprawa: DOCS-ONLY w CHANGELOG/README/SCOPE (S). Wariant kodowy

@@ -1,12 +1,12 @@
 # Ciche wartosci domyslne (d): `Info:` d1/d2 i wspolny mechanizm zapytan obszarowych d3 — Implementation Plan
 
-**Status:** WYKONANY 2026-10-10 (Task 0-7 bez merge; odstepstwa: `docs/PROGRESS.md`,
+**Status:** WYKONANY 2026-10-10 (Task 0-7 bez merge; odstepstwa: [`docs/PROGRESS.md`](../../PROGRESS.md),
 sesja "(d) ciche wartosci domyslne — implementacja"); checkboxy nieodhaczane.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Wdrozyc w 0.7.2 spec
-`docs/superpowers/specs/2026-10-10-silent-defaults-design.md` (decyzje
+[`docs/superpowers/specs/2026-10-10-silent-defaults-design.md`](../specs/2026-10-10-silent-defaults-design.md) (decyzje
 D-U1..D-U6): `Info:` o mieszanych ukladach wysokosci pod `--country auto`
 (d1), `Info:` o domyslnej warstwie GPKG (d2), modul
 `kartograf/transport/chunks.py` (wyrownanie do siatki zrodla, plan
@@ -25,8 +25,8 @@ CLI rozstrzyga warstwe GPKG raz i przekazuje dalej jawna nazwe.
 **Tech Stack:** Python 3.12, `pytest` (offline; `conftest` blokuje
 gniazda), `rasterio` (rastry testowe w `tmp_path`), bez nowych zaleznosci.
 
-**Spec:** `docs/superpowers/specs/2026-10-10-silent-defaults-design.md`.
-Pomiar: `docs/research/2026-10-10-wcs-limits/raport.md`.
+**Spec:** [`docs/superpowers/specs/2026-10-10-silent-defaults-design.md`](../specs/2026-10-10-silent-defaults-design.md).
+Pomiar: [`docs/research/2026-10-10-wcs-limits/raport.md`](../../research/2026-10-10-wcs-limits/raport.md).
 
 ## Global Constraints
 
@@ -44,12 +44,12 @@ Pomiar: `docs/research/2026-10-10-wcs-limits/raport.md`.
 - Commity: Conventional Commits z opisem po polsku, autor
   `Daldek <git@debever.pl>`, BEZ stopki `Co-Authored-By`. Docstringi
   i komentarze po angielsku; dokumentacja po polsku bez diakrytykow
-  (poza `USAGE.md`, ktory ma diakrytyki); komunikaty CLI po polsku bez
+  (poza [`USAGE.md`](../../USAGE.md), ktory ma diakrytyki); komunikaty CLI po polsku bez
   diakrytykow; komunikaty loggera biblioteki po angielsku.
-- `docs/DECISIONS.md` ma konce linii CRLF — zachowaj je (sprawdz
+- [`docs/DECISIONS.md`](../../DECISIONS.md) ma konce linii CRLF — zachowaj je (sprawdz
   `git diff --stat`: kilkadziesiat linii, nie caly plik).
 - Kazde zadanie zmieniajace zachowanie dopisuje wpis do
-  `docs/CHANGELOG.md`, sekcja `## [0.7.2] - Unreleased`.
+  [`docs/CHANGELOG.md`](../../CHANGELOG.md), sekcja `## [0.7.2] - Unreleased`.
 - Numery linii = stan `develop` `508d10f`; po wczesniejszych zadaniach
   przesuwaja sie — szukaj po symbolu.
 - Asercje na fakty (wartosci pikseli, wspolrzedne `SUBSET`, nazwy warstw,
@@ -87,8 +87,8 @@ Pomiar: `docs/research/2026-10-10-wcs-limits/raport.md`.
 | `kartograf/providers/pl/wcs.py`, `gugik.py`, `gugik_nmpt.py`, `gugik_orto.py` | `WCS_GRID`, `WCS_CHUNK_LIMITS`, `_download_wcs`, walidacja odpowiedzi | 3 |
 | `kartograf/core/geometry.py` | `LayerChoice`, `resolve_layer`, `logger.warning` | 4 |
 | `kartograf/cli/download_cmd.py`, `landcover_cmd.py`, `soilgrids_cmd.py`, `_parser.py` | `Info:` d2 (raz), `--help` `--layer`, `Info:` d1 | 4, 5 |
-| `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`, `docs/USAGE.md` | ADR-034, opis | 6 |
-| `docs/CHANGELOG.md`, `docs/PROGRESS.md` | wpisy | 1-7 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md) | [ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid), opis | 6 |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md) | wpisy | 1-7 |
 | `tests/test_transport_chunks.py` (nowy), `tests/test_transport_mosaic.py`, `tests/test_cuzk_client.py`, `tests/test_gugik_provider.py`, `tests/test_gugik_nmpt.py`, `tests/test_gugik_orto.py`, `tests/test_geometry.py`, `tests/test_cli.py`, testy CLI landcover/soilgrids (znajdz po `--geometry`) | testy | 1-5 |
 
 ---
@@ -97,7 +97,7 @@ Pomiar: `docs/research/2026-10-10-wcs-limits/raport.md`.
 
 - [ ] `git switch develop && git switch -c feat/silent-defaults`
   (develop czysty poza ewentualnymi zmianami dokumentacji tej sesji —
-  spec, plan, raport, PROGRESS — commitowanymi najpierw na `develop`
+  spec, plan, raport, [PROGRESS](../../PROGRESS.md) — commitowanymi najpierw na `develop`
   commitem `docs(spec): ciche wartosci domyslne (d) — spec, plan i pomiar WCS`,
   jesli uzytkownik nie zrobil tego wczesniej).
 
@@ -105,7 +105,7 @@ Pomiar: `docs/research/2026-10-10-wcs-limits/raport.md`.
 
 **Files:** `kartograf/transport/chunks.py` (nowy),
 `kartograf/transport/mosaic.py`, `tests/test_transport_chunks.py` (nowy),
-`tests/test_transport_mosaic.py`, `docs/CHANGELOG.md`.
+`tests/test_transport_mosaic.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **Interfejs (spec 4.3):**
 ```python
@@ -179,7 +179,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
 - [ ] **Step 2: implementacja.**
   - `chunks.py`: docstring modulu (konsumenci: CUZK exportImage,
     GUGiK WCS; modul nie zna uslug; kotwica NW — uzasadnienie z docstringu
-    `_tile_grid`, ADR-024). `align_bbox`: bez siatki — logika
+    `_tile_grid`, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)). `align_bbox`: bez siatki — logika
     `client.py:150-161` (szukaj `NW anchor and an integer pixel count`);
     z siatka — `math.floor((min_x - ox) / step + _GRID_TOL_PX)`,
     `math.ceil((max_x - ox) / step - _GRID_TOL_PX)` (jak `_snap_outward`
@@ -196,7 +196,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
     Docstring funkcji (akapit `assign_crs`/`dtype`: zdanie o "type from the
     FIRST source" zastapione regula bledu) i docstring modulu (konsumenci:
     `transport/chunks.py` i wycinek PL z arkuszy).
-- [ ] **Step 3:** CHANGELOG `### Zmienione`: `mosaic_and_crop` bez
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Zmienione`: `mosaic_and_crop` bez
   `dtype=` przy zrodlach roznych typow konczy sie `ValidationError`
   (dotad typ pierwszego zrodla, np. obciecie float do int bez sladu).
 - [ ] **Step 4:** brama; commit
@@ -240,13 +240,13 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
   NIE zmieniaj testu.
 - [ ] **Step 3:** brama; commit
   `refactor(cuzk): export_image na wspolnym mechanizmie kawalkow`.
-  Bez wpisu CHANGELOG (zachowanie bez zmian).
+  Bez wpisu [CHANGELOG](../../CHANGELOG.md) (zachowanie bez zmian).
 
 ### Task 3: GUGiK WCS NMT 1 m — siatka zrodla, kawalki, walidacja
 
 **Files:** `kartograf/providers/pl/wcs.py`, `gugik.py`, `gugik_nmpt.py`,
 `gugik_orto.py`, `tests/test_gugik_provider.py`, `tests/test_gugik_nmpt.py`,
-`tests/test_gugik_orto.py`, `docs/CHANGELOG.md`.
+`tests/test_gugik_orto.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 - [ ] **Step 1: testy (czerwone):**
   - `test_gugik_provider.py::test_nmt_download_bbox_requests_on_source_grid`
@@ -279,7 +279,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
     `WCS_CHUNK_LIMITS = ChunkLimits(max_width=40_000, max_height=40_000,
     max_pixels=16_000_000)` z komentarzem (budzet niezawodnosci: 16 Mpx
     ok. 50 s / 64 MB, 40000 px boku zmierzone, brak limitu do 100 Mpx;
-    `docs/research/2026-10-10-wcs-limits/raport.md`). Metoda
+    [`docs/research/2026-10-10-wcs-limits/raport.md`](../../research/2026-10-10-wcs-limits/raport.md)). Metoda
     `_download_wcs(self, bbox, output_path, format, timeout,
     description) -> Path` (sesja: `self._sessions.get()`, retries:
     `self.MAX_RETRIES` — oba atrybuty sa w trzech providerach; mypy:
@@ -311,7 +311,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
     `WCS_GRID = None` wystarcza, by NMPT szedl jednym zapytaniem.
   - `gugik_orto.py`: `download_bbox` wola `_download_wcs` (siatka
     domyslna `None`).
-- [ ] **Step 3:** CHANGELOG `### Zmienione`: NMT 1 m KRON86
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Zmienione`: NMT 1 m KRON86
   `download_bbox` (GTiff) — zasieg wyrownany na zewnatrz do siatki zrodla
   (`k + 0,5` m, < 1 px), obszar > 16 Mpx pobierany kawalkami i skladany
   bez przeprobkowania; `### Naprawione`: `download_bbox` NMT/NMPT/orto
@@ -327,7 +327,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
 `kartograf/cli/landcover_cmd.py`, `kartograf/cli/soilgrids_cmd.py`,
 `kartograf/cli/_parser.py`, `tests/test_geometry.py`, `tests/test_cli.py`
 (+ pliki testow CLI landcover/soilgrids — znajdz po `"--geometry"`),
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **Interfejs (spec 3.2):**
 ```python
@@ -390,7 +390,7 @@ def resolve_layer(filepath: Path, layer: str | None) -> LayerChoice: ...
     (przed `get_overall_bbox`).
   - `_parser.py`: help `--layer` w 3 podkomendach: "Warstwa GPKG
     (domyslnie pierwsza; przy wielu warstwach Info z lista pozostalych)".
-- [ ] **Step 3:** CHANGELOG `### Dodane`: `Info:` o domyslnej warstwie
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Dodane`: `Info:` o domyslnej warstwie
   GPKG z wieloma warstwami (`download`, `landcover download`,
   `soilgrids hsg`); `### Zmienione`: biblioteka — ostrzezenie loggera
   (dotad `info`).
@@ -401,7 +401,7 @@ def resolve_layer(filepath: Path, layer: str | None) -> LayerChoice: ...
 ### Task 5: d1 — `Info:` o mieszanych ukladach wysokosci pod `--country auto`
 
 **Files:** `kartograf/cli/download_cmd.py`, `tests/test_cli.py`,
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 - [ ] **Step 1: testy (czerwone)** w `TestAutoSplitBBox`
   (`tests/test_cli.py`, wzor `test_border_bbox_splits_into_both_countries`,
@@ -431,10 +431,10 @@ def resolve_layer(filepath: Path, layer: str | None) -> LayerChoice: ...
   ```
   (`parts` ma klucze krajow; po `_pl_only_flags` `auto` jest `False`, gdy
   opcja rozstrzygnela kraj — wtedy blok `if auto:` sie nie wykonuje).
-  Docstring `_dispatch_area`: wzmianka o komunikacie. Komentarz: ADR-023
+  Docstring `_dispatch_area`: wzmianka o komunikacie. Komentarz: [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)
   pkt 4 — prostokaty; komunikat mowi o ukladach czesci, nie o tresci
   (spec 2.3).
-- [ ] **Step 3:** CHANGELOG `### Dodane`: `Info:` przy `--country auto`
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Dodane`: `Info:` przy `--country auto`
   dla obszaru PL+CZ bez `--vertical-crs` (PL EVRF2007, CZ Bpv; podpowiedz
   `--vertical-crs EVRF2007`).
 - [ ] **Step 4:** brama; commit
@@ -442,24 +442,24 @@ def resolve_layer(filepath: Path, layer: str | None) -> LayerChoice: ...
 
 ### Task 6: Dokumentacja
 
-**Files:** `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`,
-`docs/USAGE.md`, `docs/SCOPE.md` (jesli opisuje kawalkowanie CZ / WCS
+**Files:** [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md),
+[`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md) (jesli opisuje kawalkowanie CZ / WCS
 `download_bbox` / `--layer`), `README.md` (jesli opisuje `--layer` albo
-pogranicze), `docs/CHANGELOG.md`.
+pogranicze), [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
-- [ ] **Step 1:** ADR-034 "Wspolny mechanizm zapytan obszarowych
+- [ ] **Step 1:** [ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) "Wspolny mechanizm zapytan obszarowych
   (kawalki na siatce zrodla)" wg spec 5: kontekst, decyzje D-U3/D-U5/D-U6,
   regula wyrownania, budzety (GUGiK 16 Mpx, CUZK 4 Mpx), sekwencyjnie,
   ponowienie per kawalek, `dtype` w `mosaic_and_crop`; alternatywy
   odrzucone; skutki; wiersz w indeksie na poczatku pliku; dopisek
-  w statusie ADR-023 (kawalkowanie CUZK w `transport/chunks.py`). CRLF
+  w statusie [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (kawalkowanie CUZK w `transport/chunks.py`). CRLF
   zachowany.
-- [ ] **Step 2:** ARCHITECTURE: 2 (modul `transport/chunks.py`
+- [ ] **Step 2:** [ARCHITECTURE](../../ARCHITECTURE.md): 2 (modul `transport/chunks.py`
   w tabeli/drzewie modulow), 4.2 (`download_bbox` WCS: siatka `k + 0,5`,
   kawalki, walidacja; NMPT/orto jedno zapytanie — (a)), 4.5 (CUZK przez
   `transport/chunks.py`), 4.6 (`Info:` d1 — zastepuje zdanie "Bez
   `--vertical-crs` pogranicze daje ..." uzupelnieniem o komunikat),
-  miejsce opisu `--geometry`/`--layer` (d2). USAGE (diakrytyki): 1.x
+  miejsce opisu `--geometry`/`--layer` (d2). [USAGE](../../USAGE.md) (diakrytyki): 1.x
   `--geometry`/`--layer` (Info), 1.4 pogranicze (Info). SCOPE/README —
   tylko jesli opisuja te zachowania (`grep -n "layer\|Bpv\|4 Mpx\|download_bbox"`).
 - [ ] **Step 3:** brama; commit
@@ -486,5 +486,5 @@ pogranicze), `docs/CHANGELOG.md`.
   katalogu danych).
 - [ ] **Step 2:** review galezi (reviewer) wg "Review Focus"; poprawki
   osobnym commitem.
-- [ ] **Step 3:** PROGRESS (sesja, backlog (d) [x] i "Ryzyko KRON86 3"
+- [ ] **Step 3:** [PROGRESS](../../PROGRESS.md) (sesja, backlog (d) [x] i "Ryzyko KRON86 3"
   [x] po merge), merge `--no-ff` do `develop` po decyzji uzytkownika.

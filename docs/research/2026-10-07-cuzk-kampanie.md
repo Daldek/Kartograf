@@ -1,6 +1,6 @@
 # CUZK: czy istnieja "kampanie" DMR 5G/4G — rekonesans na zywo (2026-10-07)
 
-Cel: ustalic, czy CUZK udostepnia daty/kampanie (na potrzeby ADR-030: `newest`/`all`/`--min-year`)
+Cel: ustalic, czy CUZK udostepnia daty/kampanie (na potrzeby [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link): `newest`/`all`/`--min-year`)
 i zaproponowac wspolny model kampanii dla PL/CZ/DE/SK. Bez zmian w kodzie, bez pobierania rastrow.
 
 Surowe odpowiedzi: `<katalog-danych>/kartograf/e2e/2026-10-07-cuzk-kampanie/` (dalej `$E/`).
@@ -179,7 +179,7 @@ Opcjonalne:
 ### Mapowanie `newest` / `all` / `--min-year`
 | strategia | PL | CZ (DMR 5G/4G) | kraj bez dat |
 |---|---|---|---|
-| `newest` | najnowsza `aktualnosc` (ADR-028) | biezaca mozaika; `acquired_year` = `ROK` z Metadata/20 (lub `None`) | biezaca, `None` |
+| `newest` | najnowsza `aktualnosc` ([ADR-028](../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)) | biezaca mozaika; `acquired_year` = `ROK` z Metadata/20 (lub `None`) | biezaca, `None` |
 | `all` | wszystkie rekordy | rowne `newest` (1 kampania) + `Info:` "zrodlo nie udostepnia historii" | j.w. |
 | `--min-year N` | odrzuc kampanie z `acquired_year < N` | patrz nizej | patrz nizej |
 
@@ -195,12 +195,12 @@ Opcjonalne:
   uzytkownik, ktory podaje dolna granice, oczekuje gwarancji; flaga `--include-undated` jako wyjscie.
 
 ### Gdzie model wymaga ostroznosci wobec ADR-030
-- Uklad `kampanie/<data>_<id>/...` (ADR-030 c): CZ `current_only` ma jedna kampanie — katalog moglby byc
+- Uklad `kampanie/<data>_<id>/...` ([ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) c): CZ `current_only` ma jedna kampanie — katalog moglby byc
   `kampanie/<ROK>_current/` albo bez `kampanie/` (dla `selectable=False` i `scope!="sheet"` rozsadniej
   pomijac `kampanie/`, bo pliki to wycinki bbox, a nie dostawy; **do decyzji**). Wycinek CZ zmienia sie pod
   tym samym URL (rolling update), wiec `data` w nazwie nie gwarantuje niezmiennosci: zapisac w sidecarze
   `ROK` i date pobrania; kontrola zmiany przez ETag/Last-Modified plikow openzu (nie dla exportImage).
-- `newest` "sprawdza, czy jest nowsza kampania" (ADR-030 b): dla CZ odpowiednik = ponowne zapytanie Metadata/20
+- `newest` "sprawdza, czy jest nowsza kampania" ([ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) b): dla CZ odpowiednik = ponowne zapytanie Metadata/20
   (maly JSON) + porownanie `ROK`; cache `record_cache` 7 d jak w PL.
 - ATOM `<updated>` mozna uzyc wylacznie jako sygnalu "plik zmieniony" (dla DMR 4G z plikow), nie jako daty kampanii.
 

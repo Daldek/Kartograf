@@ -168,14 +168,14 @@ Kontrola A/B: wycinek CLI (EVRF2007) minus moj warp EPSG:4829 (Bpv) = 0,1415 m s
 A/B odtwarza warp Kartografa. Roznica EPSG:1622 - EPSG:4829 w Czechach: Cheb (302_5550) 5,00 m,
 Praga 3,15, Karkonosze 2,72, Kudowa/Nachod 2,15, Cieszyn 1,15, Ostrawa 1,07, Brno 0,98 m.
 
-**Konsekwencja dla ADR-024:** "blad serwerowej reprojekcji 3045" z ADR-024 — 1,25 m na poludnie kolo
+**Konsekwencja dla [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native):** "blad serwerowej reprojekcji 3045" z ADR-024 — 1,25 m na poludnie kolo
 Cieszyna (tabela: minimum RMS przy korekcie (0; +1,25)) i 4,92 m w zachodnich Czechach (ADR: dE -4,50,
 dN -2,00 w tej samej konwencji korekty, czyli tresc serwera przesunieta o ok. +4,50/+2,00 m) — pokrywa
 sie co do wielkosci i kierunku z roznica EPSG:1622 - EPSG:4829 (Cieszyn: dN -1,15 m; 302_5550:
 dE +4,56, dN +2,04, razem 5,00 m). Najpewniej serwer
 CUZK dla `imageSR=3045` liczyl poprawnie (transformacja czeska), a blad byl po stronie lokalnej operacji
 przyjetej za wzorzec. Blad 135 m dla `imageSR=2180` (brak datum shift) pozostaje realnym bledem serwera.
-Research `docs/research/2026-08-10-czechy-dmr-zabaged.md` tab. 7.1 oznaczyl operacje (3) jako "TAK —
+Research [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../2026-08-10-czechy-dmr-zabaged.md) tab. 7.1 oznaczyl operacje (3) jako "TAK —
 najlepsza realnie dostepna" dla CZ; PROJ domyslnie (z obszarem) wybiera (1). Ten sam wybor wykryl
 offline L2 (BUG-L2-4) — powyzsze pomiary rozstrzygaja, ktora operacja jest poprawna w CZ.
 

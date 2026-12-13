@@ -3,21 +3,21 @@
 **Stan wyjściowy:** `develop` `6d9a6d0`, 2105 testów offline.
 **Stan końcowy:** `develop` po merge `9c47988` + dokumentacja rundy, **2216 testów
 offline** (+111) + 16 `live`, ruff czysty, mypy 32 (lista błędów = baseline).
-Kontrakt rundy i jego historia: `cykl-e2e.md` (wymagania E1–E18).
+Kontrakt rundy i jego historia: [`cykl-e2e.md`](cykl-e2e.md) (wymagania E1–E18).
 
 ## 1. Co zrobiono
 
 | Etap | Wykonawca | Wynik | Raport |
 |------|-----------|-------|--------|
-| E2E-A: NMT/NMPT (C1–C11, C16) | Sonnet | 211 arkuszy w skorowidzu, 38 uruchomień CLI: 0 FAIL, 4 UWAGI | `e2e-a-nmt.md` |
-| E2E-B: orto, LAZ, wycinek, cache (C12–C15, C17) | Sonnet | 13 PASS, 6 UWAG, 1 FAIL | `e2e-b-orto-laz-wycinek.md` |
-| Review-1: duplikacje, overengineering | Fable | 19 duplikacji (3 WYSOKIE), 12 przypadków overengineeringu | `review-1-duplikacje.md` |
-| Review-2: deklaracje vs działanie | Fable | 17 niespójności (1 WYSOKA), ponad 40 deklaracji zgodnych | `review-2-deklaracje.md` |
-| Fala A (6 napraw) | Opus | TDD + 9 mutacji | `impl-fala-a.md` |
-| Fala B (8 napraw, E12–E17) | Opus | TDD + 15 mutacji | `impl-fala-b.md` |
-| Testy na surowych body GUGiK (E18) | Sonnet | 28 testów, 85 fixtur (840 KB), 22 mutacje | `impl-fixtury.md` |
-| Fala C (E17 `Warning:`, errata dokumentacji) | Opus | 4 poprawki kodu, errata 10 znalezisk | `impl-fala-c.md` |
-| F9: ponowny przebieg na żywo | Sonnet | **9/9 PASS** | `live-f9.md` |
+| E2E-A: NMT/NMPT (C1–C11, C16) | Sonnet | 211 arkuszy w skorowidzu, 38 uruchomień CLI: 0 FAIL, 4 UWAGI | [`e2e-a-nmt.md`](e2e-a-nmt.md) |
+| E2E-B: orto, LAZ, wycinek, cache (C12–C15, C17) | Sonnet | 13 PASS, 6 UWAG, 1 FAIL | [`e2e-b-orto-laz-wycinek.md`](e2e-b-orto-laz-wycinek.md) |
+| Review-1: duplikacje, overengineering | Fable | 19 duplikacji (3 WYSOKIE), 12 przypadków overengineeringu | [`review-1-duplikacje.md`](review-1-duplikacje.md) |
+| Review-2: deklaracje vs działanie | Fable | 17 niespójności (1 WYSOKA), ponad 40 deklaracji zgodnych | [`review-2-deklaracje.md`](review-2-deklaracje.md) |
+| Fala A (6 napraw) | Opus | TDD + 9 mutacji | [`impl-fala-a.md`](impl-fala-a.md) |
+| Fala B (8 napraw, E12–E17) | Opus | TDD + 15 mutacji | [`impl-fala-b.md`](impl-fala-b.md) |
+| Testy na surowych body GUGiK (E18) | Sonnet | 28 testów, 85 fixtur (840 KB), 22 mutacje | [`impl-fixtury.md`](impl-fixtury.md) |
+| Fala C (E17 `Warning:`, errata dokumentacji) | Opus | 4 poprawki kodu, errata 10 znalezisk | [`impl-fala-c.md`](impl-fala-c.md) |
+| F9: ponowny przebieg na żywo | Sonnet | **9/9 PASS** | [`live-f9.md`](live-f9.md) |
 
 Koordynator sam sprawdził wszystkie znaleziska WYSOKIE i jedyny FAIL, uruchamiając
 ponownie skrypty dowodowe, czytając surowe nagłówki i kod. Powtórzył też niezależnie
@@ -44,8 +44,8 @@ ponownie skrypty dowodowe, czytając surowe nagłówki i kod. Powtórzył też n
 | Review-2 N11, N17 | Martwa stała timeoutu BDOT10k; `KARTOGRAF_DEBUG=1` bez tracebacku dla `KartografError` | naprawione |
 
 Dokumentacja (errata, bez przepisywania historii ADR): N2, N4 („3 próby” po nowej polityce),
-N10, N12–N16, D16; ADR-023, ADR-027 i ADR-028 dostały erraty; CLAUDE.md, ARCHITECTURE,
-SCOPE, README i CHANGELOG (podsekcja „Runda review/E2E 2026-10-06”) są zaktualizowane.
+N10, N12–N16, D16; [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) i [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) dostały erraty; CLAUDE.md, [ARCHITECTURE](../../ARCHITECTURE.md),
+[SCOPE](../../SCOPE.md), README i [CHANGELOG](../../CHANGELOG.md) (podsekcja „Runda review/E2E 2026-10-06”) są zaktualizowane.
 
 ## 3. Jak zmieniły się testy (wymóg: łapią FAKTYCZNE problemy)
 
@@ -65,7 +65,7 @@ SCOPE, README i CHANGELOG (podsekcja „Runda review/E2E 2026-10-06”) są zakt
 
 ## 4. Decyzja dla Ciebie (wstrzymana świadomie)
 
-**Reguła wyboru niepełnego arkusza (ADR-028, Twoja decyzja D4/D9 z 2026-09-29).**
+**Reguła wyboru niepełnego arkusza ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), Twoja decyzja D4/D9 z 2026-09-29).**
 Dziś wygrywa najnowsza kampania, nawet niepełna. Realne skutki z tej rundy:
 - orto M-34-90-C-b-4-4: kampania 2026 jest w 96,9 % czarna, a pełna kampania 2024 istnieje;
 - NMT N-34-139-C-a-3-1: kampania 2025-10-21 to okno 255×422 px, a pełna kampania 2025-04-27 istnieje;
@@ -77,7 +77,7 @@ Możliwe kierunki:
 (b) dla niepełnej najnowszej kampanii dobrać pełną starszą jako drugie źródło (mozaika dwóch kampanii);
 (c) preferować najnowszą PEŁNĄ kampanię i dawać `Info:`, gdy istnieje nowsza niepełna.
 Rekomendacja koordynatora: **(c) dla orto i arkuszy pobieranych pojedynczo**, bo plik
-w 97 % pusty jest dla użytkownika gorszy niż plik o rok starszy. To zmienia regułę z ADR-028,
+w 97 % pusty jest dla użytkownika gorszy niż plik o rok starszy. To zmienia regułę z [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource),
 dlatego nie zostało zrobione bez Ciebie.
 
 ## 5. Backlog (nie blokuje wydania)
@@ -107,7 +107,7 @@ dlatego nie zostało zrobione bez Ciebie.
 
 - Naprawy szły w osobnych worktree, żeby nie zmieniać kodu pod biegnącymi testami na żywo.
   Obie gałęzie są scalone i usunięte.
-- Agent fali A przepisał `docs/DECISIONS.md` z CRLF na LF (2740 linii diffu przy 5 liniach
+- Agent fali A przepisał [`docs/DECISIONS.md`](../../DECISIONS.md) z CRLF na LF (2740 linii diffu przy 5 liniach
   zmiany). Koordynator to przywrócił, a kolejne zlecenia zawierały ostrzeżenie.
 - Kontrakt F9 zalecał cache SQLite w katalogu na udziale sieciowym CIFS, a WAL na CIFS daje
   `database is locked`, co CLAUDE.md już opisuje. Agent przeszedł na lokalny katalog.

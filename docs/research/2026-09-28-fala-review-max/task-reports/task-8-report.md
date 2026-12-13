@@ -3,7 +3,7 @@
 Commit: `c00a426` (na `3ce32a1`)
 `refactor(download): wycinek PL jako API biblioteki (download/cutout.py), CLI jako nakladka`
 Pliki (8): `kartograf/download/cutout.py` (nowy, +453), `kartograf/cli/download_cmd.py` (+92/-332),
-`kartograf/cli/_parser.py`, `kartograf/__init__.py`, `tests/test_pl_cutout.py`, `docs/CHANGELOG.md`, `README.md`, `CLAUDE.md`.
+`kartograf/cli/_parser.py`, `kartograf/__init__.py`, `tests/test_pl_cutout.py`, [`docs/CHANGELOG.md`](../../../CHANGELOG.md), `README.md`, `CLAUDE.md`.
 `tests/test_cli.py` — BEZ zmian: `grep "_build_pl_cutout|_finalize_pl_cutout|_prepare_pl_cutout|_PlCutout|_PL_NODATA|_PL_PIXEL" tests/`
 trafial wylacznie `tests/test_pl_cutout.py`; jedyny test CLI na torze PL+`--target-crs`
 (`test_border_bbox_with_target_crs_runs_both_countries`) patchuje caly `_download_pl_bbox` — nietkniety przez refaktor.
@@ -35,7 +35,7 @@ trafial wylacznie `tests/test_pl_cutout.py`; jedyny test CLI na torze PL+`--targ
    transform; `_parser.py` i tak laduje pakiet przez `__version__`).
 5. **Testy** (`tests/test_pl_cutout.py`) — przepiecie wg Step 3 + P-04 + P-12 i nowa klasa `TestLibraryApi` (Step 4
    doslownie; `ruff format` zawinal 3 linie). Szczegoly nizej.
-6. **Docs** — CHANGELOG `### Added` (bullet z briefu, na gorze sekcji — ten sam wzorzec "najnowsze na gorze" co
+6. **Docs** — [CHANGELOG](../../../CHANGELOG.md) `### Added` (bullet z briefu, na gorze sekcji — ten sam wzorzec "najnowsze na gorze" co
    Zad. 6/7), README (przyklad z briefu na koncu bloku `#### Jako biblioteka Python`), CLAUDE.md (linia drzewa pod
    `download/`, wyrownana do kolumny sasiadow — w briefie o 1 spacje za duzo).
 
@@ -149,7 +149,7 @@ w jednej linii); po przywroceniu `...N-34-130-D-d-2-4                        \nD
   czeskie przypieta operacja, wiec galaz `_CZ_CRS` dotyczy wywolan bibliotecznych (w briefie: "znormalizowany", co dla
   PL/WGS84 nie jest prawda — `_country_bbox` zostawia je w ukladzie zadania).
 - **A3** `select_pl_cutout_sheets`: w docstringu dopisane zdanie o swiadomym koszcie sumy R-01 (rzadka geometria
-  wieloobiektowa -> arkusze calej obwiedni) — ta wiedza zyla w usuwanym komentarzu CLI; ARCHITECTURE 4.3/R2 to potwierdzaja.
+  wieloobiektowa -> arkusze calej obwiedni) — ta wiedza zyla w usuwanym komentarzu CLI; [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14)/R2 to potwierdzaja.
 - **A4** Zawiniecia E501 w kodzie z briefu (`ruff format`), bez zmian tresci.
 - **A5** `_download_pl_cutout`: **zachowany pusty `print()` przed `Downloaded to`** (brief go pomija). Stary przeplyw
   mial `print()` + `Downloaded N files to` + `Building cutout...` + `Downloaded to`; zamierzona zmiana (b) usuwa DWIE
@@ -159,7 +159,7 @@ w jednej linii); po przywroceniu `...N-34-130-D-d-2-4                        \nD
   `select_pl_cutout_sheets` lapie tylko `ValidationError`, a `_create_provider_and_storage` jest poza `try` (po
   sentinelach dla `nmt` nie ma jak rzucic). Wpisano dokladnie: bledy przygotowania (`TransformError`/`ValidationError`),
   selekcji (`ValidationError`) i KAZDY blad pobrania/budowy -> kod 1 z komunikatem. (Traceback i tak zatrzymuje bariera
-  ostatniej szansy w `main()`; lokalne lapanie chroni kontrakt czesciowego sukcesu ADR-023.)
+  ostatniej szansy w `main()`; lokalne lapanie chroni kontrakt czesciowego sukcesu [ADR-023](../../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1).)
 - **A7** `_parser.py`: komentarz przy `choices` — stala toru PL ogranicza teraz takze `--target-crs` toru CZ (provider
   CZ buduje operacje dynamicznie dla dowolnego ukladu), wiec rozszerzenie zestawu po jednej stronie wymaga walidacji
   per kraj.
@@ -196,18 +196,18 @@ licznik 1..N po wszystkich lisciach zamiast osobno per godlo); (c) `--geometry`:
 
 ## Dokumentacja, ktorej swiadomie NIE ruszalem
 
-Po tym commicie przestaja istniec nazwy cytowane w: `docs/ARCHITECTURE.md` 4.3 (l. 360-361 `_prepare_pl_cutout` ->
+Po tym commicie przestaja istniec nazwy cytowane w: [`docs/ARCHITECTURE.md` 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) (l. 360-361 `_prepare_pl_cutout` ->
 `_download_pl_bbox`/`_download_pl_geometry` -> `_finalize_pl_cutout`; l. 370 `_PL_WARP_MARGIN_PX`; l. 404
 `_build_pl_cutout`) i `docs/DECISIONS.md:1035` (`_PL_WARP_MARGIN_PX`). Brief Zad. 8 nie obejmuje tych plikow, a Zad. 17
-przepisuje 4.3 w calosci (API `kartograf.download.cutout`) i uzupelnia ADR-027 (Zad. 10/17) — zostawiam im, zeby nie
-mnozyc edycji. `docs/PROGRESS.md`/`docs/research`/plany — zapis historyczny, bez zmian. Wzmianki o usunietych liniach
+przepisuje 4.3 w calosci (API `kartograf.download.cutout`) i uzupelnia [ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (Zad. 10/17) — zostawiam im, zeby nie
+mnozyc edycji. [`docs/PROGRESS.md`](../../../PROGRESS.md)/`docs/research`/plany — zapis historyczny, bez zmian. Wzmianki o usunietych liniach
 wyjscia (`Building cutout`) w dokumentacji uzytkowej: brak (grep).
 
 ## Samoocena i watpliwosci
 
 - Refaktor zgodny z briefem; wszystkie 4 mutacje briefu + 13 dodatkowych lapane; suita 1812/1812, ruff czysty, mypy = baseline.
 - Watpliwosci do decyzji kontrolera: A5 (swiadome odejscie od kodu CLI briefu — zachowany separator), pkt 1 i 3 z
-  "Poza lista briefu", przestarzale nazwy w ARCHITECTURE 4.3/DECISIONS (odlozone do Zad. 17).
+  "Poza lista briefu", przestarzale nazwy w [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14)/DECISIONS (odlozone do Zad. 17).
 - Brak testu na separator z A5 (kosmetyka wyjscia) — dowod tylko demo; jesli kontroler chce, test na stdout jest tani.
 
 ---
@@ -216,7 +216,7 @@ wyjscia (`Building cutout`) w dokumentacji uzytkowej: brak (grep).
 
 Commit: `96a57de` (na `c00a426`)
 `fix(download): run_pl_cutout odrzuca providera niezgodnego z wycinkiem; testy reuse cache/sidecar/5m`
-Pliki: `kartograf/download/cutout.py` (+26/-1), `tests/test_pl_cutout.py` (+118/-1), `docs/CHANGELOG.md` (+3/-1).
+Pliki: `kartograf/download/cutout.py` (+26/-1), `tests/test_pl_cutout.py` (+118/-1), [`docs/CHANGELOG.md`](../../../CHANGELOG.md) (+3/-1).
 
 ## Zmiany
 
@@ -228,7 +228,7 @@ Pliki: `kartograf/download/cutout.py` (+26/-1), `tests/test_pl_cutout.py` (+118/
    instrukcja `run_pl_cutout` (`if provider is not None: ...`), wiec przed skrotem "plik istnieje", fabryka, `FileStorage`,
    `DownloadManager`, pobraniem i `mkdir` (sama `FileStorage.__init__` katalogow nie tworzy — `mkdir` tylko w metodach
    `storage.py:291,343`). Przed skrotem swiadomie: niezgodny provider to blad wywolujacego — ujawniany deterministycznie,
-   a nie dopiero wtedy, gdy wyniku jeszcze nie ma. Docstring `run_pl_cutout` + zdanie w bullecie CHANGELOG.
+   a nie dopiero wtedy, gdy wyniku jeszcze nie ma. Docstring `run_pl_cutout` + zdanie w bullecie [CHANGELOG](../../../CHANGELOG.md).
    Tor CLI i `download_pl_cutout` kontroli nie wyzwalaja: provider i wycinek powstaja z tych samych, skorygowanych
    wartosci (`create_nmt_provider(vertical_crs, resolution)` -> `prepare_pl_cutout(resolution=..., vertical_crs=provider.vertical_crs)`).
    Poza zakresem (jak w `DownloadManager`): wstrzyknieta `storage` nie jest walidowana wobec wycinka.

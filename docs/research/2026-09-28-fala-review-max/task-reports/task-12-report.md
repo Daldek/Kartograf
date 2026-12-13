@@ -22,7 +22,7 @@
    `test_geometry_in_czech_crs_leaves_krovak_by_pinned_operation_for_pl`.
 4. Patch `read_source_crs` (P-03) na dokladnie 10 testach z brief-u — patrz
    sekcja "Testy" nizej.
-5. CHANGELOG (`### Fixed`, przed `### Tests`, sekcja `[0.7.0] - Unreleased`).
+5. [CHANGELOG](../../../CHANGELOG.md) (`### Fixed`, przed `### Tests`, sekcja `[0.7.0] - Unreleased`).
 
 ## RED (Step 2 brief-u)
 
@@ -175,7 +175,7 @@ Ponowny focused test → **1 passed in 0.36s** (PASS). Pelna suita ponownie
   ten z `test_pl_cutout.py`).
 - `tests/test_pl_cutout.py` — patch `read_source_crs` (+ lokalny import
   `CRS`) na `TestGeometryCutout::test_cli_geometry_target_crs_reaches_worker`.
-- `docs/CHANGELOG.md` — wpis `### Fixed` w `[0.7.0] - Unreleased`.
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — wpis `### Fixed` w `[0.7.0] - Unreleased`.
 
 ## Commit
 

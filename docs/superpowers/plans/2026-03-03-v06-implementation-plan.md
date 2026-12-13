@@ -1798,9 +1798,9 @@ Run full suite, linter, coverage after each merge step.
 ### Agent M3: Documentation
 
 Update after all merges:
-- `docs/CHANGELOG.md` — v0.6.0 entry
-- `docs/PROGRESS.md` — CP9, update "Ostatnia sesja"
-- `docs/DECISIONS.md` — ADR-018 (parallel downloads), ADR-019 (metadata cache)
+- [`docs/CHANGELOG.md`](../../CHANGELOG.md) — v0.6.0 entry
+- [`docs/PROGRESS.md`](../../PROGRESS.md) — CP9, update "Ostatnia sesja"
+- [`docs/DECISIONS.md`](../../DECISIONS.md) — [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads) (parallel downloads), [ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache) (metadata cache)
 - `kartograf/__init__.py` — update `__version__` to `"0.6.0"`, add `MetadataCache` export
 - `kartograf/cli/commands.py` — update version string
 

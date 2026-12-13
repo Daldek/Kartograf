@@ -3,10 +3,10 @@
 **Date:** 2026-11-23
 **Status:** Accepted (the Nogat plan `docs/plans/2026-11-22-camels-pl.md`, approved by the author on 2026-11-22, step
 2; the store names by the decision of the coordinator of the plan; the author reviews it at the merge, DEV-3.3);
-amends ADR-042 (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, chosen by
+amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, chosen by
 `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes)
-and ADR-054 (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); amended by
-ADR-064 (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of
+and [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); amended by
+[ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of
 every plain write)
 **Standard:** Nogat 1.2 (in preparation on Nogat `develop`; ECO-086): DEV-17.4, DEV-19.5, DEV §20 (DEV-20.4,
 DEV-20.5, DEV-20.12), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-1; plan
@@ -51,8 +51,8 @@ the sidecar names every release with these bytes and the lines. Checked on 2026-
   /api/records/23275336` and then the JSON of that record (`id`, `doi`, `metadata.version`,
   `metadata.publication_date`). The answers are recorded in `tests/fixtures/pl/camels/`.
 
-What exists: the collection engines of ADR-042 (descriptors with typed channel parameters, no provider), the national
-file of PGW stored 1:1 under the label of its edition (ADR-059), the versioned store (ADR-036), plain mode (ADR-054)
+What exists: the collection engines of [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (descriptors with typed channel parameters, no provider), the national
+file of PGW stored 1:1 under the label of its edition ([ADR-059](0059-pgw-water-management-plan-data.md)), the versioned store ([ADR-036](../DECISIONS.md#adr-036-versioned-store)), plain mode ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
 and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartograf carried a provider line of DEV §20
 (`CLAUDE.md`, Deviations, DEV-20). The group `hydro` has the products `network` (HY-NET, CZ) and `pgw` (PL).
 
@@ -73,13 +73,13 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
     SHA-256 of each member (chosen).
 - D) A call without `--version`.
   - D1) An error that names the versions: the rule of no default that chooses data (`CLAUDE.md`, rules for code;
-    ADR-044).
+    [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)).
   - D2) The newest release Kartograf supports, as the Nogat plan designs it and ECO-086 states ("takes the newest it
     knows and cites the exact one") (chosen). The sidecar `request` names the release read, so the rebuilt command
     pins it.
 - E) The names of the files in the store.
   - E1) The published names (`CAMELS_PL_catchments.gpkg`, `CAMELS_PL_gauging_stations.gpkg`): not the unit names of
-    rule 10 of ARCHITECTURE 3.3 (lower case, `-` between the words of a token).
+    rule 10 of [ARCHITECTURE 3.3](../ARCHITECTURE.md#33-canonical-data-layout) (lower case, `-` between the words of a token).
   - E2) Kartograf's unit names in the national slot, `country/pl_catchments.gpkg` and
     `country/pl_gauging-stations.gpkg`, the bytes as published and the published member path in the sidecar
     (chosen; the coordinator's decision).
@@ -88,9 +88,9 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
     same bytes two labels.
   - F3) The download date (`downloaded`): it says nothing of the source.
   - F4) The date of the first supported release with these bytes, `label_source="edition"` (chosen): one label per
-    content, a date as the edition labels of ADR-059.
+    content, a date as the edition labels of [ADR-059](0059-pgw-water-management-plan-data.md).
 - G) The freshness signal.
-  - G1) `none`, as PGW (ADR-059 D4): `--check` would say `unverifiable`, although the registry knows the bytes.
+  - G1) `none`, as PGW ([ADR-059](0059-pgw-water-management-plan-data.md) D4): `--check` would say `unverifiable`, although the registry knows the bytes.
   - G2) `metadata` (chosen): `--check` judges the local versions by the SHA-256 the registry pins for the release,
     without a transfer, and asks the record of the concept DOI for a newer release.
 - H) The attribution of the files.
@@ -108,7 +108,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
    (`download_collection(product="camels", country="pl", whole_country=True, version=None)`, `check_collection` with
    the same arguments): the descriptor `pl.camels.camels` (`country` PL, `product` `camels`, `provider_name`
    `CAMELS-PL`, `storage_subdir` `hydro/pl_camels`, `default_extension` `.gpkg`, licence `CC-BY-4.0`). Its key follows
-   ADR-044 D7: `<country>.<provider>.<name>`, the name a token of the `data/` path `hydro/pl_camels`. One channel:
+   [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) D7: `<country>.<provider>.<name>`, the name a token of the `data/` path `hydro/pl_camels`. One channel:
    `DIRECT_FILES`, capability `country_files`, EPSG:2180, `update_signal="metadata"`, endpoint
    `https://zenodo.org/api/records/`, parameters `ReleaseFilesParams`. The only selection is `--whole-country`
    (another one is a `validation_error` that names it); `--year`, `--format`, `--level`, `--lod` and the other content
@@ -175,7 +175,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
    lines of DEV §20 copied byte for byte, through `kartograf.attribution` (`provider_lines`, `merge_lines`,
    `plan_attribution`, `write_attribution`, `ATTRIBUTION_FILE`), in the order of DEV-20.4: S, P, L. L names the
    release read: its version, the year of its `published` and its DOI, never the concept DOI. The lines are data of
-   the standard, not texts of the message catalog (ADR-053): Polish with diacritics in every language, never literals
+   the standard, not texts of the message catalog ([ADR-053](0053-message-catalog-and-english-machine-output.md)): Polish with diacritics in every language, never literals
    in the code. The descriptor's own `license.attribution` (`messages/legal.py`) is the text of `list-sources`; the
    sidecar of a file carries the lines instead. The other products keep the deviation from DEV-20 of `CLAUDE.md`, and
    no JSON document carries `attribution` or `terms_notice`.
@@ -218,7 +218,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
 
 **Consequences:**
 - `hydro` holds two PL products and one CZ product; the texts of the group, `--help`, `list-sources`, the MCP tool
-  `kartograf_hydro_download` (`version`), `AGENTS.md`, `llms.txt` and the generated tables of `docs/USAGE.md` follow
+  `kartograf_hydro_download` (`version`), `AGENTS.md`, `llms.txt` and the generated tables of [`docs/USAGE.md`](../USAGE.md) follow
   the catalog and the error registry.
 - A read transfers about 55.5 MB of a 1.67 GB ZIP; only a server that ignores range requests costs the whole ZIP
   (`whole_archive`).
@@ -228,7 +228,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
   release is announced for December 2026, Nogat plan).
 - The CAMELS-PL files are the first of Kartograf with the lines of DEV §20; the GUGiK, ISRIC and ČÚZK products keep
   the deviation of `CLAUDE.md`, and a plain directory written for both kinds holds the lines of CAMELS-PL only.
-- A version sidecar is never rewritten (ADR-036): its `extra.release` and `extra.releases` name the release read and
+- A version sidecar is never rewritten ([ADR-036](../DECISIONS.md#adr-036-versioned-store)): its `extra.release` and `extra.releases` name the release read and
   the releases the registry knew when the version was written.
 - Obserwator (Nogat plan step 3) reads the two files from the store and carries the lines on (DEV-20.6); the repair
   of the 3 invalid geometries, the upstream gauges and the rest of CAMELS-PL (provider `CAMELS`, decision 7) are
@@ -266,7 +266,7 @@ Kartograf 0.9 wrote („Źródło danych: CAMELS-PL `<version>` (Brzezińska i i
 text), is the full L of the release its DOI names (DEV-20.4): `merge_lines` and `file_lines` read it so, so a plain
 write into a directory of 0.9 leaves L once, in full, in its place, and the report of a version stored by 0.9 cites
 the release in full; an old L naming a DOI without a citation stays as it is, in the place of L. The version's
-sidecar is never rewritten (ADR-036; ECO-100: stored versions keep their lines until rebuilt). The GeoPackages stay
+sidecar is never rewritten ([ADR-036](../DECISIONS.md#adr-036-versioned-store); ECO-100: stored versions keep their lines until rebuilt). The GeoPackages stay
 as published (decision 5, their SHA-256 pinned), so Kartograf writes no layer description: L stands in the sidecar
 and in `ATTRIBUTION.txt`. LK, the short form of a strip, is not used: the strip of `kartograf gui serve` shows the
-plans of `elevation download` and `imagery download` only (ADR-063 decision 9), never CAMELS-PL.
+plans of `elevation download` and `imagery download` only ([ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) decision 9), never CAMELS-PL.

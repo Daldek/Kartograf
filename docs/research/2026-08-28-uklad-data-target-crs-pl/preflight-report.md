@@ -1,8 +1,8 @@
 # Pre-flight — uklad data/ + --target-crs PL
 
 **Audyt:** 2026-08-28, galaz `develop` @ `625183d`
-**Plan:** `docs/superpowers/plans/2026-08-28-uklad-data-i-target-crs-pl.md` (3073 linie, 12 zadan)
-**Spec:** `docs/superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md` (350 linii)
+**Plan:** [`docs/superpowers/plans/2026-08-28-uklad-data-i-target-crs-pl.md`](../../superpowers/plans/2026-08-28-uklad-data-i-target-crs-pl.md) (3073 linie, 12 zadan)
+**Spec:** [`docs/superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md`](../../superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md) (350 linii)
 **Pomiary wlasne:** `mypy kartograf/` = **33 bledy** (potwierdzone, ostatni to
 `cli/download_cmd.py:1347`); pelnej suity NIE uruchamialem (zgodnie z zakresem).
 
@@ -164,7 +164,7 @@ implementacja.
   sesji i przesunal backlog o 58 linii JUZ PO napisaniu planu.
 - **Skutek:** nie zlamie niczego (plan cytuje tresc, wiec zakotwiczenie dziala),
   ale to jedyny blok planu, ktorego numeracja rozjechala sie systemowo —
-  pozostale odwolania do PROGRESS („Nastepne kroki", „## Backlog") sa przesuniete
+  pozostale odwolania do [PROGRESS](../../PROGRESS.md) („Nastepne kroki", „## Backlog") sa przesuniete
   tak samo i nie zostaly przeliczone.
 - **Poprawka:** w Zad. 11 Step 6 zastapic numery linii kotwicami tekstowymi
   (`- [ ] A1-9`, `## Backlog`, „Nastepne kroki") albo przeliczyc na 741-744.
@@ -276,12 +276,12 @@ implementacja.
 
 ### D-15 [DROBNY] Zad. 10 dokumentuje ADR-026/027, ktore powstaja dopiero w Zad. 11
 
-- **Zadanie:** Zad. 10 Step 1 sekcja 6 („Indeks ADR — lista ADR-001..ADR-027")
-- **Stan:** `docs/DECISIONS.md` ma dzis ADR-001..ADR-025 (`grep "^## ADR-"`:
+- **Zadanie:** Zad. 10 Step 1 sekcja 6 („Indeks ADR — lista [ADR-001](../../DECISIONS.md#adr-001-flat-layout-instead-of-src-layout)..[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)")
+- **Stan:** [`docs/DECISIONS.md`](../../DECISIONS.md) ma dzis [ADR-001](../../DECISIONS.md#adr-001-flat-layout-instead-of-src-layout)..[ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) (`grep "^## ADR-"`:
   linie 8..802; 925 to naglowek WEWNATRZ komentarza-szablonu). Zad. 11 Step 1
-  dopiero je dopisuje. Kolejnosc zadan powoduje, ze `ARCHITECTURE.md` przez
+  dopiero je dopisuje. Kolejnosc zadan powoduje, ze [`ARCHITECTURE.md`](../../ARCHITECTURE.md) przez
   jeden commit odsyla do nieistniejacych ADR-ow.
-- **Uwaga poboczna:** plan mowi „skopiuj naglowki z `docs/DECISIONS.md` ... linie
+- **Uwaga poboczna:** plan mowi „skopiuj naglowki z [`docs/DECISIONS.md`](../../DECISIONS.md) ... linie
   DECISIONS.md:8-925" — zakres 8-925 wciaga naglowek szablonu `## ADR-XXX: Tytul`
   (linia 925, wewnatrz `<!-- ... -->`). Zawezic do 8-802.
 
@@ -300,9 +300,9 @@ implementacja.
 | Miejsce w planie | Plan | Repo |
 |---|---|---|
 | `test_sources_registry.py` `TestDescriptorProviderConsistency` | 237-334 | **236**-334 |
-| `docs/DECISIONS.md` ADR-023 pkt 5 „ZACZYNA sie na linii" | 597 | **596** |
-| `docs/SCOPE.md` ostatni wiersz historii `\| 2026-08-22 \| 3.8 \|` | ~488 | **487** |
-| `docs/SCOPE.md` stopka `**Wersja dokumentu:**` | ~492-493 | **491-492** |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5 „ZACZYNA sie na linii" | 597 | **596** |
+| [`docs/SCOPE.md`](../../SCOPE.md) ostatni wiersz historii `\| 2026-08-22 \| 3.8 \|` | ~488 | **487** |
+| [`docs/SCOPE.md`](../../SCOPE.md) stopka `**Wersja dokumentu:**` | ~492-493 | **491-492** |
 | spec 12 „`storage_subdir` uzywany w download_cmd.py x3" | x3 | **x2** (1262, 1348) |
 
 ---
@@ -399,13 +399,13 @@ Legenda: ZGODNY = pod wskazana linia jest dokladnie to, co plan mowi.
 | 9 | `_CZ_FACTORY_PATCH = "kartograf.providers.cuzk.create_dmr_provider"` | `test_cli.py:2801` | ZGODNY |
 | 9 | „obwiednie: CZ 12.09..18.86E / 48.55..51.06N, PL 14.07..24.20E / 49.00..54.90N" | `test_sources_registry.py:181` potwierdza CZ; `_BBOX = "18.80,49.70,18.801,49.7005"` lezy w obu | ZGODNY |
 | 9 | „`--resolution 5m` nie rozstrzyga `--country auto` do PL" | `_pl_only_flags` reaguje tylko na `1m` (:426) | ZGODNY |
-| 11 | „DECISIONS.md: wstaw PRZED linia 923 (`<!-- Szablon nowej decyzji:`), bo `## ADR-XXX` z 925 lezy juz w komentarzu" | :923 i :925 dokladnie | ZGODNY — ostrzezenie trafne |
-| 11 | „koniec ADR-013 (~230)", „koniec ADR-017 (~299)", „`## ADR-024:` linia 635" | ADR-013 :215 (ADR-014 :232), ADR-017 :285 (ADR-018 :303, „Konsekwencje" :299), ADR-024 :635 | ZGODNY |
-| 11 | „ADR-023 pkt 5 ZACZYNA sie na linii 597" | faktycznie **596** | ROZJAZD (D-17) |
-| 11 | CHANGELOG: `[0.7.0]` 8-518, Breaking :10, Added :126, Changed :244, wpis ed939a0 :245-250, korekty :122/:215/:430, 0.5.0 :595-599 | wszystkie dokladne (`[0.6.1]` zaczyna sie na :519) | ZGODNY |
+| 11 | „[DECISIONS.md](../../DECISIONS.md): wstaw PRZED linia 923 (`<!-- Szablon nowej decyzji:`), bo `## ADR-XXX` z 925 lezy juz w komentarzu" | :923 i :925 dokladnie | ZGODNY — ostrzezenie trafne |
+| 11 | „koniec [ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m) (~230)", „koniec [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) (~299)", „`## ADR-024:` linia 635" | ADR-013 :215 ([ADR-014](../../DECISIONS.md#adr-014-bdot10k-category-based-extraction-pt-vs-hydro) :232), ADR-017 :285 ([ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads) :303, „Konsekwencje" :299), [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) :635 | ZGODNY |
+| 11 | „[ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5 ZACZYNA sie na linii 597" | faktycznie **596** | ROZJAZD (D-17) |
+| 11 | [CHANGELOG](../../CHANGELOG.md): `[0.7.0]` 8-518, Breaking :10, Added :126, Changed :244, wpis ed939a0 :245-250, korekty :122/:215/:430, 0.5.0 :595-599 | wszystkie dokladne (`[0.6.1]` zaczyna sie na :519) | ZGODNY |
 | 11 | README: :160, :179, :186, :190, tabela sidecara :136-147 (`horizontal_crs` :139, `transform` :146), struktura :294-312, stopka :353 | wszystkie dokladne | ZGODNY |
-| 11 | SCOPE: 2.2 linie 92-93; drzewo `transform/` na **371-372**, NIE 396 (`storage.py`); `_parser.py` :405 | :371 `├── transform/`, :372 `│   └── crs.py`, :396 `│   └── storage.py`, :405 `├── _parser.py` | ZGODNY — ostrzezenie trafne co do znaku |
-| 11 | PROGRESS: „backlog A1-9 (linie ~683-686)" | faktycznie **741-744** | **ROZJAZD (D-05)** |
+| 11 | [SCOPE](../../SCOPE.md): 2.2 linie 92-93; drzewo `transform/` na **371-372**, NIE 396 (`storage.py`); `_parser.py` :405 | :371 `├── transform/`, :372 `│   └── crs.py`, :396 `│   └── storage.py`, :405 `├── _parser.py` | ZGODNY — ostrzezenie trafne co do znaku |
+| 11 | [PROGRESS](../../PROGRESS.md): „backlog A1-9 (linie ~683-686)" | faktycznie **741-744** | **ROZJAZD (D-05)** |
 | 12 | „README.md:353 (stopka)" | `**Wersja 0.7.0-dev** ... 1716 testow, pokrycie 93%` | ZGODNY |
 | 12 | „`DEVELOPMENT_STANDARDS.md`: jesli wymienia liczbe plikow testowych" | :323 `├── tests/  # 30 plikow testowych + conftest.py + fixtures/ (1716 testow)`; `ls tests/test_*.py` = **30** | ZGODNY (uwaga: na tej samej linii jest tez liczba testow) |
 | Global | „Baseline: 33 bledy mypy, znika `download_cmd.py:1347`" | zmierzone: **33**, ostatni to `download_cmd.py:1347: Unsupported operand types for "/" ("Path" and "None")`; `resolve_subdir() -> str` go usuwa | ZGODNY |

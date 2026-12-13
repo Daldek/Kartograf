@@ -135,7 +135,7 @@ Dla NMT/NMPT/LAZ/ortofoto (zakladki WMS) — `pobieracz_danych_gugik.py::filterN
 - Obok danych tworzony jest raport TXT `pobieracz_<nmt|nmpt|las|ortofoto>_<YYYYMMDDHHMMSS>.txt` (`FileUtils.createReport`, naglowki z `HEADERS_MAPPING`, CSV bez cudzyslowow;
   w `LAS_HEADERS` literowka `'aktulnosc'` -> pusta kolumna). To odpowiednik naszego sidecara, ale jeden zbiorczy plik na zadanie, bez CRS/licencji/nodata.
 - Po zakonczeniu: `FileUtils.openFile(destFolder)` otwiera katalog w menedzerze plikow (dla kazdego pobranego pliku).
-- Brak rozrozniania kampanii w sciezce (rok/numer zgloszenia) — Kartograf (ADR-026) jest tu znacznie bardziej uporzadkowany.
+- Brak rozrozniania kampanii w sciezce (rok/numer zgloszenia) — Kartograf ([ADR-026](../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)) jest tu znacznie bardziej uporzadkowany.
 
 ## 5. Infrastruktura GUGiK: rownoleglosc, ponowienia, limity, UA, cache
 
@@ -166,7 +166,7 @@ Dla NMT/NMPT/LAZ/ortofoto (zakladki WMS) — `pobieracz_danych_gugik.py::filterN
   caly arkusz, daty. Domyslnie "wszystkie" kolory -> przy "tylko aktualne" RGB i CIR tego samego godla konkuruja o jeden slot (issue #220 "losowe pobieranie RGB i CIR"); poprawka w v1.3.0: "Dodanie filtracji dla pobierania Ortofotomapy WFS" (tylko zakladka WFS).
   Rozdzielczosc: `wielkoscPiksela` (WMS) / `piksel` (WFS, np. `0.1`); rozmiar pliku w WFS `wlk_pliku_mb`.
 - NMT: formaty ARC/INFO ASCII GRID i ASCII XYZ GRID (radio), uklad wysokosci wybor uslugi, patrz pkt 1-2. NMPT: analogicznie (200 m probkowanie).
-- BDOT10k: paczki powiatowe/wojewodzkie/krajowe (SHP/GML/GPKG, geoparquet tylko dla kraju), pobierane po TERYT z `opendata.geoportal.gov.pl/bdot10k/`; archiwalne po roku. Bez wyboru warstw (cala paczka) — jak w Kartografie (ADR-016).
+- BDOT10k: paczki powiatowe/wojewodzkie/krajowe (SHP/GML/GPKG, geoparquet tylko dla kraju), pobierane po TERYT z `opendata.geoportal.gov.pl/bdot10k/`; archiwalne po roku. Bez wyboru warstw (cala paczka) — jak w Kartografie ([ADR-016](../DECISIONS.md#adr-016-bdot10k--removing-category-filtering-downloading-the-whole-file)).
 
 ## 7. Co przejac / czego unikac
 

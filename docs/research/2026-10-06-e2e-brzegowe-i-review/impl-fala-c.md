@@ -1,9 +1,9 @@
 # Fala naprawcza C — implementacja (2026-10-06)
 
 Galaz `fix/review-2026-10-06` (worktree `Kartograf-fix`), baza `b42ceaa`
-(fale A i B + fixtury). Zrodla: `cykl-e2e.md` (E17), `impl-fala-b.md`
-(odstepstwo B8), `review-2-deklaracje.md` (N2, N4, N10-N17),
-`review-1-duplikacje.md` (D16). Zmiany kodu TDD: test czerwony na bazie ->
+(fale A i B + fixtury). Zrodla: [`cykl-e2e.md`](cykl-e2e.md) (E17), [`impl-fala-b.md`](impl-fala-b.md)
+(odstepstwo B8), [`review-2-deklaracje.md`](review-2-deklaracje.md) (N2, N4, N10-N17),
+[`review-1-duplikacje.md`](review-1-duplikacje.md) (D16). Zmiany kodu TDD: test czerwony na bazie ->
 minimalna zmiana -> zielony -> mutacja -> czerwony -> przywrocenie.
 
 ## Wynik koncowy
@@ -15,7 +15,7 @@ minimalna zmiana -> zielony -> mutacja -> czerwony -> przywrocenie.
   92 files already formatted.
 - `mypy kartograf/`: 32 bledy; lista bez numerow linii (`sed -E
   's/:[0-9]+: /: /' | sort`) **identyczna** z baza `b42ceaa` (`diff` pusty).
-- `docs/DECISIONS.md`: CRLF zachowane (`file`: "with CRLF line
+- [`docs/DECISIONS.md`](../../DECISIONS.md): CRLF zachowane (`file`: "with CRLF line
   terminators"; 1394 `\n` = 1394 `\r\n`). Pozostale pliki bez `\r`.
 
 ## Commity
@@ -66,30 +66,30 @@ minimalna zmiana -> zielony -> mutacja -> czerwony -> przywrocenie.
 
   Wszystkie przywrocone.
 - **Docs:** CLAUDE.md (zdanie z B8 "BEZ prefiksu `Warning:`" zastapione
-  opisem `Warning:`), errata ADR-028, CHANGELOG.
+  opisem `Warning:`), errata [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), [CHANGELOG](../../CHANGELOG.md).
 
 ## C2 — tabela statusow
 
 | Zn. | Status po falach A/B | Dzialanie | Pliki | Commit |
 |---|---|---|---|---|
 | N2 | aktualne | naprawione w dok.: arkusz za granica w trybie listy = `Warning:` + kod 0 (przy >= 1 pliku) | README.md | `f05c49e` |
-| N4 | aktualne (ca4d004 poprawil tylko jedno miejsce ARCHITECTURE) | naprawione w dok.: "do 3 prob (siec, 429, 5xx; inne 4xx bez ponowien)"; errata ADR-028 obejmuje tez zdanie z errata ADR-020 | CLAUDE.md, SCOPE.md (2 miejsca), ARCHITECTURE.md 4.1/4.3, `download/cutout.py` docstring, DECISIONS.md | `f05c49e` |
-| N10 | aktualne | naprawione w dok.: usuniete "CORINE przez TERYT"; dopisane: TERYT BDOT10k 30 s, GetCapabilities = timeout providera (po B6) | CLAUDE.md, SCOPE.md | `f05c49e` |
+| N4 | aktualne (ca4d004 poprawil tylko jedno miejsce [ARCHITECTURE](../../ARCHITECTURE.md)) | naprawione w dok.: "do 3 prob (siec, 429, 5xx; inne 4xx bez ponowien)"; errata [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) obejmuje tez zdanie z errata [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) | CLAUDE.md, [SCOPE.md](../../SCOPE.md) (2 miejsca), [ARCHITECTURE.md 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto)/4.3, `download/cutout.py` docstring, [DECISIONS.md](../../DECISIONS.md) | `f05c49e` |
+| N10 | aktualne | naprawione w dok.: usuniete "CORINE przez TERYT"; dopisane: TERYT BDOT10k 30 s, GetCapabilities = timeout providera (po B6) | CLAUDE.md, [SCOPE.md](../../SCOPE.md) | `f05c49e` |
 | N11 | aktualne | naprawione w kodzie: `DEFAULT_TIMEOUT = 120` i domyslna wartosc trzech sygnatur; test `TestBdot10kDefaultTimeout` (3 failed przed, mutacja `= 60` -> 3 failed) | `providers/pl/bdot10k.py`, `tests/test_landcover.py` | `b7471e6` |
 | N12 | aktualne (2057/2058) | naprawione w dok.: 2216 offline + 16 live (pomiar koncowy) | README.md (3 miejsca) | `f05c49e` |
-| N13 | aktualne (`_warn_cz_all_nodata` importuje `transport.mosaic`) | naprawione w dok.: krawedz `cli -> transport (leniwie)` w grafie + opis; przeniesienie kontroli do providera CZ = backlog | ARCHITECTURE.md 2 | `f05c49e` |
-| N14 | aktualne (A4 naprawil tylko BDOT10k SHP) | naprawione w dok.: "baza nazwy", rozszerzenie nadaje provider (`.gpkg`/`.tif`/`.png`/`.zip`) | ARCHITECTURE.md 4.8, CHANGELOG.md (wpis A5-2) | `f05c49e` |
-| N15 | aktualne | naprawione w dok.: errata ADR-023 pkt 8; dopisanie `parent_request` do LAZ = backlog | DECISIONS.md | `f05c49e` |
+| N13 | aktualne (`_warn_cz_all_nodata` importuje `transport.mosaic`) | naprawione w dok.: krawedz `cli -> transport (leniwie)` w grafie + opis; przeniesienie kontroli do providera CZ = backlog | [ARCHITECTURE.md 2](../../ARCHITECTURE.md#2-layers-and-module-dependencies) | `f05c49e` |
+| N14 | aktualne (A4 naprawil tylko BDOT10k SHP) | naprawione w dok.: "baza nazwy", rozszerzenie nadaje provider (`.gpkg`/`.tif`/`.png`/`.zip`) | [ARCHITECTURE.md 4.8](../../ARCHITECTURE.md#48-land-cover-and-soils-bdot10k-bdoo-corine-zabaged-data50-data250-soilgrids), [CHANGELOG.md](../../CHANGELOG.md) (wpis A5-2) | `f05c49e` |
+| N15 | aktualne | naprawione w dok.: errata [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 8; dopisanie `parent_request` do LAZ = backlog | [DECISIONS.md](../../DECISIONS.md) | `f05c49e` |
 | N16 | czesciowo nieaktualne (docstring klasy `LandCoverManager` mial juz `soilgrids`) | naprawione w dok.: dwa docstringi metod `LandCoverManager`, docstring `MetadataCache` (`sheet_cache` 30 d, `refresh`) | `landcover/manager.py`, `cache/metadata.py` | `f05c49e` |
 | N17 | aktualne | naprawione w kodzie: bariera `main` przepuszcza `KartografError` przy `KARTOGRAF_DEBUG`; test `test_debug_env_reraises_kartograf_error` (czerwony bez zmiany = mutacja); CLAUDE.md doprecyzowane | `cli/commands.py`, `tests/test_cli.py`, CLAUDE.md | `ee36306`, `f05c49e` |
-| D16 | aktualne (B3 zmienil tylko PL) | naprawione w kodzie: tor CZ `MetadataCache(refresh=bool(args.force))`; test `test_force_refreshes_sheet_index_cache[False/True]` (True czerwony bez zmiany); zdanie w CLAUDE.md, SCOPE, ARCHITECTURE 4.1 | `cli/download_cmd.py`, `tests/test_cli.py`, CLAUDE.md, SCOPE.md, ARCHITECTURE.md | `43cc922`, `f05c49e` |
+| D16 | aktualne (B3 zmienil tylko PL) | naprawione w kodzie: tor CZ `MetadataCache(refresh=bool(args.force))`; test `test_force_refreshes_sheet_index_cache[False/True]` (True czerwony bez zmiany); zdanie w CLAUDE.md, [SCOPE](../../SCOPE.md), [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto) | `cli/download_cmd.py`, `tests/test_cli.py`, CLAUDE.md, SCOPE.md, [ARCHITECTURE.md](../../ARCHITECTURE.md) | `43cc922`, `f05c49e` |
 
 Faktyczne zachowanie CZ przed D16: `_cmd_download_cz` otwieral
 `MetadataCache()` zawsze, wiec `--force` pobieral plik na nowo, ale indeks
 arkuszy SM5 (`SheetIndex.sm5_sheet`) czytal z `sheet_cache` (TTL 30 d).
 Zmiana byla jedna linia, wiec zrobiona w kodzie zamiast samego zdania.
 
-Przy okazji errata ADR-028 opisuje tez dwie rozbieznosci po fali B,
+Przy okazji errata [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) opisuje tez dwie rozbieznosci po fali B,
 ktorych review nie wymienil: "`--force` omija cache" (od E14 refresh) oraz
 "sidecar PL-2000 deklaruje strefe" (E17: sidecar opisuje uklad pliku).
 
@@ -111,4 +111,4 @@ ktorych review nie wymienil: "`--force` omija cache" (od E14 refresh) oraz
 6. **N17 skutek uboczny:** z `KARTOGRAF_DEBUG=1` takze bledy uzytkownika
    docierajace do bariery koncza sie tracebackiem — zgodnie z deklaracja;
    wiekszosc torow tlumaczy je wczesniej na `Error:`.
-7. `docs/PROGRESS.md` nie byl aktualizowany w tej fali (zadanie koordynatora).
+7. [`docs/PROGRESS.md`](../../PROGRESS.md) nie byl aktualizowany w tej fali (zadanie koordynatora).

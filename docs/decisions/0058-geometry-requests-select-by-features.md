@@ -1,7 +1,7 @@
 # ADR-058: A geometry request selects by its features, not their envelopes; GeoJSON area files
 
 **Date:** 2026-10-31
-**Status:** Accepted (request of the author through Archiwista); amends ADR-015 (feature geometry
+**Status:** Accepted (request of the author through Archiwista); amends [ADR-015](../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) (feature geometry
 read and compared, not only envelopes; GeoJSON read by GDAL)
 **Standard:** Nogat 1.0: DEV-10.1 (offline tests)
 
@@ -9,10 +9,10 @@ read and compared, not only envelopes; GeoJSON read by GDAL)
 it were a rectangle. Measured by an Archiwista agent on a diagonal 11 km strip near Kraków
 (PL-2000 1:1000): the bbox gives 200 sheets, a GPKG with the polygon as one feature 200 too
 (1:5000 15 = 15, PL-1992 1:10000 25 = 25), while the polygon meets 32. `find_sheets_for_geometry`
-took the envelope of each feature from the file header (ADR-015) and returned every sheet of
+took the envelope of each feature from the file header ([ADR-015](../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry)) and returned every sheet of
 that envelope (`find_sheets_for_bbox`); the archive sheet selection (`_download_pl_archive`)
 and the area the availability report measures (`_area_polygons`) used the same envelopes. The
-help of `--geometry` and ARCHITECTURE 4.2 already said "the sheets that intersect its features".
+help of `--geometry` and [ARCHITECTURE 4.2](../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout) already said "the sheets that intersect its features".
 Archiwista also wants to pass its area as a WGS84 GeoJSON file instead of a GPKG.
 
 **Options considered:**
@@ -30,7 +30,7 @@ Archiwista also wants to pass its area as a WGS84 GeoJSON file instead of a GPKG
 1. **Selection.** A `--geometry` request selects the sheets whose frame meets a feature's
    geometry (`find_sheets_for_shape`), in the CRS of the sheet system: WGS84 degrees for PL-1992,
    the zone CRS for PL-2000, where a sheet counts only by its part inside the area of its zone
-   (ADR-055, `sheets_meeting_2000`). A polygon meets a sheet with a positive area (more than
+   ([ADR-055](0055-pl2000-zones-by-powiat.md), `sheets_meeting_2000`). A polygon meets a sheet with a positive area (more than
    `_MIN_SHARE` = 1e-9 of the sheet, the share of the zone rule), so an edge or a corner contact
    does not count; a line with a positive length in the frame or along its edge; a point keeps
    the one sheet `find_sheets_for_bbox` gives for it (east/north of a grid line). The envelope of
@@ -69,4 +69,4 @@ Archiwista also wants to pass its area as a WGS84 GeoJSON file instead of a GPKG
   its envelope was enough before; a GPKG of non-point features without header envelopes still
   needs them for the envelope tracks (`read_feature_bboxes`).
 - Offline tests (`tests/unit/test_geometry.py`) compare the selection with an oracle computed
-  apart (pyproj and shapely in the test, the zone areas of ADR-055 for PL-2000).
+  apart (pyproj and shapely in the test, the zone areas of [ADR-055](0055-pl2000-zones-by-powiat.md) for PL-2000).

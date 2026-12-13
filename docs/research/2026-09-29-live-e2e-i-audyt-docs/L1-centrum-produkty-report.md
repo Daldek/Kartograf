@@ -75,7 +75,7 @@ bez znaczenia: Kartograf musi to znosic, a dzis nie znosi (BUG-L1-5).
 
 - Sciezki: `data/nmt/pl_1992_1m_evrf2007/M-34/76/A/a/1/1/M-34-76-A-a-1-1.asc`,
   `data/nmt/pl_1992_1m_kron86/...`, `data/nmt/pl_1992_5m_evrf2007/...` — zgodne z CLAUDE.md
-  "Uklad data/" i ARCHITECTURE 3.3 (segment + hierarchia `path_parts`). Sidecar obok kazdego pliku.
+  "Uklad data/" i [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout) (segment + hierarchia `path_parts`). Sidecar obok kazdego pliku.
 - Sidecary: `dataset` `pl.gugik.nmt_1m` / `nmt_1m` / `nmt_5m`; `horizontal_crs` `EPSG:2180`;
   `vertical_crs` `EPSG:9651` / `EPSG:9650` / `EPSG:9651`; `resolution` 1m/1m/5m; `nodata` -9999.0
   (z naglowka ASC); `request {"godlo": ...}`; `transform: null`; `extra: {}` (tryb godlowy — bez
@@ -109,7 +109,7 @@ UWAGA: pominiety arkusz 1:10000 raportowany jako `Downloaded to data/...` (nie m
 
 ### A6 — godlo PL-2000 `7.124.7.4`, 1 m EVRF2007 — FAIL (BUG-L1-4)
 
-Sciezka `data/nmt/pl_2000_1m_evrf2007/7/124/7/4/7.124.7.4.asc` zgodna z ADR-026 (podzial po
+Sciezka `data/nmt/pl_2000_1m_evrf2007/7/124/7/4/7.124.7.4.asc` zgodna z [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (podzial po
 kropkach), ale tresc to arkusz PL-1992 `M-34-76-A-a-1-1` (md5 `fbbab3d8...` identyczne z A1);
 pokrywa 33,5 % zadanego arkusza PL-2000. Szczegoly w BUG-L1-4.
 
@@ -275,7 +275,7 @@ od najnowszego wewnatrz warstwy).
   `nmt/pl_2000_*` dostaje tu wiec arkusze PL-1992 pod nazwami PL-2000.
 
 **Hipoteza:** `kartograf/providers/pl/gugik.py:590-599` — fallback "URL innego arkusza" przyjmowany
-(`logger.warning` + `return urls[0]`; kod i ARCHITECTURE 4.3 mowia, ze lista arkuszy "przyjmuje go
+(`logger.warning` + `return urls[0]`; kod i [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) mowia, ze lista arkuszy "przyjmuje go
 bez zmian", ale skutek — 0 % pokrycia przy exit 0 — nie jest nigdzie opisany);
 `kartograf/providers/pl/gugik_orto.py:382-384` — ten sam fallback na poziomie DEBUG, a petla konczy
 sie na pierwszej warstwie z jakimkolwiek URL-em, wiec nie dochodzi do warstwy z pasujacym godlem.
@@ -298,7 +298,7 @@ Tresc ostrzezenia NMT ("np. w ukladzie PL-2000") myli, gdy podstawiony jest arku
 ### BUG-L1-6 (SREDNI) — `extra.parent_request` brak w sidecarach arkuszy pominietych
 
 **Reprodukcja:** A3/A5 (godla) -> C1 (bbox obejmujacy te arkusze). **Wynik:** 4 z 9 sidecarow bez
-`parent_request` (stare, z trybu godlowego); 5 nowych z rodzicem. **Oczekiwane (ARCHITECTURE 4.2):**
+`parent_request` (stare, z trybu godlowego); 5 nowych z rodzicem. **Oczekiwane ([ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout)):**
 "Kazdy sidecar dostaje `extra.parent_request`", a 3.4 czyni go kluczem grupowania — konsument
 znajdzie 5 z 9 arkuszy zadania. Symetrycznie arkusz wspolny dwoch zadan bbox niesie tylko
 pierwszego rodzica. **Hipoteza:** `kartograf/download/manager.py:326-328` (oraz `:513-514`,
@@ -396,7 +396,7 @@ podstawia plik PL-1992. To samo dotyczy kafli LAZ z `uklad_xy: PL-2000:*`.
    Sidecar LAZ ma `request.bbox` takze przy wejsciu godlem (kod `_write_laz_sidecar`; nie sprawdzane
    na zywo).
 8. Rozbieznosc skal (Kartograf "1:10000" = GUGiK "modul archiwizacji 1:5000" — skorowidz podaje to
-   wprost dla `M-34-76-A-a-1-1`) jest opisana w ARCHITECTURE:660, ale nie w pomocy `--scale`.
+   wprost dla `M-34-76-A-a-1-1`) jest opisana w [ARCHITECTURE](../../ARCHITECTURE.md):660, ale nie w pomocy `--scale`.
 9. Straz R5 (dane do (j)): pusta warstwa = HTTP 200 `text/html`, 7721 B, bez znacznikow OGC
    (`logs/D1_empty_layer.*`); nieistniejaca warstwa = HTTP 200 `text/xml` `ServiceExceptionReport`/
    `LayerNotDefined` (`logs/D1_layer_missing.*`) — straz odroznia oba przypadki poprawnie.
@@ -422,13 +422,13 @@ podstawia plik PL-1992. To samo dotyczy kafli LAZ z `uklad_xy: PL-2000:*`.
   -> exit 1 ("niepewny"); `--system 2000` -> exit 0 przy 0 % pokrycia (FAIL).
 - (d) `pytest -m live`: 4 passed, 4 skipped (zerwane polaczenia), exit 0 — ale testy sa puste
   (BUG-L1-10).
-- Zgodnosc z CLAUDE.md "Uklad data/" i ARCHITECTURE 3: wszystkie powstale sciezki zgodne
+- Zgodnosc z CLAUDE.md "Uklad data/" i [ARCHITECTURE 3](../../ARCHITECTURE.md#3-data-contracts): wszystkie powstale sciezki zgodne
   (`nmt/pl_1992_{1m_evrf2007,1m_kron86,5m_evrf2007}/`, `nmt/pl_2000_{1m,5m}_evrf2007/`,
   `nmpt/pl_1992_1m_evrf2007/`, `orto/pl_1992/`, `orto/pl_2000/`, `laz/pl_1992_evrf2007/`,
   `nmt/pl_1992_5m_evrf2007/bbox/<coords>.tif`); schemat sidecara 3.2 kompletny. Odstepstwa:
   `parent_request` (4.2 "kazdy sidecar" — BUG-L1-6), latentny `horizontal_crs` PL-2000 (BUG-L1-11).
 
-**PROGRESS "Nastepne kroki" pkt 12:**
+**[PROGRESS](../../PROGRESS.md) "Nastepne kroki" pkt 12:**
 - (a) PL-1992 x KRON86/EVRF2007 — OK; PL-2000 — sciezka OK, tresc zastepcza (KRON86 x PL-2000 nie
   uruchamiane — ten sam mechanizm).
 - (b) nmpt/orto/laz — sciezki OK; tresc: orto CIR, LAZ zle miejsce; "kafle z obu ukladow" — nie

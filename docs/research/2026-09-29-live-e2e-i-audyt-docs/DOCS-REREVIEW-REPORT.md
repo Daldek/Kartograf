@@ -9,15 +9,15 @@ w katalogu z `mktemp -d` w scratchpadzie sesji. Bez sieci, bez subagentow.
 
 **1 BLOKUJACE, 2 WAZNE, 12 DROBNE.** Kod bez zmian zachowania (AST), pliki K1/K2/K6
 nietkniete, brama zielona, backlog "Do naprawy" kompletny (21 ID dokladnie raz), CRLF
-w `DECISIONS.md` zachowane, odsylacze do raportow tylko do nazw z listy. Do poprawy:
+w [`DECISIONS.md`](../../DECISIONS.md) zachowane, odsylacze do raportow tylko do nazw z listy. Do poprawy:
 
-- **RR-1 (BLOKUJACE):** CLAUDE.md (i SCOPE, ARCHITECTURE) twierdzi, ze na granicach z krajami
+- **RR-1 (BLOKUJACE):** CLAUDE.md (i [SCOPE](../../SCOPE.md), [ARCHITECTURE](../../ARCHITECTURE.md)) twierdzi, ze na granicach z krajami
   spoza rejestru `auto` == `pl` — sprzeczne z przycinaniem S3 opisanym dwa zdania wczesniej
   (Osinow Dolny na granicy PL-DE: auto 6,2 km / 4 arkusze, `--country pl` 8,9 km / 6 arkuszy, L5).
-- **RR-2 (WAZNE):** ARCHITECTURE 4.3 krok 6 — "1,1-2,3 m przy granicy" (K2) nie pochodzi z raportow
+- **RR-2 (WAZNE):** [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 6 — "1,1-2,3 m przy granicy" (K2) nie pochodzi z raportow
   i zaniza zachodni odcinek granicy PL-CZ (~3,1-3,4 m wg roznicy EPSG:1622-4829; L4: Karkonosze 2,72 m).
-- **RR-3 (WAZNE):** S4 "gdy GetCapabilities zawiedzie, NMPT nie pobiera sie wcale" (DECISIONS,
-  PROGRESS x2) — falsz w ogolnosci: arkusze z warstw 2025/2024 nadal sie pobieraja (symulacja).
+- **RR-3 (WAZNE):** S4 "gdy GetCapabilities zawiedzie, NMPT nie pobiera sie wcale" ([DECISIONS](../../DECISIONS.md),
+  [PROGRESS](../../PROGRESS.md) x2) — falsz w ogolnosci: arkusze z warstw 2025/2024 nadal sie pobieraja (symulacja).
 
 ---
 
@@ -44,7 +44,7 @@ w `DECISIONS.md` zachowane, odsylacze do raportow tylko do nazw z listy. Do popr
 ### 2. Prawdziwosc — 3 znaleziska istotne + 12 drobnych
 
 CLAUDE.md (wszystkie nowe/zmienione zdania) i README "Znane problemy" (calosc) sprawdzone
-zdanie po zdaniu; reszta szeroko (lista nizej). Migracja 0.6.1 -> 0.7.0 w CHANGELOG
+zdanie po zdaniu; reszta szeroko (lista nizej). Migracja 0.6.1 -> 0.7.0 w [CHANGELOG](../../CHANGELOG.md)
 sprawdzona importami (`kartograf.providers.pl.{bdot10k,gugik,gugik_nmpt,gugik_orto,gugik_laz}`
 i `kartograf.providers.base` — OK; stare `kartograf.providers.{bdot10k,gugik,gugik_nmpt,
 gugik_orto,gugik_laz,landcover_base}` — `ModuleNotFoundError`), `git show v0.6.1:...`
@@ -56,10 +56,10 @@ Znaleziska: RR-1..RR-3 oraz DROBNE RR-4..RR-15.
 ### 3. Znane bledy — PASS (z RR-3, RR-14)
 
 - `docs/PROGRESS.md:165-194` — tabela: 21 ID (K1-K6, S1-S5, N1-N9, H1), wagi zgodne
-  z `KNOWN-BUGS.md`.
+  z [`KNOWN-BUGS.md`](KNOWN-BUGS.md).
 - `docs/PROGRESS.md:989-991` — "#### Do naprawy — ..." jako pierwsza podsekcja "## Backlog";
   `grep` checkboxow w zakresie 991-1158: kazde z 21 ID **dokladnie raz** (`- [ ] **K1**` ...);
-  K2 (`:1019`) i K6 (`:1057`) z "Wymaga odmrozenia toru CZ (ADR-024) — decyzja uzytkownika".
+  K2 (`:1019`) i K6 (`:1057`) z "Wymaga odmrozenia toru CZ ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) — decyzja uzytkownika".
 - Odsylacze `plik:linia` w backlogu sprawdzone na HEAD (45, wszystkie): K1 `gugik_laz.py:363-369,
   :464-465, :482-497, :385-388`; K2 `crs.py:192, :236`, `KNOWN_PATHS`; K3 `gugik.py:643-647,
   :604-622`; K4 `gugik.py:599-622, :607, :612-622`, `gugik_orto.py:376-384`; K5 j.w.; K6
@@ -73,7 +73,7 @@ Znaleziska: RR-1..RR-3 oraz DROBNE RR-4..RR-15.
   `providers/cuzk/client.py:37-38` (RR-11; stale sa w liniach 36-37).
 - Zadne zachowanie z KNOWN-BUGS nie jest opisane jako zamierzone; ID zgodne z opisami (sprawdzone
   wszystkie wzmianki "znany blad <ID>" w dokumentach biezacych i docstringach). Rozjazdy tresci:
-  S4 zawyzony (RR-3 — ten sam zawyzony opis jest w `KNOWN-BUGS.md`); N9 w dokumentach
+  S4 zawyzony (RR-3 — ten sam zawyzony opis jest w [`KNOWN-BUGS.md`](KNOWN-BUGS.md)); N9 w dokumentach
   ("przy jawnym `estimate_pl_cutout_bytes`", `PROGRESS.md:193`) precyzyjniejszy niz
   w KNOWN-BUGS ("przy typowym uzyciu") i zgodny z kodem (CLI liczy `cutout.estimated_bytes`,
   `download_cmd.py:1034`) i z L7 — uwaga do KNOWN-BUGS, nie do fali.
@@ -81,9 +81,9 @@ Znaleziska: RR-1..RR-3 oraz DROBNE RR-4..RR-15.
 ### 4. Odsylacze do raportow — PASS (z RR-12)
 
 `grep` dokumentow biezacych i kodu: katalog `docs/research/2026-09-29-live-e2e-i-audyt-docs/`
-przywolany w ARCHITECTURE:10, CHANGELOG:723, DECISIONS:449, :705, :913, :1264, PROGRESS:102,
-:170, :922, :996; nazwy plikow: `KNOWN-BUGS.md`, `DOCS-FIX-REPORT.md`,
-`hydrograf-uwagi-migracyjne.md`, `L1..L7-*-report.md`, `D1-*`, `D2-*` — **wszystkie z listy**.
+przywolany w [ARCHITECTURE](../../ARCHITECTURE.md):10, [CHANGELOG](../../CHANGELOG.md):723, [DECISIONS](../../DECISIONS.md):449, :705, :913, :1264, [PROGRESS](../../PROGRESS.md):102,
+:170, :922, :996; nazwy plikow: [`KNOWN-BUGS.md`](KNOWN-BUGS.md), [`DOCS-FIX-REPORT.md`](DOCS-FIX-REPORT.md),
+[`hydrograf-uwagi-migracyjne.md`](hydrograf-uwagi-migracyjne.md), `L1..L7-*-report.md`, `D1-*`, `D2-*` — **wszystkie z listy**.
 W dodanych liniach zero `.superpowers/`, `/tmp/`, `e2e-data/` (istniejace wzmianki tylko
 w historycznych, datowanych sekcjach PROGRESS/ADR — poza zakresem). Kotwice README
 (`#znane-problemy-070-dev`, `docs/PROGRESS.md#znane-bledy-testy-na-zywo-2026-09-29`) zgodne
@@ -110,29 +110,29 @@ BUG-L2-1); 5,2 m (L3 #10); 426 km (L1); 209 km (L1 — tylko przyklady z bboxem,
 2,69 z 8,865 km (L5); 20 mln i 14,3 mln px (L2, L3); 0,13-3,3 mm, 2,76 mm / 0,25 m, 0,31-0,33 mm /
 18 mm, 0,004 mm, 0,13 m (L2 pkt 4.3); 2,97 mm / 0,15 m (L3); 0,17 m (L5 G: 0,165); 9 godel
 i 16 zamiast 4 (pomiar; 16 arkuszy 1:10000 z roznych regionow — zawsze 9); 39 nazw `__all__` (pomiar;
-lista PRD 5 == `__all__`, IMPLEMENTATION_PROMPT 5 == `__all__` bez `__version__`); 32 pliki
-testowe (pomiar); PASS/UWAGA/FAIL raportow w PROGRESS:106-114 (L1 8/5/7, L2 21/5/6, L3 7/4/3,
+lista [PRD 5](../../PRD.md#5-public-api) == `__all__`, IMPLEMENTATION_PROMPT 5 == `__all__` bez `__version__`); 32 pliki
+testowe (pomiar); PASS/UWAGA/FAIL raportow w [PROGRESS](../../PROGRESS.md):106-114 (L1 8/5/7, L2 21/5/6, L3 7/4/3,
 L4 10/4/4, L5 7/5/2, L7 4; L6 9/1 — wyliczone z sekcji raportu, spojne); 220 niewypchnietych
 (pomiar, = 208 + 12).
 
 ### 6. Spojnosc miedzy dokumentami — UWAGI (RR-1, RR-2, RR-4, RR-5, RR-6)
 
 - S2 (tryb listy, `--workers 1` vs `> 1`): CLAUDE.md:355-361, README.md:226-231,
-  ARCHITECTURE.md:426-437, SCOPE.md:393-397, PROGRESS.md:181 i :1070-1079 — spojne;
+  [ARCHITECTURE.md](../../ARCHITECTURE.md):426-437, [SCOPE.md](../../SCOPE.md):393-397, [PROGRESS.md](../../PROGRESS.md):181 i :1070-1079 — spojne;
   obejscie `--target-crs` bez zastrzezenia "tylko nmt/1992" (RR-6).
 - S3 (przycinanie `auto`): spojne w CLAUDE/README/ARCH/SCOPE/PROGRESS/DECISIONS/docstringu, ale
   trzy dokumenty dodaja sprzeczne "`auto` == `pl`" (RR-1); tryb `--geometry` bez `--target-crs`
   nieobjety (RR-5).
 - N4 (`missing_sheets` przy pominieciu, `parent_request`): spojne (CLAUDE.md:344-349,
-  README.md:149-150, :191, ARCH:45-49, :372-373, :421-422, SCOPE.md:384-392, docstringi
+  README.md:149-150, :191, ARCH:45-49, :372-373, :421-422, [SCOPE.md](../../SCOPE.md):384-392, docstringi
   `cutout.py:548-550, :673-677`).
 - R5 w wycinku vs brak w trybie listy: spojne (CLAUDE.md:322-329, README.md:66-72, ARCH 4.3 krok 4,
-  SCOPE.md:374-383, `--target-crs` help, ADR-027).
+  [SCOPE.md](../../SCOPE.md):374-383, `--target-crs` help, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)).
 - K6: spojne, ale wszedzie z niedokladna regula "~5,5 x 5,5 km ... takze po kafelkowaniu" (RR-4).
 - K2: "1-5 m" spojne w CLAUDE/README/SCOPE/ARCH 1 i 4.4/PROGRESS; wyjatek ARCH 4.3 krok 6 (RR-2).
-- K1: spojne (CLAUDE.md:158, README.md:50, :207-210, :291, SCOPE.md:163-164, PRD.md:237-240,
-  ARCH 4.7, ADR-021 errata, PROGRESS, `--product` help); "209 km" uogolnione (RR-10).
-- N6: spojne (CLAUDE.md:369, ARCH:395-401, IMPLEMENTATION_PROMPT:281, ADR-019, PROGRESS:23);
+- K1: spojne (CLAUDE.md:158, README.md:50, :207-210, :291, [SCOPE.md](../../SCOPE.md):163-164, [PRD.md](../../PRD.md):237-240,
+  ARCH 4.7, [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) errata, [PROGRESS](../../PROGRESS.md), `--product` help); "209 km" uogolnione (RR-10).
+- N6: spojne (CLAUDE.md:369, ARCH:395-401, IMPLEMENTATION_PROMPT:281, [ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache), [PROGRESS](../../PROGRESS.md):23);
   drobna nieprecyzyjnosc ADR-019 (RR-13).
 
 ### 7. Hydrograf — PASS (z RR-15)
@@ -156,15 +156,15 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 
 ### 8. Forma — PASS
 
-- README: wszystkie dodane linie z diakrytykami (jedyny ASCII to cytat nazwy naglowka PROGRESS
-  w tekscie odsylacza — celowe). SCOPE (dopiski) z diakrytykami.
-- Pliki ASCII (CLAUDE, ARCHITECTURE, CHANGELOG, DECISIONS, PROGRESS, DEVELOPMENT_STANDARDS,
+- README: wszystkie dodane linie z diakrytykami (jedyny ASCII to cytat nazwy naglowka [PROGRESS](../../PROGRESS.md)
+  w tekscie odsylacza — celowe). [SCOPE](../../SCOPE.md) (dopiski) z diakrytykami.
+- Pliki ASCII (CLAUDE, [ARCHITECTURE](../../ARCHITECTURE.md), [CHANGELOG](../../CHANGELOG.md), [DECISIONS](../../DECISIONS.md), [PROGRESS](../../PROGRESS.md), DEVELOPMENT_STANDARDS,
   IMPLEMENTATION_PROMPT, kod): zero nowych liter z diakrytykami (poza docstringiem
   `sheet_parser.py`, ktory juz byl z diakrytykami, i istniejacym slowem "punktow" w PROGRESS:10).
-- `docs/DECISIONS.md` CRLF: BASE 1144 CRLF / 0 LF, HEAD 1316 CRLF / 0 LF; wszystkie 175 dodanych
+- [`docs/DECISIONS.md`](../../DECISIONS.md) CRLF: BASE 1144 CRLF / 0 LF, HEAD 1316 CRLF / 0 LF; wszystkie 175 dodanych
   linii z `\r`. Zadnych zmian konca pliku ("No newline" = 0).
 - Pozostalosci robocze: w dodanych liniach zero `TODO`, "kontroler", `/tmp`; "agentow" 3 razy
-  w dzienniku sesji PROGRESS (`:95`, `:161`, `:1065` — opis metody i mozliwej przyczyny zerwan,
+  w dzienniku sesji [PROGRESS](../../PROGRESS.md) (`:95`, `:161`, `:1065` — opis metody i mozliwej przyczyny zerwan,
   wymagany briefem fali; wczesniejsze wpisy sesyjne PROGRESS uzywaja tego slownictwa) — nie
   traktuje tego jako pozostalosci.
 
@@ -185,21 +185,21 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 
 | ID | Waga | plik:linia (HEAD) | Temat |
 |---|---|---|---|
-| RR-1 | BLOKUJACE | CLAUDE.md:311-313; SCOPE.md:423-425; ARCHITECTURE.md:877-881 | "`auto` == `pl`" na granicach z krajami spoza rejestru vs przycinanie S3 |
-| RR-2 | WAZNE | ARCHITECTURE.md:721-723 | K2: "ok. 1,1-2,3 m przy granicy" — liczba spoza raportow, zanizona |
-| RR-3 | WAZNE | DECISIONS.md:412-414; PROGRESS.md:183, :1090-1092 | S4: "NMPT nie pobiera sie wcale" — falsz w ogolnosci |
-| RR-4 | DROBNE | README.md:223-225; CLAUDE.md:269-271; SCOPE.md:367-369; ARCHITECTURE.md:846-848; PROGRESS.md:179, :1053-1055 | K6: regula "~5,5 x 5,5 km ... takze po kafelkowaniu" |
-| RR-5 | DROBNE | CLAUDE.md:306-310; SCOPE.md:418-421; ARCHITECTURE.md:869-875; DECISIONS.md:726-728 | S3 nie dotyczy PL `--geometry` bez `--target-crs` |
-| RR-6 | DROBNE | README.md:229-231; CLAUDE.md:360-361; SCOPE.md:397 | obejscie S2 (`--target-crs`) tylko dla `--product nmt`, system 1992 |
-| RR-7 | DROBNE | ARCHITECTURE.md:51-53, :74-75, :393-395 | precyzja: polityka transformacji, "regula (3) wybiera", S1 "kazde nowym polaczeniem" |
-| RR-8 | DROBNE | DECISIONS.md:1265-1267; ARCHITECTURE.md:579-582 | "0 pikseli rozbieznych" uogolnione (Cieszyn A2, PL-UA/BY/RU) |
-| RR-9 | DROBNE | ARCHITECTURE.md:625-626 | "48 arkuszy ... pod Wegrowem i Leba" |
-| RR-10 | DROBNE | PRD.md:239-240; PROGRESS.md:1004-1005 | "209 km" uogolnione na przyklady z godlem (~370 km) |
-| RR-11 | DROBNE | PROGRESS.md:1055 | `client.py:37-38` -> `:36-37` |
-| RR-12 | DROBNE | PROGRESS.md:146 | "surowe body w raportach L3, L4, L5" |
-| RR-13 | DROBNE | DECISIONS.md:379 | `.kartograf_cache.db` tworzy tez `kartograf cache ...` |
-| RR-14 | DROBNE | PROGRESS.md:1009-1021 (brak wpisu) | falszywy komunikat runtime `download_cmd.py:1643-1644` nieodnotowany w backlogu |
-| RR-15 | DROBNE | hydrograf-uwagi-migracyjne.md:123-125 | `no_coverage` to podzbior `failed`, nie "osobno" |
+| RR-1 | BLOKUJACE | CLAUDE.md:311-313; [SCOPE.md](../../SCOPE.md):423-425; [ARCHITECTURE.md](../../ARCHITECTURE.md):877-881 | "`auto` == `pl`" na granicach z krajami spoza rejestru vs przycinanie S3 |
+| RR-2 | WAZNE | [ARCHITECTURE.md](../../ARCHITECTURE.md):721-723 | K2: "ok. 1,1-2,3 m przy granicy" — liczba spoza raportow, zanizona |
+| RR-3 | WAZNE | [DECISIONS.md](../../DECISIONS.md):412-414; [PROGRESS.md](../../PROGRESS.md):183, :1090-1092 | S4: "NMPT nie pobiera sie wcale" — falsz w ogolnosci |
+| RR-4 | DROBNE | README.md:223-225; CLAUDE.md:269-271; [SCOPE.md](../../SCOPE.md):367-369; [ARCHITECTURE.md](../../ARCHITECTURE.md):846-848; [PROGRESS.md](../../PROGRESS.md):179, :1053-1055 | K6: regula "~5,5 x 5,5 km ... takze po kafelkowaniu" |
+| RR-5 | DROBNE | CLAUDE.md:306-310; [SCOPE.md](../../SCOPE.md):418-421; [ARCHITECTURE.md](../../ARCHITECTURE.md):869-875; [DECISIONS.md](../../DECISIONS.md):726-728 | S3 nie dotyczy PL `--geometry` bez `--target-crs` |
+| RR-6 | DROBNE | README.md:229-231; CLAUDE.md:360-361; [SCOPE.md](../../SCOPE.md):397 | obejscie S2 (`--target-crs`) tylko dla `--product nmt`, system 1992 |
+| RR-7 | DROBNE | [ARCHITECTURE.md](../../ARCHITECTURE.md):51-53, :74-75, :393-395 | precyzja: polityka transformacji, "regula (3) wybiera", S1 "kazde nowym polaczeniem" |
+| RR-8 | DROBNE | [DECISIONS.md](../../DECISIONS.md):1265-1267; [ARCHITECTURE.md](../../ARCHITECTURE.md):579-582 | "0 pikseli rozbieznych" uogolnione (Cieszyn A2, PL-UA/BY/RU) |
+| RR-9 | DROBNE | [ARCHITECTURE.md](../../ARCHITECTURE.md):625-626 | "48 arkuszy ... pod Wegrowem i Leba" |
+| RR-10 | DROBNE | [PRD.md](../../PRD.md):239-240; [PROGRESS.md](../../PROGRESS.md):1004-1005 | "209 km" uogolnione na przyklady z godlem (~370 km) |
+| RR-11 | DROBNE | [PROGRESS.md](../../PROGRESS.md):1055 | `client.py:37-38` -> `:36-37` |
+| RR-12 | DROBNE | [PROGRESS.md](../../PROGRESS.md):146 | "surowe body w raportach L3, L4, L5" |
+| RR-13 | DROBNE | [DECISIONS.md](../../DECISIONS.md):379 | `.kartograf_cache.db` tworzy tez `kartograf cache ...` |
+| RR-14 | DROBNE | [PROGRESS.md](../../PROGRESS.md):1009-1021 (brak wpisu) | falszywy komunikat runtime `download_cmd.py:1643-1644` nieodnotowany w backlogu |
+| RR-15 | DROBNE | [hydrograf-uwagi-migracyjne.md](hydrograf-uwagi-migracyjne.md):123-125 | `no_coverage` to podzbior `failed`, nie "osobno" |
 
 ### RR-1 — BLOKUJACE — "`auto` == `pl`" przeczy przycinaniu S3
 
@@ -226,10 +226,10 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
     tylko PL, bez komunikatu — ale z przycieciem z pkt (4), wiec nie zawsze jak `--country pl`
     (np. Osinow Dolny, na zachod od 14,07°E); wyjatek: pas wewnatrz prostokata CZ (Nysa Luzycka
     ponizej 51,06°N, pas Bogatyni), gdzie dochodzi zapytanie do CUZK (N2)."
-  - SCOPE.md:423-425: "Na granicach z krajami spoza rejestru (DE, SK, UA, BY, LT, RU) auto odpytuje tylko
+  - [SCOPE.md](../../SCOPE.md):423-425: "Na granicach z krajami spoza rejestru (DE, SK, UA, BY, LT, RU) auto odpytuje tylko
     PL, bez komunikatu (z przycięciem jak wyżej, więc nie zawsze jak --country pl; poza pasem wewnątrz
     prostokąta CZ)".
-  - ARCHITECTURE.md:877-881: "... `auto` odpytuje tylko PL, bez komunikatu (z przycieciem opisanym
+  - [ARCHITECTURE.md](../../ARCHITECTURE.md):877-881: "... `auto` odpytuje tylko PL, bez komunikatu (z przycieciem opisanym
     wyzej, wiec nie zawsze jak `--country pl`) — poza pasem wewnatrz prostokata CZ (Saksonia i Nysa
     Luzycka ponizej 51,06°N, pas Bogatyni), gdzie CUZK dostaje zapytanie i oddaje raster w 100 % nodata
     z kodem 0, bez komunikatu (N2; tak samo dla obszarow PL w prostokacie CZ, np. Opolszczyzny)."
@@ -246,7 +246,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
   "2,3 m" zaniza zachodni odcinek granicy (Izery, Worek Turoszowski) o ~1 m — istotne dla R6.
 - **Poprawka:** "o ok. 1,1-3,4 m wzdluz granicy PL-CZ (roznica EPSG:1622 - EPSG:4829: Cieszyn 1,15 m,
   Kudowa 2,15 m, Karkonosze 2,72 m — na zywo 2,3 m wzgledem DMR 5G, rejon Bogatyni ~3,4 m)".
-- **Pobocznie (opcjonalnie):** PROGRESS.md:1011-1012 (i KNOWN-BUGS) "1,1-4,9 m" vs DECISIONS.md:919
+- **Pobocznie (opcjonalnie):** [PROGRESS.md](../../PROGRESS.md):1011-1012 (i KNOWN-BUGS) "1,1-4,9 m" vs [DECISIONS.md](../../DECISIONS.md):919
   "Cheb (`302_5550`) 5,00 m" (L4) — ujednolicic na "1,1-5,0 m" albo "1-5 m".
 
 ### RR-3 — WAZNE — S4: "NMPT nie pobiera sie wcale"
@@ -254,7 +254,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 - **Cytaty:** `docs/DECISIONS.md:412-414` "gdy GetCapabilities zawiedzie, NMPT nie pobiera sie wcale
   (znany blad S4)"; `docs/PROGRESS.md:183` "bez GetCapabilities NMPT sie nie pobiera";
   `docs/PROGRESS.md:1090-1092` "gdy GetCapabilities zawiedzie, NMPT nie pobiera sie wcale ("brak
-  pokrycia niepewny")". (Ten sam opis w `KNOWN-BUGS.md`, S4.)
+  pokrycia niepewny")". (Ten sam opis w [`KNOWN-BUGS.md`](KNOWN-BUGS.md), S4.)
 - **Dowod:** `_get_opendata_url` zwraca URL z pierwszej warstwy, ktora go ma (`providers/pl/gugik.py:571-622`);
   zaszyta lista NMPT (`gugik_nmpt.py:83-86`: 2025, 2024, 2023, 2022iStarsze) zawiera dwie istniejace
   warstwy (L1 BUG-L1-9: GetCapabilities = 2026, 2025, 2024, 2023iStarsze). Symulacja offline
@@ -262,15 +262,15 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
   arkusz w 2025 -> URL, w 2024 -> URL, tylko w 2023iStarsze albo tylko w 2026 -> `DownloadError`
   "2 z 4 warstw nie odpowiedzialo ... brak pokrycia niepewny". L1 zaobserwowal porazke dla arkusza
   z edycja 2023 (M-34-76-A-a-1-1).
-- **Poprawka (DECISIONS, PROGRESS x2, takze KNOWN-BUGS przed skopiowaniem):** "gdy GetCapabilities
+- **Poprawka ([DECISIONS](../../DECISIONS.md), [PROGRESS](../../PROGRESS.md) x2, takze KNOWN-BUGS przed skopiowaniem):** "gdy GetCapabilities
   zawiedzie, nie pobieraja sie arkusze NMPT spoza warstw 2025/2024 (najnowsza edycja w 2023iStarsze
   albo 2026 — "brak pokrycia niepewny")".
 
 ### RR-4 — DROBNE — K6: regula "~5,5 x 5,5 km ... takze po kafelkowaniu"
 
 - **Cytat:** `README.md:223-225` "obszar większy niż ok. 5,5 × 5,5 km nie przechodzi, także po
-  kafelkowaniu" (analogicznie CLAUDE.md:269-271, SCOPE.md:367-369, ARCHITECTURE.md:846-848,
-  PROGRESS.md:179, :1053-1055).
+  kafelkowaniu" (analogicznie CLAUDE.md:269-271, [SCOPE.md](../../SCOPE.md):367-369, [ARCHITECTURE.md](../../ARCHITECTURE.md):846-848,
+  [PROGRESS.md](../../PROGRESS.md):179, :1053-1055).
 - **Dowod:** kafelkowanie dopiero powyzej 15000 x 4100 px, rownymi czesciami
   (`providers/cuzk/client.py:139-147`, `_tile_grid` `:257-300`); limit dotyczy pikseli POJEDYNCZEGO
   zapytania (L4 sondy: 2500x2500 i 3000x2500 OK, 4096x2047 = 500). Stad: pas 3,6 x 24,6 km przeszedl
@@ -284,7 +284,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 
 - **Cytat:** `CLAUDE.md:306-310` (w punkcie "Dla `--bbox`/`--geometry` znaczy to"): "(4) czesc zadania
   kazdego kraju jest przycinana do jego prostokata — obszar poza WSZYSTKIMI prostokatami (...) znika
-  bez komunikatu"; tak samo SCOPE.md:418-421, ARCHITECTURE.md:869-875, DECISIONS.md:726-728.
+  bez komunikatu"; tak samo [SCOPE.md](../../SCOPE.md):418-421, [ARCHITECTURE.md](../../ARCHITECTURE.md):869-875, [DECISIONS.md](../../DECISIONS.md):726-728.
 - **Dowod:** `_download_pl_geometry` (`download_cmd.py:1742-1748`, `:1760-1763`) — bez `--target-crs`
   arkusze PL wyznacza sama geometria, przyciety `bbox` nie jest uzywany; nic nie "znika" (przyciecie
   dziala na czesc CZ i na wycinek PL).
@@ -295,7 +295,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 
 - **Cytat:** `README.md:229-231` "Obejście: `--target-crs EPSG:2180` (arkusze bez danych stają się nodata
   z ostrzeżeniem `Warning:`)"; CLAUDE.md:360-361 "Przy morzu i na granicach uzywaj `--target-crs
-  EPSG:2180`"; SCOPE.md:397 "na morzu i na granicach: --target-crs EPSG:2180".
+  EPSG:2180`"; [SCOPE.md](../../SCOPE.md):397 "na morzu i na granicach: --target-crs EPSG:2180".
 - **Dowod:** tryb listy (i S2) dotyczy tez nmpt/orto, a `_resolve_pl_sentinels`
   (`download_cmd.py:152-167`) odrzuca `--target-crs` z `--product nmpt|orto|laz` i z `--system 2000`.
 - **Poprawka:** dopisac "(tylko `--product nmt`, system 1992)".
@@ -335,14 +335,14 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 
 - `ARCHITECTURE.md:625-626`: "takze 48 arkuszy kampanii 2022/2024/2025 pod Wegrowem i Leba". 48 arkuszy
   to obszar L2 (okolice Wegrowa, L2 S23); Leba to osobne arkusze L3 (kampanie 2025/2023, faza 5k+2,5 —
-  L3 pkt 1 i "Zachowanie" pkt 4). PROGRESS.md:132-133 ma to poprawnie. Poprawka: "48 arkuszy kampanii
+  L3 pkt 1 i "Zachowanie" pkt 4). [PROGRESS.md](../../PROGRESS.md):132-133 ma to poprawnie. Poprawka: "48 arkuszy kampanii
   2022/2024/2025 pod Wegrowem (L2) oraz arkusze w Lebie (L3)".
 
 ### RR-10 — DROBNE — "209 km" uogolnione
 
 - `PRD.md:239-240` "(przykład wyżej szuka ok. 209 km od podanego obszaru)"; `PROGRESS.md:1004-1005`
   "przyklady LAZ z dokumentacji szukaja ~209 km dalej". L1 BUG-L1-1 liczy 209 km dla przykladow
-  z bboxem `530000,382000,533000,386000` (BASE: CLAUDE.md:160, PRD.md:225). Przyklady z godlem
+  z bboxem `530000,382000,533000,386000` (BASE: CLAUDE.md:160, [PRD.md](../../PRD.md):225). Przyklady z godlem
   (`N-34-130-D-d-2-4 --product laz`: CLAUDE.md:159-160, PRD.md:230-231) szukaja ~370 km dalej
   (pomiar: srodek arkusza w EPSG:2180 (771037, 509635), miejsce transponowane sqrt(2)*|E-N| = 369,7 km;
   dla bboxa 208,6 km). Poprawka: "(przyklad z bboxem 530000,382000,... szuka ok. 209 km, a z godlem
@@ -373,7 +373,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 - `kartograf/cli/download_cmd.py:1643-1644` (godlo CZ + `--target-crs`): "tryb godlowy dostarcza dane
   natywne 1:1" — falsz dla TM33 (warp 5514 -> 3045, K2; D1 ID 2). Brief fali pozwalal zmieniac tylko
   docstringi/komentarze/pomoc, wiec slusznie zostal — ale jest tylko w "Watpliwosciach"
-  `DOCS-FIX-REPORT.md`, nie w `PROGRESS.md` "Do naprawy". Poprawka: w checkboxie K2 (`PROGRESS.md:1009-1021`)
+  [`DOCS-FIX-REPORT.md`](DOCS-FIX-REPORT.md), nie w [`PROGRESS.md`](../../PROGRESS.md) "Do naprawy". Poprawka: w checkboxie K2 (`PROGRESS.md:1009-1021`)
   dopisac "komunikat `cli/download_cmd.py:1643-1644` ('tryb godlowy dostarcza dane natywne 1:1')
   falszywy dla TM33 — poprawic razem z K2".
 
@@ -427,7 +427,7 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
 - :270 DMR 4G takze bbox -> OK (`registry` `cz.cuzk.dmr4g`). :273, :286, :291 K2/K6/K5/K4/K1 -> OK.
 - :427-429 `pip install -e ".[dev]"` -> OK (`pyproject.toml:51`). :445, :464 8 `live`, 1861, 92,9 % -> OK (pomiar).
 
-**docs/ARCHITECTURE.md**
+**[docs/ARCHITECTURE.md](../../ARCHITECTURE.md)**
 - :6-11, :45-49 (N4), :80-89 (R6), :175 (`prune_empty_dirs`), :219 (pusty wymiar -> `ValidationError`,
   pomiar), :243 (N8), :247 (fallback `CUZK_NODATA` tylko bbox, `download_cmd.py:1575`), :248 (`request`,
   brak URL/daty, LAZ `extra.url`), :272-275 (`"extra": {}` — `sidecar.py:124`), :364-373 (3.4; kod
@@ -441,26 +441,26 @@ wszystko zgodne. Drobna nieprecyzyjnosc B4 — RR-15.
   :839-850 (K6, N3 — L4; RR-4), :869-877 (S3, `Error:` — `download_cmd.py:480-484`), :882-896 (kod 0
   pod auto, `--resolution 1m`, pion, styk — L4, L5), :904-911 (K1, N7 — L1), :1008, :1011, :1014 (indeks ADR) -> OK.
 
-**docs/SCOPE.md**: :6, :64, :81-85 (16 zamiast 4 — pomiar), :97, :104-105, :130, :147-148, :163-164,
+**[docs/SCOPE.md](../../SCOPE.md)**: :6, :64, :81-85 (16 zamiast 4 — pomiar), :97, :104-105, :130, :147-148, :163-164,
 :244, :295-296, :315-319, :358-362, :366-370 (RR-4), :376-383, :384-392, :393-397 (RR-6), :405-411,
 :418-423 (RR-1, RR-5), :426-438, :548-550, :564-567 -> OK.
 
-**docs/PRD.md**: nota 3.7 (:26-30), :121-122, 3.4 (:237-240; RR-10), 5 (39 nazw == `__all__`, pomiar), 8 (:656-657) -> OK.
+**[docs/PRD.md](../../PRD.md)**: nota 3.7 (:26-30), :121-122, 3.4 (:237-240; RR-10), 5 (39 nazw == `__all__`, pomiar), 8 (:656-657) -> OK.
 
-**docs/CHANGELOG.md [0.7.0]**: :11-43 (migracja — importy/`git show v0.6.1`/pomiary jak w pkt 2),
+**[docs/CHANGELOG.md](../../CHANGELOG.md) [0.7.0]**: :11-43 (migracja — importy/`git show v0.6.1`/pomiary jak w pkt 2),
 :125-130 (9 godel), :189 (Fixed poludnik 19°E istnieje), :229-233 (pomiar `get_raw_path` bez/z `uklad=`),
 :302-311 (`_validate_cross_country`, `_pl_only_flags`), :314, :353 (`last_result` kasowane w
 `manager.py:314, :399, :479`; `no_coverage`), :427, :529 (errata K2), :664 (84 arkusze), :701 (L3),
 :721 -> OK.
 
-**docs/DECISIONS.md**: :46, :58-64 (ADR-003), :193-202 (ADR-010; punkty na 19°E `sheet_parser.py:965-969`,
-PL-2000 4 narozniki `parser_2000.py:707+`), :352-356 (ADR-018; domyslne 4/1 — pomiar sygnatur),
-:376-381 (ADR-019; RR-13), :404-414 (ADR-020; RR-3), :435-449 (ADR-021 errata — L1, 426 km, mediana
-0,000 m), :704-732 (ADR-023 errata), :912-947 (ADR-024 errata — L4, pyproj, `dmr.py:520-522`
-`from_origin(min_x, max_y)` + `round`), :1119-1128 (ADR-026; `storage.py:115-121`), :1204-1206 (R5 + OGC),
-:1263-1293 (ADR-027; RR-8) -> OK.
+**[docs/DECISIONS.md](../../DECISIONS.md)**: :46, :58-64 ([ADR-003](../../DECISIONS.md#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths)), :193-202 ([ADR-010](../../DECISIONS.md#adr-010-the-find_sheets_for_bbox-algorithm--hierarchical-clipping-without-wfs); punkty na 19°E `sheet_parser.py:965-969`,
+PL-2000 4 narozniki `parser_2000.py:707+`), :352-356 ([ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads); domyslne 4/1 — pomiar sygnatur),
+:376-381 ([ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache); RR-13), :404-414 ([ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities); RR-3), :435-449 ([ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) errata — L1, 426 km, mediana
+0,000 m), :704-732 ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) errata), :912-947 ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) errata — L4, pyproj, `dmr.py:520-522`
+`from_origin(min_x, max_y)` + `round`), :1119-1128 ([ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors); `storage.py:115-121`), :1204-1206 (R5 + OGC),
+:1263-1293 ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp); RR-8) -> OK.
 
-**docs/PROGRESS.md**: :7-28 statusy (K3/K4/S1, K3/S4, K5/K4, K1, K4/N8, N6, N5, S4, K2/K6, K3/K4/S1/S5/K2),
+**[docs/PROGRESS.md](../../PROGRESS.md)**: :7-28 statusy (K3/K4/S1, K3/S4, K5/K4, K1, K4/N8, N6, N5, S4, K2/K6, K3/K4/S1/S5/K2),
 :86-163 (sesja; liczby jak w pkt 5), :165-194 (tabela 21 ID), :196-211 (brama — pomiar), :874-881 (pkt 4 A1-4),
 :882-886 (pkt 5 -> K1), :919-969 (pkt 12 (a)-(l) — L1-L7), :970-987 (pkt 13-15), :989-1158 (Do naprawy;
 RR-11, RR-14), :1204-1207 (A2-7; commit `2856f41` zmienil `logger.debug` -> `warning`), :1286-1288
@@ -490,7 +490,7 @@ sygnatura), `_parser.py:69-80, :90-91, :122-128, :133-134, :146-148, :160-161, :
   `gugik_laz.py:363-365` ("Verified live."), `providers/cuzk/dmr.py:86-88` ("Znane operacje z Krovaka
   ... maja 0,5 m"), `transform/crs.py:134-140` (KNOWN_PATHS: "serwerowej CUZK nie uzywamy, gubi datum
   shift") i `:159` ("+0,12..+0,14 m") — do fali naprawczej K1/K2.
-- `KNOWN-BUGS.md` (trafi do `docs/research/`): S4 zawyzony (RR-3), K6 z ta sama regula "~5,5 x 5,5 km"
+- [`KNOWN-BUGS.md`](KNOWN-BUGS.md) (trafi do `docs/research/`): S4 zawyzony (RR-3), K6 z ta sama regula "~5,5 x 5,5 km"
   (RR-4), N9 "przy typowym uzyciu" mniej precyzyjne niz dokumenty (CLI nie liczy
   `estimate_pl_cutout_bytes`; `download_cmd.py:1034`), K2 "1,1-4,9 m" vs L4 "Cheb 5,00 m".
 - Dokumenty historyczne (`docs/research/`, `docs/superpowers/`, datowane sekcje PROGRESS/CHANGELOG
@@ -502,13 +502,13 @@ sygnatura), `_parser.py:69-80, :90-91, :122-128, :133-134, :146-148, :160-161, :
 
 Zakres: `515f275..2dbed85` (1 commit, 7 plikow dokumentacji, +154/-76), pakiet
 `DOCS-REVIEW-PACKAGE-RR.diff` (zgodny bajt w bajt z `git diff -U10 515f275..2dbed85`),
-sekcja 8 `DOCS-FIX-REPORT.md`, pliki robocze `KNOWN-BUGS.md` i `hydrograf-uwagi-migracyjne.md`.
+sekcja 8 [`DOCS-FIX-REPORT.md`](DOCS-FIX-REPORT.md), pliki robocze [`KNOWN-BUGS.md`](KNOWN-BUGS.md) i [`hydrograf-uwagi-migracyjne.md`](hydrograf-uwagi-migracyjne.md).
 Repo Kartografu i Hydrografu tylko czytane (`git status` czysty, HEAD `2dbed85`).
 
 ### Werdykt: RESZTKI — 0 BLOKUJACE, 1 WAZNE (RR-16), 1 DROBNE (RR-17)
 
 Wszystkie RR-1..RR-15 naprawione we wszystkich wskazanych miejscach i prawdziwie; tresc
-wykraczajaca poza propozycje (RR-4 pas N-S, RR-5 w ARCHITECTURE, liczby K2 wzdluz granicy)
+wykraczajaca poza propozycje (RR-4 pas N-S, RR-5 w [ARCHITECTURE](../../ARCHITECTURE.md), liczby K2 wzdluz granicy)
 zgodna z kodem i pomiarem. Nowe: dolna granica K2 "ok. 1-5 m" / "~1,0 m na wschodzie CZ"
 jest nieprawdziwa dla wschodnich Moraw (RR-16) i dwa nietrafione szczegoly w notce
 "Przy naprawie" K2 (RR-17).
@@ -517,21 +517,21 @@ jest nieprawdziwa dla wschodnich Moraw (RR-16) i dwa nietrafione szczegoly w not
 
 | RR | Wynik | Dowod (linie wg 2dbed85) |
 |---|---|---|
-| RR-1 | OK | CLAUDE.md:313-319, SCOPE.md:428-433, ARCHITECTURE.md:895-902: "`auto` odpytuje tylko PL ... ale z przycieciem, wiec nie zawsze jak `--country pl`" + Osinow Dolny 6,2 km / 4 arkusze vs 8,9 km / 6 (L5 I/J: 1235 px x 5 m = 6,175 km, 1773 px = 8,865 km; lista auto 4 / pl 6); "Nysa Luzycka", Opolszczyzna przeniesiona do N2; PROGRESS.md:966-968 (bboxy L6 wewnatrz prostokata PL — sprawdzone w L6, sekcja "Zakres") |
-| RR-2 | OK | ARCHITECTURE.md:729-735 "1,1-3,4 m wzdluz granicy PL-CZ" — pomiar re-review wzdluz calej granicy: Jaworzynka 1,12 ... trojstyk PL-CZ-DE 3,39, hak frydlancki 3,35 m; L4 S6 2,3 m. (Dolna granica "ok. 1-5 m" dla calych Czech — RR-16) |
-| RR-3 | OK | DECISIONS.md:414-419, PROGRESS.md:184, :1114-1122, KNOWN-BUGS S4 — zgodne z symulacja (arkusz w 2025 / 2024 -> URL; tylko 2026 / tylko 2023iStarsze / bez danych -> "brak pokrycia niepewny"; 2026 nie jest odpytywana z listy zaszytej, wiec 2026+2024 -> po cichu 2024); `M-34-76-A-a-1-1` = tylko 2023 (L1 Zakres, BUG-L1-9) |
-| RR-4 | OK | README.md:223-228, :275; CLAUDE.md:269-272; SCOPE.md:366-372; ARCHITECTURE.md:858-862; PROGRESS.md:180, :1073-1081; KNOWN-BUGS K6 — patrz (a) |
-| RR-5 | OK | CLAUDE.md:310-312, SCOPE.md:426-427, ARCHITECTURE.md:889-892, DECISIONS.md:733-735 — patrz (b) |
-| RR-6 | OK | README.md:232-233, CLAUDE.md:368, SCOPE.md:399-400 ("tylko `--product nmt`, system 1992" = `download_cmd.py:152-167`) |
-| RR-7 | OK | ARCHITECTURE.md:51-60 (`_bbox_to_wgs84` `download_cmd.py:233-257` wolane z `_countries_for_bbox` na surowym bboxie, takze 5514/3045, i w `_country_bbox` galezi CZ `:320`; `_resolve_laz_bbox` `:1188-1190`), :78-80 (`crs.py:236`), :399-402 (`gugik.py:541`, sesja per wywolanie `_get_opendata_url`) |
-| RR-8 | OK | DECISIONS.md:1272-1275 (L4 S1b, L1 F1), ARCHITECTURE.md:586-590 (L3 #1/#4, L5 B/D/F/I/J; L6 — tylko polozenie nodata) |
-| RR-9 | OK | ARCHITECTURE.md:632-634 (L2 S23 — 48 arkuszy pod Wegrowem; L3 — Leba) |
-| RR-10 | OK | PRD.md:239-241, PROGRESS.md:1005-1008 (pomiar: 208,6 / 369,7 km) |
-| RR-11 | OK | PROGRESS.md:1080 `client.py:36-37` (= `MAX_EXPORT_WIDTH/HEIGHT`) |
-| RR-12 | OK | PROGRESS.md:146-147 (`gfi/` = probki L3; L4 U12, L5 pkt (j)) |
-| RR-13 | OK | DECISIONS.md:379-380 (`cli/cache_cmd.py:30`) |
-| RR-14 | OK | PROGRESS.md:1030-1033 (`download_cmd.py:1643-1644` — sprawdzone) |
-| RR-15 | OK | hydrograf-uwagi-migracyjne.md:122-127 (`manager.py:72-74` "Subset of ``failed``") |
+| RR-1 | OK | CLAUDE.md:313-319, [SCOPE.md](../../SCOPE.md):428-433, [ARCHITECTURE.md](../../ARCHITECTURE.md):895-902: "`auto` odpytuje tylko PL ... ale z przycieciem, wiec nie zawsze jak `--country pl`" + Osinow Dolny 6,2 km / 4 arkusze vs 8,9 km / 6 (L5 I/J: 1235 px x 5 m = 6,175 km, 1773 px = 8,865 km; lista auto 4 / pl 6); "Nysa Luzycka", Opolszczyzna przeniesiona do N2; [PROGRESS.md](../../PROGRESS.md):966-968 (bboxy L6 wewnatrz prostokata PL — sprawdzone w L6, sekcja "Zakres") |
+| RR-2 | OK | [ARCHITECTURE.md](../../ARCHITECTURE.md):729-735 "1,1-3,4 m wzdluz granicy PL-CZ" — pomiar re-review wzdluz calej granicy: Jaworzynka 1,12 ... trojstyk PL-CZ-DE 3,39, hak frydlancki 3,35 m; L4 S6 2,3 m. (Dolna granica "ok. 1-5 m" dla calych Czech — RR-16) |
+| RR-3 | OK | [DECISIONS.md](../../DECISIONS.md):414-419, [PROGRESS.md](../../PROGRESS.md):184, :1114-1122, KNOWN-BUGS S4 — zgodne z symulacja (arkusz w 2025 / 2024 -> URL; tylko 2026 / tylko 2023iStarsze / bez danych -> "brak pokrycia niepewny"; 2026 nie jest odpytywana z listy zaszytej, wiec 2026+2024 -> po cichu 2024); `M-34-76-A-a-1-1` = tylko 2023 (L1 Zakres, BUG-L1-9) |
+| RR-4 | OK | README.md:223-228, :275; CLAUDE.md:269-272; [SCOPE.md](../../SCOPE.md):366-372; [ARCHITECTURE.md](../../ARCHITECTURE.md):858-862; [PROGRESS.md](../../PROGRESS.md):180, :1073-1081; KNOWN-BUGS K6 — patrz (a) |
+| RR-5 | OK | CLAUDE.md:310-312, [SCOPE.md](../../SCOPE.md):426-427, [ARCHITECTURE.md](../../ARCHITECTURE.md):889-892, [DECISIONS.md](../../DECISIONS.md):733-735 — patrz (b) |
+| RR-6 | OK | README.md:232-233, CLAUDE.md:368, [SCOPE.md](../../SCOPE.md):399-400 ("tylko `--product nmt`, system 1992" = `download_cmd.py:152-167`) |
+| RR-7 | OK | [ARCHITECTURE.md](../../ARCHITECTURE.md):51-60 (`_bbox_to_wgs84` `download_cmd.py:233-257` wolane z `_countries_for_bbox` na surowym bboxie, takze 5514/3045, i w `_country_bbox` galezi CZ `:320`; `_resolve_laz_bbox` `:1188-1190`), :78-80 (`crs.py:236`), :399-402 (`gugik.py:541`, sesja per wywolanie `_get_opendata_url`) |
+| RR-8 | OK | [DECISIONS.md](../../DECISIONS.md):1272-1275 (L4 S1b, L1 F1), [ARCHITECTURE.md](../../ARCHITECTURE.md):586-590 (L3 #1/#4, L5 B/D/F/I/J; L6 — tylko polozenie nodata) |
+| RR-9 | OK | [ARCHITECTURE.md](../../ARCHITECTURE.md):632-634 (L2 S23 — 48 arkuszy pod Wegrowem; L3 — Leba) |
+| RR-10 | OK | [PRD.md](../../PRD.md):239-241, [PROGRESS.md](../../PROGRESS.md):1005-1008 (pomiar: 208,6 / 369,7 km) |
+| RR-11 | OK | [PROGRESS.md](../../PROGRESS.md):1080 `client.py:36-37` (= `MAX_EXPORT_WIDTH/HEIGHT`) |
+| RR-12 | OK | [PROGRESS.md](../../PROGRESS.md):146-147 (`gfi/` = probki L3; L4 U12, L5 pkt (j)) |
+| RR-13 | OK | [DECISIONS.md](../../DECISIONS.md):379-380 (`cli/cache_cmd.py:30`) |
+| RR-14 | OK | [PROGRESS.md](../../PROGRESS.md):1030-1033 (`download_cmd.py:1643-1644` — sprawdzone) |
+| RR-15 | OK | [hydrograf-uwagi-migracyjne.md](hydrograf-uwagi-migracyjne.md):122-127 (`manager.py:72-74` "Subset of ``failed``") |
 
 ### Weryfikacja miejsc ponad propozycje
 
@@ -565,7 +565,7 @@ EPSG:3045) 4,98; zachodni kraniec 12,09°E 5,16 m — liczby wykonawcy odtworzon
 z wyboru punktu). Wzdluz granicy PL-CZ: 1,12 (Jaworzynka) do 3,39 m (trojstyk PL-CZ-DE) —
 "1,1-3,4 m" OK. **Dla calych Czech dolna granica nie jest ~1 m** — RR-16.
 
-**(d) Notki "Przy naprawie:" w backlogu PROGRESS** — sprawdzone odsylacze: K1 (:1012-1014)
+**(d) Notki "Przy naprawie:" w backlogu [PROGRESS](../../PROGRESS.md)** — sprawdzone odsylacze: K1 (:1012-1014)
 `gugik_laz.py:363-365` = komentarz "... Verified live." (falszywy wobec K1), `cli/_parser.py:176-177`
 = ostrzezenia K1/K5 w pomocy `--product`; K2 (:1030-1038) `cli/download_cmd.py:1643-1644` OK,
 `providers/cuzk/dmr.py:86-88` OK, `transform/crs.py:134-140` i `:159` — miejsca trafione, ale patrz
@@ -578,14 +578,14 @@ RR-17, `providers/cuzk/dmr.py:54-55` — chybione o linie (RR-17), `:270-271` OK
 
 | ID | Waga | plik:linia (2dbed85) | Temat |
 |---|---|---|---|
-| RR-16 | WAZNE | PROGRESS.md:1018-1020; KNOWN-BUGS.md:11 i sekcja "Korekty" (K2); skrocone "1-5 m": CLAUDE.md:283, README.md:211, :275, SCOPE.md:105, ARCHITECTURE.md:82, :832, DECISIONS.md:933, PROGRESS.md:27, :176, hydrograf-uwagi-migracyjne.md:165 | K2: "ok. 1-5 m", "~1,0 m na wschodzie CZ — Ostrawa, Brno" — we wschodnich Morawach roznica 0,1-0,9 m |
-| RR-17 | DROBNE | PROGRESS.md:1033-1038 | notka "Przy naprawie" K2: `dmr.py:54-55` -> `:55-56`; "gubi datum shift" w `KNOWN_PATHS` nie jest nieaktualne |
+| RR-16 | WAZNE | [PROGRESS.md](../../PROGRESS.md):1018-1020; [KNOWN-BUGS.md](KNOWN-BUGS.md):11 i sekcja "Korekty" (K2); skrocone "1-5 m": CLAUDE.md:283, README.md:211, :275, [SCOPE.md](../../SCOPE.md):105, [ARCHITECTURE.md](../../ARCHITECTURE.md):82, :832, [DECISIONS.md](../../DECISIONS.md):933, PROGRESS.md:27, :176, [hydrograf-uwagi-migracyjne.md](hydrograf-uwagi-migracyjne.md):165 | K2: "ok. 1-5 m", "~1,0 m na wschodzie CZ — Ostrawa, Brno" — we wschodnich Morawach roznica 0,1-0,9 m |
+| RR-17 | DROBNE | [PROGRESS.md](../../PROGRESS.md):1033-1038 | notka "Przy naprawie" K2: `dmr.py:54-55` -> `:55-56`; "gubi datum shift" w `KNOWN_PATHS` nie jest nieaktualne |
 
 #### RR-16 — WAZNE — dolna granica przesuniecia K2
 
 - **Cytat:** `PROGRESS.md:1017-1020` "tresc CZ po reprojekcji przesunieta o ok. 1-5 m (roznica
   EPSG:1622 - EPSG:4829 policzona pyproj: ~1,0 m na wschodzie CZ — Ostrawa, Brno — do ~5,0 m na
-  zachodzie — kafel `302_5550`; ...)"; to samo w `KNOWN-BUGS.md` (wiersz K2 i "Korekty": "zakres
+  zachodzie — kafel `302_5550`; ...)"; to samo w [`KNOWN-BUGS.md`](KNOWN-BUGS.md) (wiersz K2 i "Korekty": "zakres
   ... zastapiony 'ok. 1-5 m'"); w wersji skroconej "przesunieta o 1-5 m" w miejscach z tabeli.
 - **Dowod (pyproj, metoda jak w (c)):** Zlin 0,14; Uherske Hradiste 0,24; Vsetin 0,38; Valasske
   Mezirici 0,51; Hodonin 0,64; Olomouc 0,74; Breclav 0,89; Frydek-Mistek 0,92; Brno 0,98; Ostrawa
@@ -600,11 +600,11 @@ RR-17, `providers/cuzk/dmr.py:54-55` — chybione o linie (RR-17), `:270-271` OK
   zawyza skutek, nie zmienia mechanizmu ani remedium). Wspolodpowiedzialnosc przegladu: w pierwszym
   przebiegu przyjalem "1-5 m" (punkty L4 bez wschodnich Moraw) i sam podsunalem "1-5 m" jako opcje
   w RR-2 — pomiar siatka zrobilem dopiero teraz.
-- **Poprawka:** PROGRESS K2 i KNOWN-BUGS K2 (+ sekcja "Korekty"): "o 0,1-5 m (roznica EPSG:1622 -
+- **Poprawka:** [PROGRESS](../../PROGRESS.md) K2 i KNOWN-BUGS K2 (+ sekcja "Korekty"): "o 0,1-5 m (roznica EPSG:1622 -
   EPSG:4829 policzona pyproj: ~0,1-0,5 m we wschodnich Morawach — Zlin, Uherske Hradiste, Vsetin —
   ~1 m w Brnie i Ostrawie, wzdluz granicy PL-CZ 1,1-3,4 m, ~5 m na zachodzie — kafel `302_5550`,
-  As; ...)". Wersje skrocone (CLAUDE.md:283, README.md:211, :275, SCOPE.md:105, ARCHITECTURE.md:82,
-  :832, DECISIONS.md:933, PROGRESS.md:27, :176, hydrograf-uwagi:165): "o do ~5 m (wzdluz granicy
+  As; ...)". Wersje skrocone (CLAUDE.md:283, README.md:211, :275, [SCOPE.md](../../SCOPE.md):105, [ARCHITECTURE.md](../../ARCHITECTURE.md):82,
+  :832, [DECISIONS.md](../../DECISIONS.md):933, PROGRESS.md:27, :176, hydrograf-uwagi:165): "o do ~5 m (wzdluz granicy
   PL-CZ 1,1-3,4 m)" / README: "o maks. ok. 5 m (wzdłuż granicy PL-CZ 1,1-3,4 m)".
 
 #### RR-17 — DROBNE — notka "Przy naprawie" przy K2
@@ -614,7 +614,7 @@ RR-17, `providers/cuzk/dmr.py:54-55` — chybione o linie (RR-17), `:270-271` OK
   w 56). Poprawka: `:55-56`.
 - `PROGRESS.md:1034-1035` zalicza do "nieaktualnych komentarzy" `transform/crs.py:134-140`
   (`KNOWN_PATHS`: "serwerowej CUZK nie uzywamy, gubi datum shift") — ta fraza jest nadal prawdziwa:
-  `imageSR=2180` gubi transformacje datum (135 m), co errata ADR-024 (`DECISIONS.md`, "Blad 135 m
+  `imageSR=2180` gubi transformacje datum (135 m), co errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) ([`DECISIONS.md`](../../DECISIONS.md), "Blad 135 m
   ... pozostaje realnym bledem serwera") i `dmr.py:270-271` utrzymuja. Z K2 zwiazana jest oczekiwana
   dokladnosc 0,5 m par 5514<->2180 w `KNOWN_PATHS` (`crs.py:135-149`; opis `:146-148` nazywa
   "Inverse of S-JTSK to ETRS89 (3)"). Nieprecyzyjnosc pochodzi z mojej listy "Poza zakresem"
@@ -624,23 +624,23 @@ RR-17, `providers/cuzk/dmr.py:54-55` — chybione o linie (RR-17), `:270-271` OK
 
 ### Pliki robocze
 
-- `KNOWN-BUGS.md`: K6 (regula z RR-4, `client.py:36-37`), S4 (RR-3; "Korekty" — 2026+2024 -> po
+- [`KNOWN-BUGS.md`](KNOWN-BUGS.md): K6 (regula z RR-4, `client.py:36-37`), S4 (RR-3; "Korekty" — 2026+2024 -> po
   cichu 2024, zgodne z kodem), N9 (CLI liczy tylko `cutout.estimated_bytes`, `download_cmd.py:1034`;
   podwojnie placi wolajacy z jawnym `estimate_pl_cutout_bytes` — zgodne z `cutout.py:482-532, :581`
   i L7) — OK; ID i wagi bez zmian. K2 — RR-16 (liczby w "Korektach" zgodne z moim pomiarem, wniosek
   "ok. 1-5 m" nie).
-- `hydrograf-uwagi-migracyjne.md`: B4 poprawione (RR-15); reszta bez zmian merytorycznych; C/K2
+- [`hydrograf-uwagi-migracyjne.md`](hydrograf-uwagi-migracyjne.md): B4 poprawione (RR-15); reszta bez zmian merytorycznych; C/K2
   "1-5 m" — RR-16 (opcjonalnie).
 
 ### Spojnosc, forma, brama
 
-- Te same zdania spojne miedzy CLAUDE.md, README, SCOPE, ARCHITECTURE, PROGRESS (i DECISIONS):
+- Te same zdania spojne miedzy CLAUDE.md, README, [SCOPE](../../SCOPE.md), [ARCHITECTURE](../../ARCHITECTURE.md), [PROGRESS](../../PROGRESS.md) (i [DECISIONS](../../DECISIONS.md)):
   S3/`auto` na granicach spoza rejestru, RR-5, K6, obejscie S2, S4 (DECISIONS/PROGRESS/KNOWN-BUGS);
   K2 spojne miedzy soba (RR-16 dotyczy wszystkich kopii).
-- `docs/DECISIONS.md`: 515f275 1316 CRLF / 0 LF -> 2dbed85 1324 CRLF / 0 LF; wszystkie dodane linie
-  z `\r`. Pliki ASCII (CLAUDE, ARCHITECTURE, DECISIONS, PROGRESS): zero nowych liter z diakrytykami;
+- [`docs/DECISIONS.md`](../../DECISIONS.md): 515f275 1316 CRLF / 0 LF -> 2dbed85 1324 CRLF / 0 LF; wszystkie dodane linie
+  z `\r`. Pliki ASCII (CLAUDE, [ARCHITECTURE](../../ARCHITECTURE.md), DECISIONS, [PROGRESS](../../PROGRESS.md)): zero nowych liter z diakrytykami;
   dopiski README/SCOPE/PRD z diakrytykami. W dodanych liniach zero `.superpowers/`, `/tmp/`,
-  `e2e-data/`, `TODO`, "kontroler"; jedyna nazwa raportu: `L1-centrum-produkty-report.md` (z listy).
+  `e2e-data/`, `TODO`, "kontroler"; jedyna nazwa raportu: [`L1-centrum-produkty-report.md`](L1-centrum-produkty-report.md) (z listy).
 - Kod: `git diff --name-only 515f275..2dbed85 -- '*.py'` puste (AST/ruff/mypy bez zmian wzgledem
   pierwszego przegladu); `.venv/bin/python -m pytest tests/ -q -m "not live" -p no:cacheprovider`
   -> 1861 passed, 8 deselected.

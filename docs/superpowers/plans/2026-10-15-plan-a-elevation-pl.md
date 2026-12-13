@@ -27,19 +27,19 @@ na siatce 1 m z maska ladu PRG), nowa komenda `kartograf elevation availability`
 (`kartograf/cli/availability_cmd.py`). Regula "5m tylko EVRF2007", "NMPT tylko
 1m" i listy `("1m", "5m")` znikaja z kodu - sa danymi rejestru.
 
-**Spec:** `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../specs/2026-10-13-katalog-produktow-design.md)
 (zaakceptowany 2026-10-13, wersja docelowa 0.8.0) - K1-K4, K8, sekcje 3, 4,
 6.1, 7, 8. Pomiary do tego planu:
-`docs/research/2026-10-15-plan-a-b/raport.md` (pelna inwentaryzacja WFS,
+[`docs/research/2026-10-15-plan-a-b/raport.md`](../../research/2026-10-15-plan-a-b/raport.md) (pelna inwentaryzacja WFS,
 WMS a WFS, czasy zapytan, nazwy plikow) oraz
 `docs/research/2026-10-13-katalog-produktow/{raport,probki,pokrycie}.md`.
 
 **Wersja docelowa:** 0.8.0 (razem z manifestem projektu i planami B-E; bez
-wydania posredniego). **ADR:** ADR-041 (numer przydzielony przez
+wydania posredniego). **ADR:** [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (numer przydzielony przez
 koordynatora; tekst dopisywany w Task 2 i uzupelniany w Task 8).
 
-**Kod wyjsciowy:** `develop` `2e2a419` (grupy CLI ADR-039 scalone w `2cf825f`;
-spec, plan i ADR-040 manifestu projektu scalone, KOD manifestu moze jeszcze
+**Kod wyjsciowy:** `develop` `2e2a419` (grupy CLI [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) scalone w `2cf825f`;
+spec, plan i [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions) manifestu projektu scalone, KOD manifestu moze jeszcze
 nie byc na `develop` - kroki warunkowe w Task 7). Przed startem:
 `git log --oneline -5 develop` i sprawdzenie numerow linii z sekcji "Fakty"
 (przesuniecia linii nie zmieniaja planu; zmiana symbolu = zatrzymaj sie i
@@ -73,11 +73,11 @@ opisz roznice koordynatorowi).
    KRON86) parach warstwa-arkusz ten sam arkusz ma pliki w dwoch formatach
    (`.asc` + `.xyz.zip` tego samego zgloszenia, tez dwa rozne archiwa).
    Dzis WMS pokazuje tylko siatki; po przejsciu na WFS format musi byc twardym
-   filtrem jak rozdzielczosc (ADR-028): `format == "ARC/INFO ASCII GRID"`
+   filtrem jak rozdzielczosc ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)): `format == "ARC/INFO ASCII GRID"`
    I sciezka URL konczaca sie `.asc` albo `.xyz` (errata 2026-10-15, Task 9:
    42 rekordy NMT 2019 kampanii 72675 z URL `.xyz` maja w srodku AAIGrid -
    naglowki wszystkich sprawdzone na zywo - wiec sa siatkami, jak w 0.7.x;
-   ADR-041 uzupelnienie R6).
+   [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) uzupelnienie R6).
 5. **Serwer ignoruje `FILTER`** (raport 1, `RESULTTYPE=hits`) - filtry po
    stronie klienta; stronicowanie wylacznie po atrybucie `next`,
    `numberReturned` musi zgadzac sie z liczba obiektow (jak PRG P6).
@@ -135,14 +135,14 @@ opisz roznice koordynatorowi).
   katalogu danych nie zapisuj w repo.
 - Identyfikatory i docstringi po angielsku, komunikaty dla uzytkownika po
   polsku w ASCII (Z5), `ValidationError` przed siecia, `DownloadError` dla
-  awarii zrodla (STANDARDS 11). CLI tylko tlumaczy (ADR-037).
+  awarii zrodla (STANDARDS 11). CLI tylko tlumaczy ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)).
 - Brak wartosci domyslnych wplywajacych na dane: `--resolution` wymagane tam,
   gdzie wariant ma >1 rozdzielczosc (NMT i NMPT PL); jedyna dopuszczalna
   wartosc (wycinek 1m) moze byc pominieta (STANDARDS 11.2).
 - Brama przed kazdym commitem zadania: `pytest tests/ -m "not live" -q`,
   `ruff check .`, `ruff format --check .`, `mypy kartograf/ tests/`.
   Commity Conventional po polsku, autor `Daldek <git@debever.pl>`, bez
-  `Co-Authored-By`. `docs/DECISIONS.md` - zachowaj CRLF.
+  `Co-Authored-By`. [`docs/DECISIONS.md`](../../DECISIONS.md) - zachowaj CRLF.
 - Testy, ktore przypinaja usuwane zachowanie, usuwaj albo przepisuj na nowa
   intencje (lista w zadaniach) - bez podwojnych sciezek i aliasow.
 
@@ -222,7 +222,7 @@ opisz roznice koordynatorowi).
    (NOWY): `WfsIndex(session_factory, endpoint, layer_prefix, *, timeout, retries)`
    z `feature_types() -> list[str]` (GetCapabilities, wzorzec
    `^(?:gugik:)?<prefix>(\d{4})$`, najnowsze najpierw, nazwa rodziny spoza
-   wzorca = `logger.warning`, brak typow = `DownloadError`; jak ADR-020 errata)
+   wzorca = `logger.warning`, brak typow = `DownloadError`; jak [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) errata)
    i `features(bbox_2180, types) -> Iterator[ET.Element]` (`GetFeature`,
    `TYPENAMES` = wszystkie podane typy w JEDNYM zapytaniu, `SRSNAME` i `BBOX`
    w URN `EPSG::2180` z osiami N,E, `COUNT=1000`, kolejne strony wylacznie po
@@ -250,7 +250,7 @@ opisz roznice koordynatorowi).
    `resolve_campaigns`/cache bez zmian. Ortofotomapa zostaje na
    `SkorowidzLayersMixin` (WMS). LAZ przechodzi na `WfsIndex` (transport,
    lata z GetCapabilities, obrysy) z zachowaniem selekcji kafli.
-5. **Twardy filtr rekordu (ADR-028 + format):** `SkorowidzQuery.predicate`
+5. **Twardy filtr rekordu ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) + format):** `SkorowidzQuery.predicate`
    wariantu = `source_format(record.format, record.url) == variant.format`;
    `resolution_m = float(variant.resolution_m)`; system/strefa jak dzis.
    Rekordy odrzucone filtrem formatu sa widoczne tylko w podpowiedziach braku
@@ -332,7 +332,7 @@ opisz roznice koordynatorowi).
     `extra.source.layer` = typ WFS (`SkorowidzNMT2025`); reszta pol bez zmian.
 13. **Archiwa GUGiK pobierane jako pliki zrodlowe (decyzja uzytkownika
     2026-10-15, zastepuje punkt 2 "Weryfikacji" i "archiwa poza zakresem"
-    w decyzjach 5, 7 i ADR-041):** formaty skorowidza inne niz siatka ASC sa
+    w decyzjach 5, 7 i [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)):** formaty skorowidza inne niz siatka ASC sa
     wariantami rejestru i sa pobierane 1:1 (oryginalny plik + sidecar,
     wersje w magazynie, bez konwersji, wycinka i mozaiki). Pelny skan
     skorowidzy 2026-10-15 (wszystkie rekordy, `<katalog-danych>`):
@@ -412,7 +412,7 @@ opisz roznice koordynatorowi).
 | `tests/fixtures/gugik_wfs/real_2026_10_1x/` (NOWE) | prawdziwe odpowiedzi WFS (Task 1) |
 | `tests/test_variants.py` (NOWY), `tests/test_skorowidz_wfs.py` (NOWY), `tests/test_availability.py` (NOWY), `tests/test_cli_availability.py` (NOWY) | nowe testy |
 | `tests/test_sources_registry.py`, `tests/test_gugik_provider.py`, `tests/test_gugik_nmpt.py`, `tests/test_storage.py`, `tests/test_download_manager.py`, `tests/test_cli.py`, `tests/test_gugik_laz.py`, `tests/test_real_gugik_responses.py`, `tests/test_parity.py`, `tests/test_cli_translation.py`, `tests/test_input_errors.py` | przepisanie testow usuwanego zachowania (lista w zadaniach) |
-| `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`, `docs/PRD.md` | Task 8 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md) | Task 8 |
 
 ## Fakty o obecnym kodzie (zweryfikowane 2026-10-15 na `2e2a419`)
 
@@ -433,7 +433,7 @@ opisz roznice koordynatorowi).
   `_execute`, `:589-616` `_create_provider_and_storage` (NMPT bez
   `resolution`, `:596-599`).
 - Skorowidz: `kartograf/providers/pl/skorowidz.py:55-139` `SkorowidzRecord`
-  (`to_source` 72-97), `:224-251` `_matches` (filtr ADR-028),
+  (`to_source` 72-97), `:224-251` `_matches` (filtr [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)),
   `:258-307` `select_sheet_record`/`select_campaign_records`, `:364-373`
   `SkorowidzQuery` (`predicate`), `:436-817` `SkorowidzLayersMixin`
   (`_resolve_record` 504-559, `_resolve_all` 561-633, `resolve_campaigns`
@@ -503,7 +503,7 @@ opisz roznice koordynatorowi).
     `kartograf/providers/pl/prg.py:234-263`;
   - jedna odpowiedz bledu: `ExceptionReport` (np. nieistniejacy `TYPENAMES`).
 - [ ] **Step 2: Kontrola** - dla kazdej odpowiedzi obszarowej porownaj liczby
-  z raportem `docs/research/2026-10-15-plan-a-b/raport.md` i z punktem 9
+  z raportem [`docs/research/2026-10-15-plan-a-b/raport.md`](../../research/2026-10-15-plan-a-b/raport.md) i z punktem 9
   sekcji "Weryfikacja" (kombinacje Krakow/Pomorze). Roznica (GUGiK opublikowal
   nowy lot) = zapisz nowe wartosci w README fixtury i uzyj ich w testach Task 5;
   nie poprawiaj testow "pod" stare liczby.
@@ -515,7 +515,7 @@ opisz roznice koordynatorowi).
 - Create: `kartograf/sources/variants.py`, `tests/test_variants.py`
 - Modify: `kartograf/sources/descriptor.py` (pole `variants`),
   `kartograf/sources/registry.py` (deskryptory z decyzji 3),
-  `tests/test_sources_registry.py`, `docs/DECISIONS.md`
+  `tests/test_sources_registry.py`, [`docs/DECISIONS.md`](../../DECISIONS.md)
 
 - [ ] **Step 1: Test RED** (`tests/test_variants.py`):
   `test_label_round_trip` (`Decimal("0.15")`->`0.15m`, `0.5`->`0.5m`,
@@ -547,7 +547,7 @@ opisz roznice koordynatorowi).
   intencje "segment i kanaly kazdego wariantu sa spojne z providerem
   zbudowanym z tego wariantu" (parametryzacja po `variants(country="PL")`);
   usun asercje pinujace `WMS_SHEET_INDEX` dla NMT/NMPT.
-- [ ] **Step 4: ADR-041 w `docs/DECISIONS.md`** (CRLF; wiersz w indeksie +
+- [ ] **Step 4: [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) w [`docs/DECISIONS.md`](../../DECISIONS.md)** (CRLF; wiersz w indeksie +
   sekcja): kontekst (luka 0,5 m, listy rozdzielczosci w 7 miejscach, raport
   dostepnosci), decyzja (rejestr `ProductVariant` w deskryptorach; etykiety K2;
   siatki ASC we wszystkich rozdzielczosciach z inwentaryzacji; archiwa poza
@@ -861,7 +861,7 @@ class AvailabilityReport:
   `--details`, `--json`, `--force` (opis: "pomin cache metadanych"); bez
   `--output`, trybow, `--workers` i `-q` (raport jest wynikiem komendy;
   `Info:`/`Warning:` na stderr jak w `download`). `set_defaults(_handler=
-  cmd_availability)` - bez `_task` (to nie komenda danych, ADR-040/spec
+  cmd_availability)` - bez `_task` (to nie komenda danych, [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)/spec
   manifestu 4.10). `cmd_availability` tylko tlumaczy flagi i formatuje
   `AvailabilityReport` (liczby w ha/km2 z przecinkiem dziesietnym jak
   `download/area.py::_deg`).
@@ -899,12 +899,12 @@ wykonania (`git ls-tree develop kartograf/project/commands.py`).
 
 ### Task 8: Dokumentacja i ADR
 
-**Files:** `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/USAGE.md`,
-`docs/ARCHITECTURE.md`, `docs/SCOPE.md`, `docs/PRD.md`; `docs/PROGRESS.md`
+**Files:** [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/USAGE.md`](../../USAGE.md),
+[`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md); [`docs/PROGRESS.md`](../../PROGRESS.md)
 wg polecenia koordynatora (domyslnie wpis sesji na koniec).
 
-- [ ] **ADR-041:** uzupelnij o wyniki E2E (Task 9) i ostateczne nazwy symboli.
-- [ ] **CHANGELOG `[0.8.0] - Unreleased`:** Dodane - siatki NMT/NMPT 0.15m,
+- [ ] **[ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report):** uzupelnij o wyniki E2E (Task 9) i ostateczne nazwy symboli.
+- [ ] **[CHANGELOG](../../CHANGELOG.md) `[0.8.0] - Unreleased`:** Dodane - siatki NMT/NMPT 0.15m,
   0.5m, 0.6m, 10m (lista z rejestru), `elevation availability`/`check_availability`,
   `kartograf.sources.variants`; Zmienione (BREAKING) z "Co zrobic":
   `--product nmpt` wymaga `--resolution` ("dopisz --resolution 1m"),
@@ -912,23 +912,23 @@ wg polecenia koordynatora (domyslnie wpis sesji na koniec).
   ("uzyj kartograf.sources.variants.variants()"), skorowidz NMT/NMPT z WFS
   (sidecar `extra.source.index_url`/`layer`; "nic - pliki te same"),
   `GugikLazProvider.WFS_ENDPOINTS` usuniete; Naprawione - brak.
-- [ ] **USAGE:** 1.1 (przyklady 0.5m NMT i NMPT, NMPT z `--resolution`),
+- [ ] **[USAGE](../../USAGE.md):** 1.1 (przyklady 0.5m NMT i NMPT, NMPT z `--resolution`),
   1.3 (wycinek tylko 1m - komunikat), NOWA 1.7 "Raport dostepnosci
   (`elevation availability`)" (Krakow/Pomorze z prawdziwym wydrukiem z E2E,
   `--details`, `--json`, podpowiedz bez `--output` i z `project add`), 2
   (biblioteka: `check_availability`), 7 (znane problemy: archiwa GUGiK poza
   pobieraniem; raport nie mierzy tresci arkuszy NIE).
-- [ ] **ARCHITECTURE:** 2 (moduly `sources/variants.py`,
+- [ ] **[ARCHITECTURE](../../ARCHITECTURE.md):** 2 (moduly `sources/variants.py`,
   `providers/pl/skorowidz_wfs.py`, `download/availability.py`,
   `cli/availability_cmd.py`), 3.1 (`SourceDescriptor.variants`, rejestr),
   3.3 (segmenty `pl_<uklad>_<etykieta>_<vcrs>` z nowymi etykietami), 4.1
   (rekordy NMT/NMPT z WFS, filtr formatu, P10 po WFS), NOWA 4.9 "Raport
   dostepnosci" (algorytm, cache, podpowiedz), 5 (nowa rozdzielczosc = wpis
   rejestru).
-- [ ] **SCOPE:** 2.1 i 2.3 (rozdzielczosci z rejestru), 2.9 (komenda
+- [ ] **[SCOPE](../../SCOPE.md):** 2.1 i 2.3 (rozdzielczosci z rejestru), 2.9 (komenda
   `availability`), 2.10 (API raportu), 3.3 (wiersz podprojektu 3 - plan A
   wykonany).
-- [ ] **PRD:** 3.1, 3.2 (rozdzielczosci, raport), 5 (Public API).
+- [ ] **[PRD](../../PRD.md):** 3.1, 3.2 (rozdzielczosci, raport), 5 (Public API).
 - [ ] **Commit** - `docs: ADR-041, CHANGELOG i dokumentacja planu A (warianty, WFS, availability)`
 
 ### Task 9: Brama i E2E na zywo (swiadomie)
@@ -982,6 +982,6 @@ Dane wylacznie do `<katalog-danych>/kartograf/e2e/2026-10-xx-plan-a/`
   fakty), bez pobran, JSON CLI = API, podpowiedz bez `--output`.
 - Wycinek 1m bez zmian zachowania; LAZ bez zmian zachowania na wspolnym
   transporcie WFS.
-- Brama zielona; E2E opisane; ADR-041, CHANGELOG, USAGE, ARCHITECTURE,
-  SCOPE, PRD zaktualizowane. Plan B moze dopisac CZ do rejestru i raportu
+- Brama zielona; E2E opisane; [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report), [CHANGELOG](../../CHANGELOG.md), [USAGE](../../USAGE.md), [ARCHITECTURE](../../ARCHITECTURE.md),
+  [SCOPE](../../SCOPE.md), [PRD](../../PRD.md) zaktualizowane. Plan B moze dopisac CZ do rejestru i raportu
   bez zmiany ksztaltu typow.

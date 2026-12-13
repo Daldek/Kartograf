@@ -2,7 +2,7 @@
 
 **Data:** 2026-08-11
 **Zakres:** weryfikacja na zywo faktow niedomknietych w specu etapu 1 (sekcja 12), PRZED kodowaniem.
-**Baza porownawcza:** `docs/research/2026-08-10-czechy-dmr-zabaged.md`
+**Baza porownawcza:** [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](2026-08-10-czechy-dmr-zabaged.md)
 **Fixtury:** `tests/fixtures/cuzk/*.json` — zapisane bajt w bajt z odpowiedzi serwera, bez modyfikacji.
 
 Legenda: **POTWIERDZONE** = zgodne z researchem/oczekiwaniem briefu; **ODCHYLENIE** = inaczej niz
@@ -243,7 +243,7 @@ dostaniemy zera (jak w researchu).
 
 ## Krok 5 — `exportImage` kafla TM33 w 3045
 
-> **Adnotacja (2026-08-18):** tresc odpowiedzi serwera przy `imageSR=3045` miala pozniej zmierzone przesuniecie 1,25-4,92 m wzgledem natywnej referencji 5514 (ADR-024); werdykty tego kroku pozostaja wazne w zakresie, ktory kontrolowaly (bounds/CRS/rozmiar).
+> **Adnotacja (2026-08-18):** tresc odpowiedzi serwera przy `imageSR=3045` miala pozniej zmierzone przesuniecie 1,25-4,92 m wzgledem natywnej referencji 5514 ([ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)); werdykty tego kroku pozostaja wazne w zakresie, ktory kontrolowaly (bounds/CRS/rozmiar).
 
 Koperta `302000,5550000,304000,5552000`, `bboxSR=3045`, `imageSR=3045`, `size=1000,1000`.
 

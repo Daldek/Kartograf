@@ -10,7 +10,7 @@
    stronie serwera CUZK" i wniosek 3) zostala OBALONA pomiarem tresci: przy
    `imageSR=2180` serwer NIE stosuje transformacji datum S-JTSK->ETRS89
    (przesuniecie tresci 135 m), a przy `imageSR=3045` ma zmienny blad 1,25-4,92 m.
-   Od ADR-024 Kartograf pobiera wylacznie natywne EPSG:5514 i reprojektuje lokalnie
+   Od [ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) Kartograf pobiera wylacznie natywne EPSG:5514 i reprojektuje lokalnie
    (`rasterio.warp` z przypieta operacja). Wniosek metodyczny: kontrola poprawnosci
    reprojekcji musi mierzyc TRESC rastra (dopasowanie do referencji), nie
    bounds/CRS z metadanych. Dotyczy takze sekcji 5.2 B (outSR=2180 dla
@@ -19,7 +19,7 @@
    serwerowa"). Dla wektora ZABAGED efekt NIE byl mierzony - przed uzyciem outSR
    w etapie 3 trzeba zmierzyc TRESC wzgledem referencji natywnej 5514, bo
    siostrzana usluga exportImage gubila datum shift (ADR-024).
-2. Drobne korekty faktow wg rekonesansu (`docs/research/2026-08-11-etap1-rekonesans.md`,
+2. Drobne korekty faktow wg rekonesansu ([`docs/research/2026-08-11-etap1-rekonesans.md`](2026-08-11-etap1-rekonesans.md#blednie-zalozone-fakty-korekty-do-wczesniejszego-researchu--briefu),
    sekcja "Blednie zalozone fakty"): arkuszy SM5 jest 16 299, nie 16 301; przy
    parametrze `noData=-9999` serwer wypelnia -9999 (zera tylko bez parametru);
    `CTES96` to "Cesky Tesin 9-6", nie 8-6; `crs=None` dotyczy takze rastrow

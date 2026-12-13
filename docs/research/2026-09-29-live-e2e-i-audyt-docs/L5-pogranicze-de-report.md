@@ -147,7 +147,7 @@ wymieniony, 4/4 arkusze z danymi leza na dysku.
 
 ### F. S3 wycinek auto 2180 — tresc PASS (niezawodnosc: M)
 - Trzy pierwsze proby: CZ OK. PL za kazdym razem padlo na `RemoteDisconnected` (B3), co dalo
-  rc=0 + `Warning: nie pobrano danych z PL` (zgodnie z ADR-023). Za 3. razem blad brzmial
+  rc=0 + `Warning: nie pobrano danych z PL` (zgodnie z [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)). Za 3. razem blad brzmial
   `all 4 layer queries failed`.
 - 4. proba [retry-harness, **0 ponowien** — przebieg jak czyste CLI]: rc=0, 4,4 s. Powstal
   `nmt/pl_1992_5m_evrf2007/bbox/203809.1627_340177.3007_208950.5503_344344.7449.tif`: 1029x835 px,
@@ -156,7 +156,7 @@ wymieniony, 4/4 arkusze z danymi leza na dysku.
   1:1: 321 345 px, 0 roznic. Dane sa tylko na NE (Porajow).
 - Plik CZ ma **te sama nazwe** w `nmt/cz_dmr4g_bpv/bbox/`: 1028x833 px, nodata 72,89 %.
   Sidecar ma `transform.horizontal = "pinned: ... Poland CS92 ... (0.5 m)"`. `exportImage` idzie
-  natywnie z `bboxSR=5514&imageSR=5514` (ADR-024 OK).
+  natywnie z `bboxSR=5514&imageSR=5514` ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) OK).
 - Wspolny `parent_request {bbox [14.79,50.855,14.86,50.89], EPSG:4326, [CZ, PL]}`.
 
 ### G. Styk danych PL/CZ na trojstyku (wejscie R6) — PASS (pomiar)
@@ -227,7 +227,7 @@ zapytan, zero plikow i katalogow.
 - Harness z samymi ponowieniami polaczen (bez zmiany logiki) przechodzi od razu (7 i 8 ponowien).
 - Zastrzezenie: rownolegle z tego samego IP pracowalo ~9 agentow, co moglo nasilic zjawisko.
   Pojedynczy uzytkownik z duzym bboxem (setki arkuszy x 4 warstwy) trafi na nie tak samo.
-- Pod `--country auto` z sukcesem CZ taki blad daje **rc=0** (ADR-023). Skrypt nie odrozni wiec
+- Pod `--country auto` z sukcesem CZ taki blad daje **rc=0** ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)). Skrypt nie odrozni wiec
   "sa oba pliki" od "jest tylko CZ".
 
 ### N. Wybor kampanii przy bledzie chwilowym — UWAGA (B5)
@@ -256,7 +256,7 @@ zapytan, zero plikow i katalogow.
     na reszte futures, wiec pliki powstaja, ale ich sciezki i bledy przepadaja.
   - Galaz sekwencyjna `:855-859` (`manager.download_sheet` dla 1:10000 rzuca od razu).
   - `:1145-1147` (`_download_pl_bbox`) zamienia to na rc=1.
-- Zgodne z ogolnym zdaniem ARCHITECTURE 4.2 ("Nieudany arkusz konczy polska czesc zadania kodem 1"),
+- Zgodne z ogolnym zdaniem [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout) ("Nieudany arkusz konczy polska czesc zadania kodem 1"),
   ale na pograniczu tryb listy jest przez to praktycznie bezuzyteczny.
 
 **B2 — mylacy `Warning:` pod `--country auto`, gdy PL zwraca rc!=0 po czesciowym sukcesie.**
@@ -318,7 +318,7 @@ zapytan, zero plikow i katalogow.
 ## 4. Zachowanie do udokumentowania
 
 Nic z ponizszego nie jest dzis opisane. Grep `niem|germany|przycin|zadnego znanego kraju` po
-CLAUDE.md, SCOPE, ARCHITECTURE i README nie daje trafien dotyczacych pogranicza PL-DE.
+CLAUDE.md, [SCOPE](../../SCOPE.md), [ARCHITECTURE](../../ARCHITECTURE.md) i README nie daje trafien dotyczacych pogranicza PL-DE.
 Proponowane teksty:
 
 **Z1 — CLAUDE.md "Ograniczenia", nowy punkt (po punkcie `--target-crs` dla PL):**
@@ -344,12 +344,12 @@ Proponowane teksty:
 > (caly bbox, nodata za granica). Bbox w calosci poza prostokatami konczy sie
 > `Error: obszar nie przecina zasiegu zadnego znanego kraju (PL, CZ)`, kod 1, bez zapytan sieciowych.
 
-**Z3 — CLAUDE.md (punkt CZ o prostokacie) i SCOPE 3.2, dopisac:**
+**Z3 — CLAUDE.md (punkt CZ o prostokacie) i [SCOPE 3.2](../../SCOPE.md#32-technical-limitations), dopisac:**
 > Prostokat CZ obejmuje tez Saksonie ponizej 51,06°N (Zittau, Hirschfelde) i pas Bogatyni.
 > `--country auto` pyta tam CUZK i zapisuje raster CZ w 100 % nodata (np. bbox 14,86-14,90°E /
 > 50,92-50,94°N: 587 x 476 px, 1,1 MB) bez `Info:`/`Warning:`.
 
-**Z4 — ARCHITECTURE 4.2, dopisac:**
+**Z4 — [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout), dopisac:**
 > Arkusz bez danych u zrodla (`NoCoverageError`: morze, arkusz za granica) jest w tym trybie
 > zwykla porazka arkusza. Kod 1 z `Error:` o PIERWSZYM takim arkuszu wg kolejnosci konczenia
 > watkow (`_download_godlo_list` rzuca pierwszy `DownloadError`). Przy `max_workers > 1` reszta
@@ -358,7 +358,7 @@ Proponowane teksty:
 > sukcesem drugiego kraju taki czesciowy sukces PL raportowany jest jako
 > "nie pobrano danych z PL" (znany blad B2 z testow live 2026-09-29).
 
-**Z5 — ARCHITECTURE 4.3 krok 4 i CLAUDE.md (R5):**
+**Z5 — [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 4 i CLAUDE.md (R5):**
 - Zmienic "(morze, strona czeska bboxa przygranicznego, dziury pokrycia 1 m)" na
   "(morze, ZAGRANICZNA strona bboxa przygranicznego — CZ, DE i inne, dziury pokrycia 1 m)".
 - Dopisac dowod live: 2026-09-29, 5 m: Slubice 3, Zgorzelec 2, trojstyk 5, Osinow 10 arkuszy
@@ -369,12 +369,12 @@ Proponowane teksty:
   `DownloadError` ("brak pokrycia niepewny"). Rozwiazanie: ponowic polecenie — arkusze z dysku sa
   uzywane ponownie, a odpytywane sa tylko brakujace.
 
-**Z6 — ARCHITECTURE 4.6:**
+**Z6 — [ARCHITECTURE 4.6](../../ARCHITECTURE.md#46-dispatch-per-country---country-auto):**
 - Dopisac przyciecie do prostokatow (jak Z2) i blad "obszar nie przecina zasiegu".
 - Dopisac, ze kod 0 pod auto nie gwarantuje pliku z kazdego kraju: blad chwilowy GUGiK (B3)
   daje rc=0 + `Warning:` przy sukcesie CZ. Skrypt powinien sprawdzac pliki albo stderr.
 
-**Z7 — ARCHITECTURE 4.3 krok 1:**
+**Z7 — [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 1:**
 > Bbox w EPSG:4326 staje sie wycinkiem obejmujacym jego OBWIEDNIE w EPSG:2180. Przy 14°E zbieznosc
 > poludnikow ~ -4° wzgledem poludnika osiowego 19°E powieksza waski pas. Przyklad: Osinow
 > 8,9 x 1,7 km daje 18 arkuszy w wycinku wobec 6 w trybie listy; Slubice 12 wobec 8. Na pograniczu
@@ -384,7 +384,7 @@ Proponowane teksty:
 > Na pograniczu z Niemcami (dane DE nieobslugiwane) uzyj `--target-crs EPSG:2180`: dostaniesz
 > wycinek z nodata za granica. Bez tej flagi arkusz lezacy w Niemczech konczy polecenie kodem 1.
 
-**Z9 — PROGRESS pkt 12 (h) / SCOPE 3.1 (R6), wejscie z pomiaru G:**
+**Z9 — [PROGRESS](../../PROGRESS.md) pkt 12 (h) / [SCOPE 3.1](../../SCOPE.md#31-planned-functionality---future) (R6), wejscie z pomiaru G:**
 > Trojstyk: GUGiK i CUZK przycinaja dane na granicach z Niemcami (Nysa: brak danych po stronie DE
 > z obu zrodel). Na granicy PL-CZ przy trojstyku zrodla ZACHODZA pasem ~350 m (1,0 km² w bboxie
 > 5 x 4 km). Roznica PL(EVRF2007) - CZ(EVRF2007) ma mediane 0,17 m (MAD 0,24).
@@ -395,7 +395,7 @@ Proponowane teksty:
   WYKONANE na trojstyku (F). Powstaja dwa pliki o tej samej nazwie w segmentach
   `pl_1992_5m_evrf2007/bbox/` i `cz_dmr4g_bpv/bbox/`, ze wspolnym `parent_request`. PL jest 1:1
   z arkuszami, CZ przypiety warp z natywnego 5514. Zastrzezenie: 3 z 4 prob skonczyly sie bez
-  pliku PL przy rc=0 (B3 + ADR-023).
+  pliku PL przy rc=0 (B3 + [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)).
 - **(h) jak GUGiK i CUZK przycinaja dane na granicy / styk:**
   - GUGiK przycina na linii granicy PL-DE (Odra, Nysa); arkusze przygraniczne maja nodata po
     stronie DE, a ASC bywaja przyciete do zasiegu danych (`C-a-2-2`: 62 x 468 px).

@@ -8,7 +8,7 @@ testow offline, raportow `docs/research/2026-09-29-live-e2e-i-audyt-docs/`
 `e2e-data/2026-09-29-live/` (gitignored). Kazda "reprodukcja offline" nizej
 zostala faktycznie uruchomiona w tej sesji (atrapa providera, bez gniazd).
 
-Decyzje wiazace: `decisions.md` — D2 (S2), D3 (S5), D5 (sidecar addytywnie),
+Decyzje wiazace: [`decisions.md`](decisions.md) — D2 (S2), D3 (S5), D5 (sidecar addytywnie),
 D6 (pelny zakres). Interfejs wspolny z klastrem skorowidz
 (`manager.py::_write_sidecar`, `sources/sidecar.py`) — sekcja 8.
 
@@ -105,7 +105,7 @@ dodatek, addytywny: `DownloadResult.hard_failures` (property) =
   Ostatni wiersz to propozycja na pytanie "co gdy WSZYSTKIE bez danych":
   spojnie z wycinkiem (`cutout.py:609-613` -> `ValidationError`, kod 1) i z
   regula D2 "0 gdy >= 1 plik" (zero plikow = nie-zero). Pod `--country auto`
-  z sukcesem CZ `_dispatch_area` i tak daje 0 + `Warning:` (ADR-023 pkt 4-5).
+  z sukcesem CZ `_dispatch_area` i tak daje 0 + `Warning:` ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5).
 - Podsumowanie stdout (nie `-q`): `Downloaded {succeeded} files to {dir}
   ({skipped} already existed)` — dzis `Downloaded N files` liczy pominiete
   (L1 "Drobne UX"). `Found N sheets ...` bez zmian.
@@ -188,8 +188,8 @@ lista brakujacych w trybie listy zyje tylko w stderr — patrz pytanie 1.4.c).
 `download/manager.py` (property `hard_failures`, opcjonalnie status
 `no_coverage`), testy `test_cli.py`, `test_pl_cutout.py`, `test_download_manager.py`;
 dokumentacja: CLAUDE.md (akapit "Tryb listy arkuszy ... nie ma tolerancji R5"),
-README `:230-233`, SCOPE `:396-400`, ARCHITECTURE 4.2, DECISIONS — addendum do
-ADR-027 ("R5 obejmuje tryb listy", errata ADR-023 pkt 7), CHANGELOG. Kontrakt
+README `:230-233`, [SCOPE](../../SCOPE.md) `:396-400`, [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout), [DECISIONS](../../DECISIONS.md) — addendum do
+[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) ("R5 obejmuje tryb listy", errata [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 7), [CHANGELOG](../../CHANGELOG.md). Kontrakt
 publiczny: CLI (kody wyjscia — zmiana zamierzona), biblioteka addytywnie.
 
 ---
@@ -214,7 +214,7 @@ przycieta (wycinek: `prepare_pl_cutout` liczy `coords` z `bbox_target`
 `_country_bbox(BBox(14.03,52.835,14.16,52.85,"EPSG:4326"),"PL",auto=True)` ->
 `14.07..14.16` — potwierdzone. Docstring `:294-296` sam nazywa to S3.
 
-Przyciecie jako takie jest zamierzone (ADR-023 pkt 4: CZ nie powinien dostawac
+Przyciecie jako takie jest zamierzone ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4: CZ nie powinien dostawac
 czesci polskiej — mniejszy raster nodata, mniej ruchu; K6 limit pikseli) —
 wada jest cichosc i poszerzanie.
 
@@ -312,8 +312,8 @@ odrzucone. Nowe pole sidecara nie jest potrzebne (`request.bbox` vs
 
 `cli/download_cmd.py` (`_country_bbox` -> `CountryPart`, `_dispatch_area`,
 nowa funkcja utraty pokrycia), testy `test_cli.py`; docs: CLAUDE.md pkt (4)
-"znany blad S3", README `:62-63`, SCOPE `:421-428`, DECISIONS ADR-023 pkt 7
-(errata), ARCHITECTURE 4.6, CHANGELOG. Kontrakt publiczny: tylko CLI (nowe
+"znany blad S3", README `:62-63`, [SCOPE](../../SCOPE.md) `:421-428`, [DECISIONS](../../DECISIONS.md) [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 7
+(errata), [ARCHITECTURE 4.6](../../ARCHITECTURE.md#46-dispatch-per-country---country-auto), [CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny: tylko CLI (nowe
 linie `Info:` na stderr; nazwy plikow PL pod `auto` zmienia sie o metry — te
 same co pod `--country pl` na nietknietych krawedziach). Kolizja: klaster CZ
 (N2 w `_cz_download_bbox`, komunikat `:1643-1644`) edytuje ten sam plik.
@@ -388,7 +388,7 @@ regula, bez osobnego kodu.
      (--target-crs EPSG:5514 albo EPSG:3045) albo pobierz obszar jako arkusze
      (bez --target-crs). Arkusze zostaja w cache."` CLI lapie `Exception`
      wokol `run_pl_cutout` (`download_cmd.py:1054-1056`) -> `Error:` + kod 1
-     (pod `auto` z sukcesem CZ: 0 + `Warning:`, ADR-023). Blad pada PO
+     (pod `auto` z sukcesem CZ: 0 + `Warning:`, [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)). Blad pada PO
      pobraniu arkuszy (fazy znamy dopiero z plikow) — nie da sie go
      przesunac przed siec; koszt to arkusze w cache, ktore posluza
      natychmiast wycinkowi z warpem.
@@ -405,8 +405,8 @@ regula, bez osobnego kodu.
      Sidecar wycinka (addytywnie, D5): `extra.off_grid_sheets = [...]` tylko
      na tej sciezce — konsument widzi, ze szwy powstaly z niezaleznych warpow.
 3. Komunikaty/dokumenty z "najblizszym sasiadem" i "znany blad S5" — usunac
-   (`mosaic.py`, `cutout.py:335-340`, CLAUDE.md, README `:255`, SCOPE `:63-64`,
-   ARCHITECTURE 4.3 krok 5, ADR-027 uzupelnienie 2026-09-29).
+   (`mosaic.py`, `cutout.py:335-340`, CLAUDE.md, README `:255`, [SCOPE](../../SCOPE.md) `:63-64`,
+   [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 5, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) uzupelnienie 2026-09-29).
 
 **Kontrakt:** `download_pl_cutout`/`run_pl_cutout` rzucaja nowy
 `GridMismatchError(ValidationError)` (eksport w `kartograf.exceptions`;
@@ -466,7 +466,7 @@ ostrzezenia), `exceptions.py` (nowy typ), `download/cutout.py`
 (`build_pl_cutout`, sidecar `extra.off_grid_sheets`), `transform/raster.py`
 (`warp_to_grid(list[Path])` — tor PL, nie lustro CZ), testy
 `test_transport_mosaic.py`, `test_pl_cutout.py`; docs: CLAUDE.md, README,
-SCOPE, ARCHITECTURE 4.3 krok 5-6, ADR-027 (addendum D3), CHANGELOG. Kontrakt
+[SCOPE](../../SCOPE.md), [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 5-6, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (addendum D3), [CHANGELOG](../../CHANGELOG.md). Kontrakt
 publiczny: nowy wyjatek (podklasa), CLI kod 1 tam, gdzie dotad 0 z zla
 trescia.
 
@@ -480,7 +480,7 @@ trescia.
   `download_sheet` `manager.py:329-331`, `_download_single_sheet_task`
   `:516-517`, `_download_hierarchy_sequential` `:548-562`. Sidecar zostaje
   stary (albo nie ma go wcale — cache 0.6.1, `hydrograf-uwagi-migracyjne.md`
-  A1). Kontrakt ARCHITECTURE 3.4 ("klucz grupowania plikow jednego zadania")
+  A1). Kontrakt [ARCHITECTURE 3.4](../../ARCHITECTURE.md#34-extraparent_request) ("klucz grupowania plikow jednego zadania")
   jest przez to niespelnialny dla arkuszy z cache (L1 BUG-L1-6: 4 z 9).
 - Wycinek: `run_pl_cutout` `cutout.py:567-568` i `download_pl_cutout`
   `:713-714` zwracaja `PlCutoutResult(path, skipped=True)` — `missing_sheets`
@@ -546,8 +546,8 @@ wycinka)"). `sheet_paths` przy skipie zostaje `()` (udokumentowac).
 `download/manager.py` (3 sciezki skip + `_note_reuse`), `sources/sidecar.py`
 (`read_sidecar`, atomowy zapis), `download/cutout.py` (`skipped_pl_cutout`),
 `cli/download_cmd.py` (`_download_pl_cutout` skip), testy jw.; docs:
-ARCHITECTURE 3.4/4.3, README tabela `extra.parent_request` i `:149-151`,
-CLAUDE.md, SCOPE `:386-389`, CHANGELOG. Kontrakt publiczny: addytywny
+[ARCHITECTURE 3.4](../../ARCHITECTURE.md#34-extraparent_request)/4.3, README tabela `extra.parent_request` i `:149-151`,
+CLAUDE.md, [SCOPE](../../SCOPE.md) `:386-389`, [CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny: addytywny
 (`extra.parent_requests`, `missing_sheets` wypelnione przy `skipped=True`).
 Kolizja: `manager.py` (klaster skorowidz: `_write_sidecar`/`extra.source`,
 N6) — moje zmiany nie dotykaja `_write_sidecar` (sekcja 8).
@@ -604,13 +604,13 @@ na `ConnectionError`/`Timeout`, NIE na `RequestException` ogolnie):
    naprawa to wybor innego godla (interior PL) — nie oslabianie asercji.
 
 Parser rekordow `push({...})` do tych asercji bierze sie z modulu skorowidza
-klastra K3/K4 (`providers/pl/skorowidz.py` wg `research-orto-laz.md`) — testy
+klastra K3/K4 (`providers/pl/skorowidz.py` wg [`research-orto-laz.md`](research-orto-laz.md)) — testy
 N5 sa jego konsumentem, nie definiuja wlasnego regexu.
 
 ### 5.3 Testy offline
 
 Nie dotyczy (to sa testy live). Offline: liczba testow `live` w CLAUDE.md
-("8 testow sieciowych") i SCOPE 6.2 do aktualizacji; `pyproject.toml`
+("8 testow sieciowych") i [SCOPE 6.2](../../SCOPE.md#62-qualitative) do aktualizacji; `pyproject.toml`
 markery bez zmian (`live`, `real_wms_layers` juz istnieja).
 
 ### 5.4 Ryzyka i pytania projektowe
@@ -625,7 +625,7 @@ markery bez zmian (`live`, `real_wms_layers` juz istnieja).
 
 ### 5.5 Zakres
 
-`tests/test_pl2000_verification.py` (klasa `:400-482`), CLAUDE.md, SCOPE.
+`tests/test_pl2000_verification.py` (klasa `:400-482`), CLAUDE.md, [SCOPE](../../SCOPE.md).
 Zaleznosc: modul skorowidza (K3/K4). Kontrakt publiczny: brak.
 
 ---
@@ -712,7 +712,7 @@ znaczeniowa na plus, bez zmiany schematu.
 (`_write_laz_sidecar`, `_write_cz_sidecar` na kwarg), `download/cutout.py`
 (`write_pl_cutout_sidecar` na kwarg), `download/manager.py::_write_sidecar`
 (1 linia, wlasciciel skorowidz); testy jw.; docs: README tabela
-`horizontal_crs` `:183`, ARCHITECTURE 3.2, CHANGELOG. Kontrakt publiczny:
+`horizontal_crs` `:183`, [ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1), [CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny:
 addytywny kwarg; wartosc pola dla plikow PL-2000 zmienia sie na prawdziwa.
 
 ---
@@ -766,8 +766,8 @@ Brak nowych testow trwalych (wydajnosc = smoke): `tests/test_sheet_parser.py`,
 test_estimate_counts_only_pending_sheets` (`:940-957`) jako regresja
 poprawnosci; dowod wdrozenia: skrypt jednorazowy jak wyzej (1221 arkuszy,
 < 0,5 s, `need` identyczne z wersja bez cache). Dokumentacja: `L7` pkt 1
-"Zachowanie do udokumentowania" staje sie nieaktualne — CHANGELOG (perf),
-ARCHITECTURE 4.3 krok 1 (kontrola dysku "tania").
+"Zachowanie do udokumentowania" staje sie nieaktualne — [CHANGELOG](../../CHANGELOG.md) (perf),
+[ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 1 (kontrola dysku "tania").
 
 ### 7.4 Ryzyka i pytania projektowe
 
@@ -779,7 +779,7 @@ ARCHITECTURE 4.3 krok 1 (kontrola dysku "tania").
 ### 7.5 Zakres
 
 `core/sheet_parser.py`, `core/parser_2000.py`, `core/geometry.py` (opcjonalnie),
-CHANGELOG. Kontrakt publiczny: brak zmian.
+[CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny: brak zmian.
 
 ---
 
@@ -802,8 +802,8 @@ CHANGELOG. Kontrakt publiczny: brak zmian.
 Poza `kartograf/`: `tests/test_cli.py`, `tests/test_pl_cutout.py`,
 `tests/test_transport_mosaic.py`, `tests/test_download_manager.py`,
 `tests/test_sidecar.py`, `tests/test_gugik_laz.py`; docs: CLAUDE.md, README,
-SCOPE, ARCHITECTURE (3.2, 3.4, 4.2, 4.3, 4.6), DECISIONS (addenda ADR-027 D2/D3,
-errata ADR-023 pkt 7), CHANGELOG, PROGRESS.
+[SCOPE](../../SCOPE.md), [ARCHITECTURE](../../ARCHITECTURE.md) (3.2, 3.4, 4.2, 4.3, 4.6), [DECISIONS](../../DECISIONS.md) (addenda [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) D2/D3,
+errata [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 7), [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md).
 
 ## 9. Pytania otwarte do rozstrzygniecia (zbiorczo)
 

@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Wdrozyc w 0.7.2 spec
-`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md` (decyzje
+[`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md`](../specs/2026-10-11-wcs-cutouts-design.md) (decyzje
 W-U1..W-U11): wycinek PL `--target-crs` (NMT i NMPT, oba uklady, tylko
 1 m) z WCS GUGiK na siatce arkuszy 1 m, z maska ladu PRG (`A00 - W02 -
 W03`), nazwa z data, bez skip-existing; `download_bbox` NMT EVRF2007
@@ -22,9 +22,9 @@ wycinki; `download/cutout.py` sklada tor.
 gniazda), `rasterio` (`rasterio.features.rasterize`), `numpy`, bez nowych
 zaleznosci.
 
-**Spec:** `docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md`.
-Pomiary: `docs/research/2026-10-11-wcs-cutouts/raport.md`,
-`docs/research/2026-10-10-wcs-limits/raport.md`.
+**Spec:** [`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md`](../specs/2026-10-11-wcs-cutouts-design.md).
+Pomiary: [`docs/research/2026-10-11-wcs-cutouts/raport.md`](../../research/2026-10-11-wcs-cutouts/raport.md),
+[`docs/research/2026-10-10-wcs-limits/raport.md`](../../research/2026-10-10-wcs-limits/raport.md).
 
 ## Global Constraints
 
@@ -41,12 +41,12 @@ Pomiary: `docs/research/2026-10-11-wcs-cutouts/raport.md`,
 - Commity: Conventional Commits z opisem po polsku, autor
   `Daldek <git@debever.pl>`, BEZ stopki `Co-Authored-By`. Docstringi
   i komentarze po angielsku; dokumentacja po polsku bez diakrytykow
-  (poza `USAGE.md`, ktory ma diakrytyki); komunikaty CLI po polsku bez
+  (poza [`USAGE.md`](../../USAGE.md), ktory ma diakrytyki); komunikaty CLI po polsku bez
   diakrytykow; komunikaty loggera biblioteki po angielsku.
-- `docs/DECISIONS.md` ma konce linii CRLF — zachowaj je (sprawdz
+- [`docs/DECISIONS.md`](../../DECISIONS.md) ma konce linii CRLF — zachowaj je (sprawdz
   `git diff --stat`: kilkadziesiat linii, nie caly plik).
 - Kazde zadanie zmieniajace zachowanie dopisuje wpis do
-  `docs/CHANGELOG.md`, sekcja `## [0.7.2] - Unreleased`
+  [`docs/CHANGELOG.md`](../../CHANGELOG.md), sekcja `## [0.7.2] - Unreleased`
   (`### Dodane` / `### Zmienione` z "Co zrobic" / `### Naprawione`).
 - Numery linii = stan `develop` `8ea15e2`; po wczesniejszych zadaniach
   przesuwaja sie — szukaj po symbolu.
@@ -95,8 +95,8 @@ Pomiary: `docs/research/2026-10-11-wcs-cutouts/raport.md`,
 | `kartograf/providers/pl/prg.py` | `LandMask`, `fetch_land_mask`, `LandMask.apply` | 4 |
 | `kartograf/download/cutout.py`, `kartograf/__init__.py` | `PlCutout.product`, `prepare_pl_cutout(product=)`, `run_pl_wcs_cutout`, `write_pl_wcs_cutout_sidecar`, `download_pl_cutout` na WCS, `PlCutoutResult.masked_pixels/zero_pixels` | 5 |
 | `kartograf/cli/download_cmd.py`, `kartograf/cli/_parser.py` | `_download_pl_cutout` na WCS, straze (nmpt, 5 m), `--help` | 6 |
-| `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`, `docs/PRD.md` | ADR-035, opis | 7 |
-| `docs/CHANGELOG.md`, `docs/PROGRESS.md` | wpisy | 3-9 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md) | [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask), opis | 7 |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md) | wpisy | 3-9 |
 | `tests/test_transport_aaigrid.py` (nowy), `tests/test_gugik_provider.py`, `tests/test_gugik_nmpt.py`, `tests/test_prg.py`, `tests/test_pl_cutout.py`, `tests/test_wcs_cutout.py` (nowy), `tests/test_cli.py` | testy | 2-6 |
 
 ---
@@ -139,7 +139,7 @@ katalogu (skad, kiedy, URL zapytania, siatka) — wzor:
   N 750000-760000, E 470000-490000), `W02_..._bbox_inland.xml` (okno
   w glebi ladu — 0 obiektow). Zapisac uzyte `BBOX` w README.
 - [ ] **Step 3: Commit** `test(fixtures): surowe odpowiedzi WCS AAIGrid i PRG
-  maski ladu` (bez wpisu CHANGELOG).
+  maski ladu` (bez wpisu [CHANGELOG](../../CHANGELOG.md)).
 
 ### Task 2: `transport/aaigrid.py` — odpowiedz multipart i ASC -> GTiff
 
@@ -182,7 +182,7 @@ def save_multipart_asc(expect: Chunk) -> Callable[[requests.Response, Path], Pat
   tolerancja naroznika `_GRID_TOL_PX` x krok (z `transport/mosaic.py`).
   Zapis wyniku atomowo (`<tif>.<pid>_<tid>.tmp` + `os.replace`).
 - [ ] **Step 3: brama, commit** `feat(transport): odpowiedz WCS
-  multipart image/x-aaigrid -> GeoTIFF float32` (bez CHANGELOG — modul
+  multipart image/x-aaigrid -> GeoTIFF float32` (bez [CHANGELOG](../../CHANGELOG.md) — modul
   wewnetrzny, zachowanie uzytkownika zmienia Task 3).
 
 ### Task 3: WCS providerow — EVRF2007, NMPT wysokosci, siatka arkuszy, limity ASC
@@ -190,7 +190,7 @@ def save_multipart_asc(expect: Chunk) -> Callable[[requests.Response, Path], Pat
 **Files:** `kartograf/providers/pl/wcs.py`, `gugik.py`, `gugik_nmpt.py`,
 `kartograf/sources/registry.py`, `tests/test_gugik_provider.py`,
 `tests/test_gugik_nmpt.py`, testy rejestru (znajdz po `bbox_raster`),
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **Zmiany (spec 3.1-3.4, 5.1):**
 - `GugikWcsMixin`: `WCS_HEIGHT_FORMAT: dict[str, str]` (uklad ->
@@ -238,7 +238,7 @@ def save_multipart_asc(expect: Chunk) -> Callable[[requests.Response, Path], Pat
     (zachowanie usuniete); `is_wcs_available()` EVRF2007 -> True.
   - Rejestr: kanal WCS NMT ma oba uklady; NMPT ma `bbox_raster`.
 - [ ] **Step 2: implementacja** wg "Zmiany".
-- [ ] **Step 3: CHANGELOG** `### Naprawione`: NMPT `download_bbox`
+- [ ] **Step 3: [CHANGELOG](../../CHANGELOG.md)** `### Naprawione`: NMPT `download_bbox`
   zwracal RGB uint8 zamiast wysokosci — teraz float32 1 m na siatce
   arkuszy; wpis WCS EVRF2007 wskazywal nieistniejacy endpoint.
   `### Zmienione`: `download_bbox` NMT EVRF2007 dziala (dotad
@@ -288,14 +288,14 @@ def fetch_land_mask(area: BBox, *, session=None, timeout: int = 30) -> LandMask:
   fill=0)`, potem `rasterize(water, default_value=0)` na tym samym
   ksztalcie; zapis w miejscu przez rasterio `r+`.
 - [ ] **Step 3: brama, commit** `feat(prg): maska ladu PL (A00 minus morze
-  terytorialne i wody wewnetrzne)` (bez CHANGELOG — uzyta w Task 5).
+  terytorialne i wody wewnetrzne)` (bez [CHANGELOG](../../CHANGELOG.md) — uzyta w Task 5).
 
 ### Task 5: Tor wycinka WCS w bibliotece
 
 **Files:** `kartograf/download/cutout.py`, `kartograf/__init__.py`,
 `tests/test_wcs_cutout.py` (nowy), `tests/test_pl_cutout.py`
 (`TestLibraryApi` — tylko testy `download_pl_cutout`),
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **Interfejs (spec 4.1-4.5):**
 ```python
@@ -380,13 +380,13 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
     0.8.0) — use download_pl_cutout / run_pl_wcs_cutout", bez ostrzezen
     w runtime (zachowanie bez zmian, W-U6).
   - `__init__.py`: `run_pl_wcs_cutout` w `__all__`.
-- [ ] **Step 3: CHANGELOG** `### Dodane`: `run_pl_wcs_cutout`,
+- [ ] **Step 3: [CHANGELOG](../../CHANGELOG.md)** `### Dodane`: `run_pl_wcs_cutout`,
   `product=` w `prepare_pl_cutout`/`download_pl_cutout` (NMPT),
   `PlCutoutResult.masked_pixels/zero_pixels`. `### Zmienione`:
   `download_pl_cutout` pobiera z WCS (siatka arkuszy 1 m, maska ladu,
   nazwa z data, bez skip, 5 m = `ValidationError`, parametry arkuszowe
   `DeprecationWarning`) — "Co zrobic": wycinek z arkuszy (najnowszy lot
-  ADR-028, 5 m) przez `prepare_pl_cutout` -> `select_pl_cutout_sheets`
+  [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), 5 m) przez `prepare_pl_cutout` -> `select_pl_cutout_sheets`
   -> `run_pl_cutout`; nie podawaj parametrow arkuszowych.
 - [ ] **Step 4: brama, commit** `feat(cutout): wycinek PL z WCS GUGiK
   z maska ladu PRG (biblioteka)`.
@@ -395,7 +395,7 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
 
 **Files:** `kartograf/cli/download_cmd.py`, `kartograf/cli/_parser.py`,
 `tests/test_pl_cutout.py` (testy CLI), `tests/test_cli.py`,
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 - [ ] **Step 1: inwentaryzacja testow CLI wycinka** — w
   `tests/test_pl_cutout.py` testy wolajace `main`/`cmd_download`
@@ -437,7 +437,7 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
   referencje) -> `Downloaded to`. `--workers`, `--scale` nie
   wplywaja na wycinek. `--help` `--target-crs`: "wycinek 1 m z WCS
   GUGiK (NMT, NMPT), maska ladu PL, nazwa z data".
-- [ ] **Step 4: CHANGELOG** `### Zmienione` (CLI): wycinek `--target-crs`
+- [ ] **Step 4: [CHANGELOG](../../CHANGELOG.md)** `### Zmienione` (CLI): wycinek `--target-crs`
   z WCS, nazwa `<wsp>_<RRRRMMDD>.tif`, kazde uruchomienie pobiera,
   `--resolution 5m --target-crs` = `Error:`, nodata poza ladem PL;
   `### Dodane`: `--product nmpt --target-crs`. "Co zrobic": wycinek 5 m
@@ -448,26 +448,26 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
 
 ### Task 7: Dokumentacja i ADR-035
 
-**Files:** `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`,
-`docs/USAGE.md`, `docs/SCOPE.md`, `docs/PRD.md`, `docs/PROGRESS.md`.
+**Files:** [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md),
+[`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md), [`docs/PROGRESS.md`](../../PROGRESS.md).
 
-- [ ] **Step 1: ADR-035** (spec 7): kontekst (raporty WCS 2026-10-10
+- [ ] **Step 1: [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)** (spec 7): kontekst (raporty WCS 2026-10-10
   i 2026-10-11), opcje (arkusze; WCS bez maski; WCS + 0,0 -> nodata;
   WCS + maska PRG — przyjete), decyzja (W-U1..W-U11: siatka arkuszy
   1 m, tylko 1 m, maska `A00 - W02 - W03`, 0,0 na ladzie zostaje, nazwa
   z data, bez skip, kawalek ASC 1 Mpx), konsekwencje (kompozycja
-  serwera != ADR-028; API arkuszowe do 0.8.0). Indeks na poczatku pliku.
-  ADR-027: status "czesciowo zastapiona przez ADR-035 (zrodlo wycinka
+  serwera != [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource); API arkuszowe do 0.8.0). Indeks na poczatku pliku.
+  [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp): status "czesciowo zastapiona przez ADR-035 (zrodlo wycinka
   w CLI i `download_pl_cutout`); API arkuszowe do 0.8.0". Sprawdz
   `git diff --stat` (CRLF).
-- [ ] **Step 2: ARCHITECTURE** 4.3 (przepisany: tor WCS, siatka, maska,
+- [ ] **Step 2: [ARCHITECTURE](../../ARCHITECTURE.md)** 4.3 (przepisany: tor WCS, siatka, maska,
   sidecar, nazwa), 4.2 (`download_bbox` EVRF2007/NMPT, AAIGrid, limity
   per format), 3.1 (rejestr), 3.2 (pola sidecara wycinka WCS), 2
-  (`transport/aaigrid.py`, maska w `prg.py`); USAGE (wycinki: przyklady
+  (`transport/aaigrid.py`, maska w `prg.py`); [USAGE](../../USAGE.md) (wycinki: przyklady
   NMT/NMPT, data w nazwie, kompozycja serwera — wycinek moze miec inny
   lot niz arkusze, maska ladu, 0,0 na ladzie, arkusze 5 m bez
-  `--target-crs`); SCOPE 2 (ograniczenia wycinkow); PRD 3.11.
-- [ ] **Step 3: PROGRESS**: backlog "Do 0.8.0" — usuniecie API
+  `--target-crs`); [SCOPE 2](../../SCOPE.md#2-scope---version-080) (ograniczenia wycinkow); [PRD 3.11](../../PRD.md#311-feature-gugik-campaigns-adr-030).
+- [ ] **Step 3: [PROGRESS](../../PROGRESS.md)**: backlog "Do 0.8.0" — usuniecie API
   arkuszowego wycinka, parametrow arkuszowych `download_pl_cutout`
   i `snap_to_source_grid`/`assign_crs` w `mosaic_and_crop`; pozycja
   "NMPT `download_bbox`" odhaczona.
@@ -490,7 +490,7 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
   wynik == jedno zapytanie (bit w bit); czas.
 - [ ] **Step 4**: wybrzeze (Gdynia/Hel, Mierzeja Wislana): linia maski
   wzgledem pikseli NMT (ile pikseli ladu NMT > 0 wpada w nodata, ile 0,0
-  morza zostaje jako lad) — fakt do ADR-035/USAGE.
+  morza zostaje jako lad) — fakt do [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)/USAGE.
 - [ ] **Step 5**: `--target-crs EPSG:5514` (pinned warp), `--country auto`
   PL+CZ (dwa wycinki), `M-33-57-C-b-4-2` przy granicy (zagranica =
   nodata, `masked_pixels`).
@@ -502,11 +502,11 @@ def download_pl_cutout(..., product: str = "nmt") -> PlCutoutResult   # WCS
 ### Task 9: Brama, review, merge
 
 - [ ] **Step 1**: brama (pytest offline, ruff check/format, mypy).
-- [ ] **Step 2**: audyt dokumentacji wzgledem kodu galezi (CHANGELOG,
-  USAGE, ARCHITECTURE, ADR-035, docstringi `download_pl_cutout`
+- [ ] **Step 2**: audyt dokumentacji wzgledem kodu galezi ([CHANGELOG](../../CHANGELOG.md),
+  [USAGE](../../USAGE.md), [ARCHITECTURE](../../ARCHITECTURE.md), [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask), docstringi `download_pl_cutout`
   i API arkuszowego).
 - [ ] **Step 3**: review galezi (reviewer), poprawki.
-- [ ] **Step 4**: PROGRESS — backlog "Do 0.7.2" (a) i NMPT odhaczone,
+- [ ] **Step 4**: [PROGRESS](../../PROGRESS.md) — backlog "Do 0.7.2" (a) i NMPT odhaczone,
   wpis sesji.
 - [ ] **Step 5**: merge `--no-ff` `feat/wcs-cutouts` -> `develop` po
   zgodzie uzytkownika, usuniecie galezi.

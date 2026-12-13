@@ -8,9 +8,9 @@
 
 **Architecture:** `fetch.py` dostaje porownanie wydan (`edition=`), rozdzial na `use_local` (decyzja bez sieci danych) i `store_file` (zapis pobranego pliku jako wersji), status `reused` i regule "sygnal `http` tylko z kanalu `http`". Nowy `kartograf/sources/edition.py` (`Edition`, walidacja etykiety) i metody `edition()` providerow SoilGrids i CORINE. Nowy `kartograf/landcover/store.py` — segmenty z parametrami tresci i sloty (`teryt/`, `bbox/`, hierarchia godla). `LandCoverManager` i `HSGCalculator` zwracaja wyniki z `VersionedFile` zamiast `Path` i nie przyjmuja `output_path`. Plan aktualizacji: nowe tory `landcover` i `hsg`. CLI: wspolna obsluga trybow i pliku planu z `download_cmd.py`.
 
-**Spec:** `docs/superpowers/specs/2026-10-08-versioned-store-design.md` — ZAAKCEPTOWANY 2026-10-11 (D1-D24), rewizje 2026-10-12 (D26-D28; D29-D33 z weryfikacji przed tym planem, `docs/research/2026-10-12-plan3-spec-check/raport.md`). Numeracja decyzji (Dn) odnosi sie do specu.
+**Spec:** [`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](../specs/2026-10-08-versioned-store-design.md) — ZAAKCEPTOWANY 2026-10-11 (D1-D24), rewizje 2026-10-12 (D26-D28; D29-D33 z weryfikacji przed tym planem, [`docs/research/2026-10-12-plan3-spec-check/raport.md`](../../research/2026-10-12-plan3-spec-check/raport.md)). Numeracja decyzji (Dn) odnosi sie do specu.
 
-**Plany 1/3 i 2/3:** `docs/superpowers/plans/2026-10-08-versioned-store-1-core-pl-sheets.md`, `docs/superpowers/plans/2026-10-12-versioned-store-2-laz-cz-cutouts.md` — wykonane na `feat/versioned-store` (`52c2b94`..`369e7cf`, weryfikacja na zywo planu 2/3: `docs/research/2026-10-12-plan2-live/raport.md`). Ich "Global Constraints" i decyzje implementacyjne obowiazuja; plan 2/3 decyzja 7 (tory planu) rozszerzona nizej (decyzja 5).
+**Plany 1/3 i 2/3:** [`docs/superpowers/plans/2026-10-08-versioned-store-1-core-pl-sheets.md`](2026-10-08-versioned-store-1-core-pl-sheets.md), [`docs/superpowers/plans/2026-10-12-versioned-store-2-laz-cz-cutouts.md`](2026-10-12-versioned-store-2-laz-cz-cutouts.md) — wykonane na `feat/versioned-store` (`52c2b94`..`369e7cf`, weryfikacja na zywo planu 2/3: [`docs/research/2026-10-12-plan2-live/raport.md`](../../research/2026-10-12-plan2-live/raport.md)). Ich "Global Constraints" i decyzje implementacyjne obowiazuja; plan 2/3 decyzja 7 (tory planu) rozszerzona nizej (decyzja 5).
 
 **Po planie 3/3:** galaz `feat/versioned-store` idzie do `develop` (Task 12, za zgoda uzytkownika). Poza zakresem (backlog): CLMS 1990 jako dane (katalog CLMS ma rekord, kod tylko podglad WMS), sprawdzenie pobrania CLMS na zywo (`CLMS_CREDENTIALS` odlozone przez uzytkownika 2026-10-12).
 
@@ -18,21 +18,21 @@
 
 ## Weryfikacja specu wzgledem kodu po planie 2/3 (2026-10-12)
 
-Pelny raport: `docs/research/2026-10-12-plan3-spec-check/raport.md`. Skrot:
+Pelny raport: [`docs/research/2026-10-12-plan3-spec-check/raport.md`](../../research/2026-10-12-plan3-spec-check/raport.md). Skrot:
 
 1. **Sygnal SoilGrids i CORINE (rozstrzygniete D29, D30):** wydanie z GetCapabilities mapy wlasciwosci (`SoilGrids250m 2.0 - Clay content` -> `2.0`) i z publicznego katalogu CLMS (`characteristics_release_major_version` = `V2020_20u1`, bez credentials). Wersja bez wydania nie powstaje.
 2. **UID-y CLMS w kodzie:** `CorineProvider.CLMS_DATASET_UIDS` i `CLMS_RASTER_DOWNLOAD_IDS` (`kartograf/providers/corine.py:207-220`) dla 2012/2006/2000 nie istnieja w katalogu (`items_total: 0`); poprawne wartosci w raporcie. Odczyt wydania wymaga poprawnych UID-ow — poprawka w Task 1. Pobranie CLMS pozostaje niesprawdzone na zywo.
 3. **Podglad CORINE bez credentials (D31):** stylizowany PNG z WMS (`extra.fallback = "wms_png"`, `kartograf/landcover/manager.py:676-687`); osobny segment `_preview`, kanal `WMS` (`none`).
 4. **`metadata` w `fetch.py` niezaimplementowane:** `_use_local` i `inspect_version` traktuja `metadata` jak `index` (`kartograf/download/fetch.py:179-181, 294-295`) — lokalna wersja zawsze aktualna. Task 2.
 5. **Sygnal `http` z kanalu `none`:** `fetch_version` przekazuje do `commit_version` slownik z `fetch` jako `signal` (`fetch.py:236-246`); BDOT10k zwraca `{"content_length": ...}`, a `same_http_signal` = `None` daje `relabeled` zamiast `unchanged` (`versions.py:405-420`). Task 2: `signal` tylko dla kanalu `http`.
-6. **Segmenty lowercase:** ADR-026 regula 1 (`docs/ARCHITECTURE.md` 3.3); przyklad specu poprawiony (`_ptwp-swrs`).
+6. **Segmenty lowercase:** [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) regula 1 ([`docs/ARCHITECTURE.md` 3.3](../../ARCHITECTURE.md#33-canonical-data-layout)); przyklad specu poprawiony (`_ptwp-swrs`).
 7. **`output_path` u konsumentow (D32):** Hydrograf wola `LandCoverManager.download_by_*(..., output_path=...)` i `HSGCalculator().calculate_hsg_by_bbox(bbox, hsg_path)` (`Hydrograf/backend/scripts/download_landcover.py:134,154,189`, `Hydrograf/backend/core/cn_calculator.py:143`, `Hydrograf/backend/scripts/bootstrap.py:708`) — wpis BREAKING z "Co zrobic".
 8. **Kolizja nazw HSG w CLI:** `soilgrids hsg --bbox ... -o <katalog>` pisze `hsg_bbox_<depth>.tif` bez wspolrzednych (`kartograf/cli/soilgrids_cmd.py:102-109`) — znika z hierarchia `bbox/<wsp>`.
 9. **GPKG BDOT10k na udziale SMB:** skladany w lokalnym katalogu tymczasowym i kopiowany (`kartograf/providers/pl/bdot10k.py:654-677`) — `.incoming/` na udziale nie wraca do bledu SQLite z 2026-10-07.
 
 ## Global Constraints
 
-Jak w planach 1/3 i 2/3 (Python z `.venv`, brama przed kazdym commitem: `pytest -m "not live"`, `ruff check .`, `ruff format --check .`, `mypy kartograf/ tests/`; Conventional Commits po polsku, autor `Daldek <git@debever.pl>` bez `Co-Authored-By`, commit wylacznie przez straznik wzorcow `! git diff --cached -U0 | grep '^+' | grep -qiEf "$HOME/.config/kartograf/forbidden-patterns.txt" && git commit ...`; angielskie identyfikatory, komunikaty CLI po polsku bez diakrytykow w kodzie; CRLF w `docs/DECISIONS.md`; testy zachowania zamiast okablowania). Dodatkowo:
+Jak w planach 1/3 i 2/3 (Python z `.venv`, brama przed kazdym commitem: `pytest -m "not live"`, `ruff check .`, `ruff format --check .`, `mypy kartograf/ tests/`; Conventional Commits po polsku, autor `Daldek <git@debever.pl>` bez `Co-Authored-By`, commit wylacznie przez straznik wzorcow `! git diff --cached -U0 | grep '^+' | grep -qiEf "$HOME/.config/kartograf/forbidden-patterns.txt" && git commit ...`; angielskie identyfikatory, komunikaty CLI po polsku bez diakrytykow w kodzie; CRLF w [`docs/DECISIONS.md`](../../DECISIONS.md); testy zachowania zamiast okablowania). Dodatkowo:
 
 - Stale: `TRACKS = ("pl_sheet", "laz_tile", "cz_sheet", "pl_cutout", "cz_cutout", "landcover", "hsg")`; `FileStatus = Literal["new", "unchanged", "relabeled", "local", "reused"]`; etykieta wydania `[A-Za-z0-9._+-]+`.
 - Testy offline: SoilGrids GetCapabilities z `tests/fixtures/signals/real_2026_10_12/isric_soilgrids_capabilities_get.xml`, katalog CLMS z `.../clms_corine_2018_search.json`; atrapy sesji licza zapytania (zero pobran danych w trybie `check` i przy lokalnej wersji).
@@ -79,7 +79,7 @@ Jak w planach 1/3 i 2/3 (Python z `.venv`, brama przed kazdym commitem: `pytest 
 | `kartograf/hydrology/hsg.py` | `HSGCalculator(output_dir, provider=None)`, wersje, `reused`, `check_hsg_by_*`, `HsgResult`; bez `keep_intermediate` i katalogu tymczasowego wejsc |
 | `kartograf/cli/_parser.py`, `kartograf/cli/commands.py`, `kartograf/cli/download_cmd.py`, `kartograf/cli/landcover_cmd.py`, `kartograf/cli/soilgrids_cmd.py` | flagi trybow, plik planu, linie statusu |
 | `kartograf/__init__.py` | eksporty `LandCoverResult`, `LandCoverAreaResult`, `LandCoverFailure`, `HsgResult`, `Edition`; przyklad land cover w docstringu modulu (42-45) |
-| `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`, `docs/PRD.md`; `docs/PROGRESS.md` na `develop` | ADR-036 (D29-D33), ADR-026 realizacja, BREAKING, opisy ukladu |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md); [`docs/PROGRESS.md`](../../PROGRESS.md) na `develop` | [ADR-036](../../DECISIONS.md#adr-036-versioned-store) (D29-D33), [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) realizacja, BREAKING, opisy ukladu |
 
 Fakty o obecnym kodzie (zweryfikowane 2026-10-12 na `feat/versioned-store` `9a8f392`):
 - `fetch.py`: `UpdateMode`/`FileStatus` 43-46, `Fetch`/`Probe`/`WriteSidecar` 50-53, `FileSlot` 76-104, `VersionedFile` 107-125, `_use_local` 157-181, `fetch_version` 184-258 (commit z `signal=http` 238-246), `inspect_version` 261-310.
@@ -322,7 +322,7 @@ Przeplyw (decyzja 11): wejscia przez `LandCoverManager(output_dir, self.provider
 **Zachowanie:**
 - Flagi `--check-updates`/`--upgrade`/`--force`/`--plan PLIK` (wzajemne wykluczanie jak w `download`; `--plan` bez trybu = blad parsera). Help: BDOT10k `none`, SoilGrids/CORINE wydanie, podglad CORINE `none`.
 - `--check-updates`: linie `_plan_line` (`unit` = TERYT / wspolrzedne / godlo), `--plan` zapisuje plan; `check_failed` = kod 1.
-- Pobranie: linia statusu na plik (`_report_file`; BDOT10k `keep_raw` — dwie linie), BDOT10k wielu powiatow — linie + `_print_version_summary`, `Error: <TERYT>: ...` per powiat, kod 1 przy jakimkolwiek bledzie (czesciowy sukces, ARCHITECTURE 4.2). `newer` wydania: `lokalna wersja 2.0; dostepna nowsza 2.1 (--upgrade)`.
+- Pobranie: linia statusu na plik (`_report_file`; BDOT10k `keep_raw` — dwie linie), BDOT10k wielu powiatow — linie + `_print_version_summary`, `Error: <TERYT>: ...` per powiat, kod 1 przy jakimkolwiek bledzie (czesciowy sukces, [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout)). `newer` wydania: `lokalna wersja 2.0; dostepna nowsza 2.1 (--upgrade)`.
 - `--force`: `_cli_metadata_cache(True)` (odswiezenie PRG) dla BDOT10k.
 - `Downloaded to:` znika (BREAKING; zastapione liniami statusu ze sciezka standardowa w podsumowaniu).
 
@@ -361,13 +361,13 @@ Przeplyw (decyzja 11): wejscia przez `LandCoverManager(output_dir, self.provider
 ### Task 10: Dokumentacja
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (CRLF: ADR-036, ADR-026 status/errata), `docs/CHANGELOG.md` (`[0.8.0]`), `docs/ARCHITECTURE.md` (3.3, 4.8 od 1368), `docs/USAGE.md` (1.5 od 247, biblioteka 393-420, 481-482, 5 od 788), `docs/SCOPE.md` (2.6-2.8, 3.3 status podprojektu 1), `docs/PRD.md` (3.5-3.8, 520)
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF: [ADR-036](../../DECISIONS.md#adr-036-versioned-store), [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) status/errata), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (`[0.8.0]`), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (3.3, 4.8 od 1368), [`docs/USAGE.md`](../../USAGE.md) (1.5 od 247, biblioteka 393-420, 481-482, 5 od 788), [`docs/SCOPE.md`](../../SCOPE.md) (2.6-2.8, 3.3 status podprojektu 1), [`docs/PRD.md`](../../PRD.md) (3.5-3.8, 520)
 
-- [ ] **Step 1: DECISIONS** — ADR-036: D29-D33 (sygnaly `metadata`, brak wersji bez wydania, podglad CORINE, tylko magazyn, HSG z wersji wejsc), tabela sygnalow per kanal uzupelniona o land cover; ADR-026: land cover i HSG w ukladzie (spec 3.4, oznaczenie "realizacja w planie 3/3" zamienione na stan); indeks. Sprawdz CRLF: `.venv/bin/python -c "b=open('docs/DECISIONS.md','rb').read().split(b'\n'); print([i for i,l in enumerate(b[:-1],1) if not l.endswith(b'\r')][:5])"` -> `[]`.
-- [ ] **Step 2: CHANGELOG `[0.8.0]` BREAKING** (kazdy z "Co zrobic"): sciezki land cover/HSG (segmenty 3.4, bez migracji — ponowne pobranie); `LandCoverManager`/`HSGCalculator` bez `output_path`, wyniki `LandCoverResult`/`LandCoverAreaResult`/`HsgResult` zamiast `Path` (Hydrograf: `download_landcover.py`, `cn_calculator.py`, `bootstrap.py` — uzyc `result.file.path`; plik poza magazynem: `provider.download_by_*` / `hsg_from_rasters`); `HSGCalculator(output_dir)`; usuniete `keep_intermediate`/`--keep-intermediate`; `soilgrids hsg --output` tylko katalog; `download_all_counties` nie przerywa na pierwszym bledzie; brak `Downloaded to:`; land cover nie pobiera ponownie istniejacego wyniku. Naprawione: UID-y CLMS 2012/2006/2000, kolizja `hsg_bbox_<depth>.tif`. Dodane: `--check-updates`/`--upgrade`/`--force`/`--plan` w `landcover download` i `soilgrids hsg`, `extra.edition`, `Edition`.
+- [ ] **Step 1: [DECISIONS](../../DECISIONS.md)** — [ADR-036](../../DECISIONS.md#adr-036-versioned-store): D29-D33 (sygnaly `metadata`, brak wersji bez wydania, podglad CORINE, tylko magazyn, HSG z wersji wejsc), tabela sygnalow per kanal uzupelniona o land cover; [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors): land cover i HSG w ukladzie (spec 3.4, oznaczenie "realizacja w planie 3/3" zamienione na stan); indeks. Sprawdz CRLF: `.venv/bin/python -c "b=open('docs/DECISIONS.md','rb').read().split(b'\n'); print([i for i,l in enumerate(b[:-1],1) if not l.endswith(b'\r')][:5])"` -> `[]`.
+- [ ] **Step 2: [CHANGELOG](../../CHANGELOG.md) `[0.8.0]` BREAKING** (kazdy z "Co zrobic"): sciezki land cover/HSG (segmenty 3.4, bez migracji — ponowne pobranie); `LandCoverManager`/`HSGCalculator` bez `output_path`, wyniki `LandCoverResult`/`LandCoverAreaResult`/`HsgResult` zamiast `Path` (Hydrograf: `download_landcover.py`, `cn_calculator.py`, `bootstrap.py` — uzyc `result.file.path`; plik poza magazynem: `provider.download_by_*` / `hsg_from_rasters`); `HSGCalculator(output_dir)`; usuniete `keep_intermediate`/`--keep-intermediate`; `soilgrids hsg --output` tylko katalog; `download_all_counties` nie przerywa na pierwszym bledzie; brak `Downloaded to:`; land cover nie pobiera ponownie istniejacego wyniku. Naprawione: UID-y CLMS 2012/2006/2000, kolizja `hsg_bbox_<depth>.tif`. Dodane: `--check-updates`/`--upgrade`/`--force`/`--plan` w `landcover download` i `soilgrids hsg`, `extra.edition`, `Edition`.
 - [ ] **Step 3: ARCHITECTURE/USAGE/SCOPE/PRD** — 4.8 przepisane (segmenty, sygnaly, wydania, podglad, HSG `reused`), przyklady CLI z liniami statusu, przyklady biblioteki, ograniczenie: poprawka w obrebie wydania wykrywa tylko `--force`; CLMS na zywo niesprawdzony.
 - [ ] **Step 4: Commit** — `docs: magazyn wersjonowany dla land cover i HSG (ADR-036 D29-D33, CHANGELOG)`
-- [ ] **Step 5: PROGRESS** — na `develop` (galaz nie zmienia `docs/PROGRESS.md`): sesja, stan planu 3/3, nastepny krok (Task 11-12).
+- [ ] **Step 5: [PROGRESS](../../PROGRESS.md)** — na `develop` (galaz nie zmienia `docs/PROGRESS.md`): sesja, stan planu 3/3, nastepny krok (Task 11-12).
 
 ---
 
@@ -390,6 +390,6 @@ Katalog danych testow na zywo: wskazany przez uzytkownika 2026-10-12 (NIE zapisy
 
 **Files:** brak zmian kodu.
 
-- [ ] **Step 1:** `git rebase develop` (PROGRESS tylko z `develop`; konflikty dokumentow rozwiazac na korzysc obu tresci), pelna brama na wyniku rebase.
+- [ ] **Step 1:** `git rebase develop` ([PROGRESS](../../PROGRESS.md) tylko z `develop`; konflikty dokumentow rozwiazac na korzysc obu tresci), pelna brama na wyniku rebase.
 - [ ] **Step 2:** Za zgoda uzytkownika: merge `feat/versioned-store` do `develop` (`--no-ff`), push `develop` i `push --force-with-lease` galezi albo jej usuniecie — decyzja uzytkownika.
-- [ ] **Step 3: PROGRESS** na `develop`: podprojekt 1 roadmapy zrealizowany na `develop`; przed wydaniem 0.8.0: Hydrograf/Hydrolog (CHANGELOG [0.8.0] "Co zrobic"), backlog (CLMS z credentials, CLMS 1990 jako dane).
+- [ ] **Step 3: [PROGRESS](../../PROGRESS.md)** na `develop`: podprojekt 1 roadmapy zrealizowany na `develop`; przed wydaniem 0.8.0: Hydrograf/Hydrolog ([CHANGELOG](../../CHANGELOG.md) [0.8.0] "Co zrobic"), backlog (CLMS z credentials, CLMS 1990 jako dane).

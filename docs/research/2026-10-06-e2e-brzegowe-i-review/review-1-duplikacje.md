@@ -187,7 +187,7 @@ martwa galaz CZ znika. Backlog (kosmetyka), ale tani.
    pyproj (ballpark dozwolony); wolana z 4 miejsc z identyczna 6-argumentowa
    sygnatura (`cutout.py:151`, `download_cmd.py:299`, `:433`, `:1464`).
 2. `providers/cuzk/dmr.py:564 bbox_to_crs` — 9 probek na krawedz, operacja
-   przypieta (ADR-024).
+   przypieta ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)).
 3. `core/sheet_parser.py:658-681 SheetParser.get_bbox("EPSG:2180")` — 4
    narozniki, nowy `Transformer.from_crs` przy KAZDYM wywolaniu.
 4. `download/cutout.py:575-609 _sheet_frame_2180` — to samo co (3) z
@@ -315,7 +315,7 @@ Skutek dla uzytkownika CLI: `--resolution 5m --vertical-crs KRON86` nie konczy
 sie bledem, tylko logiem (niewidocznym bez konfiguracji logowania) i plikiem w
 segmencie `..._evrf2007` — podczas gdy ten sam KRON86 dla CZ to twardy blad
 (`_validate_cross_country`, `CuzkDmrProvider.__init__`). To rozjazd polityki
-"nie zgaduj za uzytkownika" (ADR-023 pkt 5 odrzuca ciche pomijanie).
+"nie zgaduj za uzytkownika" ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5 odrzuca ciche pomijanie).
 **Propozycja**: jedna regula w fabryce (`create_nmt_provider`), manager i
 cutout ja tylko wolaja; CLI drukuje `Info:` na stderr o podmianie (jak
 `--country auto -> pl`). Przed wydaniem rozwazyc choc `Info:` (3 linie);
@@ -412,7 +412,7 @@ ktory sam jest martwy, O2). `write_atomic` to siodma kopia zapisu atomowego
 ktorego nie uzywa ani CLI, ani `DownloadManager`, ani cutout.
 **Propozycja**: usunac (bez shima — decyzja projektu); przed usunieciem
 `grep` w Hydrografie/Hydrologu, bo to API publiczne (`from kartograf import
-FileStorage`). Backlog — zmiana BREAKING do CHANGELOG 0.7.0 albo 0.8.0.
+FileStorage`). Backlog — zmiana BREAKING do [CHANGELOG](../../CHANGELOG.md) 0.7.0 albo 0.8.0.
 
 ### O2. Martwe API `DownloadManager`/`DownloadResult`/`DownloadProgress` — NISKA
 
@@ -476,7 +476,7 @@ capabilities, endpoint}`. Dla PL `endpoint=""` — prawdziwe URL-e zyja w
 stalych providerow, wiec dla PL deskryptor i provider to dwa zrodla prawdy
 (udokumentowane w `descriptor.py:52-53`, ale to koszt: zmiana endpointu WMS
 nie dotyka deskryptora, a test spojnosci tego nie zlapie). To decyzja
-ADR-022 (dane dla etapow 2-3) — nie postuluje jej cofania; postuluje
+[ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) (dane dla etapow 2-3) — nie postuluje jej cofania; postuluje
 **oznaczyc** pola bez konsumenta jednym komentarzem "etap 2+" i przeniesc
 `KNOWN_PATHS` do `tests/` (tabela referencyjna testow nie musi byc w
 pakiecie). Backlog.

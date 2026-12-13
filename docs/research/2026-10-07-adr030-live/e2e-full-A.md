@@ -43,7 +43,7 @@ Podsumowanie: PASS 29 wierszy / FAIL 0 / SKIP 2 (1g NMT PL-2000 S5/S6, 4c NMPT P
 
 ## BLEDY
 
-Brak bledow funkcjonalnych ADR-030 w tym przebiegu.
+Brak bledow funkcjonalnych [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) w tym przebiegu.
 
 ## OBSERWACJE
 

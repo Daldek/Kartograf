@@ -40,7 +40,7 @@ Commit: `2f4c4b1` — "fix(storage): uklad kafla LAZ z LazTile.uklad — jeden s
    - Zweryfikowano rownowaznosc szablonu: `FileStorage._PRODUCT_SUBDIRS["laz"]
      == "laz/pl_{uklad}_{vcrs}"` jest identyczny ze
      `SourceDescriptor("pl.gugik.laz").storage_subdir` (potwierdzone w
-     `kartograf/sources/registry.py:173` i `docs/ARCHITECTURE.md` tabela 3.1)
+     `kartograf/sources/registry.py:173` i [`docs/ARCHITECTURE.md`](../../../ARCHITECTURE.md) tabela 3.1)
      — usuniecie posredniego `descriptor.resolve_subdir()` nie zmienia
      wynikowej sciezki.
 
@@ -49,11 +49,11 @@ Commit: `2f4c4b1` — "fix(storage): uklad kafla LAZ z LazTile.uklad — jeden s
 5. **Dokumentacja**:
    - `CLAUDE.md` (sekcja "Uklad data/") — dopisano wyjatek: "; wyjatek: kafle
      LAZ — `uklad_xy` kafla (`LazTile.uklad`)".
-   - `docs/ARCHITECTURE.md` sekcja 3.1, tabela "Kto wypelnia ktory
+   - [`docs/ARCHITECTURE.md` sekcja 3.1](../../../ARCHITECTURE.md#31-sourcedescriptor-and-storage_subdir-templates), tabela "Kto wypelnia ktory
      placeholder" — wiersz `{uklad}` (jawnie) zaktualizowany:
      `_laz_uklad(tile)` -> `LazTile.uklad` przez
      `FileStorage.get_raw_path(..., uklad=)`.
-   - `docs/ARCHITECTURE.md` sekcja 4.7 (LAZ) — dodatkowo (POZA lista z briefu,
+   - [`docs/ARCHITECTURE.md` sekcja 4.7](../../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz) (LAZ) — dodatkowo (POZA lista z briefu,
      ale bezposrednio dotkniete przez zmiane i faktycznie nieaktualne po niej):
      zdanie "Jedno zadanie moze wiec zapisac kafle do dwoch segmentow naraz
      (`FileStorage` cache'owany per uklad)" opisywalo juz nieistniejacy
@@ -63,7 +63,7 @@ Commit: `2f4c4b1` — "fix(storage): uklad kafla LAZ z LazTile.uklad — jeden s
      brief (ktory wymienial tylko wiersz tabeli w 3.1), bo zostawienie zdania
      w 4.7 byloby dokumentacja klamiaca o wlasnym mechanizmie wprowadzonym
      tym samym zadaniem.
-   - `docs/CHANGELOG.md` `### Added` (`[0.7.0] - Unreleased`) — nowy bullet
+   - [`docs/CHANGELOG.md`](../../../CHANGELOG.md) `### Added` (`[0.7.0] - Unreleased`) — nowy bullet
      jak w briefie (dopisany po bulletcie `FileStorage(vertical_crs=)`).
 
 ## RED/GREEN
@@ -213,7 +213,7 @@ czyli w istocie zero roznicy wobec `2f4c4b1`).
   literalny segment), odswiezony docstring
   `test_laz_segment_carries_vertical_crs_from_flag` (nie wspomina juz
   `_storage_for`)
-- `CLAUDE.md`, `docs/ARCHITECTURE.md` (3.1 + 4.7), `docs/CHANGELOG.md`
+- `CLAUDE.md`, [`docs/ARCHITECTURE.md`](../../../ARCHITECTURE.md) (3.1 + 4.7), [`docs/CHANGELOG.md`](../../../CHANGELOG.md)
 
 ## Wynik koncowy (po mutacjach, stan robionej kopii)
 
@@ -236,7 +236,7 @@ mypy kartograf/                 -> 32 errors, lista identyczna z baseline
   identyczny jak przy scislym RED->GREEN (dowod w sekcji RED/GREEN wyzej), ale
   zglaszam to jako odstepstwo proceduralne, nie ukrywam.
 - **Rozszerzenie poza literalna liste plikow z briefu**: dotknalem
-  `docs/ARCHITECTURE.md` sekcja 4.7 (opis przeplywu LAZ), ktorej brief nie
+  [`docs/ARCHITECTURE.md` sekcja 4.7](../../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz) (opis przeplywu LAZ), ktorej brief nie
   wymienial wprost (wymienial tylko "sekcja 3.1, wiersz `{uklad}`"). Zrobilem
   to, bo zdanie w 4.7 opisywalo dokladnie usuwany mechanizm (`FileStorage`
   cache'owany per uklad w slowniku) i po mojej zmianie byloby po prostu

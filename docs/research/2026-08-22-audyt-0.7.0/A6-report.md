@@ -1,9 +1,9 @@
 # A6 — Dokumentacja top-level vs kod
 
-Zakres: przeczytane W CALOSCI: `README.md`, `CLAUDE.md`, `docs/PROGRESS.md`,
-`docs/SCOPE.md`, `docs/PRD.md`, `docs/CHANGELOG.md` (sekcja 0.7.0 w calosci,
+Zakres: przeczytane W CALOSCI: `README.md`, `CLAUDE.md`, [`docs/PROGRESS.md`](../../PROGRESS.md),
+[`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (sekcja 0.7.0 w calosci,
 starsze sekcje przejrzane pod katem wersji/naglowkow/linkow),
-`docs/DECISIONS.md`, `docs/DEVELOPMENT_STANDARDS.md`,
+[`docs/DECISIONS.md`](../../DECISIONS.md), `docs/DEVELOPMENT_STANDARDS.md`,
 `docs/IMPLEMENTATION_PROMPT.md`, `pyproject.toml`, `requirements.txt`,
 `requirements-dev.txt`, `.gitignore`.
 
@@ -15,16 +15,16 @@ uruchomienie przykladow z README/PRD), `.venv/bin/kartograf landcover download
 --source bdot10k --teryt 1465 --format GML`, `pytest tests/ --collect-only -q`
 (**1402**), pelny `pytest tests/ --cov=kartograf` (**1402 passed, 89.53%**),
 `mypy kartograf/` (**33 bledy = baseline**), `git log --oneline v0.6.1..HEAD`
-(74 commity, kazdy feat/fix/refactor sprawdzony wzgledem CHANGELOG),
+(74 commity, kazdy feat/fix/refactor sprawdzony wzgledem [CHANGELOG](../../CHANGELOG.md)),
 introspekcja sygnatur przez `.venv/bin/python -c "import inspect; ..."`,
 sprawdzenie istnienia wszystkich linkow wewnetrznych w .md, porownanie drzewa
-`CLAUDE.md`/`SCOPE.md`/`DEVELOPMENT_STANDARDS.md`/`IMPLEMENTATION_PROMPT.md`
+`CLAUDE.md`/[`SCOPE.md`](../../SCOPE.md)/`DEVELOPMENT_STANDARDS.md`/`IMPLEMENTATION_PROMPT.md`
 z `find kartograf -name '*.py'`.
 
 Nie sprawdzono: (a) zachowania na zywych uslugach GUGiK/CUZK — audyt bez
 sieci, wiec twierdzenia o dostepnosci warstw/endpointow przyjete z docs;
 (b) `docs/research/**` i `docs/superpowers/**` (poza sprawdzeniem, ze linki do
-nich istnieja) — poza moim obszarem; (c) tresci ADR-001..ADR-021 pod katem
+nich istnieja) — poza moim obszarem; (c) tresci [ADR-001](../../DECISIONS.md#adr-001-flat-layout-instead-of-src-layout)..[ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) pod katem
 zgodnosci z historycznym kodem (przeczytane, ale weryfikowalem tylko
 twierdzenia nadal obowiazujace); (d) katalogu `out/` w korzeniu repo —
 powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
@@ -34,7 +34,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 ## Ustalenia
 
 ### A6-1 [Critical] Przyklad `--bbox ... --product orto|nmpt` z README i PRD konczy sie bledem
-- Plik: `README.md`:49; `docs/PRD.md`:123, `docs/PRD.md`:154, `docs/PRD.md`:183
+- Plik: `README.md`:49; [`docs/PRD.md`](../../PRD.md):123, `docs/PRD.md`:154, `docs/PRD.md`:183
 - Twierdzenie: udokumentowana komenda `kartograf download --bbox
   419000,230000,426000,237000 --product orto` (i jej wariant `--product nmpt`)
   nie dziala — domyslne `--country auto` wykrywa, ze bbox przecina prostokatna
@@ -60,7 +60,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   sieciowym; dodatkowo `_countries_for_bbox(BBox(419000,230000,426000,237000,
   "EPSG:2180"))` zwraca `('CZ', 'PL')`.
 - Proponowana naprawa: albo dopisac `--country pl` do tych przykladow w README
-  i PRD, albo zmienic bbox na taki, ktory nie wchodzi w prostokat CZ (np.
+  i [PRD](../../PRD.md), albo zmienic bbox na taki, ktory nie wchodzi w prostokat CZ (np.
   `--bbox 530000,382000,533000,386000`, zweryfikowany jako `('PL',)`). Pierwsze
   jest uczciwsze — pokazuje uzytkownikowi realny wymog po wprowadzeniu CZ.
 - Pewnosc: wysoka
@@ -99,15 +99,15 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-3 [Critical] CHANGELOG 0.7.0 nie odnotowuje, ze `--country` domyslnie = `auto` i zmienia wynik istniejacych komend PL
-- Plik: `docs/CHANGELOG.md`:105-109 (sekcja `### Added` w `[0.7.0] - Unreleased`)
+- Plik: [`docs/CHANGELOG.md`](../../CHANGELOG.md):105-109 (sekcja `### Added` w `[0.7.0] - Unreleased`)
 - Twierdzenie: `--country` ma `default="auto"`, wiec komenda z 0.6.1 typu
   `kartograf download --bbox <obszar w Polsce zachodniej/poludniowej>` w 0.7.0
   dodatkowo odpytuje CUZK i produkuje dodatkowy raster+sidecar wypelniony
   nodata (albo — dla `--product` innego niz `nmt`, patrz A6-1 — jest w calosci
-  odrzucana). CHANGELOG opisuje `--country` wylacznie jako nowa funkcje w
+  odrzucana). [CHANGELOG](../../CHANGELOG.md) opisuje `--country` wylacznie jako nowa funkcje w
   `### Added`, nigdzie nie podaje wartosci domyslnej i nie ma o tym wpisu w
   `### Breaking Changes` ani `### Changed`.
-- Dowod — CHANGELOG (jedyna wzmianka o `--country`):
+- Dowod — [CHANGELOG](../../CHANGELOG.md) (jedyna wzmianka o `--country`):
   ```
   - CLI `--country {pl,cz,auto}` z auto-podzialem bboxa/geometrii
     transgranicznej: obszar trafia do zrodel KAZDEGO przecietego kraju ...
@@ -119,7 +119,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
       choices=["pl", "cz", "auto"],
       default="auto",
   ```
-  Skutek potwierdzony wlasnym ADR projektu (`docs/DECISIONS.md`:576-579):
+  Skutek potwierdzony wlasnym ADR projektu ([`docs/DECISIONS.md`](../../DECISIONS.md):576-579):
   "Skutek: dodatkowy raster wypelniony `nodata` (`-9999`) + dodatkowy sidecar
   CZ bez uzytecznych danych".
 - Weryfikacja: `--help` pokazuje `(default: auto)`; uruchomione
@@ -157,7 +157,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Weryfikacja: uruchomione `kartograf --version` i `pip show`;
   `git grep "0.6.1"` — jedyne miejsce z wersja pakietu poza docs to
   `pyproject.toml`:7. Sama swiadoma decyzja "bump leniwie do wydania"
-  (`docs/PROGRESS.md`:342-354) jest spojna, ale **wydanie 0.7.0 jest wlasnie
+  ([`docs/PROGRESS.md`](../../PROGRESS.md):342-354) jest spojna, ale **wydanie 0.7.0 jest wlasnie
   tym momentem**.
 - Proponowana naprawa: przy wydaniu ustawic `version = "0.7.0"`, poprawic
   `authors` na realny adres, uzupelnic `description` o "CUZK (DMR 5G/4G,
@@ -195,7 +195,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Plik: `requirements.txt`:1-5, `requirements-dev.txt`:5-15
 - Twierdzenie: `requirements.txt` nie zawiera `pyshp` (obowiazkowa zaleznosc od
   v0.4.1), a `requirements-dev.txt` instaluje `black` i `flake8` — narzedzia,
-  ktore ADR-007 uznaje za usuniete, i pomija `ruff`; wersje pytest/pytest-cov
+  ktore [ADR-007](../../DECISIONS.md#adr-007-migration-from-black--flake8-to-ruff) uznaje za usuniete, i pomija `ruff`; wersje pytest/pytest-cov
   tez sie rozjezdzaja z `[project.optional-dependencies] dev`.
 - Dowod:
   ```
@@ -208,17 +208,17 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   `grep -rn "import shapefile" kartograf/` potwierdza, ze pyshp jest realnie
   uzywane (`core/geometry.py`); porownanie obu plikow z `pyproject.toml`.
 - Proponowana naprawa: albo usunac oba pliki i zostawic
-  `pip install -e ".[dev]"` jako jedyna sciezke (spojne z ADR-007 i sekcja 7.2
+  `pip install -e ".[dev]"` jako jedyna sciezke (spojne z [ADR-007](../../DECISIONS.md#adr-007-migration-from-black--flake8-to-ruff) i sekcja 7.2
   DEVELOPMENT_STANDARDS "wszystko w pyproject.toml"), albo wygenerowac je
   z `pyproject.toml`. Zostawienie `black`/`flake8` w wydaniu jest mylace.
 - Pewnosc: wysoka
 
 ### A6-7 [Important] SCOPE 2.4 mowi o 9 warstwach WMS ortofotomapy — w kodzie sa 4
-- Plik: `docs/SCOPE.md`:118
-- Twierdzenie: SCOPE deklaruje "9 warstw WMS (2018-2025+starsze)", podczas gdy
-  kod ma 4 warstwy (2026/2025/2024/Starsze), a README i CHANGELOG mowia
+- Plik: [`docs/SCOPE.md`](../../SCOPE.md):118
+- Twierdzenie: [SCOPE](../../SCOPE.md) deklaruje "9 warstw WMS (2018-2025+starsze)", podczas gdy
+  kod ma 4 warstwy (2026/2025/2024/Starsze), a README i [CHANGELOG](../../CHANGELOG.md) mowia
   poprawnie o 4 — czyli SCOPE jest jedynym dokumentem z nieaktualna liczba.
-- Dowod — `docs/SCOPE.md`:118: `- 9 warstw WMS (2018-2025+starsze)`
+- Dowod — [`docs/SCOPE.md`](../../SCOPE.md):118: `- 9 warstw WMS (2018-2025+starsze)`
   vs `kartograf/providers/pl/gugik_orto.py`:70-75:
   ```python
   WMS_LAYERS = [
@@ -230,17 +230,17 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   ```
   vs `README.md`:142: "**4 warstwy WMS** - 2026, 2025, 2024 + Starsze".
 - Weryfikacja: `grep -n "WMS_LAYERS" -A 20 kartograf/providers/pl/gugik_orto.py`;
-  CHANGELOG 0.7.0 (l. 224-225) tez opisuje przejscie 9 -> 4.
-- Proponowana naprawa: `docs/SCOPE.md`:118 -> "4 warstwy WMS (2026, 2025, 2024
+  [CHANGELOG](../../CHANGELOG.md) 0.7.0 (l. 224-225) tez opisuje przejscie 9 -> 4.
+- Proponowana naprawa: [`docs/SCOPE.md`](../../SCOPE.md):118 -> "4 warstwy WMS (2026, 2025, 2024
   + Starsze — roczniki 2018-2023 skonsolidowane przez GUGiK)".
 - Pewnosc: wysoka
 
 ### A6-8 [Important] Tabele timeoutow w trzech dokumentach nie zgadzaja sie z kodem
 - Plik: `docs/DEVELOPMENT_STANDARDS.md`:657-662, `docs/IMPLEMENTATION_PROMPT.md`:110-117,
-  `CLAUDE.md`:205, `docs/SCOPE.md`:279
+  `CLAUDE.md`:205, [`docs/SCOPE.md`](../../SCOPE.md):279
 - Twierdzenie: SoilGrids ma w kodzie `DEFAULT_TIMEOUT = 120`, nie 60 s
   (blad w DEVELOPMENT_STANDARDS i IMPLEMENTATION_PROMPT); a zbiorcze zdanie
-  "Timeout: 30s dla GUGiK" (CLAUDE.md, SCOPE.md) jest nieprawdziwe dla
+  "Timeout: 30s dla GUGiK" (CLAUDE.md, [SCOPE.md](../../SCOPE.md)) jest nieprawdziwe dla
   ortofotomapy i LAZ, ktore maja 60 s. SCOPE dodatkowo w ogole nie wymienia
   CUZK.
 - Dowod:
@@ -259,12 +259,12 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   30s / 60s") jest bliskie prawdy (30 s dotyczy `discover_tiles`), ale 60 s dla
   SoilGrids w linii 117 juz nie.
 - Proponowana naprawa: SoilGrids -> 120 s w obu dokumentach; w CLAUDE.md i
-  SCOPE zamienic zdanie na "30 s dla NMT/NMPT (GUGiK), 60 s dla Ortofoto, LAZ,
+  [SCOPE](../../SCOPE.md) zamienic zdanie na "30 s dla NMT/NMPT (GUGiK), 60 s dla Ortofoto, LAZ,
   Land Cover i CUZK, 120 s dla SoilGrids".
 - Pewnosc: wysoka
 
 ### A6-9 [Important] Sekcja `[0.7.0]` CHANGELOG ma po trzy/dwie kopie tych samych naglowkow
-- Plik: `docs/CHANGELOG.md`:48, 188, 232 (`### Added`); 158, 209 (`### Fixed`);
+- Plik: [`docs/CHANGELOG.md`](../../CHANGELOG.md):48, 188, 232 (`### Added`); 158, 209 (`### Fixed`);
   240, 252 (`### Tests`)
 - Twierdzenie: jedno wydanie ma trzy sekcje `### Added`, dwie `### Fixed` i
   dwie `### Tests`. To lamie Keep a Changelog (na ktory powoluje sie naglowek
@@ -290,7 +290,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-10 [Important] CHANGELOG 0.7.0 podaje sciezke `providers/gugik_laz.py`, ktora ta sama wersja usuwa
-- Plik: `docs/CHANGELOG.md`:190
+- Plik: [`docs/CHANGELOG.md`](../../CHANGELOG.md):190
 - Twierdzenie: wpis o LAZ wskazuje `kartograf/providers/gugik_laz.py`, podczas
   gdy tabela BREAKING 30 linii wyzej w tym samym wydaniu mowi, ze modul
   przeniosl sie do `kartograf/providers/pl/gugik_laz.py`.
@@ -308,7 +308,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-11 [Important] PRD §5 opisuje Public API sprzed 0.7.0, a §3.5-3.7 uzywaja nieistniejacego `output_dir=`
-- Plik: `docs/PRD.md`:494-541 (§5), `docs/PRD.md`:238, 241, 294, 340 (`output_dir=`)
+- Plik: [`docs/PRD.md`](../../PRD.md):494-541 (§5), `docs/PRD.md`:238, 241, 294, 340 (`output_dir=`)
 - Twierdzenie: (a) lista eksportow pomija `ParserTM33`, `CuzkDmrProvider`,
   `create_dmr_provider` i deklaruje `__version__, # "0.6.1"`; (b) przyklady
   `lc.download(teryt="1465", output_dir="./data")` sugeruja parametr, ktorego
@@ -385,7 +385,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-14 [Important] Opis zasiegu falszywych zapytan do CUZK jest bledny — Krakow/Rzeszow NIE sa objete, Wroclaw TAK
-- Plik: `CLAUDE.md`:223-225, `docs/SCOPE.md`:296-300, `docs/DECISIONS.md`:573-579
+- Plik: `CLAUDE.md`:223-225, [`docs/SCOPE.md`](../../SCOPE.md):296-300, [`docs/DECISIONS.md`](../../DECISIONS.md):573-579
 - Twierdzenie: wszystkie trzy dokumenty opisuja problem jako dotyczacy
   "poludniowej Polski ... okolic Krakowa/Rzeszowa". To jest odwrotnie: Krakow
   (19,9°E) i Rzeszow (~22°E) leza **poza** prostokatem CZ
@@ -420,7 +420,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   pobraniu (nowy, zawsze widoczny artefakt), a `--country` domyslnie = `auto`
   (zmienia wynik komend PL). README wspomina sidecary tylko mimochodem w
   jednym zdaniu sekcji "Status" i nie mowi o domyslnym `auto` ani slowa —
-  mimo ze CLAUDE.md (l. 207, 222-225) i SCOPE (3.2) opisuja oba.
+  mimo ze CLAUDE.md (l. 207, 222-225) i [SCOPE](../../SCOPE.md) (3.2) opisuja oba.
 - Dowod — jedyna wzmianka w README (l. 287):
   ```
   **Wersja 0.7.0-dev** - NMT Czechy (... , sidecary metadanych `.meta.json`).
@@ -437,9 +437,9 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-16 [Minor] Rozszerzenie `--bbox-crs` o EPSG:5514 i EPSG:3045 nie jest odnotowane w CHANGELOG/SCOPE/README
-- Plik: `docs/CHANGELOG.md` (sekcja `[0.7.0]`), `docs/SCOPE.md`:189-218 (2.9)
+- Plik: [`docs/CHANGELOG.md`](../../CHANGELOG.md) (sekcja `[0.7.0]`), [`docs/SCOPE.md`](../../SCOPE.md):189-218 (2.9)
 - Twierdzenie: `--bbox-crs` przyjmuje teraz dwa nowe uklady, ktorych nie bylo
-  w v0.6.1; CHANGELOG wymienia `--target-crs` i `--country`, ale nie
+  w v0.6.1; [CHANGELOG](../../CHANGELOG.md) wymienia `--target-crs` i `--country`, ale nie
   `--bbox-crs`.
 - Dowod:
   ```
@@ -456,10 +456,10 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-17 [Minor] ADR-023 nadal ma niepoprawiona delte testow "+244"
-- Plik: `docs/DECISIONS.md`:583-584
-- Twierdzenie: ADR-023 mowi "1381 testow zielonych (+244 wzgledem stanu po
+- Plik: [`docs/DECISIONS.md`](../../DECISIONS.md):583-584
+- Twierdzenie: [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) mowi "1381 testow zielonych (+244 wzgledem stanu po
   etapie 0)", podczas gdy stan po etapie 0 to 1142, czyli delta = +239 —
-  a `docs/PROGRESS.md`:435-436 explicite odnotowuje te korekte jako wykonana
+  a [`docs/PROGRESS.md`](../../PROGRESS.md):435-436 explicite odnotowuje te korekte jako wykonana
   w audycie 2026-08-18.
 - Dowod:
   ```
@@ -467,21 +467,21 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   docs/PROGRESS.md:435-436:   delta testow etapu 1 = +239 wzgledem 1142 (nie +244)
   ```
 - Weryfikacja: arytmetyka 1381-1142=239; obie liczby (1142, 1381) potwierdzone
-  w PROGRESS (l. 182, 271).
-- Proponowana naprawa: `+244` -> `+239` w `docs/DECISIONS.md`:584.
+  w [PROGRESS](../../PROGRESS.md) (l. 182, 271).
+- Proponowana naprawa: `+244` -> `+239` w [`docs/DECISIONS.md`](../../DECISIONS.md):584.
 - Pewnosc: wysoka
 
 ### A6-18 [Minor] `TransformError`/`TransformUnavailableError` nie sa eksportowane ani wymienione w SCOPE 2.10
-- Plik: `docs/SCOPE.md`:238-244, `kartograf/__init__.py`:33-38, 86-90
-- Twierdzenie: CHANGELOG 0.7.0 (l. 60) reklamuje `TransformError`/
+- Plik: [`docs/SCOPE.md`](../../SCOPE.md):238-244, `kartograf/__init__.py`:33-38, 86-90
+- Twierdzenie: [CHANGELOG](../../CHANGELOG.md) 0.7.0 (l. 60) reklamuje `TransformError`/
   `TransformUnavailableError` jako czesc nowej polityki transformacji, ale nie
   ma ich w `__all__` — trzeba je importowac z `kartograf.transform.crs`.
-  SCOPE 2.10 (jedyna lista publicznego API w docs) ich nie wymienia.
+  [SCOPE 2.10](../../SCOPE.md#210-python-api---in-scope) (jedyna lista publicznego API w docs) ich nie wymienia.
 - Dowod: `kartograf/transform/crs.py`:26-31 definiuje obie klasy jako podklasy
   `KartografError`; `grep -n "TransformError" kartograf/__init__.py` -> brak.
 - Weryfikacja: `grep`; `python -c "import kartograf; print('TransformError' in
   kartograf.__all__)"` -> False.
-- Proponowana naprawa: albo dopisac je do `__all__` i do SCOPE 2.10, albo
+- Proponowana naprawa: albo dopisac je do `__all__` i do [SCOPE 2.10](../../SCOPE.md#210-python-api---in-scope), albo
   w SCOPE/CHANGELOG jawnie napisac, ze sa dostepne pod
   `kartograf.transform.crs`. Dziedziczenie po `KartografError` sprawia, ze
   `except KartografError` dziala — wiec to nie jest blad, tylko luka opisowa.
@@ -492,7 +492,7 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Twierdzenie: przyklad "ALWAYS use environment variables for secrets" pokazuje
   `os.getenv("CLMS_CLIENT_ID")`, a projekt czyta `CLMS_CREDENTIALS` (JSON).
   Ta sama fikcyjna nazwa byla juz usunieta z CLAUDE.md w audycie 2026-08-18
-  (`docs/PROGRESS.md`:431-432), ale tutaj zostala.
+  ([`docs/PROGRESS.md`](../../PROGRESS.md):431-432), ale tutaj zostala.
 - Dowod:
   ```
   docs/DEVELOPMENT_STANDARDS.md:687:  client_id = os.getenv("CLMS_CLIENT_ID")
@@ -542,8 +542,8 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 - Pewnosc: wysoka
 
 ### A6-22 [Minor] `docs/PRD.md` jako snapshot v0.6.1 nie nadaje sie na dokument wydania 0.7.0 (osobne ustalenie do decyzji)
-- Plik: `docs/PRD.md`:4-14, 494-541, 596-606
-- Twierdzenie: PRD swiadomie zatrzymano na v0.6.1 (nota 3.5), co bylo sensowne
+- Plik: [`docs/PRD.md`](../../PRD.md):4-14, 494-541, 596-606
+- Twierdzenie: [PRD](../../PRD.md) swiadomie zatrzymano na v0.6.1 (nota 3.5), co bylo sensowne
   na `develop`, ale w momencie wydania 0.7.0 PRD staje sie jedynym dokumentem
   produktowym opisujacym zakres, ktory juz nie odpowiada wydanej wersji: brak
   CZ/CUZK jako Core Feature, brak sidecarow w Non-Functional Requirements,
@@ -559,12 +559,12 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
   docs/PRD.md:539: __version__,  # "0.6.1"
   docs/PRD.md:591: - Credentials stored in macOS Keychain
   ```
-- Weryfikacja: pelne czytanie PRD; `grep -rn "CLMS_CREDENTIALS" kartograf/`
+- Weryfikacja: pelne czytanie [PRD](../../PRD.md); `grep -rn "CLMS_CREDENTIALS" kartograf/`
   potwierdza, ze zmienna srodowiskowa jest sciezka pierwsza, a Keychain
   fallbackiem (`providers/corine.py`:201-212).
-- Proponowana naprawa (rekomendacja): przy wydaniu podniesc PRD do wersji 4.0
+- Proponowana naprawa (rekomendacja): przy wydaniu podniesc [PRD](../../PRD.md) do wersji 4.0
   minimalnym nakladem — (1) `Status: Production (v0.7.0)`; (2) nowa sekcja
-  **3.2 NMT Czechy (CUZK)** wzorowana na SCOPE 2.2 (DMR 5G/4G, `--country`,
+  **3.2 NMT Czechy (CUZK)** wzorowana na [SCOPE 2.2](../../SCOPE.md#22-nmt-nmpt-and-laz--czechia-cuzk-nmt-since-v070-nmpt-and-laz-since-080---in-scope) (DMR 5G/4G, `--country`,
   `--target-crs`, Bpv/EVRF2007), przed obecna 3.2; (3) w §4.1 dorysowac
   `CuzkDmrProvider -> CUZK ArcGIS REST` (dzis diagram nie zna CZ);
   (4) §5 zsynchronizowac z `__all__` (3 brakujace nazwy + `# "0.7.0"`);
@@ -582,19 +582,19 @@ powstal 12:52 z pobrania CORINE innego agenta, nie mojego.
 
 1. Drzewo modulow w `CLAUDE.md` zgadza sie z `find kartograf -name '*.py'`
    co do pliku (jedyne pominiecia to `__init__.py` paczek bez logiki) —
-   to najlepiej utrzymany fragment dokumentacji; `SCOPE.md` 4.1,
+   to najlepiej utrzymany fragment dokumentacji; [`SCOPE.md` 4.1](../../SCOPE.md#41-modules),
    `DEVELOPMENT_STANDARDS.md` 7.1 i `IMPLEMENTATION_PROMPT.md` 3 sa z nim
    spojne i poprawnie odsylaja do CLAUDE.md jako zrodla prawdy.
 2. Liczby jakosciowe sa prawdziwe i **spojne miedzy dokumentami**: 1402 testy
-   (README, CLAUDE-adjacent PROGRESS, SCOPE 6.2, CHANGELOG, DEVELOPMENT_STANDARDS
+   (README, CLAUDE-adjacent [PROGRESS](../../PROGRESS.md), [SCOPE 6.2](../../SCOPE.md#62-qualitative), [CHANGELOG](../../CHANGELOG.md), DEVELOPMENT_STANDARDS
    7.1) — zmierzone 1402 passed; pokrycie ~89% — zmierzone 89.53%; baseline
    mypy 33 — zmierzone 33.
 3. Wszystkie linki wewnetrzne w `.md` (docs/*, docs/research/*,
    docs/superpowers/*) wskazuja na istniejace pliki — 0 martwych odnosnikow.
-4. `SCOPE.md` 2.10 odwzorowuje `kartograf/__init__.py.__all__` 1:1 (29 nazw),
+4. [`SCOPE.md` 2.10](../../SCOPE.md#210-python-api---in-scope) odwzorowuje `kartograf/__init__.py.__all__` 1:1 (29 nazw),
    lacznie z nowosciami CZ — to jedyna w pelni aktualna lista publicznego API
    w repo.
-5. Sekcja `### Breaking Changes` w CHANGELOG 0.7.0 jest wzorowa: trzy zmiany,
+5. Sekcja `### Breaking Changes` w [CHANGELOG](../../CHANGELOG.md) 0.7.0 jest wzorowa: trzy zmiany,
    kazda z tabelka stare/nowe i wskazaniem konsumenta (Hydrograf/Hydrolog);
    tabela mapowania kodow EPSG zgadza sie z `sources/registry.py`:21-24.
 
@@ -611,28 +611,28 @@ Miejsca, ktore trzeba zmienic przy nadawaniu wersji. Kolejnosc = zaleznosci.
    (bez p. 2-3 suita padnie natychmiast po bumpie)
 4. `pyproject.toml`:7 — `version = "0.6.1"` -> `"0.7.0"` (patrz A6-4)
 
-**CHANGELOG:**
-5. `docs/CHANGELOG.md`:8 — `## [0.7.0] - Unreleased` -> `## [0.7.0] - RRRR-MM-DD`
-6. `docs/CHANGELOG.md`:833 — `[0.7.0]: .../compare/v0.6.1...HEAD` ->
+**[CHANGELOG](../../CHANGELOG.md):**
+5. [`docs/CHANGELOG.md`](../../CHANGELOG.md):8 — `## [0.7.0] - Unreleased` -> `## [0.7.0] - RRRR-MM-DD`
+6. [`docs/CHANGELOG.md`](../../CHANGELOG.md):833 — `[0.7.0]: .../compare/v0.6.1...HEAD` ->
    `.../compare/v0.6.1...v0.7.0`
 7. Scalic zdublowane `### Added` / `### Fixed` / `### Tests` (A6-9)
 8. Poprawic sciezke `providers/gugik_laz.py` -> `providers/pl/gugik_laz.py` (A6-10)
 9. Dodac wpis o domyslnym `--country auto` (A6-3) i o `--bbox-crs` +5514/+3045 (A6-16)
 
 **Dokumenty ze statusem/wersja:**
-10. `docs/SCOPE.md`:6 i :449 — "v0.7.0 (Unreleased) ... ostatni wydany tag:
+10. [`docs/SCOPE.md`](../../SCOPE.md):6 i :449 — "v0.7.0 (Unreleased) ... ostatni wydany tag:
     v0.6.1" -> "v0.7.0 (wydana RRRR-MM-DD)"
-11. `docs/SCOPE.md`:12 i :63 — `v0.7.0-dev` -> `v0.7.0`
-12. `docs/SCOPE.md`:431-443 — dodac wiersz historii (wersja 3.8, "wydanie 0.7.0")
+11. [`docs/SCOPE.md`](../../SCOPE.md):12 i :63 — `v0.7.0-dev` -> `v0.7.0`
+12. [`docs/SCOPE.md`](../../SCOPE.md):431-443 — dodac wiersz historii (wersja 3.8, "wydanie 0.7.0")
 13. `README.md`:126 — "### NMT Czechy (CUZK, od 0.7.0-dev)" -> "od 0.7.0"
 14. `README.md`:287 — "**Wersja 0.7.0-dev**" -> "**Wersja 0.7.0**"
 15. `CLAUDE.md`:9 i :70 — "etap 1, v0.7.0-dev" -> "etap 1, v0.7.0"
 16. `docs/IMPLEMENTATION_PROMPT.md`:7 i :20 — `v0.7.0-dev` -> `v0.7.0`
 17. `docs/DEVELOPMENT_STANDARDS.md`:8 — `(v0.7.0-dev)` -> `(v0.7.0)`
-18. `docs/PROGRESS.md`:27 — "wersja `0.7.0-dev`" -> `0.7.0`; sekcja
+18. [`docs/PROGRESS.md`](../../PROGRESS.md):27 — "wersja `0.7.0-dev`" -> `0.7.0`; sekcja
     "Nastepne kroki" p. 1-3 wymaga przepisania (merge wykonany, push i tag
     do odhaczenia)
-19. `docs/PRD.md`:7, :539, :634 — decyzja z A6-22 (podniesc do 0.7.0 albo
+19. [`docs/PRD.md`](../../PRD.md):7, :539, :634 — decyzja z A6-22 (podniesc do 0.7.0 albo
     jawnie oznaczyc jako snapshot historyczny)
 
 **Metadane dystrybucji (przed `python -m build`):**
@@ -643,18 +643,18 @@ Miejsca, ktore trzeba zmienic przy nadawaniu wersji. Kolejnosc = zaleznosci.
 23. `requirements.txt` / `requirements-dev.txt` — dosynchronizowac albo usunac (A6-6)
 
 **Blokery tresci (nie sa "-dev", ale nie powinny wyjsc z wydaniem):**
-24. `README.md`:49 i `docs/PRD.md`:123/154/183 — przyklady, ktore dzis zwracaja
+24. `README.md`:49 i [`docs/PRD.md`](../../PRD.md):123/154/183 — przyklady, ktore dzis zwracaja
     exit 1 (A6-1)
 25. `kartograf/cli/_parser.py`:252 + `landcover_cmd.py`:53 — `GML` (A6-2)
 26. `kartograf/cli/_parser.py`:24/201/375 — teksty `--help` (A6-13)
 
 **Po wydaniu:**
 27. `git tag -a v0.7.0` (`docs/DEVELOPMENT_STANDARDS.md` 1.2) + push `develop`
-    na origin (74 commity lokalnie wzgledem `v0.6.1`; `docs/PROGRESS.md`:486
+    na origin (74 commity lokalnie wzgledem `v0.6.1`; [`docs/PROGRESS.md`](../../PROGRESS.md):486
     mowi o "71 commitach" wzgledem `origin/develop` — inna baza, obie liczby
     moga byc prawdziwe, ale warto je uzgodnic w PROGRESS po pushu)
 28. Zalozyc nastepny cykl: `kartograf/__init__.py` -> `0.8.0-dev`, nowa sekcja
-    `## [Unreleased]` w CHANGELOG
+    `## [Unreleased]` w [CHANGELOG](../../CHANGELOG.md)
 
 ---
 

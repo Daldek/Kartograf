@@ -6,7 +6,7 @@ research przyczyn i projekt naprawy — zadnych zmian w `kartograf/`, `tests/`,
 testow offline, raportu `L1-centrum-produkty-report.md` i surowych artefaktow
 `e2e-data/2026-09-29-live/L1-centrum-produkty/` (gitignored, obecne lokalnie).
 
-Decyzje wiazace: `decisions.md` (D4 filtr twardy + najnowsza kampania, D5
+Decyzje wiazace: [`decisions.md`](decisions.md) (D4 filtr twardy + najnowsza kampania, D5
 `extra.source`, D6 pelny zakres). Kontrakt wspolnego modulu skorowidza
 uzgodniony z klastrem skorowidz (`ResearchSkorowidz2`, wlasciciel
 `gugik.py`/`skorowidz.py`/`manager.py::_write_sidecar`/`base.py::source_info`/
@@ -43,7 +43,7 @@ Serwer WFS 2.0 stosuje dla formy `urn:` kolejnosc EPSG (dowod na zywo L1 pkt 4:
 `BBOX=235100,536400,235300,536600,urn:...` (N,E) -> `M-34-76-A-a-1-1-3` Spytkowice;
 `BBOX=536400,235100,536600,235300,urn:...` (E,N) — to, co wysyla Kartograf ->
 `N-33-127-A-a-2-3-4` Lubuskie, `logs/B3_wfs_axis_test.log`). Komentarz
-"Verified live" jest falszywy (ADR-021 errata juz to stwierdza; weryfikacja z
+"Verified live" jest falszywy ([ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) errata juz to stwierdza; weryfikacja z
 2026-06-24 byla kolowa).
 
 **(b) Odczyt envelope — `gugik_laz.py:453-465`:**
@@ -166,10 +166,10 @@ Kafle bez geometrii (NaN) nadal liczone jako `kept` (bez zmian).
 ...)` jest (E,N) — poprawny, zostaje). Dokumentacja "znany blad K1": `README.md:14-16,
 207-210, 294`; `CLAUDE.md:158, 371`; `docs/PRD.md:238-241`; `docs/SCOPE.md:163-164`;
 `docs/PROGRESS.md:10, 199, 919-921, 962-965, 1042-1054`; `docs/ARCHITECTURE.md:1030`
-(errata w tabeli ADR); `docs/IMPLEMENTATION_PROMPT.md:283`; `docs/DECISIONS.md`
-ADR-021 errata (`:440-454`) — dopisac akapit "Naprawa (data): BBOX i envelope
+(errata w tabeli ADR); `docs/IMPLEMENTATION_PROMPT.md:283`; [`docs/DECISIONS.md`](../../DECISIONS.md)
+[ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) errata (`:440-454`) — dopisac akapit "Naprawa (data): BBOX i envelope
 w porzadku EPSG (N,E) dla `urn:`; straz 'zwrocone, zadne nie przecina'";
-`docs/CHANGELOG.md` (Fixed). Po naprawie obowiazkowo **test na zywo**: bbox
+[`docs/CHANGELOG.md`](../../CHANGELOG.md) (Fixed). Po naprawie obowiazkowo **test na zywo**: bbox
 Spytkowice `536400,235100,536600,235300` -> oczekiwany `M-34-76-A-a-1-1-3`
 (2023, `77518_1352498_...laz`); przyklad z CLAUDE.md `--bbox 530000,382000,533000,386000`
 ma znalezc kafle pod 19.45°E 51.32°N.
@@ -220,7 +220,7 @@ dla symetrii z D5 — nieblokujace).
 `kartograf/providers/pl/gugik_laz.py` (~30 linii: `_query_layer`, `_feature_to_tile`,
 nowy `_corner_xy`, komentarze), `kartograf/cli/_parser.py:176-177` (help),
 `tests/test_gugik_laz.py` (helper + 1 usuniety + 3-4 nowe testy), dokumentacja
-(11 miejsc wyzej) + ADR-021 (dopisek) + CHANGELOG. Kontrakt publiczny: brak
+(11 miejsc wyzej) + [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based) (dopisek) + [CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny: brak
 zmian sygnatur; nowy przypadek `DownloadError` z `discover_tiles` (straz).
 
 ---
@@ -338,7 +338,7 @@ godlo PL-1992 nigdy nie dostanie rekordu PL-2000 i odwrotnie.
 **Sidecar (D5, addytywnie):** `extra.source = rec.to_source()` =
 `{"url","layer","godlo","aktualnosc","dt_pzgik","uklad","resolution_m","skorowidz"}`
 + orto dopisuje `"kolor": "RGB"`. Schemat `kartograf-meta/1` bez zmiany wersji
-(pole dokladane; `docs/ARCHITECTURE.md` 3.2 wiersz `extra` + zdanie w wierszu
+(pole dokladane; [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) wiersz `extra` + zdanie w wierszu
 `request` "Sidecar arkusza PL nie zapisuje URL-a ani daty kampanii" — do
 aktualizacji).
 
@@ -350,7 +350,7 @@ pobiera RGB; komunikat `Downloading <godlo> (resolution: 1m)...`
 (`download_cmd.py:756`) dla orto jest mylacy — poprawic razem (dla orto bez
 "resolution"). Hydrograf nie uzywa orto (CLAUDE.md: NMT, Land Cover) — bez wplywu.
 `--help` (`_parser.py:177`) — usunac zdanie o K5. Dokumentacja: `README.md:223,
-289`, `docs/SCOPE.md:147-148`, `docs/PROGRESS.md:9, 203, 963, 1110-1115`, CHANGELOG.
+289`, `docs/SCOPE.md:147-148`, `docs/PROGRESS.md:9, 203, 963, 1110-1115`, [CHANGELOG](../../CHANGELOG.md).
 
 ### 3. Strategia testow offline (`tests/test_gugik_orto.py`, `tests/test_download_manager.py`)
 
@@ -410,7 +410,7 @@ Testy failing-before / passing-after:
 ~35; `OPENDATA_URL_PATTERN` do usuniecia; import `skorowidz`), zaleznosc od
 `skorowidz.py`, `base.py::source_info`, `manager.py::_write_sidecar`,
 `transport/http.py::make_gugik_session` (klaster skorowidz), `cli/_parser.py:177`,
-`cli/download_cmd.py:756` (komunikat), testy orto + manager, `ARCHITECTURE.md`
+`cli/download_cmd.py:756` (komunikat), testy orto + manager, [`ARCHITECTURE.md`](../../ARCHITECTURE.md)
 3.2, README/SCOPE/PROGRESS/CHANGELOG. Kontrakt publiczny: addytywny (`extra.source`,
 `NoCoverageError`, kwarg `color`).
 
@@ -473,7 +473,7 @@ wyniku czesciowego.
 
 Kontrakt: `discover_tiles` **rzuca `DownloadError`** przy awarii WFS (dzis: cicho
 `[]`/wynik czesciowy) — zmiana zachowania publicznej klasy (`kartograf.GugikLazProvider`,
-docstring "Raises" do uzupelnienia); `FALLBACK_YEARS` znika z API klasy (CHANGELOG,
+docstring "Raises" do uzupelnienia); `FALLBACK_YEARS` znika z API klasy ([CHANGELOG](../../CHANGELOG.md),
 "Breaking"). CLI: kod 1 + komunikat sieciowy zamiast "No LAZ tiles found";
 brak wyniku czesciowego z kodem 0. Sidecar bez zmian.
 
@@ -529,7 +529,7 @@ brak wyniku czesciowego z kodem 0. Sidecar bez zmian.
 `kartograf/providers/pl/gugik_laz.py` (~40 linii: sesja, `_get_available_years`,
 `_query_layer`, usuniecie `FALLBACK_YEARS`), `kartograf/cli/download_cmd.py:1316-1326`
 (komunikaty), `tests/test_gugik_laz.py` (2 usuniete, 3-4 nowe, patch sesji),
-`tests/test_cli.py` (1 nowy), CHANGELOG (Breaking: `FALLBACK_YEARS`, `discover_tiles`
+`tests/test_cli.py` (1 nowy), [CHANGELOG](../../CHANGELOG.md) (Breaking: `FALLBACK_YEARS`, `discover_tiles`
 rzuca). Zaleznosc: `make_gugik_session()` z klastra skorowidz.
 
 ---
@@ -548,7 +548,7 @@ rzuca). Zaleznosc: `make_gugik_session()` z klastra skorowidz.
 | `kartograf/transport/http.py::make_gugik_session` | konsument (LAZ) | **wlasciciel: skorowidz** (S1) |
 | `kartograf/cache/metadata.py` | pytanie 4c (klucz cache orto) | N6 (skorowidz/CLI) |
 
-Docs dotkniete: `README.md`, `CLAUDE.md`, `docs/PRD.md`, `docs/SCOPE.md`,
-`docs/PROGRESS.md`, `docs/ARCHITECTURE.md` (3.2 `extra`, tabela ADR-021),
-`docs/DECISIONS.md` (ADR-021 dopisek o naprawie), `docs/IMPLEMENTATION_PROMPT.md:283`,
-`docs/CHANGELOG.md`.
+Docs dotkniete: `README.md`, `CLAUDE.md`, [`docs/PRD.md`](../../PRD.md), [`docs/SCOPE.md`](../../SCOPE.md),
+[`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (3.2 `extra`, tabela [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based)),
+[`docs/DECISIONS.md`](../../DECISIONS.md) (ADR-021 dopisek o naprawie), `docs/IMPLEMENTATION_PROMPT.md:283`,
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).

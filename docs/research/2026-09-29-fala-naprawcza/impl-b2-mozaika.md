@@ -149,8 +149,8 @@ funkcja (nie w zakresie D8).
   dwu poziomow); na sciezce mozaiki interpolator widzi sasiada zza szwu (wartosci
   posrednie miedzy poziomami) — jak dotad.
 - Docs do fali C (nie ruszane): CLAUDE.md (S5 w "Ograniczenia", "znany blad S5"),
-  README `:255`, SCOPE `:63-64`, ARCHITECTURE 4.3 krok 5-6 (+ `extra.off_grid_sheets`,
-  `skipped` z sidecara, kontrola dysku "tania"), ADR-027 addendum D3/D8, CHANGELOG
+  README `:255`, [SCOPE](../../SCOPE.md) `:63-64`, [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 5-6 (+ `extra.off_grid_sheets`,
+  `skipped` z sidecara, kontrola dysku "tania"), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) addendum D3/D8, [CHANGELOG](../../CHANGELOG.md)
   (Fixed: S5, N4, N9; Breaking: kod 1 dla 2180 z arkuszy o roznych fazach; nowy wyjatek).
 
 ## Handoff dla B1 (CLI)

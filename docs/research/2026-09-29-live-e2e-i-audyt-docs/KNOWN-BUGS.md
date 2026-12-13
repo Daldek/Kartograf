@@ -8,7 +8,7 @@ Oznaczenia: K = wysoki/krytyczny (zle dane po cichu), S = sredni (odpornosc/UX),
 | ID | Waga | Opis (jedno zdanie) | Dowod (raport, sekcja) | Pochodzenie |
 |---|---|---|---|---|
 | K1 | KRYTYCZNY | LAZ: discovery WFS wysyla bbox w kolejnosci (E,N), a `urn:ogc:def:crs:EPSG::2180` wymaga (N,E); envelope czytany tez odwrotnie, wiec filtr przechodzi — kafle z miejsca transponowanego (~426 km od zadania); potwierdzone A/B przez kontrolera | L1 BUG-L1-1; `gugik_laz.py:363-369`, `:464-465` | sprzed fal (LAZ 2026-06-24) |
-| K2 | WYSOKI | Operacja przypieta S-JTSK -> ETRS89 to EPSG:4829 (obszar uzycia: Slowacja, 0,5 m), uzywana w Czechach; wlasciwa EPSG:1622 (Czechy, 1,0 m). Tresc CZ przesunieta do ~5 m (roznica 1622 - 4829 wg pyproj: 0,1-1,0 m na Morawach — Zlin 0,14, Brno 0,98, Ostrawa 1,04 m — do ~5,0 m na zachodzie, kafel 302_5550; wzdluz granicy PL-CZ 1,1-3,4 m; na zywo Karkonosze: 2,3 m wobec GUGiK 1 m, z 1622: 0,38 m). Dotyczy kafli TM33, `--target-crs` CZ, wycinka PL -> 5514, `bbox_to_crs`; sidecar deklaruje 0,5 m. Roznice 1,25 m / 4,92 m, ktore ADR-024 przypisal serwerowi CUZK, odpowiadaja roznicy 1622 - 4829 — diagnoza ADR-024 najpewniej bledna | L4 BUG-L4-1, L2 BUG-L2-4; `transform/crs.py` KNOWN_PATHS, `providers/cuzk/dmr.py` | etap 1 + ADR-027 |
+| K2 | WYSOKI | Operacja przypieta S-JTSK -> ETRS89 to EPSG:4829 (obszar uzycia: Slowacja, 0,5 m), uzywana w Czechach; wlasciwa EPSG:1622 (Czechy, 1,0 m). Tresc CZ przesunieta do ~5 m (roznica 1622 - 4829 wg pyproj: 0,1-1,0 m na Morawach — Zlin 0,14, Brno 0,98, Ostrawa 1,04 m — do ~5,0 m na zachodzie, kafel 302_5550; wzdluz granicy PL-CZ 1,1-3,4 m; na zywo Karkonosze: 2,3 m wobec GUGiK 1 m, z 1622: 0,38 m). Dotyczy kafli TM33, `--target-crs` CZ, wycinka PL -> 5514, `bbox_to_crs`; sidecar deklaruje 0,5 m. Roznice 1,25 m / 4,92 m, ktore [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) przypisal serwerowi CUZK, odpowiadaja roznicy 1622 - 4829 — diagnoza ADR-024 najpewniej bledna | L4 BUG-L4-1, L2 BUG-L2-4; `transform/crs.py` KNOWN_PATHS, `providers/cuzk/dmr.py` | etap 1 + [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) |
 | K3 | WYSOKI | Zerwane zapytanie o nowsza warstwe skorowidza -> po cichu starsza kampania (NMT/NMPT/orto; LAZ pomija rocznik); arkusz zostaje w cache; dwa przebiegi `--force` roznily sie w 21 % pikseli (do 4,2 m; wydmy do 5,2 m) | L2 BUG-L2-1, L3 B2, L5 B5, L1 BUG-L1-5, D2-04/30; `gugik.py` petla warstw | sprzed fal |
 | K4 | WYSOKI | Wybor URL arkusza naiwny: pierwszy URL zawierajacy godlo (podciag) bez wzgledu na rozdzielczosc/date/zasieg — "1 m" jako 0,5 m (Szczecin), wycinek 100 % nodata z kodem 0; w warstwie zbiorczej najstarsza kampania (2019 zamiast 2023; orto: zdjecie z 2003); godlo PL-2000 dostaje po cichu arkusz PL-1992 (lista `--system 2000` kod 0, 0 % pokrycia); remedium `--system 2000` z komunikatu PL-2000 daje arkusz-dziecko 1:2000 | L2 BUG-L2-2/3, L1 BUG-L1-3/4; `gugik.py:576-588`, orto `_get_opendata_url` | sprzed fal |
 | K5 | WYSOKI | `--product orto` pobiera CIR zamiast RGB | L1 BUG-L1-2 | sprzed fal |
@@ -31,7 +31,7 @@ Oznaczenia: K = wysoki/krytyczny (zle dane po cichu), S = sredni (odpornosc/UX),
 
 ## Korekty po przegladzie (2026-09-29)
 
-Po niezaleznym przegladzie fali dokumentacji (`DOCS-REREVIEW-REPORT.md`) opisy
+Po niezaleznym przegladzie fali dokumentacji ([`DOCS-REREVIEW-REPORT.md`](DOCS-REREVIEW-REPORT.md)) opisy
 czterech pozycji poprawiono (tresc tabeli wyzej jest juz po korekcie; ID i wagi bez
 zmian):
 

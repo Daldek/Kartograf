@@ -6,15 +6,15 @@ i 2026-10-10 (sekcja 2) sa wiazace; pytania Q1, Q3-Q8 rozstrzygniete
 (sekcja 12), otwarta zostaje tylko opcja Q2a
 **Wersja docelowa:** 0.7.2 (galaz `feat/year-range` z `develop`)
 **Dokumenty zrodlowe:**
-- ADR-028 (wybor rekordu skorowidza: twardy filtr + najnowsza
+- [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (wybor rekordu skorowidza: twardy filtr + najnowsza
   `(aktualnosc, dt_pzgik, url)`, bez preferencji pelnego arkusza)
-- ADR-029 (LAZ: zachlanny wybor kafli wg pokrycia obszaru od najnowszego
+- [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) (LAZ: zachlanny wybor kafli wg pokrycia obszaru od najnowszego
   `akt_rok`) + errata 1
-- ADR-030 (strategie `newest`/`all`, `--min-year`, `kampanie/`, cache
+- [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (strategie `newest`/`all`, `--min-year`, `kampanie/`, cache
   `campaigns_cache`) + erraty 1-6; w szczegolnosci (f), (g), (h), (i), (j),
   errata 1 [Q2], [Q5], [Q9], errata 2 [N-3], errata 3 (CZ bez kampanii),
   errata 5 (I-1: skorowidz niedostepny)
-- `docs/ARCHITECTURE.md` 3.2 (sidecar), 4.1 (godlo PL), 4.3 (wycinek PL),
+- [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (sidecar), 4.1 (godlo PL), 4.3 (wycinek PL),
   4.6 (`--country auto`), 4.7 (LAZ)
 - surowe odpowiedzi GUGiK: `tests/fixtures/gugik_skorowidz/real_2026_10_06/`,
   `tests/fixtures/gugik_laz/real_2026_10_06/`
@@ -37,8 +37,8 @@ znaczyly co innego dla LAZ niz dla NMT/NMPT/orto.
 
 | # | Decyzja (2026-10-10) | Zastepuje |
 |---|---|---|
-| U14 | **Flagi roku = filtr dopuszczalnych lat; `--campaigns` = ile lotow.** `--year`, `--min-year`, `--max-year` i para wyznaczaja przedzial lat (twardy filtr, sprawdzenie wszystkich arkuszy, konflikt = stop — U2-U6, P1 bez zmian). `--campaigns` decyduje o liczbie lotow na arkusz: `newest` (domyslnie) = jeden, najnowszy lot w przedziale (klucz ADR-028); `all` = wszystkie loty w przedziale. Kazda kombinacja jest dozwolona; jawne `--campaigns newest` znaczy to samo co brak flagi. Ta sama regula dla NMT, NMPT, orto i LAZ (dla LAZ to dzisiejsza semantyka ADR-029, bez zmian). | U9, U13 (staje sie regula, nie wyjatkiem), P3, P3a, czesc U12 ("z `--max-year` albo `--year` = blad") |
-| U15 | **Sciezka standardowa przy przedziale (opcja (i)):** regula dowiazania BEZ ZMIAN (ADR-030 (d): najnowszy lokalny lot, nigdy wstecz — U8). Gdy przy jakimkolwiek przedziale dowiazanie arkusza wskazuje lot SPOZA przedzialu (bo lokalnie jest nowszy), CLI wypisuje `Info:` (stderr, takze z `-q`) z godlem, lotem dowiazania i katalogiem pobranego lotu; biblioteka zwraca te informacje w wyniku (`SheetFetch`/`DownloadResult`). Kod wyjscia bez zmian. | zdanie P3 "sciezka standardowa = dowiazanie do najnowszego lotu w przedziale" |
+| U14 | **Flagi roku = filtr dopuszczalnych lat; `--campaigns` = ile lotow.** `--year`, `--min-year`, `--max-year` i para wyznaczaja przedzial lat (twardy filtr, sprawdzenie wszystkich arkuszy, konflikt = stop — U2-U6, P1 bez zmian). `--campaigns` decyduje o liczbie lotow na arkusz: `newest` (domyslnie) = jeden, najnowszy lot w przedziale (klucz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)); `all` = wszystkie loty w przedziale. Kazda kombinacja jest dozwolona; jawne `--campaigns newest` znaczy to samo co brak flagi. Ta sama regula dla NMT, NMPT, orto i LAZ (dla LAZ to dzisiejsza semantyka [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library), bez zmian). | U9, U13 (staje sie regula, nie wyjatkiem), P3, P3a, czesc U12 ("z `--max-year` albo `--year` = blad") |
+| U15 | **Sciezka standardowa przy przedziale (opcja (i)):** regula dowiazania BEZ ZMIAN ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d): najnowszy lokalny lot, nigdy wstecz — U8). Gdy przy jakimkolwiek przedziale dowiazanie arkusza wskazuje lot SPOZA przedzialu (bo lokalnie jest nowszy), CLI wypisuje `Info:` (stderr, takze z `-q`) z godlem, lotem dowiazania i katalogiem pobranego lotu; biblioteka zwraca te informacje w wyniku (`SheetFetch`/`DownloadResult`). Kod wyjscia bez zmian. | zdanie P3 "sciezka standardowa = dowiazanie do najnowszego lotu w przedziale" |
 | U16 | **0.8.0:** `--campaigns {newest,all}` zostaje w 0.7.2; w 0.8.0 (zmiany lamiace CLI w jednym wydaniu) zastapione przelacznikiem bez wartosci (np. `--all-campaigns`), bo `newest` jest zawsze domyslne. Pozycja w backlogu "Do 0.8.0". | — |
 
 **Skutki (zastepuja wskazane miejsca):**
@@ -69,7 +69,7 @@ znaczyly co innego dla LAZ niz dla NMT/NMPT/orto.
   - T21-T25 (LAZ) bez zmian.
 - **Testy 10.1:** testy T1/T8/T14/T26 managera i CLI przepisane wg
   powyzszego; testy `all` dostaja jawne `campaigns="all"`.
-- **CHANGELOG 11:** `--year`/`--max-year` pobieraja domyslnie jeden lot
+- **[CHANGELOG](../../CHANGELOG.md) 11:** `--year`/`--max-year` pobieraja domyslnie jeden lot
   w przedziale; wszystkie loty = `--campaigns all`; brak bledu
   `--campaigns newest` z gorna granica; `Info:` o dowiazaniu spoza
   przedzialu.
@@ -85,7 +85,7 @@ cicha degradacje zastapil blad: `_reject_laz_only_opts`
 (`kartograf/cli/download_cmd.py`) konczy takie zadanie `Error:` i kodem 1
 z podpowiedzia `--min-year`. Ten spec zastepuje to odrzucenie dzialajacym
 wyborem roku; komunikat i docstring `_reject_laz_only_opts` oraz zdania
-"wybor roku ... w 0.7.2" w `docs/USAGE.md` 1.1 i `docs/ARCHITECTURE.md`
+"wybor roku ... w 0.7.2" w [`docs/USAGE.md` 1.1](../../USAGE.md#11-nmt-nmpt-orthophoto-laz-poland) i [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 przechodza do aktualizacji w ramach wdrozenia.
 
 ### 1.2 Dzisiejsza semantyka roku (pomiar w kodzie)
@@ -98,13 +98,13 @@ Odwolania do linii w tabeli i dalej w specu pochodza z pomiaru 2026-10-09
 |---|---|---|
 | Rok rekordu NMT/NMPT/orto | `aktualnoscRok`, a bez niego `aktualnosc[:4]`; nieustalony = `None` | `providers/pl/skorowidz.py:381-385` (`_record_year`) |
 | Rok kafla LAZ | `akt_rok` z WFS | `providers/pl/gugik_laz.py:764-765` |
-| `--min-year` NMT/NMPT/orto, `newest` | rekord ADR-028 (`record_cache`); gdy jego rok < granicy: `NoCoverageError` "Najnowsza kampania ... starsza niz min_year" — w trybie listy arkusz POMINIETY z `Warning:` (R5), kod 0, gdy inne arkusze sie pobraly | `skorowidz.py:686-694`, `cli/download_cmd.py:1162-1249` |
+| `--min-year` NMT/NMPT/orto, `newest` | rekord [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (`record_cache`); gdy jego rok < granicy: `NoCoverageError` "Najnowsza kampania ... starsza niz min_year" — w trybie listy arkusz POMINIETY z `Warning:` (R5), kod 0, gdy inne arkusze sie pobraly | `skorowidz.py:686-694`, `cli/download_cmd.py:1162-1249` |
 | `--min-year` NMT/NMPT/orto, `all` | warstwy o gornym roku z nazwy < granicy nie sa odpytywane (skan czesciowy, `scanned_from` w `campaigns_cache`); rekordy filtrowane po `aktualnosc`; brak = `NoCoverageError` "Brak kampanii ... od roku" | `skorowidz.py:564-706` |
 | `--year` LAZ | tylko rocznik Y (warstwa WFS `...LIDAR<Y>`); rocznik nieobecny w usludze = `DownloadError`; brak kafli = `NoCoverageError` / `Error: No LAZ tiles found`; obszar pokryty rocznikiem Y tylko czesciowo = cicho pobrane to, co jest | `gugik_laz.py:652-674`, `download/laz.py:47-50,320` |
 | `--min-year` LAZ | roczniki < granicy nie sa odpytywane; wyklucza sie z `--year` | `gugik_laz.py:637-660` |
 | Sidecar | `request.min_year` gdy podany; LAZ `request.year` gdy podany | `download/manager.py:1213-1240`, `download/laz.py:115-122` |
-| CZ | opcje kampanii (`all`, `--min-year`): bez PL = `Error:`, PL+CZ pod `auto` = `Info:` (CZ biezaca wersja) | `download_cmd.py:235-266`, ADR-030 (j), errata 2 [N-3], errata 3 |
-| Wycinek `--target-crs` | `--campaigns all` i `--min-year` = `Error:` przed siecia (nazwa wycinka nie niesie roku) | `download_cmd.py:269-297`, ADR-030 errata 1 [Q2] |
+| CZ | opcje kampanii (`all`, `--min-year`): bez PL = `Error:`, PL+CZ pod `auto` = `Info:` (CZ biezaca wersja) | `download_cmd.py:235-266`, [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (j), errata 2 [N-3], errata 3 |
+| Wycinek `--target-crs` | `--campaigns all` i `--min-year` = `Error:` przed siecia (nazwa wycinka nie niesie roku) | `download_cmd.py:269-297`, [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 1 [Q2] |
 
 ### 1.3 Cel
 
@@ -119,8 +119,8 @@ Odwolania do linii w tabeli i dalej w specu pochodza z pomiaru 2026-10-09
    dostepnych lat per arkusz.
 4. Wybrany rok i kampania (lot) trafiaja do sidecara.
 
-Poza zakresem: skladanie kampanii w jedna powierzchnie (SCOPE 3.1), kampanie
-dla CZ (ADR-030 errata 3), land cover (`--year` CORINE to inna flaga innej
+Poza zakresem: skladanie kampanii w jedna powierzchnie ([SCOPE 3.1](../../SCOPE.md#31-planned-functionality---future)), kampanie
+dla CZ ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 3), land cover (`--year` CORINE to inna flaga innej
 komendy — `_parser.py:356-359`, bez zmian).
 
 ## 2. Decyzje uzytkownika (2026-10-09 i 2026-10-10, wiazace)
@@ -134,7 +134,7 @@ komendy — `_parser.py:356-359`, bez zmian).
 | U5 | Nowa flaga `--max-year`, symetryczna do `--min-year`; `--year Y` == `--min-year Y --max-year Y`; min+max = przedzial lat. |
 | U6 | Najpierw sprawdzenie wszystkich arkuszy, potem pobieranie (zadnego wyniku czesciowego po zatrzymaniu). Wybrany rok trafia do sidecara. |
 | U7 | (uzupelnienie 2026-10-09) Spec ma jawnie opisac przypadek DWOCH LUB WIECEJ kampanii (lotow) tego samego arkusza/kafla w JEDNYM roku: co jest dzis, co wybiera `--year`/`--min-year`/`--max-year`, jak dziala `--campaigns all`, co mowi sidecar, czy uzytkownik jest informowany. |
-| U8 | (decyzja Q2, 2026-10-09) Regula sciezki standardowej BEZ ZMIAN: zawsze najnowszy lot (klucz ADR-028 `(aktualnosc, dt_pzgik, url)`, ADR-030 (d) "dowiazanie nigdy wstecz"); bez preferencji pelnego arkusza i bez wyboru wg pokrycia — niepelne dane w sciezce standardowej sa akceptowane, bo liczy sie stabilna i prosta regula. |
+| U8 | (decyzja Q2, 2026-10-09) Regula sciezki standardowej BEZ ZMIAN: zawsze najnowszy lot (klucz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) `(aktualnosc, dt_pzgik, url)`, [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) "dowiazanie nigdy wstecz"); bez preferencji pelnego arkusza i bez wyboru wg pokrycia — niepelne dane w sciezce standardowej sa akceptowane, bo liczy sie stabilna i prosta regula. |
 | U9 | (decyzja Q2) Z `--year` albo przedzialem (`--min-year`/`--max-year`) pobierane sa WSZYSTKIE loty z przedzialu do `kampanie/` — w praktyce `--campaigns all` zawezone do przedzialu. |
 | U10 | (decyzja Q2) Uzytkownik dostaje `Info:` (CLI) i pole w sidecarze, gdy arkusz mial w przedziale kilka lotow I inny pobrany lot ma WIEKSZE pokrycie niz najnowszy. Pokrycie = zmierzony po pobraniu udzial waznych pikseli (skorowidz ma tylko TAK/NIE w `calyArkuszWypelnionyTrescia`). Wyjatek: gdy najnowszy lot jest pelny (TAK) — bez komunikatu. |
 | U11 | (decyzja Q2) Pomysl alternatywny — dodatkowa flaga zmieniajaca regule domyslna (wymuszenie pelnego arkusza albo prog pokrycia, np. `--min-coverage 90`) — ma byc opisany jako OPCJA/pytanie otwarte, nie rozstrzygniety (sekcja 12, Q2a). |
@@ -145,16 +145,16 @@ komendy — `_parser.py:356-359`, bez zmian).
 
 | # | Rozstrzygniecie | Uzasadnienie |
 |---|---|---|
-| P1 | **Jeden mechanizm = przedzial `[min_year, max_year]`.** Regula "sprawdz wszystko, potem pobierz; konflikt = stop" (U4, U6) obowiazuje dla KAZDEGO przedzialu: `--year`, samo `--min-year`, samo `--max-year`, para. | U5 mowi, ze `--year Y` to `--min-year Y --max-year Y`; gdyby `--min-year` zachowal dzisiejsze "pomin arkusz z `Warning:`", to `--year Y` i `--min-year Y --max-year Y` roznilyby sie zachowaniem — sprzecznosc z U5. Zmiana zachowania `--min-year` opisana w CHANGELOG (sekcja 11). Q1 rozstrzygniete (U12). |
-| P2 | **Rok rekordu bez zmian:** NMT/NMPT/orto = `aktualnoscRok`, inaczej `aktualnosc[:4]` (`_record_year`); LAZ = `akt_rok`. Rekord bez ustalonego roku nie spelnia zadnego przedzialu (jak dzis dla `min_year`). | ADR-030 (f): 1381 rekordow — `aktualnoscRok` zawsze zgodny z `aktualnosc`; pomiar 2026-10-09 na fixtures `real_2026_10_06` (NMT, NMPT, orto; 44 pary arkusz/wariant): zero rozbieznosci. `dt_pzgik` (data przyjecia do PZGiK) NIE jest rokiem danych — roznica siega roku (2025-10-21 -> 2026-07-10). |
-| P3 | **Strategia wg przedzialu (U9, U13).** Przedzial z gorna granica (`max_year` podane: `--max-year`, `--year`, para) albo jawne `--campaigns all` = `all` zawezone do przedzialu: pobierane sa WSZYSTKIE rekordy twardego filtru ADR-028 z rokiem w przedziale (kazdy do `kampanie/<data>_<id>/`). Samo `--min-year` bez `--campaigns` = `newest`: jeden, najnowszy rekord (klucz ADR-028), o ile jego rok >= `min_year`. Sciezka standardowa w obu przypadkach = dowiazanie do najnowszego lotu w przedziale (klucz ADR-028, ADR-030 (d) bez zmian — U8). | Jedna regula wyboru (ADR-028) i jedna regula dowiazania (ADR-030 (d)); przedzial jest tylko dodatkowym twardym filtrem na liscie kampanii. Dla `[L, inf)` najnowszy lot w przedziale jest najnowszym lotem w ogole, wiec `newest` + `min_year` niczego nie cofa i nie wymaga pobrania pozostalych lotow; dla gornej granicy najnowszy lot w przedziale nie jest najnowszym lotem arkusza, a wszystkie loty lokalnie = uzytkownik sam sklada/wybiera w QGIS (ADR-030 kontekst). |
-| P3a | **`--campaigns` z flaga roku.** Parser: `--campaigns` dostaje domyslnie sentinel (brak flagi), jak `--resolution`/`--vertical-crs` (`_resolve_pl_sentinels`). Rozwiazanie sentinela: bez `max_year` (bez flag roku albo samo `--min-year`) = `newest`; z `max_year` (`--max-year`, `--year`) = `all`. JAWNE `--campaigns newest` z `--year`/`--max-year` = `Error:` przed siecia; jawne `--campaigns newest --min-year` = dozwolone (to samo co bez `--campaigns`); jawne `--campaigns all` z dowolna flaga roku = `all` w przedziale. Biblioteka tak samo: `campaigns=None` domyslnie (rozwiazywany jak w CLI), jawne `campaigns="newest"` z `max_year` = `ValidationError`, z samym `min_year` dozwolone. LAZ: bez zmian (ADR-029 w obrebie przedzialu; `all` = bez deduplikacji; jawne `newest` z kazda flaga roku dozwolone) — Q8. | Jawne `newest` ("jeden, najnowszy lot") i gorna granica ("wszystkie loty do roku U", U9) sa sprzeczne: najnowszy lot do roku U nie jest najnowszym lotem arkusza, a dowiazanie na niego cofaloby sciezke standardowa (ADR-030 (d) "nigdy wstecz"); ciche nadpisanie jawnej flagi powtorzyloby wzorzec bledu z 1.1. Z sama dolna granica sprzecznosci nie ma (U12, U13). LAZ nie ma `kampanie/`, a regula ADR-029 juz dzis zachowuje kazdy lot niepelny (NIE nigdy nie wypiera i nie jest wypierany), deduplikuje tylko pelne powtorzenia tej samej ramy — cel U9 (nie gubic lotow) jest spelniony bez zmiany; `newest`+`--year` dla LAZ to dzis udokumentowane zachowanie (ADR-029 "z `--year` regula dziala w obrebie roku"). |
-| P4 | **Kilka lotow w przedziale (U7, U10), strategia `all`:** wszystkie pobrane (P3); dowiazanie na najnowszy; po pobraniu Kartograf MIERZY pokrycie kazdego lotu arkusza (udzial waznych pikseli, sekcja 4.4) tylko wtedy, gdy arkusz ma w przedziale > 1 lot i najnowszy lot NIE jest pelny (TAK); gdy inny lot ma wieksze pokrycie niz najnowszy — `Info:` w CLI (6.3) i pola w sidecarze sciezki standardowej (`extra.flights`, `extra.better_coverage`, sekcja 7); kazdy sidecar kampanii dostaje `extra.coverage`, gdy zmierzono. Najnowszy pelny (TAK) = bez pomiaru i bez komunikatu. `newest` (samo `--min-year`) pobiera jeden lot — bez pomiaru. | Pomiar (sekcja 4.3): dwa-trzy loty w jednym roku to w realnych danych norma; skorowidz nie mierzy skali braku (ADR-030 kontekst: niepelny lot moze miec 0,9 % danych pelnego), wiec jedyna uczciwa informacja jest pomiar po pobraniu — a pobranie i tak nastepuje (P3). Dowiazanie sie NIE zmienia (U8). |
+| P1 | **Jeden mechanizm = przedzial `[min_year, max_year]`.** Regula "sprawdz wszystko, potem pobierz; konflikt = stop" (U4, U6) obowiazuje dla KAZDEGO przedzialu: `--year`, samo `--min-year`, samo `--max-year`, para. | U5 mowi, ze `--year Y` to `--min-year Y --max-year Y`; gdyby `--min-year` zachowal dzisiejsze "pomin arkusz z `Warning:`", to `--year Y` i `--min-year Y --max-year Y` roznilyby sie zachowaniem — sprzecznosc z U5. Zmiana zachowania `--min-year` opisana w [CHANGELOG](../../CHANGELOG.md) (sekcja 11). Q1 rozstrzygniete (U12). |
+| P2 | **Rok rekordu bez zmian:** NMT/NMPT/orto = `aktualnoscRok`, inaczej `aktualnosc[:4]` (`_record_year`); LAZ = `akt_rok`. Rekord bez ustalonego roku nie spelnia zadnego przedzialu (jak dzis dla `min_year`). | [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (f): 1381 rekordow — `aktualnoscRok` zawsze zgodny z `aktualnosc`; pomiar 2026-10-09 na fixtures `real_2026_10_06` (NMT, NMPT, orto; 44 pary arkusz/wariant): zero rozbieznosci. `dt_pzgik` (data przyjecia do PZGiK) NIE jest rokiem danych — roznica siega roku (2025-10-21 -> 2026-07-10). |
+| P3 | **Strategia wg przedzialu (U9, U13).** Przedzial z gorna granica (`max_year` podane: `--max-year`, `--year`, para) albo jawne `--campaigns all` = `all` zawezone do przedzialu: pobierane sa WSZYSTKIE rekordy twardego filtru [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) z rokiem w przedziale (kazdy do `kampanie/<data>_<id>/`). Samo `--min-year` bez `--campaigns` = `newest`: jeden, najnowszy rekord (klucz ADR-028), o ile jego rok >= `min_year`. Sciezka standardowa w obu przypadkach = dowiazanie do najnowszego lotu w przedziale (klucz ADR-028, [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) bez zmian — U8). | Jedna regula wyboru (ADR-028) i jedna regula dowiazania (ADR-030 (d)); przedzial jest tylko dodatkowym twardym filtrem na liscie kampanii. Dla `[L, inf)` najnowszy lot w przedziale jest najnowszym lotem w ogole, wiec `newest` + `min_year` niczego nie cofa i nie wymaga pobrania pozostalych lotow; dla gornej granicy najnowszy lot w przedziale nie jest najnowszym lotem arkusza, a wszystkie loty lokalnie = uzytkownik sam sklada/wybiera w QGIS (ADR-030 kontekst). |
+| P3a | **`--campaigns` z flaga roku.** Parser: `--campaigns` dostaje domyslnie sentinel (brak flagi), jak `--resolution`/`--vertical-crs` (`_resolve_pl_sentinels`). Rozwiazanie sentinela: bez `max_year` (bez flag roku albo samo `--min-year`) = `newest`; z `max_year` (`--max-year`, `--year`) = `all`. JAWNE `--campaigns newest` z `--year`/`--max-year` = `Error:` przed siecia; jawne `--campaigns newest --min-year` = dozwolone (to samo co bez `--campaigns`); jawne `--campaigns all` z dowolna flaga roku = `all` w przedziale. Biblioteka tak samo: `campaigns=None` domyslnie (rozwiazywany jak w CLI), jawne `campaigns="newest"` z `max_year` = `ValidationError`, z samym `min_year` dozwolone. LAZ: bez zmian ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) w obrebie przedzialu; `all` = bez deduplikacji; jawne `newest` z kazda flaga roku dozwolone) — Q8. | Jawne `newest` ("jeden, najnowszy lot") i gorna granica ("wszystkie loty do roku U", U9) sa sprzeczne: najnowszy lot do roku U nie jest najnowszym lotem arkusza, a dowiazanie na niego cofaloby sciezke standardowa ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) "nigdy wstecz"); ciche nadpisanie jawnej flagi powtorzyloby wzorzec bledu z 1.1. Z sama dolna granica sprzecznosci nie ma (U12, U13). LAZ nie ma `kampanie/`, a regula ADR-029 juz dzis zachowuje kazdy lot niepelny (NIE nigdy nie wypiera i nie jest wypierany), deduplikuje tylko pelne powtorzenia tej samej ramy — cel U9 (nie gubic lotow) jest spelniony bez zmiany; `newest`+`--year` dla LAZ to dzis udokumentowane zachowanie (ADR-029 "z `--year` regula dziala w obrebie roku"). |
+| P4 | **Kilka lotow w przedziale (U7, U10), strategia `all`:** wszystkie pobrane (P3); dowiazanie na najnowszy; po pobraniu Kartograf MIERZY pokrycie kazdego lotu arkusza (udzial waznych pikseli, sekcja 4.4) tylko wtedy, gdy arkusz ma w przedziale > 1 lot i najnowszy lot NIE jest pelny (TAK); gdy inny lot ma wieksze pokrycie niz najnowszy — `Info:` w CLI (6.3) i pola w sidecarze sciezki standardowej (`extra.flights`, `extra.better_coverage`, sekcja 7); kazdy sidecar kampanii dostaje `extra.coverage`, gdy zmierzono. Najnowszy pelny (TAK) = bez pomiaru i bez komunikatu. `newest` (samo `--min-year`) pobiera jeden lot — bez pomiaru. | Pomiar (sekcja 4.3): dwa-trzy loty w jednym roku to w realnych danych norma; skorowidz nie mierzy skali braku ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) kontekst: niepelny lot moze miec 0,9 % danych pelnego), wiec jedyna uczciwa informacja jest pomiar po pobraniu — a pobranie i tak nastepuje (P3). Dowiazanie sie NIE zmienia (U8). |
 | P5 | **Sprawdzenie wymaga PELNEJ listy kampanii arkusza** (wszystkie warstwy skorowidza), nie najnowszego rekordu z `record_cache`. Przy jakimkolwiek przedziale `newest` korzysta z `campaigns_cache` (lista), a nie z `record_cache`. Skan czesciowy (`scanned_from`, pomijanie warstw o gornym roku z nazwy < `min_year`) jest USUWANY: lista jest zawsze pelna. | Komunikat U4 ma wymienic WSZYSTKIE dostepne lata arkusza — po skanie czesciowym lata starsze od granicy sa nieznane. Gorny rok z nazwy warstwy nie pozwala pominac warstwy dla `max_year` (`2023iStarsze` zawiera wszystko starsze). Koszt: dla NMT EVRF2007 4 warstwy zamiast 1-3 zapytan GetFeatureInfo per arkusz, raz na 7 dni (TTL). Q6 rozstrzygniete (U12). |
-| P6 | **Wycinek `--target-crs` (ADR-027) NIE przyjmuje flag roku (U12, Q3).** `--year`, `--min-year`, `--max-year` z `--target-crs` = `Error:` przed siecia, kod 1 (dzis: `--min-year` i — przez `_reject_laz_only_opts` — `--year`); `--campaigns all` = `Error:` bez zmian. Biblioteka bez zmian: `prepare_pl_cutout`/`download_pl_cutout`/`run_pl_cutout` nie maja parametrow roku i skladaja najnowsze kampanie. | Nazwa wycinka nie niesie roku (ADR-030 errata 1 [Q2]); wycinki PL maja przejsc na WCS (backlog 0.7.2, pozycja (a)), ktory nie ma rocznikow — sufiks roku i obsluga przedzialu w wycinku z arkuszy bylyby kodem do usuniecia w tym samym cyklu. |
-| P7 | **CZ / `--country auto`:** `--year`, `--min-year`, `--max-year` to opcje kampanii PL — ta sama straz co dzis dla `--campaigns all`/`--min-year` (`_reject_campaign_opts_without_pl`): zadanie bez PL = `Error:`, kod 1; obszar PL+CZ pod `auto` = `Info:` raz, CZ pobierany w biezacej wersji; flagi roku NIE wchodza do `_pl_only_flags` (nie zawezaja `auto` do PL). | CUZK nie ma archiwum (ADR-030 errata 3) — roku nie da sie uszanowac; ciche zignorowanie dla CZ powtorzyloby blad z 1.1; odrzucenie calego zadania granicznego zlamaloby ADR-023 pkt 5 (zadanie PL+CZ ma dzialac). Spojne z (j), [Q9], [N-3]. |
-| P8 | **LAZ: "kafel zadania" = kafel wyboru referencyjnego.** Wybor referencyjny R = `select_newest_cover` po WSZYSTKICH rocznikach uslugi (z `--min-density`, `--vertical-crs`), czyli to, co uzytkownik dostalby bez flag roku. Kafel R o roku spoza przedzialu musi miec swoja czesc wspolna z obszarem pokryta kaflami z przedzialu (ta sama regula pokrycia co ADR-029, tolerancja 1 m); inaczej konflikt (U4) z latami kafli, ktorych rama przecina niepokryty kawalek. Czesc obszaru bez kafli w zadnym roku = jak dzis (bez ostrzezenia: obszar LAZ nie jest lista arkuszy). | Kafle roznych rocznikow maja rozne godla (PL-1992 vs PL-2000, inne ciecie), wiec "ten sam kafel w innym roku" da sie zdefiniowac tylko przez pokrycie; maszyneria (`select_newest_cover`, `uncovered_pieces`) juz istnieje. |
-| P9 | **Awaria skorowidza/WFS w fazie sprawdzania = przerwanie calego zadania** (`DownloadError`, kod 1, lista arkuszy, ktorych nie dalo sie sprawdzic), bez pobierania. Fallback I-1 (lokalna kampania bez sprawdzenia) dziala wylacznie bez flag roku — jak dzis bez `--min-year` (ADR-030 errata 5). | U6: warunek "kazdy arkusz ma rok Y" nie jest sprawdzalny bez odpowiedzi skorowidza; pobranie reszty byloby wynikiem czesciowym. Q5 rozstrzygniete (U12). |
+| P6 | **Wycinek `--target-crs` ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) NIE przyjmuje flag roku (U12, Q3).** `--year`, `--min-year`, `--max-year` z `--target-crs` = `Error:` przed siecia, kod 1 (dzis: `--min-year` i — przez `_reject_laz_only_opts` — `--year`); `--campaigns all` = `Error:` bez zmian. Biblioteka bez zmian: `prepare_pl_cutout`/`download_pl_cutout`/`run_pl_cutout` nie maja parametrow roku i skladaja najnowsze kampanie. | Nazwa wycinka nie niesie roku ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 1 [Q2]); wycinki PL maja przejsc na WCS (backlog 0.7.2, pozycja (a)), ktory nie ma rocznikow — sufiks roku i obsluga przedzialu w wycinku z arkuszy bylyby kodem do usuniecia w tym samym cyklu. |
+| P7 | **CZ / `--country auto`:** `--year`, `--min-year`, `--max-year` to opcje kampanii PL — ta sama straz co dzis dla `--campaigns all`/`--min-year` (`_reject_campaign_opts_without_pl`): zadanie bez PL = `Error:`, kod 1; obszar PL+CZ pod `auto` = `Info:` raz, CZ pobierany w biezacej wersji; flagi roku NIE wchodza do `_pl_only_flags` (nie zawezaja `auto` do PL). | CUZK nie ma archiwum ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 3) — roku nie da sie uszanowac; ciche zignorowanie dla CZ powtorzyloby blad z 1.1; odrzucenie calego zadania granicznego zlamaloby [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5 (zadanie PL+CZ ma dzialac). Spojne z (j), [Q9], [N-3]. |
+| P8 | **LAZ: "kafel zadania" = kafel wyboru referencyjnego.** Wybor referencyjny R = `select_newest_cover` po WSZYSTKICH rocznikach uslugi (z `--min-density`, `--vertical-crs`), czyli to, co uzytkownik dostalby bez flag roku. Kafel R o roku spoza przedzialu musi miec swoja czesc wspolna z obszarem pokryta kaflami z przedzialu (ta sama regula pokrycia co [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library), tolerancja 1 m); inaczej konflikt (U4) z latami kafli, ktorych rama przecina niepokryty kawalek. Czesc obszaru bez kafli w zadnym roku = jak dzis (bez ostrzezenia: obszar LAZ nie jest lista arkuszy). | Kafle roznych rocznikow maja rozne godla (PL-1992 vs PL-2000, inne ciecie), wiec "ten sam kafel w innym roku" da sie zdefiniowac tylko przez pokrycie; maszyneria (`select_newest_cover`, `uncovered_pieces`) juz istnieje. |
+| P9 | **Awaria skorowidza/WFS w fazie sprawdzania = przerwanie calego zadania** (`DownloadError`, kod 1, lista arkuszy, ktorych nie dalo sie sprawdzic), bez pobierania. Fallback I-1 (lokalna kampania bez sprawdzenia) dziala wylacznie bez flag roku — jak dzis bez `--min-year` ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 5). | U6: warunek "kazdy arkusz ma rok Y" nie jest sprawdzalny bez odpowiedzi skorowidza; pobranie reszty byloby wynikiem czesciowym. Q5 rozstrzygniete (U12). |
 | P10 | **Kombinacje flag:** `--year` z `--min-year` albo `--max-year` = `Error:` (CLI) / `ValidationError` (biblioteka: `year=` tylko w LAZ, patrz 8.3); `--min-year > --max-year` = blad; zakres 1900..2100 jak dzis. | `--year` jest skrotem; laczenie skrotu z granica jest albo redundantne, albo sprzeczne — jawny blad zamiast zgadywania. |
 
 ## 4. Definicje i fakty zmierzone
@@ -168,7 +168,7 @@ komendy — `_parser.py:356-359`, bez zmian).
   twardym filtrem (`kolor`, `gugik_orto.py:197-205`) — rok jest liczony w
   obrebie wariantu.
 - **LAZ:** `rok(kafel)` = `akt_rok` (`gugik_laz.py:764-765`); `akt_data`
-  (`LazTile.date`) rozstrzyga kolejnosc w roku (ADR-029).
+  (`LazTile.date`) rozstrzyga kolejnosc w roku ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)).
 - **Przedzial:** `[min_year, max_year]`, obie granice domkniete, kazda
   opcjonalna; `year=Y` == `[Y, Y]`. Rekord/kafel "w przedziale" =
   `rok` nie `None` i `min_year <= rok <= max_year`.
@@ -178,7 +178,7 @@ komendy — `_parser.py:356-359`, bez zmian).
 Dla arkusza (NMT/NMPT/orto) albo kafla referencyjnego (LAZ):
 
 - `lata(arkusz)` = posortowany zbior `rok(rekord)` po rekordach twardego
-  filtru ADR-028 ze WSZYSTKICH warstw skorowidza (lista jak
+  filtru [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) ze WSZYSTKICH warstw skorowidza (lista jak
   `select_campaign_records`, `skorowidz.py:282-305`).
 - Klasy:
   - **OK** — co najmniej jeden rekord w przedziale;
@@ -208,38 +208,38 @@ rozne `aktualnosc` w jednym roku:
 Orto: w fixtures rekordy tego samego arkusza i roku roznia sie wylacznie
 wielkoscia piksela (np. N-34-139-A-c-1-1 RGB 2024: 0,25 m; 7.173.21.01 RGB
 2020 i 2021: 0,05 m obok 0,25 m z 2017) — to warianty rozdzielczosci, nie
-loty; orto nie filtruje rozdzielczosci (ADR-028), wiec dla `--year` sa jedna
+loty; orto nie filtruje rozdzielczosci ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)), wiec dla `--year` sa jedna
 pula i wygrywa najnowszy `aktualnosc`. Prawdziwych dwoch lotow orto w jednym
 roku o tej samej wielkosci piksela fixtures nie zawieraja (do nagrania,
 sekcja 10.3).
 
 LAZ: obszar w2 (`tests/fixtures/gugik_laz/real_2026_10_06/`) ma po JEDNYM
 kaflu na rocznik (EVRF2007: 2022 PL-2000:S7, 2023 i 2025 PL-1992 to samo
-godlo; KRON86: 2012, 2018). ADR-029 odnotowuje realny przypadek dwoch
+godlo; KRON86: 2012, 2018). [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) odnotowuje realny przypadek dwoch
 dostaw NIE (arkusz niepelny) tego samego arkusza w 2025 (Wroclaw) —
 fixture do nagrania (sekcja 10.3).
 
 **Jak to dziala dzis:**
 
-- ADR-028 (`newest`): wygrywa maksimum `(aktualnosc, dt_pzgik, url)` — dla
+- [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (`newest`): wygrywa maksimum `(aktualnosc, dt_pzgik, url)` — dla
   N-34-139-C-a-3-1 jest to lot 2025-10-21 / 84183, NIEPELNY
   (`tests/test_real_gugik_responses.py:380-401` to przypina); CLI drukuje
   `Warning:` E13 o niepelnym arkuszu (`_warn_sheet_sidecars`).
-- ADR-030 (c): tozsamosc kampanii `<aktualnosc>_<id>` — dwa loty w roku to
+- [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (c): tozsamosc kampanii `<aktualnosc>_<id>` — dwa loty w roku to
   dwa katalogi `kampanie/2025-04-27_83233/` i `kampanie/2025-10-21_84183/`;
   `test_same_date_different_id_distinct_dirs_and_order`
   (`tests/test_campaigns.py:185`) pokrywa nawet te sama date z innym id.
 - `--campaigns all`: oba loty pobrane; dowiazanie na najnowszy
   (`manager.py:826-838`).
-- LAZ (ADR-029): w roku kolejnosc `akt_data` malejaco, potem gestosc; kafel
+- LAZ ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)): w roku kolejnosc `akt_data` malejaco, potem gestosc; kafel
   niepelny (`czy_ark_wypelniony = NIE`) nie pokrywa, wiec dwie dostawy NIE
   tego samego arkusza zostaja obie (`gugik_laz.py:187-196, 283-327`).
 
 **Decyzja dla przedzialu (U8-U10, U13, P3, P4):** przy strategii `all`
 wszystkie loty z przedzialu sa pobierane do `kampanie/` (samo `--min-year`
 pobiera jeden, najnowszy lot); dowiazanie wskazuje najnowszy lot (klucz
-ADR-028, bez preferencji pelnego arkusza, bez wyboru wg pokrycia); LAZ bez
-zmian w regule ADR-029 (loty niepelne i tak zostaja). Pokrycie lotow jest
+[ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), bez preferencji pelnego arkusza, bez wyboru wg pokrycia); LAZ bez
+zmian w regule [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) (loty niepelne i tak zostaja). Pokrycie lotow jest
 mierzone po pobraniu (4.4), a uzytkownik dowiaduje sie z `Info:` (6.3) i z
 sidecara (sekcja 7), gdy inny lot ma wieksze pokrycie niz najnowszy.
 
@@ -299,7 +299,7 @@ N-34-139-C-a-3-{1..4} z `--bbox`/`--geometry`/hierarchii.
 | T22 | LAZ, rocznik w usludze, brak kafli w czesci obszaru | w2, `--year 2024` (warstwa 2024 istnieje, w w2 pusta) | `Error: brak kafli LAZ z roku 2024 dla 1 z 1 kafli obszaru — nic nie pobrano:` / `  N-34-139-A-c-1-1-3-4 (2025, PL-1992): dostepne roczniki 2022, 2023, 2025` / podpowiedz `--min-year 2024` i `--max-year 2024`; kod 1 |
 | T23 | LAZ, rocznik nieobecny w usludze | `--year 2017` na EVRF2007 (warstwy 2018..2026) | `Error: rocznik 2017 nie istnieje w usludze EVRF2007 (dostepne: 2026, ..., 2018)` — jak dzis, bez GetFeature; dla przedzialu bez wspolnego rocznika z usluga: `Error: przedzial 2010-2017 nie ma rocznika w usludze EVRF2007 (dostepne: ...)` |
 | T24 | LAZ, obszar bez kafli w zadnym roku | bbox na morzu, `--year 2023` | jak dzis: `Error: No LAZ tiles found ...`, kod 1 (referencja pusta — nie ma z czym porownac) |
-| T25 | LAZ, dwie dostawy NIE tego samego arkusza w jednym roku | Wroclaw `6.150.13.16.4` (ADR-029), domyslnie i `--max-year 2025` | obie zostaja (NIE nie pokrywa) — ADR-029 bez zmian; zostaje tez kafel 2024 PL-1992 `M-33-35-A-c-4-4-3-2`, ktorego nie pokrywa zaden kafel TAK. `--year 2025` = konflikt P8 (pomiar 2026-10-10): rok 2025 ma tu tylko dostawy NIE, referencja 2024 zostaje niepokryta; `Error:` wymienia ja z latami `2019, 2022, 2024, 2025 (tylko arkusze niepelne)` (dopisek: decyzja uzytkownika 2026-10-10) |
+| T25 | LAZ, dwie dostawy NIE tego samego arkusza w jednym roku | Wroclaw `6.150.13.16.4` ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)), domyslnie i `--max-year 2025` | obie zostaja (NIE nie pokrywa) — ADR-029 bez zmian; zostaje tez kafel 2024 PL-1992 `M-33-35-A-c-4-4-3-2`, ktorego nie pokrywa zaden kafel TAK. `--year 2025` = konflikt P8 (pomiar 2026-10-10): rok 2025 ma tu tylko dostawy NIE, referencja 2024 zostaje niepokryta; `Error:` wymienia ja z latami `2019, 2022, 2024, 2025 (tylko arkusze niepelne)` (dopisek: decyzja uzytkownika 2026-10-10) |
 
 ## 6. CLI: flagi, komunikaty, kody wyjscia
 
@@ -410,12 +410,12 @@ porownac. Q4 rozstrzygniete (U12): stderr.
 | j.w. | `extra.available_years` (NOWE) | wszystkie lata arkusza w skorowidzu w chwili pobrania (lista int, rosnaco); tylko w przeplywie z przedzialem (tam lista jest znana) |
 | kampania NMT/NMPT/orto | `extra.coverage` (NOWE) | zmierzony udzial waznych pikseli lotu, 0..1 (4.4); tylko gdy mierzono (arkusz z > 1 lotem w przedziale, najnowszy nie TAK); orto bez nodata/alfa: brak pola |
 | j.w. | `request.campaigns` | strategia ROZWIAZANA z sentinela (P3a): `"all"` albo `"newest"` (samo `--min-year`) — sidecar opisuje, co zrobiono, nie jak wpisano flage |
-| sciezka standardowa (kopia sidecara kampanii + `link`) | `extra.flights` (NOWE) | wszystkie loty arkusza z przedzialu, malejaco wg klucza ADR-028: `[{"id", "date", "full_sheet", "coverage"}]` (`coverage` tylko gdy mierzono); tylko w przeplywie z przedzialem i strategia `all` |
+| sciezka standardowa (kopia sidecara kampanii + `link`) | `extra.flights` (NOWE) | wszystkie loty arkusza z przedzialu, malejaco wg klucza [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource): `[{"id", "date", "full_sheet", "coverage"}]` (`coverage` tylko gdy mierzono); tylko w przeplywie z przedzialem i strategia `all` |
 | j.w. | `extra.better_coverage` (NOWE) | `id` lotu o NAJWIEKSZYM pokryciu, gdy jest ono wieksze niz pokrycie lotu dowiazania (U10); brak pola = brak lepszego lotu albo najnowszy pelny (TAK) |
 | kafel LAZ | `request.min_year`, `request.max_year`, `request.year` | gdy podane (`year` dzis jest; `max_year` nowe) |
 | kafel LAZ | `extra.acquisition_date` (NOWE), `extra.full_sheet` (NOWE) | `akt_data`, `czy_ark_wypelniony` kafla — dwie dostawy tego samego arkusza w roku (T25) roznia sie dzis tylko `url` |
 
-`request` opisuje POBRANIE (ARCHITECTURE 3.2) — przy ponownym uruchomieniu z
+`request` opisuje POBRANIE ([ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1)) — przy ponownym uruchomieniu z
 innym przedzialem, ktory wybiera te sama kampanie, plik jest pomijany,
 a `request` zostaje z pierwszego pobrania. `extra.parent_request(s)` (N4)
 nie niesie flag roku — `_build_parent_request` opisuje obszar zadania
@@ -464,7 +464,7 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
      no_data: dict[godlo, NoCoverageError], conflicts: dict[godlo,
      tuple[int, ...]], failed: dict[godlo, DownloadError])`.
      `selected` = przy `all` WSZYSTKIE rekordy w przedziale, malejaco po
-     kluczu ADR-028; przy `newest` (samo `min_year`) jeden, najnowszy
+     kluczu [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource); przy `newest` (samo `min_year`) jeden, najnowszy
      rekord (P3).
   2. `conflicts` niepuste -> `YearRangeError` (wszystkie arkusze, z
      podpowiedziami); `failed` niepuste -> `DownloadError` (P9); nic nie
@@ -508,7 +508,7 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
 - `_resolve_all`: parametr `min_year` i pomijanie warstw usuniete (P5);
   `scanned_from`, `_covers`, `_partial_scan_no_coverage` usuniete; wpis
   `campaigns_cache` z `scanned_from` innym niz `None` = chybienie (jak wpisy
-  sprzed ADR-031, `skorowidz.py:594-599`).
+  sprzed [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100), `skorowidz.py:594-599`).
 - `available_years(godlo) -> tuple[int, ...]` (publiczna, z listy
   `_resolve_all`) — dla Hydrografu/QGIS: "jakie lata ma ten arkusz".
 
@@ -526,7 +526,7 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
 
 - `select_tiles(bbox, year=None, min_density=None, ..., campaigns="newest",
   min_year=None, max_year=None)`: domyslnie `newest` ZAWSZE (bez sentinela; takze
-  z przedzialem — LAZ nie ma `kampanie/`, a ADR-029 zachowuje loty
+  z przedzialem — LAZ nie ma `kampanie/`, a [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) zachowuje loty
   niepelne, P3a); jawne `newest` z przedzialem dozwolone (dzisiejsze
   zachowanie); `all` = bez deduplikacji w przedziale; Q8 rozstrzygniete (U12).
   `year=Y` == `min_year=max_year=Y`;
@@ -540,7 +540,7 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
   `C = select_newest_cover(w przedziale)` albo `select_all_intersecting`
   przy `all`; dla kazdego `r` w `R.tiles` o roku spoza przedzialu:
   czesc wspolna `r` z obszarem musi byc pokryta suma pelnych kafli `C`
-  (powiekszonych o `tolerance_m`, regula ADR-029); niepokryty kawalek ->
+  (powiekszonych o `tolerance_m`, regula [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)); niepokryty kawalek ->
   konflikt: lata = `akt_rok` wszystkich kafli (dowolny rok), ktorych rama
   przecina ten kawalek. Konflikty -> `YearRangeError({godlo_kafla: lata})`;
   bez konfliktow -> zwrot `C` (z `superseded` jak dzis).
@@ -563,7 +563,7 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
 - `--campaigns` sentinel rozwiazywany w tym samym miejscu (P3a): `None` ->
   `all` z `--max-year`/`--year`, inaczej `newest`; jawne `newest` +
   `--max-year`/`--year` = T26 (produkty arkuszowe; LAZ: `newest` dozwolone
-  — ADR-029 w obrebie przedzialu). Straze CZ
+  — [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) w obrebie przedzialu). Straze CZ
   (`_reject_campaign_opts_without_pl`) dzialaja na strategii ROZWIAZANEJ
   i na kazdej fladze roku (obszar PL+CZ z `--year` daje `Info:` jak dotad
   z `all`).
@@ -579,14 +579,14 @@ zadanie — rozroznienie klasami, nie trescia. Eksport z `kartograf`
 
 - Klucze `record_cache` i `campaigns_cache` BEZ zmian
   (`(product, resolution, vertical_crs, godlo)`; orto: `color` w polu
-  `resolution`, `gugik_orto.py:200`); granice lat poza kluczem (ADR-030
+  `resolution`, `gugik_orto.py:200`); granice lat poza kluczem ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)
   (h)) — filtr dziala na liscie po odczycie.
 - `campaigns_cache` staje sie jedynym zrodlem dla zadan z przedzialem
   (takze `newest`); `record_cache` sluzy wylacznie `newest` bez przedzialu.
   Konsekwencja: `--year` na arkuszu, ktory `newest` odwiedzil wczoraj,
   robi nowe zapytania (inna tabela) — raz na 7 dni.
 - Pole `scanned_from` przestaje byc zapisywane; istniejace wpisy z
-  `scanned_from != None` sa chybieniem (P5) — bez migracji, jak ADR-031.
+  `scanned_from != None` sa chybieniem (P5) — bez migracji, jak [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100).
 - `--force` = `MetadataCache(refresh=True)` bez zmian: faza 1 pyta skorowidz
   i ZAPISUJE liste.
 - LAZ: bez cache (jak dzis; lata uslugi w pamieci procesu,
@@ -605,7 +605,7 @@ N-34-139-C-a-3-{1..4}, warstwy 2023iStarsze/2024/2025/2026), helper
 
 | Test (nazwa robocza) | Warstwa | Przypadek |
 |---|---|---|
-| `test_resolve_campaigns_year_2025_c14_returns_both_flights` | provider | T14: -1 -> [84183, 83233] (malejaco, klucz ADR-028); -2 -> 3 loty |
+| `test_resolve_campaigns_year_2025_c14_returns_both_flights` | provider | T14: -1 -> [84183, 83233] (malejaco, klucz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)); -2 -> 3 loty |
 | `test_resolve_campaigns_explicit_newest_with_max_year_is_validation_error` | provider | T26/P3a: `campaigns="newest", max_year=2025` -> `ValidationError`; `campaigns="newest", min_year=2024` -> `[84183]`; `campaigns=None, max_year=2025` -> lista |
 | `test_resolve_campaigns_year_2024_c14_conflict_lists_years` | provider | T5: -1 -> `YearRangeError` z (2019, 2023, 2025) |
 | `test_resolve_campaigns_max_year_2022_c14` | provider | T8: -1 -> 2019 (73021), -2 -> 2022 |
@@ -658,7 +658,7 @@ przy samym `--max-year` (6.2).
 |---|---|---|
 | orto: dwa loty RGB o tej samej wielkosci piksela w jednym roku | T14 dla orto (w fixtures roznia sie pikselem) | GetFeatureInfo `text/html` na `SkorowidzeOrtofotomapy<rok>` dla arkusza z duzego miasta (np. Warszawa, Krakow — nalot wiosenny i jesienny); zapis `orto/<godlo>_<warstwa>.html` jak w README fixtures |
 | LAZ: obszar o dwoch kaflach referencyjnych, z ktorych jeden ma TYLKO nowszy rocznik | T22 na dwoch kaflach (czesciowy konflikt), podpowiedz | GetFeature per rocznik (jak C13) dla bboxa na skraju kampanii 2025 (np. granica nalotu warszawskiego); pliki `w3_EVRF2007_<rok>.xml` |
-| LAZ: dwie dostawy NIE tego samego arkusza w jednym roku | T25 | GetFeature 2025 dla Wroclawia (ADR-029) |
+| LAZ: dwie dostawy NIE tego samego arkusza w jednym roku | T25 | GetFeature 2025 dla Wroclawia ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)) |
 | NMT: arkusz PL-2000 z dwoma lotami w roku | regresja strefy w kluczu | C6-podobny (`6.129.30`) — w fixtures 1 lot/rok; wybor arkusza z `SkorowidzeNMT2025` po sprawdzeniu w QGIS |
 
 Stan nagran (2026-10-10, `tests/fixtures/gugik_laz/real_2026_10_10/`,
@@ -748,27 +748,27 @@ zadnych sciezek prywatnych w README).
 
 ### 11.3 Dokumenty
 
-- `docs/DECISIONS.md`: nowy ADR-032 (tresc = sekcje 2-3, 5-9 tego specu)
-  + erraty: ADR-030 (f) (stop zamiast pominiecia; `--max-year`), (g)/[Q5]
+- [`docs/DECISIONS.md`](../../DECISIONS.md): nowy [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (tresc = sekcje 2-3, 5-9 tego specu)
+  + erraty: [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (f) (stop zamiast pominiecia; `--max-year`), (g)/[Q5]
   (skan czesciowy usuniety), (h) (`campaigns_cache` dla `newest` z
   przedzialem), (i) (nowe pola), (j)/[Q2] (odrzucenie rozszerzone na
-  `--year`/`--max-year`); ADR-029 errata 1 (`--year` == przedzial,
+  `--year`/`--max-year`); [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) errata 1 (`--year` == przedzial,
   sprawdzenie pokrycia referencji).
   CRLF zachowac.
-- `docs/ARCHITECTURE.md` 3.2 (pola), 4.1, 4.3, 4.6, 4.7; `docs/USAGE.md`
-  sekcje 1 (przyklady) i 4 (kampanie); `docs/SCOPE.md` 2 (ograniczenia:
-  CZ bez roku); `docs/PROGRESS.md`.
+- [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (pola), 4.1, 4.3, 4.6, 4.7; [`docs/USAGE.md`](../../USAGE.md)
+  sekcje 1 (przyklady) i 4 (kampanie); [`docs/SCOPE.md` 2](../../SCOPE.md#2-scope---version-080) (ograniczenia:
+  CZ bez roku); [`docs/PROGRESS.md`](../../PROGRESS.md).
 
 ## 12. Pytania otwarte dla uzytkownika
 
 | # | Pytanie | Propozycja w specu |
 |---|---|---|
-| Q1 | Czy regula "konflikt = stop calego zadania" ma dotyczyc takze SAMEGO `--min-year` i SAMEGO `--max-year` (P1), czy tylko `--year`? Dzis `--min-year` pomija arkusz z `Warning:` (ADR-030 (f)). | ROZSTRZYGNIETE 2026-10-09 (U12): tak, kazdy przedzial. |
-| Q2 | ROZSTRZYGNIETE 2026-10-09 (U8-U11), doprecyzowane 2026-10-10 (U13): regula sciezki standardowej bez zmian (najnowszy lot, ADR-028 + ADR-030 (d)); `--year`/`--max-year` pobieraja wszystkie loty z przedzialu (`all` zawezone), samo `--min-year` jeden najnowszy; `Info:` + sidecar, gdy starszy lot ma wieksze zmierzone pokrycie, a najnowszy nie jest TAK; jawne `--campaigns newest` z `--year`/`--max-year` = `Error:` (P3a). | — |
-| Q2a | OPCJA (nierozstrzygnieta, U11): dodatkowa flaga zmieniajaca regule domyslna dowiazania — `--full-sheet` (dowiazanie na najnowszy lot z `calyArkuszWypelnionyTrescia = TAK`) albo `--min-coverage N` (dowiazanie na najnowszy lot o zmierzonym pokryciu >= N %). Jak by to weszlo: pomiar 4.4 juz istnieje w przeplywie z przedzialem; flaga przelaczalaby KLUCZ dowiazania z `(aktualnosc, dt_pzgik, url)` na `(spelnia prog, aktualnosc, dt_pzgik, url)` i wymagalaby (a) pobrania wszystkich lotow przed wyborem (z przedzialem — juz tak; bez przedzialu `newest` musialby pobierac loty az do pierwszego spelniajacego prog, od najnowszego), (b) zlamania ADR-030 (d) "dowiazanie nigdy wstecz" przy zmianie progu miedzy uruchomieniami (albo zapisu progu w `extra.link_rule` i przestawiania tylko przy tej samej regule), (c) orto bez nodata/alfa = prog niemierzalny. | Rekomendacja: NIE w tym specu — backlog 0.7.2 (c) proponuje zamiast zmiany reguly DRUGIE dowiazanie do najnowszego pelnego lotu (osobne drzewo), co nie lamie ADR-030 (d); rozstrzygniecie przy specu (c). Tu wystarczy pomiar + `Info:` + `extra.flights`. |
+| Q1 | Czy regula "konflikt = stop calego zadania" ma dotyczyc takze SAMEGO `--min-year` i SAMEGO `--max-year` (P1), czy tylko `--year`? Dzis `--min-year` pomija arkusz z `Warning:` ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (f)). | ROZSTRZYGNIETE 2026-10-09 (U12): tak, kazdy przedzial. |
+| Q2 | ROZSTRZYGNIETE 2026-10-09 (U8-U11), doprecyzowane 2026-10-10 (U13): regula sciezki standardowej bez zmian (najnowszy lot, [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) + [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d)); `--year`/`--max-year` pobieraja wszystkie loty z przedzialu (`all` zawezone), samo `--min-year` jeden najnowszy; `Info:` + sidecar, gdy starszy lot ma wieksze zmierzone pokrycie, a najnowszy nie jest TAK; jawne `--campaigns newest` z `--year`/`--max-year` = `Error:` (P3a). | — |
+| Q2a | OPCJA (nierozstrzygnieta, U11): dodatkowa flaga zmieniajaca regule domyslna dowiazania — `--full-sheet` (dowiazanie na najnowszy lot z `calyArkuszWypelnionyTrescia = TAK`) albo `--min-coverage N` (dowiazanie na najnowszy lot o zmierzonym pokryciu >= N %). Jak by to weszlo: pomiar 4.4 juz istnieje w przeplywie z przedzialem; flaga przelaczalaby KLUCZ dowiazania z `(aktualnosc, dt_pzgik, url)` na `(spelnia prog, aktualnosc, dt_pzgik, url)` i wymagalaby (a) pobrania wszystkich lotow przed wyborem (z przedzialem — juz tak; bez przedzialu `newest` musialby pobierac loty az do pierwszego spelniajacego prog, od najnowszego), (b) zlamania [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) "dowiazanie nigdy wstecz" przy zmianie progu miedzy uruchomieniami (albo zapisu progu w `extra.link_rule` i przestawiania tylko przy tej samej regule), (c) orto bez nodata/alfa = prog niemierzalny. | Rekomendacja: NIE w tym specu — backlog 0.7.2 (c) proponuje zamiast zmiany reguly DRUGIE dowiazanie do najnowszego pelnego lotu (osobne drzewo), co nie lamie ADR-030 (d); rozstrzygniecie przy specu (c). Tu wystarczy pomiar + `Info:` + `extra.flights`. |
 | Q3 | Wycinek `--target-crs` z przedzialem: wspierac z sufiksem `_y<...>` w nazwie, czy utrzymac odrzucenie z errata 1 [Q2] (teraz dla trzech flag)? | ROZSTRZYGNIETE 2026-10-09 (U12): odrzucenie dla trzech flag (P6). |
 | Q4 | `Info:` o wielu lotach w przedziale (6.3): zawsze na stderr (takze z `-q`), czy tylko w logu (`logger.info`)? | ROZSTRZYGNIETE (U12): stderr, jak `Info:` o kaflach LAZ. |
 | Q5 | Awaria skorowidza dla jednego arkusza w fazie sprawdzania: przerwac cale zadanie (P9), czy sprawdzic reszte, pobrac ja i zglosic ten arkusz jako porazke (kod 1, wynik czesciowy)? | ROZSTRZYGNIETE (U12): przerwac. |
 | Q6 | Usunac skan czesciowy `all --min-year` (P5; koszt 1-3 zapytania/arkusz/7 dni), czy zachowac go dla `all --min-year` bez `--max-year` i akceptowac, ze komunikat konfliktu nie wymieni lat starszych od granicy? | ROZSTRZYGNIETE (U12): usunac. |
 | Q7 | LAZ: czy czesc obszaru bez kafli w ZADNYM roczniku ma dostac `Warning:` (analog U3 dla arkuszy)? Dzis LAZ milczy (obszar nie jest lista arkuszy). | ROZSTRZYGNIETE (U12): bez zmian (poza zakresem). |
-| Q8 | LAZ z flaga roku: zostawic ADR-029 w obrebie przedzialu (pelne powtorzenia tej samej ramy deduplikowane, loty niepelne zawsze zostaja; jawne `newest` dozwolone) czy pobierac WSZYSTKIE kafle z przedzialu bez deduplikacji (`all`)? | ROZSTRZYGNIETE (U12): zostawic ADR-029. |
+| Q8 | LAZ z flaga roku: zostawic [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) w obrebie przedzialu (pelne powtorzenia tej samej ramy deduplikowane, loty niepelne zawsze zostaja; jawne `newest` dozwolone) czy pobierac WSZYSTKIE kafle z przedzialu bez deduplikacji (`all`)? | ROZSTRZYGNIETE (U12): zostawic ADR-029. |

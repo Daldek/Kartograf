@@ -6,8 +6,8 @@ Docs-only, bez kodu i testow (zgodnie z brief: "dowody mutacyjne" nie dotycza te
 Wykonano Step 1-6 z briefu:
 1. Zweryfikowano na zywym kodzie wszystkie twierdzenia z briefu.
 2. Podmieniono akapit w `CLAUDE.md` (semantyka `--force`).
-3. Podmieniono akapit "Decyzja" w `docs/DECISIONS.md` (ADR-027, selekcja arkuszy R-01).
-4. Podmieniono akapit "Konsekwencje" w `docs/DECISIONS.md` (ADR-027, semantyka `--force` + adnotacja korekty).
+3. Podmieniono akapit "Decyzja" w [`docs/DECISIONS.md`](../../../DECISIONS.md) ([ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp), selekcja arkuszy R-01).
+4. Podmieniono akapit "Konsekwencje" w [`docs/DECISIONS.md`](../../../DECISIONS.md) ([ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp), semantyka `--force` + adnotacja korekty).
 5. `grep` na bledne sformulowania poza `docs/research/`/`docs/superpowers/` — brak wynikow.
 6. Commit na `develop`.
 
@@ -91,9 +91,9 @@ odniesieniem do review max 2026-08-30 (znaleziska 5-6).
 $ grep -rn "odswiez albo nic\|kasuje TAKZE\|wplywa wylacznie na crop" CLAUDE.md README.md docs/ --include=*.md | grep -v "docs/research/\|docs/superpowers/"
 ```
 Wynik: brak (0 linii) — zgodnie z oczekiwaniem briefu. Sformulowania nadal wystepuja w
-`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md` (raport
+[`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`](../../2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md) (raport
 historyczny — poza zakresem, bez zmian, jak nakazuje brief) oraz w
-`docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md` (plan tej fali,
+[`docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md`](../../../superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md) (plan tej fali,
 edytowany rownolegle przez inny agent — nie dotykany).
 
 ## Pliki zmienione
@@ -125,7 +125,7 @@ Sonnet z tego srodowiska dla tego zadania).
   brzmienia z briefu (co brief dopuszczal w razie rozbieznosci).
   Kotwice linii w briefie (`CLAUDE.md:297-298`, `DECISIONS.md:1034-1040` /`1046-1048`) okazaly
   sie scisle trafne — bez przesuniec.
-- Plik `docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md`
+- Plik [`docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md`](../../../superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md)
   (edytowany rownolegle przez innego agenta) nie byl dotykany ani stage'owany — `git add`
   ograniczony do `CLAUDE.md docs/DECISIONS.md` zgodnie z instrukcja kontrolera.
 - Brak watpliwosci co do tresci zmiany. Jedyna rzecz do odnotowania: R2 (COMMON-CONTEXT) mowi,

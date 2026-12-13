@@ -1,7 +1,7 @@
 # L2-wycinki-siatka — wycinek NMT PL `--target-crs` na zywych danych GUGiK (2026-09-29)
 
 **Status: mechanika wycinka DZIALA, tresc NIE jest wiarygodna.** Siatka, crop, warp, sidecar,
-"Skipped", `--force` i API biblioteki zachowuja sie zgodnie z ARCHITECTURE 4.3 na realnych arkuszach
+"Skipped", `--force` i API biblioteki zachowuja sie zgodnie z [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) na realnych arkuszach
 1 m i 5 m (12 wycinkow zweryfikowanych piksel po pikselu). Wyboru PLIKU arkusza w
 `GugikProvider._get_opendata_url` nie da sie jednak obronic: na zywo dostarcza on po cichu
 starsze kampanie (przy chwilowych bledach GUGiK), pliki 0,5 m w miejsce 1 m (wycinek "1m" w 0,5 m,
@@ -148,7 +148,7 @@ komunikatu `download/cutout.py:306-312` poleca te droge. Pokrewne: L1 BUG-L1-4, 
 przeszly probe (tylko `isfinite`). Dla 2180 -> 5514 to zawsze "S-JTSK to ETRS89 (3)" (Helmert
 slowacki, obszar 16,84-22,56°E / 49,0-49,61°N). Pomiar (`logs/op_5514_candidates.txt`): wobec
 czeskiej "(1)" (obszar CZ) — 1,96 m (Klodzko), 1,15 m (Cieszyn; zgodne z researchem 2026-08-10:
-~1,1 m). Sidecar wycinka pisze `(0.5 m)`. To swiadomy wybor z `docs/research/2026-08-10-czechy-dmr-zabaged.md`
+~1,1 m). Sidecar wycinka pisze `(0.5 m)`. To swiadomy wybor z [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../2026-08-10-czechy-dmr-zabaged.md)
 (tabela 7.1), ale research sam oznaczyl brak kontroli `area_of_use` jako "DO ZMIANY"
 (`2026-08-11-etap1-rekonesans.md` 7c). Istotne dla R6 (styk wycinkow PL i CZ w 5514) — do L4.
 

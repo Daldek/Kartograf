@@ -2,7 +2,7 @@
 
 Finalny review calej fali (fable) dal werdykt "With fixes": 0 Critical, 2 Important,
 11 Minor. Pelny raport z file:line, dowodami i mutacjami:
-`final-review-report.md` (ten katalog) — przeczytaj sekcje Issues (I-1, I-2, m-1..m-11)
+[`final-review-report.md`](final-review-report.md) (ten katalog) — przeczytaj sekcje Issues (I-1, I-2, m-1..m-11)
 i "Mutacje". Ta fala naprawia ponizsza liste — i NIC poza nia. Wspolne zasady:
 `IMPLEMENTER_COMMON.md` + `COMMON-CONTEXT.md` (ten katalog) — przeczytaj je najpierw.
 
@@ -64,8 +64,8 @@ Testy w `tests/test_gugik_provider.py` (obok testow `_get_opendata_url`):
   (c) istniejacy test "wszystkie warstwy bez arkusza -> NoCoverageError" musi dalej
       przechodzic bez zmian.
 Mutacja: usun straz -> (a) i (b) FAIL.
-Dokumentacja: `docs/CHANGELOG.md` 0.7.0 (`### Fixed` albo dopisek do istniejacego wpisu
-R5/"brak pokrycia niepewny" — wybierz, gdzie czytelniej); `docs/ARCHITECTURE.md` 4.3,
+Dokumentacja: [`docs/CHANGELOG.md`](../../CHANGELOG.md) 0.7.0 (`### Fixed` albo dopisek do istniejacego wpisu
+R5/"brak pokrycia niepewny" — wybierz, gdzie czytelniej); [`docs/ARCHITECTURE.md` 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14),
 krok o R5: jedno-dwa zdania o strazy + pozostala granica ("strona bledu z 200 bez
 znacznikow OGC nadal liczy sie jako brak pokrycia — checklista live").
 
@@ -73,7 +73,7 @@ znacznikow OGC nadal liczy sie jako brak pokrycia — checklista live").
 
 `kartograf/download/cutout.py::_bbox_to_2180` porownuje `bbox.crs` doslownie
 (`== "EPSG:2180"`, `in _CZ_CRS`); wywolanie biblioteczne z `"epsg:5514"` idzie po cichu
-niepinowanym transformerem (obejscie ADR-024 w nowym publicznym API). Znormalizuj
+niepinowanym transformerem (obejscie [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) w nowym publicznym API). Znormalizuj
 porownanie (np. `bbox.crs.strip().upper()` dla obu warunkow; `providers/cuzk/*` nie
 modyfikuj). Test (`tests/test_pl_cutout.py`): `prepare_pl_cutout(BBox(..., "epsg:5514"),
 "EPSG:2180", ...)` daje `bbox_2180` IDENTYCZNY z wariantem `"EPSG:5514"`; warunek
@@ -126,7 +126,7 @@ Kazde zdanie sprawdz na zywym kodzie (numery linii od reviewera moga sie przesun
 
 ## Czego NIE robic
 
-- `docs/PROGRESS.md` — nie dotykaj (zamkniecie fali robi kontroler).
+- [`docs/PROGRESS.md`](../../PROGRESS.md) — nie dotykaj (zamkniecie fali robi kontroler).
 - `kartograf/providers/cuzk/*`, `kartograf/transform/raster.py` — bez zmian.
 - Zadnych pozycji spoza listy (m-3, m-4, m-5, m-11 i "ZOSTAW" z triazu sa rozstrzygniete
   jako backlog — ledger).
@@ -134,7 +134,7 @@ Kazde zdanie sprawdz na zywym kodzie (numery linii od reviewera moga sie przesun
 ## Commity (Conventional Commits, polski ASCII; stopka wg Twojego system-remindera)
 
 Pogrupuj logicznie, np.: `test(cli): ...` (1), `fix(gugik): ...` (2), `fix(download): ...`
-(3), `docs: ...` (4-6, z CHANGELOG). Mutacje wykonuj PO commicie danej grupy.
+(3), `docs: ...` (4-6, z [CHANGELOG](../../CHANGELOG.md)). Mutacje wykonuj PO commicie danej grupy.
 
 ## Brama na koniec
 
@@ -144,6 +144,6 @@ mypy: diff listy wobec `mypy-baseline.txt` (zero nowych). `git status --short` c
 
 ## Raport
 
-Pelny raport: `final-fix-report.md` (ten katalog) — per pozycja: co zmieniono (file:line),
+Pelny raport: [`final-fix-report.md`](final-fix-report.md) (ten katalog) — per pozycja: co zmieniono (file:line),
 testy RED/GREEN, mutacje (zmiana, komenda, fragment FAIL, PASS po przywroceniu), zmierzone
 liczby; brama. Odpowiedz kontrolerowi krotkim kontraktem z `IMPLEMENTER_COMMON.md`.

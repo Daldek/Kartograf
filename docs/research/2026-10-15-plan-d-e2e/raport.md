@@ -55,7 +55,7 @@ metadanych lokalnie. Ujemne wspolrzedne EPSG:5514 podawane jako `--bbox=...`
    wobec 24; caly kraj bez `BBOX`: 532), a typ nie ma geometrii w GML
    (relacja dwoch odcinkow). Pobranie obszaru konczylo sie bledem
    kompletnosci - wynik obszaru ma teraz `WatercourseLink` i `HydroNode`,
-   skrzyzowania sa w pliku krajowym (ADR-042 errata 2).
+   skrzyzowania sa w pliku krajowym ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) errata 2).
 2. Usluga PRG WFS zwrocila raz HTTP 400 "Internal Server Error" dla
    zapytania `hits`; Kartograf nie ponawia 4xx - powtorka polecenia
    pobrala brakujacy plik (pliki innych krajow zostaja).

@@ -26,18 +26,18 @@ Fala naprawcza po review max z 2026-08-30 (15 znalezisk w torze wycinka PL
   `FileStorage.get_raw_path(uklad=)`.
 - `storage.py`: `prune_empty_dirs`, szablony segmentow z rejestru; `descriptor.py`:
   pusty wymiar -> `ValidationError`.
-- Dokumentacja: ARCHITECTURE 4.3 przepisana, ADR-027 uzupelnienia, CLAUDE.md,
-  CHANGELOG, README (przyklad biblioteki), SCOPE.
+- Dokumentacja: [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) przepisana, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) uzupelnienia, CLAUDE.md,
+  [CHANGELOG](../../CHANGELOG.md), README (przyklad biblioteki), [SCOPE](../../SCOPE.md).
 
 ## Wejscia (czytaj w tej kolejnosci)
 
 1. `COMMON-CONTEXT.md` (w tym katalogu) — R1-R6, fakty 1-11, Global Constraints.
    To wiazaca soczewka. R1-R6 sa decyzjami uzytkownika i sa nadrzedne wobec raportu
    review max tam, gdzie sie roznia.
-2. Spec: `docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`
+2. Spec: [`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`](../2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md)
    (15 znalezisk z file:line — czego fala miala dotyczyc).
 3. Plan (argument specu; czytaj sekcje, ktorych potrzebujesz, nie musisz calosci):
-   `docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md` —
+   [`docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md`](../../superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md) —
    "Przeglad zadan", "Poza zakresem", "Review Focus", "Zakonczenie".
 4. Pakiet diffu calej fali (bez planu i raportow research):
    `review-final-81e71cb..84bd0a8.diff` (~354 KB — czytaj partiami, powiedz w raporcie,
@@ -74,9 +74,9 @@ C. **Wspolny `mosaic_and_crop` a tor CZ**: tor CZ jest zamrozony
    (`providers/cuzk/*` bez zmian). Czy wywolanie CZ (`providers/cuzk/client.py`, bez
    nowych parametrow) zachowuje sie identycznie jak przed fala (leniwe zrodla to jedyna
    zmiana, ktora go dotyczy).
-D. **Kod vs dokumentacja**: ARCHITECTURE 4.3, ADR-027 (+ uzupelnienia 2026-09-28),
-   CLAUDE.md (punkty o `--target-crs`, drzewo modulow, uklad data/), CHANGELOG 0.7.0,
-   README (przyklad biblioteki), SCOPE. Kazde twierdzenie o zachowaniu, ktore wybierzesz
+D. **Kod vs dokumentacja**: [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (+ uzupelnienia 2026-09-28),
+   CLAUDE.md (punkty o `--target-crs`, drzewo modulow, uklad data/), [CHANGELOG](../../CHANGELOG.md) 0.7.0,
+   README (przyklad biblioteki), [SCOPE](../../SCOPE.md). Kazde twierdzenie o zachowaniu, ktore wybierzesz
    do sprawdzenia, weryfikuj na zywym kodzie (w tej galezi dokumenty klamaly czesciej
    niz kod — w historii projektu 8 razy).
 E. **Zgodnosc z Global Constraints**: tor CZ i `transform/raster.py` bez zmian
@@ -126,7 +126,7 @@ do odczytu. Na koniec `git status --short` MUSI byc pusty (poza katalogiem
 
 ## Wyjscie
 
-Pelny raport zapisz do `final-review-report.md` (w tym katalogu) w formacie:
+Pelny raport zapisz do [`final-review-report.md`](final-review-report.md) (w tym katalogu) w formacie:
 ### Strengths / ### Issues (#### Critical / #### Important / #### Minor — kazdy:
 file:line, co jest zle, dlaczego to wazne, jak naprawic) / ### Nazwane ryzyka A-G
 (co sprawdzone, wynik) / ### Triaz ledgera / ### Mutacje (co, wynik) /

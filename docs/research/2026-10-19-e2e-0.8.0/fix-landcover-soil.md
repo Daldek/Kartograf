@@ -35,8 +35,8 @@ Incydent procesowy: pierwsza edycja `kartograf/providers/soilgrids.py` poszla sc
 - NIE zweryfikowane na zywo: (a) CLC1990 dla PL (DLR WMS odpowiada HTTP 502 przez caly czas sesji; sciezka DLR pokryta testem offline), (b) limit BDOT10k na prawdziwym obszarze calej Polski - PRG WFS odpowiada teraz HTTP 400 na duze BBOX (takze `--check-updates`), wiec limit sprawdzony tylko offline (101 powiatow, `HEAD` 48 MB, brak pobrania); (c) CLMS GeoTIFF (brak poswiadczen) - kontrola pustego obrazu dotyczy tylko podgladu WMS.
 
 ## Dokumentacja
-USAGE 1.5 (CORINE/SoilGrids/BDOT10k), 1.8 (limit obejmuje BDOT10k), 5 (jednostki, ocs, okno), 7 (all_nodata); PRD 3.5 (58 klas), 3.6 (lata WMS), 3.7 (tabela jednostek); ARCHITECTURE 4.8 (sygnal SoilGrids/ocd, podglad, units, BDOT10k limit i klasy); `--help`/`list-layers`/katalog generowane z kodu; `llms.txt`.
-Nie edytowane (wg zasad): CHANGELOG, PROGRESS, DECISIONS.
+[USAGE 1.5](../../USAGE.md#15-land-cover-soils-hsg-cache) (CORINE/SoilGrids/BDOT10k), 1.8 (limit obejmuje BDOT10k), 5 (jednostki, ocs, okno), 7 (all_nodata); [PRD 3.5](../../PRD.md#35-feature-bdot10k-land-cover---gugik) (58 klas), 3.6 (lata WMS), 3.7 (tabela jednostek); [ARCHITECTURE 4.8](../../ARCHITECTURE.md#48-land-cover-and-soils-bdot10k-bdoo-corine-zabaged-data50-data250-soilgrids) (sygnal SoilGrids/ocd, podglad, units, BDOT10k limit i klasy); `--help`/`list-layers`/katalog generowane z kodu; `llms.txt`.
+Nie edytowane (wg zasad): [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md), [DECISIONS](../../DECISIONS.md).
 
 ## Propozycja wpisu CHANGELOG (sekcja nadchodzacego wydania, ASCII)
 - CORINE: podglad WMS dziala dla 2012, 2006 i 2000 (warstwa rastrowa roku z GetCapabilities uslugi EEA; dotad `LayerNotDefined`); obraz w calosci przezroczysty (np. 1990 dla Polski, obszar poza Europa) to `no_coverage` bez zapisu wersji; blad roku z nazwa flagi; `Warning` gdy `CLMS_CREDENTIALS` jest ustawione, ale nieuzywalne (powod z proxy).
@@ -46,8 +46,8 @@ Nie edytowane (wg zasad): CHANGELOG, PROGRESS, DECISIONS.
 - `llms.txt`: poprawiony przyklad `landcover list-layers` (wymaga `--product`).
 
 ## Erraty ADR (propozycja)
-- ADR-044/045 (sidecar land cover/soil): `extra.units` i `extra.all_nodata` dla SoilGrids; `extra.source.classes` dla BDOT10k z `--layers`.
-- ADR-043 errata 3 (limit obszaru): obejmuje biezace paczki i archiwum BDOT10k (`within_volume` publiczne).
+- [ADR-044](../../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)/045 (sidecar land cover/soil): `extra.units` i `extra.all_nodata` dla SoilGrids; `extra.source.classes` dla BDOT10k z `--layers`.
+- [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) errata 3 (limit obszaru): obejmuje biezace paczki i archiwum BDOT10k (`within_volume` publiczne).
 
 ## Decyzje do potwierdzenia
 1. Wydanie `ocd` = wydanie mapy `clay` (ISRIC nie podaje wydania w `ocd.map`; dokumentacja ISRIC liczy ocd do 2.0). Alternatywa: sygnal `none` dla `ocd` (etykieta = data).

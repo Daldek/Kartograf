@@ -36,7 +36,7 @@ Przebieg wstepny na `405d3fd` + niezacommitowanych zmianach Task 7-8 (pozniej
 
 - NMT PL 1 m: arkusz 1:5000 `M-34-64-D-d-1-2` (Krakow), lot `83137`
   (2025-04-28), plik ASC 37 004 903 B. Ta sama suma `e041a794...` co probka
-  z 2026-10-13 (`docs/research/2026-10-13-katalog-produktow/probki.md`).
+  z 2026-10-13 ([`docs/research/2026-10-13-katalog-produktow/probki.md`](../2026-10-13-katalog-produktow/probki.md)).
 - BDOT10k: powiat `2476` (Swietochlowice) - najmniejsza paczka GPKG sposrod
   sprawdzonych miast na prawach powiatu (`HEAD` paczek `schemat2021/GPKG`:
   2476 - 3 421 022 B, 2474 - 4 705 002 B, 2264 - 5 101 215 B, 2463 -
@@ -47,7 +47,7 @@ Przebieg wstepny na `405d3fd` + niezacommitowanych zmianach Task 7-8 (pozniej
   mean`) i wejscie `clay` zadania `gleby-hsg` to ta sama wersja w magazynie.
 - CZ: arkusz SM5 `CTES96` (DMR 4G 5 m, `Bpv`), ZIP z openzu 752 795 B, plik
   TIFF 780 401 B. Ta sama suma `a1e327bb...` co w E2E magazynu z 2026-10-12
-  (`docs/research/2026-10-12-store-e2e/raport.md`, etykieta wtedy
+  ([`docs/research/2026-10-12-store-e2e/raport.md`](../2026-10-12-store-e2e/raport.md), etykieta wtedy
   `2026-10-12`).
 
 ## 1. Projekt A: `init`, `add`, `download`, `status`, `verify`
@@ -288,7 +288,7 @@ Wynik kopii zalezy wiec od tego, co czytalo magazyn tuz przed `rsync`:
 Kopia jest zawsze poprawna dla projektu (przypiecia wskazuja pliki wersji,
 sumy zgodne), ale sciezki standardowe przestaja byc dowiazaniami wersji
 i kopia zajmuje do 2,75 x wiecej miejsca. Rekomendacja dla dokumentacji
-przenoszenia magazynu (spec 3.2, USAGE): uwaga, ze na udzialach SMB/cifs
+przenoszenia magazynu (spec 3.2, [USAGE](../../USAGE.md)): uwaga, ze na udzialach SMB/cifs
 `rsync -aH` moze nie zachowac dowiazan twardych - kopiowac po stronie
 serwera albo z hosta z lokalnym dostepem do systemu plikow i sprawdzic
 zajetosc kopii.
@@ -390,7 +390,7 @@ w smoke pochodza z tresci fake'a (ASC z tekstem), nie z produktu.
 2. BDOT10k nie ma taniego sygnalu: `--check-updates` = `nie da sie sprawdzic
    bez pobrania (--force)`, `--upgrade` zostaje przy wersji lokalnej
    z `Info:`; porownanie wymaga `--force` (tu 3,4 MB; paczka powiatu 1465 ma
-   88 MB wg `docs/research/2026-10-12-store-e2e/raport.md`).
+   88 MB wg [`docs/research/2026-10-12-store-e2e/raport.md`](../2026-10-12-store-e2e/raport.md)).
 3. Etykiety BDOT10k i SM5 to data pobrania: odtworzenie innego dnia zmieni
    `version` i `label` przy tej samej sumie (dozwolone, spec 4.6). Na zywo
    nie sprawdzone (odtworzenie tego samego dnia); pokrywa to test offline

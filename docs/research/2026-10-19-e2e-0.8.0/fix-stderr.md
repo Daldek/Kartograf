@@ -1,6 +1,6 @@
 # fix-stderr (branch fix/e2e-stderr)
 
-Contract: USAGE 9.2 - with `--json` stderr is empty except HTTP retry lines and `KARTOGRAF_DEBUG`; text mode has no bare Python lines.
+Contract: [USAGE](../../USAGE.md) 9.2 - with `--json` stderr is empty except HTTP retry lines and `KARTOGRAF_DEBUG`; text mode has no bare Python lines.
 
 ## Findings
 
@@ -13,7 +13,7 @@ Contract: USAGE 9.2 - with `--json` stderr is empty except HTTP retry lines and 
 ### Unprefixed logger lines - FIXED (decision: prefix in text, drop in `--json`, not Notice)
 Affected: `Pominieto wersje o niezgodnym sha256` (e2e-E P3-2a), `Pominieto wersje bez czytelnego sidecara` (e2e-A P3-19, B P3-12, C P3-11, D P3-9), and in general EVERY library `logger.warning/error` outside `kartograf.transport.http` (sidecar write failures, links, index_records...). Root cause: only the HTTP logger had a handler, so Python's `logging.lastResort` printed every other record as a bare message, also with `--json`.
 - Why not `Notice`: `versions.read_version`/`list_versions` are low-level read paths (also store readers: `iter_store`, `project verify/status`) with no `NoticeSink`/result in reach; plumbing a sink through every caller would change many signatures for diagnostics that are either transient (parallel write races: "repaired by the next write of the same content", final state correct) or already reported by the command result (`project verify` reports "sidecar wersji niezgodny z nazwa wersji"). A generic log->notice bridge would need to inject into ~36 typed result documents.
-- Change: `cli/commands.py`: `_StderrLines` handler is now installed on the `kartograf` logger (was `kartograf.transport.http`) by `_stderr_lines(as_json)` in `main`. Text mode: all WARNING/ERROR records become `Warning:`/`Error:` lines. `--json`: only `kartograf.transport.http` records pass (retry lines, as before); `KARTOGRAF_DEBUG` lets everything through. No notice codes added (USAGE 2 table / catalog unchanged).
+- Change: `cli/commands.py`: `_StderrLines` handler is now installed on the `kartograf` logger (was `kartograf.transport.http`) by `_stderr_lines(as_json)` in `main`. Text mode: all WARNING/ERROR records become `Warning:`/`Error:` lines. `--json`: only `kartograf.transport.http` records pass (retry lines, as before); `KARTOGRAF_DEBUG` lets everything through. No notice codes added ([USAGE 2](../../USAGE.md#2-python-library) table / catalog unchanged).
 - Tests: `tests/test_cli_errors.py` `test_library_warnings_are_not_on_stderr_in_json_mode`, `..._are_prefixed_in_text_mode`, `..._pass_with_debug_in_json_mode` (real `list_versions` skipped-version path; the first two fail before; use `propagate=False` to expose `lastResort` like the existing cz test). Existing `test_http_retry_lines_stay_on_stderr` unchanged.
 - Live: tampered sidecar sha256 in the fix-stderr store, `boundaries download ... --check-updates`: `--json` rc 0, stderr 0 B (before: bare line); text: `Warning: Pominieto wersje o niezgodnym sha256: <dir>` (before: bare).
 
@@ -28,14 +28,14 @@ Affected: `Pominieto wersje o niezgodnym sha256` (e2e-E P3-2a), `Pominieto wersj
 - Other `logger.error` calls in `auth/client.py` (download_file, truncated body, startup) now go through the same bridge: `Error:` line in text, dropped in `--json` (their failures also return False -> DownloadError).
 
 ## Docs changed
-`docs/USAGE.md` 9.2 point 2 (what passes/doesn't on stderr, pyproj warning); `docs/ARCHITECTURE.md` (transform/crs section: warning suppression; 4.11 errors paragraph: `_StderrLines` policy).
+[`docs/USAGE.md`](../../USAGE.md) 9.2 point 2 (what passes/doesn't on stderr, pyproj warning); [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (transform/crs section: warning suppression; 4.11 errors paragraph: `_StderrLines` policy).
 
 ## Proposed CHANGELOG (Polish, ASCII) - "Naprawiono"
-- Stderr zgodny z kontraktem `--json` (USAGE 9.2) w czystej instalacji: ostrzezenie pyproj `Best transformation is not available` (brak siatki PROJ CUZK; availability CZ/auto, `--bbox-crs EPSG:3045`, warp TM33, wycinek CZ) nie jest drukowane - przypieta polityka wybiera operacje sama (`transform/crs.py`).
+- Stderr zgodny z kontraktem `--json` ([USAGE](../../USAGE.md) 9.2) w czystej instalacji: ostrzezenie pyproj `Best transformation is not available` (brak siatki PROJ CUZK; availability CZ/auto, `--bbox-crs EPSG:3045`, warp TM33, wycinek CZ) nie jest drukowane - przypieta polityka wybiera operacje sama (`transform/crs.py`).
 - Rekordy loggera biblioteki (np. `Pominieto wersje o niezgodnym sha256`, `Pominieto wersje bez czytelnego sidecara`) nie sa juz drukowane jako surowe linie: w trybie tekstowym maja prefiks `Warning:`/`Error:`, z `--json` stderr zostaje pusty (poza ponowieniami HTTP i `KARTOGRAF_DEBUG`).
 - Blad zadania CLMS przez proxy niesie przyczyne w komunikacie bledu (`Zadanie przez proxy nie powiodlo sie: ...`) zamiast linii `Proxy request failed` na stderr w `--json`.
 
-ADR errata: none needed (ADR-046 stderr contract unchanged; implementation now matches it).
+ADR errata: none needed ([ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) stderr contract unchanged; implementation now matches it).
 
 ## Additional change: duplicate sidecar warning
 `sources/sidecar.py::pl_sheet_horizontal_crs` logged at WARNING the same fact that `download_data` reports as the `SHEET_CRS_MISMATCH` notice (Z3: the library does not log what a notice carries). Before: a bare duplicate line (also in `--json`); with the new handler it would be a doubled `Warning:` (caught by `tests/test_cli.py::TestSheetCrsMismatchWarning`). Now `logger.debug`; the mismatch stays visible as the notice and in the sidecar (`horizontal_crs`, `extra.source.declared_crs`). Tests in `tests/test_sidecar.py` no longer pin the log (kept the CRS assertions). Side effect: direct `DownloadManager` users no longer get the log warning (sidecar still describes it).

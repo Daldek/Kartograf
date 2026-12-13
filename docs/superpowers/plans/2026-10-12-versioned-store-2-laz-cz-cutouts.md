@@ -8,9 +8,9 @@
 
 **Architecture:** Nowy modul `kartograf/download/fetch.py` — jedna polityka "plik bez kampanii na wersjach" (lokalna / sprawdzenie sygnalu / pobranie do `.incoming/` / `commit_version` / dowiazanie), uzywana przez LAZ, CZ, oba wycinki i tor `_fetch_sheet_plain` w `DownloadManager` (zastepuje jego wlasna kopie logiki). Typy planu (`PlanItem`, `UpdatePlan`) przechodza do `kartograf/download/plan.py` z polem `track`, zeby tory spoza `DownloadManager` budowaly i wykonywaly pozycje bez importu menedzera. `commit_version` dostaje sygnal `http` (D23 dla zrodel bez etykiety edycji). Transport: `response_signal`, `download_to(on_response=)`, `head_signal`. Arkusz CZ przechodzi z CLI do biblioteki (`download/cz_sheets.py`).
 
-**Spec:** `docs/superpowers/specs/2026-10-08-versioned-store-design.md` — ZAAKCEPTOWANY 2026-10-11 (D1-D24), rewizja 2026-10-12 (D26-D28, decyzje uzytkownika; D25 odrzucone). Numeracja decyzji (Dn) odnosi sie do specu.
+**Spec:** [`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](../specs/2026-10-08-versioned-store-design.md) — ZAAKCEPTOWANY 2026-10-11 (D1-D24), rewizja 2026-10-12 (D26-D28, decyzje uzytkownika; D25 odrzucone). Numeracja decyzji (Dn) odnosi sie do specu.
 
-**Plan 1/3:** `docs/superpowers/plans/2026-10-08-versioned-store-1-core-pl-sheets.md` — wykonany na galezi `feat/versioned-store` (`52c2b94`..`d3b1314`, poprawka `1c84b3e`). Jego "Global Constraints" obowiazuja bez zmian; decyzje implementacyjne 1-10 obowiazuja, z wyjatkiem 1 (rozszerzona o sygnal `http`, nizej decyzja 3) i 8 (usuwana w Task 11).
+**Plan 1/3:** [`docs/superpowers/plans/2026-10-08-versioned-store-1-core-pl-sheets.md`](2026-10-08-versioned-store-1-core-pl-sheets.md) — wykonany na galezi `feat/versioned-store` (`52c2b94`..`d3b1314`, poprawka `1c84b3e`). Jego "Global Constraints" obowiazuja bez zmian; decyzje implementacyjne 1-10 obowiazuja, z wyjatkiem 1 (rozszerzona o sygnal `http`, nizej decyzja 3) i 8 (usuwana w Task 11).
 
 **Poza planem 2/3 (plan 3/3):** land cover (BDOT10k, CORINE, SoilGrids) i HSG w ukladzie `data/` (D11), `keep_raw`, `source_files[]` w `calculate_hsg_by_bbox`, flagi trybow w `landcover`/`soilgrids`, pelna dokumentacja i E2E calosci. Inwentaryzacja (Task 1) obejmuje TAKZE zrodla planu 3/3 (spec 8: "pierwsze zadanie planu" przed implementacja sekcji 4) — plan 3/3 korzysta z jej raportu i fixtur. Galaz trafia do `develop` dopiero po planie 3/3.
 
@@ -21,7 +21,7 @@
 Wynik przegladu specu, kodu galezi i probnych zapytan `HEAD` (2026-10-12, bez pobierania danych):
 
 1. **LAZ (rozstrzygniete D26):** nazwa pliku kafla = `<zgloszenie>_<rekord>_<godlo>.laz` (`LazTile.filename`, `kartograf/providers/pl/gugik_laz.py:133-135`; fixtury `tests/fixtures/gugik_laz/real_2026_10_1*/`), wiec nowszy nalot to inne pliki, czesto inne godla (PL-1992 vs PL-2000). Regula D5 "lokalna wersja + `Info:`" nie ma tu odpowiednika per plik; uzytkownik wybral wersjonowanie per plik i wyjatek od D5 dla LAZ. `HEAD` kafla LAZ (`opendata.geoportal.gov.pl`): tylko `Content-Length`, bez `ETag`/`Last-Modified`.
-2. **`DownloadManager.download_bbox` (rozstrzygniete D27):** od v0.2.0 (`31771b2`, 2026-01-18, ADR-004) pisze `output_dir / filename` w korzeniu magazynu i zawsze nadpisuje (`kartograf/download/manager.py:1817-1879`); dubluje `download_pl_cutout(EPSG:2180)` bez maski PRG; Hydrograf go nie wola (`Hydrograf/docs/integrations/KARTOGRAF.md:459`), Hydrolog/IMGWTools — brak wystapien. Usuwane.
+2. **`DownloadManager.download_bbox` (rozstrzygniete D27):** od v0.2.0 (`31771b2`, 2026-01-18, [ADR-004](../../DECISIONS.md#adr-004-evrf2007-as-the-default-vertical-crs)) pisze `output_dir / filename` w korzeniu magazynu i zawsze nadpisuje (`kartograf/download/manager.py:1817-1879`); dubluje `download_pl_cutout(EPSG:2180)` bez maski PRG; Hydrograf go nie wola (`Hydrograf/docs/integrations/KARTOGRAF.md:459`), Hydrolog/IMGWTools — brak wystapien. Usuwane.
 3. **`Content-Length` jako sygnal uzupelniajacy (rozstrzygniete D28):** nie.
 4. **`update_signal` per kanal, nie per deskryptor (doprecyzowanie w spec 4.1):** `cz.cuzk.dmr4g` ma kanal plikow SM5 (`openzu`, `HEAD` 2026-10-12: `ETag` i `Last-Modified` obecne) i kanal `exportImage` (bez sygnalu tresci); `pl.gugik.nmt_1m` — arkusze ze skorowidza i WCS.
 5. **CUZK `metadata`:** JSON uslugi `ags.cuzk.gov.cz/.../dmr5g/ImageServer?f=json` nie ma pola edycji/daty (klucze sprawdzone 2026-10-12; `ETag` dotyczy dokumentu JSON, nie tresci rastra). Spodziewane: TM33 i wycinki CZ = `none`, SM5 = `http`. Potwierdza Task 1.
@@ -35,7 +35,7 @@ Bez sprzecznosci w D1-D24 wzgledem kodu planu 1/3.
 
 ## Global Constraints
 
-Jak w planie 1/3 (Python z `.venv`, brama przed kazdym commitem, Conventional Commits po polsku, autor `Daldek <git@debever.pl>` bez `Co-Authored-By`, straznik wzorcow commitow, angielskie identyfikatory, CRLF w `docs/DECISIONS.md`, dane na zywo poza repo i poza `/tmp` z jawnym `--output`, testy zachowania zamiast okablowania). Dodatkowo:
+Jak w planie 1/3 (Python z `.venv`, brama przed kazdym commitem, Conventional Commits po polsku, autor `Daldek <git@debever.pl>` bez `Co-Authored-By`, straznik wzorcow commitow, angielskie identyfikatory, CRLF w [`docs/DECISIONS.md`](../../DECISIONS.md), dane na zywo poza repo i poza `/tmp` z jawnym `--output`, testy zachowania zamiast okablowania). Dodatkowo:
 
 - Stale: `TRACKS = ("pl_sheet", "laz_tile", "cz_sheet", "pl_cutout", "cz_cutout")`; `SignalKind = Literal["index", "metadata", "http", "none"]`.
 - Testy stare, ktore pinuja usuwane zachowanie (`force: bool` w LAZ/CZ, `skipped`, nazwa wycinka z data, `DownloadManager.download_bbox`, `_reject_update_modes`), usuwaj albo przepisuj — bez podwojnych sciezek.
@@ -86,7 +86,7 @@ Jak w planie 1/3 (Python z `.venv`, brama przed kazdym commitem, Conventional Co
 | `kartograf/download/cutout.py` | wycinek PL na wersjach (D15), bez `dated_cutout_path`, `update=`, `check_pl_cutout` |
 | `kartograf/cli/_parser.py`, `kartograf/cli/download_cmd.py` | tryby dla wszystkich torow `download`, plan laczony, linie statusu; bez `_reject_update_modes`, `_cz_download_sheet`, `_print_legacy_krovak_info` |
 | `kartograf/__init__.py` | `PlanItem`/`UpdatePlan` z `download/plan.py` (te same nazwy, `kartograf/__init__.py:85-90`); NOWE eksporty `VersionedFile`, `check_laz_updates`, `check_cz_cutout`, `check_pl_cutout` (obok `run_*`/`download_*` tych torow, 61-76, 144-167) — kazdy w zadaniu, ktore go tworzy; przyklady w docstringu modulu (12-37) bez `skipped`/`force` |
-| `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`; `docs/PROGRESS.md` na `develop` | ADR-036 (D26-D28, realizacja W-U3/W-U8), errata ADR-004, BREAKING |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md); [`docs/PROGRESS.md`](../../PROGRESS.md) na `develop` | [ADR-036](../../DECISIONS.md#adr-036-versioned-store) (D26-D28, realizacja W-U3/W-U8), errata [ADR-004](../../DECISIONS.md#adr-004-evrf2007-as-the-default-vertical-crs), BREAKING |
 
 Fakty o obecnym kodzie (zweryfikowane 2026-10-12 na `feat/versioned-store` `1c84b3e`):
 - `commit_version(staged, versions_root, name, version, digest, write_sidecar)` — `kartograf/download/versions.py:315-407`; dedupe po etykiecie 350-359; `version_key` 213-233; `read_version` 167-188.
@@ -106,7 +106,7 @@ Fakty o obecnym kodzie (zweryfikowane 2026-10-12 na `feat/versioned-store` `1c84
 
 **Files:**
 - Create: `docs/research/<data>-signal-inventory/raport.md`, `tests/fixtures/signals/real_<data>/<zrodlo>_<obiekt>.json` (status, wybrane naglowki: `ETag`, `Last-Modified`, `Content-Length`, `Content-Type`, `Digest`, `Cache-Control`; dla GetCapabilities/metadanych — surowa odpowiedz obok)
-- Modify: `docs/superpowers/specs/2026-10-08-versioned-store-design.md` (sekcja 8: wyniki; 4.6: powtarzalnosc bajtowa) i ta tabela "Przyporzadkowanie" nizej, jesli wynik rozni sie od oczekiwanego
+- Modify: [`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](../specs/2026-10-08-versioned-store-design.md) (sekcja 8: wyniki; 4.6: powtarzalnosc bajtowa) i ta tabela "Przyporzadkowanie" nizej, jesli wynik rozni sie od oczekiwanego
 
 Przed startem: zapytaj uzytkownika o katalog danych testow na zywo; komendy z jawnym `--output` w tym katalogu.
 
@@ -405,7 +405,7 @@ Slot: `bbox_slot(output_dir, descriptor.resolve_subdir(...), bbox_po_normalizacj
 ### Task 9: Wycinek PL z WCS na wersjach (D15)
 
 **Files:**
-- Modify: `kartograf/download/cutout.py` (`PlCutoutResult` 104-116, `dated_cutout_path` 250-253 usuniety, `_check_wcs_disk_space` 267-280, `run_pl_wcs_cutout` 344-446, `download_pl_cutout` 449-498; docstringi ADR-035 "every call downloads" i "dated")
+- Modify: `kartograf/download/cutout.py` (`PlCutoutResult` 104-116, `dated_cutout_path` 250-253 usuniety, `_check_wcs_disk_space` 267-280, `run_pl_wcs_cutout` 344-446, `download_pl_cutout` 449-498; docstringi [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) "every call downloads" i "dated")
 - Test: `tests/test_pl_cutout.py`, `tests/test_wcs_cutout.py`
 
 **Interfaces:**
@@ -426,7 +426,7 @@ def download_pl_cutout(bbox, target_crs, *, output_dir, vertical_crs, product,
                        update: UpdateMode | None = None, parent_request=None) -> PlCutoutResult
 ```
 
-Sekwencja przy pobraniu (bez zmian merytorycznych ADR-035): kontrola miejsca (tylko gdy pobiera) -> maska PRG -> WCS do pliku roboczego w `.incoming/<host>_<pid>_<token>/` -> maska -> `os.replace`/`warp_to_grid` do `staged` w tym samym katalogu roboczym -> `fetch_version` (sha256, wersja, sidecar wersji z `extra.source`, `extra.mask`, `extra.zero_pixels`, `extra.all_nodata`) -> dowiazanie `bbox/<wsp>.tif`. Lokalna wersja: pola wyniku z sidecara wersji, bez PRG i WCS.
+Sekwencja przy pobraniu (bez zmian merytorycznych [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)): kontrola miejsca (tylko gdy pobiera) -> maska PRG -> WCS do pliku roboczego w `.incoming/<host>_<pid>_<token>/` -> maska -> `os.replace`/`warp_to_grid` do `staged` w tym samym katalogu roboczym -> `fetch_version` (sha256, wersja, sidecar wersji z `extra.source`, `extra.mask`, `extra.zero_pixels`, `extra.all_nodata`) -> dowiazanie `bbox/<wsp>.tif`. Lokalna wersja: pola wyniku z sidecara wersji, bez PRG i WCS.
 
 - [ ] **Step 1: Testy** — `test_pl_cutout_undated_link_and_version` (`bbox/<wsp>.tif` bez daty, wersja `versions/bbox/<RRRR-MM-DD>_<sha8>/<wsp>.tif`), `test_pl_cutout_default_local_without_prg_or_wcs` (sesje-atrapy: zero zapytan), `test_pl_cutout_force_same_content_unchanged`, `test_pl_cutout_force_new_content_new_version_link_moves`, `test_pl_cutout_local_result_fields_from_sidecar`, `test_check_pl_cutout_never_downloads` (`unverifiable`/`missing`), `test_pl_cutout_failure_keeps_previous_version_and_link`, `test_pl_cutout_dated_files_ignored` (stary `<wsp>_<RRRRMMDD>.tif` nie jest wersja ani dowiazaniem, D10), `test_disk_space_checked_only_when_fetching`; testy `dated_cutout_path` usuniete.
 - [ ] **Step 2: Implementacja** i brama.
@@ -439,7 +439,7 @@ Sekwencja przy pobraniu (bez zmian merytorycznych ADR-035): kontrola miejsca (ty
 **Files:**
 - Modify: `kartograf/download/manager.py` (1817-1879; przyklad w docstringu klasy ok. 455-470)
 - Test: `tests/test_download_manager.py` (testy 680-720 usuniete)
-- Docs w Task 12: `docs/USAGE.md` 371-376 i 826-832, `docs/ARCHITECTURE.md` 964-1001, ADR-004 (errata)
+- Docs w Task 12: [`docs/USAGE.md`](../../USAGE.md) 371-376 i 826-832, [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) 964-1001, [ADR-004](../../DECISIONS.md#adr-004-evrf2007-as-the-default-vertical-crs) (errata)
 
 - [ ] **Step 1:** Usun metode i jej testy; wyszukanie `download_bbox` w `kartograf/` i `tests/` zostawia tylko providery (`BaseProvider.download_bbox` `kartograf/providers/base.py:128`, `GugikProvider` `providers/pl/gugik.py:415` — dziedziczy `GugikNmptProvider`, `GugikOrtoProvider` `providers/pl/gugik_orto.py:234`, `CuzkDmrProvider` `providers/cuzk/dmr.py:262`) i ich testy.
 - [ ] **Step 2:** Brama.
@@ -456,7 +456,7 @@ Sekwencja przy pobraniu (bez zmian merytorycznych ADR-035): kontrola miejsca (ty
 **Zachowanie:**
 - Mapowanie trybow jak `_update_mode` (1402-1407) dla kazdego toru.
 - `--check-updates`: kazdy tor buduje plan (`check_laz_updates`, `check_cz_sheet`, `check_cz_cutout`, `check_pl_cutout`, `check_updates`); `--country auto` z PL+CZ — `UpdatePlan.merge`; linie `_plan_line` (`item.unit`), `--plan PLIK` zapisuje polaczony plan; kod 1 przy `check_failed` (jak dzis).
-- `--upgrade --plan PLIK`: plan wczytany raz, `require_store`; kazdy tor dostaje `plan=`; pozycje `stale` drukowane jak dzis dla PL; kod czesciowego sukcesu (ARCHITECTURE 4.2).
+- `--upgrade --plan PLIK`: plan wczytany raz, `require_store`; kazdy tor dostaje `plan=`; pozycje `stale` drukowane jak dzis dla PL; kod czesciowego sukcesu ([ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout)).
 - Linie statusu: `_status_lines(unit, ((file.version_path.parent.name, file.status),), file.newer)` dla torow jednoplikowych; LAZ — linia na kafel; `local` + `unverified == "none"` -> dopisek `(bez sprawdzania; --check-updates)` w trybie domyslnym i `Info: ... niesprawdzona — zrodlo bez taniego sygnalu; pobierz ponownie: --force` przy `--upgrade`; `unverified` `check_failed` -> `Warning:` (stderr, takze z `-q`).
 - Podsumowanie `_print_version_summary` z licznikami takze dla LAZ (wiele plikow); tory jednoplikowe — bez podsumowania (jedna linia statusu).
 
@@ -470,13 +470,13 @@ Sekwencja przy pobraniu (bez zmian merytorycznych ADR-035): kontrola miejsca (ty
 ### Task 12: Dokumentacja
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md` (3.2, 3.3, 4.3-4.7, 964-1001), `docs/USAGE.md` (371-376, 826-832, wycinki, LAZ, CZ, tryby), `docs/SCOPE.md` (2.11, 2.12, 3.3 status podprojektu 1)
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (3.2, 3.3, 4.3-4.7, 964-1001), [`docs/USAGE.md`](../../USAGE.md) (371-376, 826-832, wycinki, LAZ, CZ, tryby), [`docs/SCOPE.md`](../../SCOPE.md) (2.11, 2.12, 3.3 status podprojektu 1)
 
-- [ ] **Step 1: DECISIONS** — ADR-036: decyzje D26-D28 (wyjatek LAZ od D5, usuniecie `download_bbox`, brak `Content-Length`), sygnaly per kanal (tabela z Task 1), ADR-035 W-U3/W-U8 zrealizowane (oznaczenie "realizacja w planie 2/3" zamienione na stan); errata ADR-004 (`download_bbox` menedzera usuniete, provider zostaje); indeks. Sprawdz CRLF: `.venv/bin/python -c "b=open('docs/DECISIONS.md','rb').read().split(b'\n'); print([i for i,l in enumerate(b[:-1],1) if not l.endswith(b'\r')][:5])"` -> `[]`.
-- [ ] **Step 2: CHANGELOG `[0.8.0]` BREAKING** (styl wpisow istniejacych, kazdy z "Co zrobic"): LAZ/CZ/wycinki w `versions/` (D24: stare pliki nadpisywane dowiazaniem), wycinek PL bez daty w nazwie i bez pobierania przy kazdym uruchomieniu (D15), `force=` -> `update=` w `download_laz_area`/`run_laz_download`/`run_cz_cutout`/`download_cz_cutout`, `update=` w `download_pl_cutout`/`run_pl_wcs_cutout` (`today` -> `now`), wyniki z `file: VersionedFile` zamiast `skipped`/`downloaded`/`path`, `PlanItem.sheet` -> `unit` + `track`, usuniete `DownloadManager.download_bbox` (D27), LAZ: nowszy nalot pobiera sie domyslnie (D26); Dodane: `--check-updates`/`--upgrade`/`--plan` dla LAZ, CZ i wycinkow, `extra.http` w sidecarach SM5.
+- [ ] **Step 1: [DECISIONS](../../DECISIONS.md)** — [ADR-036](../../DECISIONS.md#adr-036-versioned-store): decyzje D26-D28 (wyjatek LAZ od D5, usuniecie `download_bbox`, brak `Content-Length`), sygnaly per kanal (tabela z Task 1), [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) W-U3/W-U8 zrealizowane (oznaczenie "realizacja w planie 2/3" zamienione na stan); errata [ADR-004](../../DECISIONS.md#adr-004-evrf2007-as-the-default-vertical-crs) (`download_bbox` menedzera usuniete, provider zostaje); indeks. Sprawdz CRLF: `.venv/bin/python -c "b=open('docs/DECISIONS.md','rb').read().split(b'\n'); print([i for i,l in enumerate(b[:-1],1) if not l.endswith(b'\r')][:5])"` -> `[]`.
+- [ ] **Step 2: [CHANGELOG](../../CHANGELOG.md) `[0.8.0]` BREAKING** (styl wpisow istniejacych, kazdy z "Co zrobic"): LAZ/CZ/wycinki w `versions/` (D24: stare pliki nadpisywane dowiazaniem), wycinek PL bez daty w nazwie i bez pobierania przy kazdym uruchomieniu (D15), `force=` -> `update=` w `download_laz_area`/`run_laz_download`/`run_cz_cutout`/`download_cz_cutout`, `update=` w `download_pl_cutout`/`run_pl_wcs_cutout` (`today` -> `now`), wyniki z `file: VersionedFile` zamiast `skipped`/`downloaded`/`path`, `PlanItem.sheet` -> `unit` + `track`, usuniete `DownloadManager.download_bbox` (D27), LAZ: nowszy nalot pobiera sie domyslnie (D26); Dodane: `--check-updates`/`--upgrade`/`--plan` dla LAZ, CZ i wycinkow, `extra.http` w sidecarach SM5.
 - [ ] **Step 3: ARCHITECTURE/USAGE/SCOPE** — uklad `versions/` dla LAZ, CZ i `bbox/`, sygnaly per kanal, tryby per tor, wynik powtarzalnosci bajtowej z Task 1 (spec 4.6), przyklady biblioteki bez `download_bbox` menedzera (NMT/NMPT -> `download_pl_cutout`; orto/surowy WCS -> `provider.download_bbox(bbox, path)` poza magazynem).
 - [ ] **Step 4: Commit** — `docs: magazyn wersjonowany dla LAZ, CZ i wycinkow (ADR-036, CHANGELOG)`
-- [ ] **Step 5: PROGRESS** — na `develop` (galaz nie zmienia `docs/PROGRESS.md`): sesja, stan planu 2/3, nastepny krok (plan 3/3).
+- [ ] **Step 5: [PROGRESS](../../PROGRESS.md)** — na `develop` (galaz nie zmienia `docs/PROGRESS.md`): sesja, stan planu 2/3, nastepny krok (plan 3/3).
 
 ---
 

@@ -7,7 +7,7 @@ decision of the coordinator of that plan; reviewed by the author before the merg
 Requirements: DEV-17.4, HUB-5.2 (producers first: Obserwator's step 3 of the Nogat plan reads the files of this
 product), DEV-19.5, DEV §20 (DEV-20.4, DEV-20.5, DEV-20.12; Nogat 1.2 in preparation, ECO-086), DEV-10.1, DEV-10.5,
 DEV-10.6, DEV-13.2, ERR-1. Decision record: [ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md).
-PROGRESS item 35.
+[PROGRESS](../PROGRESS.md) item 35.
 
 ## Goal
 
@@ -26,17 +26,17 @@ Obserwator's step 3 of the Nogat plan reads the two files from the store.
 
 | Fact | Consequence |
 |---|---|
-| `hydro` has `network` (HY-NET, CZ; ADR-042 D16) and `pgw` (PL; ADR-059), and neither `--sheet` nor `--teryt` | `camels` is the second PL product of the group, with `--whole-country` only |
+| `hydro` has `network` (HY-NET, CZ; [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D16) and `pgw` (PL; [ADR-059](../decisions/0059-pgw-water-management-plan-data.md)), and neither `--sheet` nor `--teryt` | `camels` is the second PL product of the group, with `--whole-country` only |
 | Three releases: 1.0.0 (record 20133183, 2026-05-29: 354 catchments in another file under the root `CAMELS-PL/`, other names, CC BY-NC 4.0 on the record), 2.0.0 (record 23102156, 2026-10-07) and 2.1.0 (record 23275336, 2026-10-11) | 1.0.0 is known and refused; 2.0.0 and 2.1.0 are read; 2.1.0 is the default |
 | 2.0.0 and 2.1.0 hold the same two GeoPackages, `CAMELS_PL_catchments.gpkg` (95,703,040 B) and `CAMELS_PL_gauging_stations.gpkg` (196,608 B), with the same CRC and SHA-256, below the roots `CAMELS_PL_2.0/` and `CAMELS_PL_2.1/` of ZIPs of 1,654,474,228 and 1,670,805,350 B | the members are found by a path pattern whatever the root; both releases make one store version |
 | Zenodo answers a `Range` request of the ZIP with `206` and `Content-Range`, without a redirect; the central directory of 2.1.0 has 417 KB | the directory in one request of the last 1 MiB, then the two members, deflated to 55,507,931 B |
 | The record of the concept DOI answers `302` to the newest record and then its JSON (`id`, `doi`, `metadata.version`, `metadata.publication_date`) | a notice of a newer release, never the release read |
 | Nogat DEV §20 has the lines L and LP of CAMELS-PL, and DEV-20.12 says that the catchments carry S and P as well (ECO-086); no file of Kartograf carried a line (`CLAUDE.md`, Deviations, DEV-20) | the lines S, P and L in the sidecar and in `ATTRIBUTION.txt` of a plain write |
-| The collection engines (ADR-042), the national file of PGW labelled by its edition (ADR-059), the versioned store (ADR-036), plain mode (ADR-054) and the fixtures of `kartograf.testing` (DEV-10.6) exist | reused, see Modules |
+| The collection engines ([ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)), the national file of PGW labelled by its edition ([ADR-059](../decisions/0059-pgw-water-management-plan-data.md)), the versioned store ([ADR-036](../DECISIONS.md#adr-036-versioned-store)), plain mode ([ADR-054](../decisions/0054-data-output-plain-mode-store-and-default-root.md)) and the fixtures of `kartograf.testing` (DEV-10.6) exist | reused, see Modules |
 
 ## Options
 
-ADR-062 records each option with its reason: who fetches the geometry (Obserwator; Kartograf), how the files are
+[ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md) records each option with its reason: who fetches the geometry (Obserwator; Kartograf), how the files are
 read (the whole ZIP; the shapefile; range requests of the GeoPackages), which release is read (the one of the concept
 DOI; a table of the releases Kartograf checked), a call without `--version` (an error; the newest supported release),
 the names in the store (the published names; Kartograf's unit names), the version label (the version or the date of
@@ -46,9 +46,9 @@ the registry (store what is found; `ReleaseLayoutError`).
 
 ## Decision
 
-ADR-062, in short:
+[ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md), in short:
 
-1. `pl.camels.camels` in the source registry (the key by ADR-044 D7), product `camels` of the group `hydro`,
+1. `pl.camels.camels` in the source registry (the key by [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) D7), product `camels` of the group `hydro`,
    `provider` `CAMELS-PL`, one `DIRECT_FILES` channel (`country_files`, EPSG:2180, signal `metadata`) with the new
    parameters `ReleaseFilesParams`: the two files, the three releases and the concept record.
 2. `--whole-country` only; `--version` chooses a release, the newest supported one without it; 1.0.0 and an unknown
@@ -170,7 +170,7 @@ ADR-062, in short:
 | 6 | Catalog and command layer: `--version`, its rule and examples, `data_error`, `parse_command` | `catalog/commands/hydro.py`, `catalog/commands/_collection.py`, `catalog/meanings.py`, `commands.py`, `messages/catalog.py`, `messages/catalog_hydro.py` |
 | 7 | Consumer fixtures | `testing.py`, `_data/camels_fixture.json` |
 | 8 | Offline tests of steps 3 to 7 on the recorded answers and the fixture archive served from memory, with a CLI = API scenario of `--version` (DEV-10.5) | `tests/` |
-| 9 | Documentation: this plan, ADR-062, CHANGELOG `[Unreleased]`, PROGRESS (Status, Open questions, item 35), USAGE (1.14, the notices), ARCHITECTURE, SCOPE, PRD, README, `CLAUDE.md`; regenerate the USAGE 8.3 and 8.6 tables, `AGENTS.md` and `llms.txt` | `docs/`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `llms.txt` |
+| 9 | Documentation: this plan, [ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md), [CHANGELOG](../CHANGELOG.md) `[Unreleased]`, [PROGRESS](../PROGRESS.md) (Status, Open questions, item 35), [USAGE](../USAGE.md) (1.14, the notices), [ARCHITECTURE](../ARCHITECTURE.md), [SCOPE](../SCOPE.md), [PRD](../PRD.md), README, `CLAUDE.md`; regenerate the [USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes) and 8.6 tables, `AGENTS.md` and `llms.txt` | `docs/`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `llms.txt` |
 | 10 | A live read of 2.1.0 from Zenodo into a store outside `/tmp`, `scripts/gate.sh`, the author's review of `git log develop..feat/camels-pl-catchments` and his approval of the merge into `develop` (DEV-3.3) | – |
 
 ## Not in scope
@@ -178,9 +178,9 @@ ADR-062, in short:
 - Everything else of CAMELS-PL (Nogat plan decision 7): the attributes, the signatures, the forcing (E-OBS, G2DC-PL+)
   and the simulations are Obserwator's provider `CAMELS` (step 3) and Hydrolog's reference cases (step 5).
 - The repair of the 3 invalid geometries, the upstream gauges and the simplified outlines (Obserwator, Nogat plan).
-- The shapefiles of the release and release 1.0.0 (ADR-062 options B2 and C).
+- The shapefiles of the release and release 1.0.0 ([ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md) options B2 and C).
 - The fields `attribution` and `terms_notice` of the JSON documents (DEV-20.6) and the lines G, SG and Z of the
-  other products (`CLAUDE.md`, Deviations; PROGRESS, Open questions).
+  other products (`CLAUDE.md`, Deviations; [PROGRESS](../PROGRESS.md#open-questions), Open questions).
 
 ## Risks
 
@@ -200,11 +200,11 @@ ADR-062, in short:
 (filled in per step)
 
 - Step 1: commit `115b8d03`.
-- Step 2: the releases table of ADR-062 (Context), checked on 2026-11-23; `concept_20133182_302.html` (the body of
+- Step 2: the releases table of [ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md) (Context), checked on 2026-11-23; `concept_20133182_302.html` (the body of
   the `302` of the concept record) and `record_23275336.json` (the record of 2.1.0) in `tests/fixtures/pl/camels/`.
-- Steps 3 to 7: the code of ADR-062; `build_camels_store` writes the store through the real `run_release`.
-- Step 9: this plan, ADR-062 (indexed in `docs/DECISIONS.md`, with the amendments of ADR-042 and ADR-054 recorded on
-  both sides) and the documents above; the generated tables of USAGE 8.3 and 8.6, `AGENTS.md` and `llms.txt` are the
+- Steps 3 to 7: the code of [ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md); `build_camels_store` writes the store through the real `run_release`.
+- Step 9: this plan, [ADR-062](../decisions/0062-camels-pl-catchments-and-gauging-stations.md) (indexed in [`docs/DECISIONS.md`](../DECISIONS.md), with the amendments of [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) and [ADR-054](../decisions/0054-data-output-plain-mode-store-and-default-root.md) recorded on
+  both sides) and the documents above; the generated tables of [USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes) and 8.6, `AGENTS.md` and `llms.txt` are the
   output of their generators.
 - Live check (2026-11-23): `hydro download --product camels` of 2.1.0 against Zenodo into a throwaway root, 7 HTTP
   responses in 30.8 s (the concept record's `302` and record 23275336, the last 1 MiB as `206`, then per member its

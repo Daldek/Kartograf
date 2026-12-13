@@ -219,7 +219,7 @@ przy 5 m NIE mozna od razu przypisac granicy bez kontroli inland.
    obcej (PL-SK: wszystkie 4 arkusze "sukces", 0 wpisow w `missing_sheets`, a mimo
    to do 81,6% powierzchni pojedynczego arkusza to nodata). (b) jest niewidoczne
    na poziomie sidecara/CLI — trzeba otworzyc raster. Warto dopisac to explicite
-   przy R5/ADR-027 w ARCHITECTURE.md 4.3 albo CLAUDE.md "Ograniczenia", bo dzisiejszy
+   przy R5/[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) w [ARCHITECTURE.md 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) albo CLAUDE.md "Ograniczenia", bo dzisiejszy
    opis R5 ("arkusz bez danych GUGiK = nodata + Warning + missing_sheets") sugeruje,
    ze `missing_sheets` jest pelnym obrazem nodata przy granicy — nie jest.
 2. **`--country auto` na tych 5 granicach zachowuje sie jak niejawne `--country
@@ -238,7 +238,7 @@ przy 5 m NIE mozna od razu przypisac granicy bez kontroli inland.
    3 z 4 sie udalo, jak PL-RU). Tryb wycinka: te same braki = `Warning:` + exit 0
    (R5). Sprawdzone identycznie na wszystkich 5 granicach — zero rozbieznosci
    miedzy granicami, to czysto tryb decyduje. Z perspektywy uzytkownika bez
-   znajomosci ADR-027 kontrast "Error/exit 1" kontra "Warning/exit 0" dla tego
+   znajomosci [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) kontrast "Error/exit 1" kontra "Warning/exit 0" dla tego
    samego geograficznie zadania moze wygladac jak niespojnosc silnika, a nie
    swiadomy kontrakt — jedno zdanie w komunikacie bledu trybu listy
    ("dla czesciowego pokrycia rozwaz --target-crs") mogloby to zamknac.

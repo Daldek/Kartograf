@@ -2,7 +2,7 @@
 
 **Źródło przypadków:** wszystkie surowe odpowiedzi skorowidza z rundy 2026-10-06
 (577 grup godło×produkt). Szukano arkuszy, w których najnowszy rekord
-(wybierany przez ADR-028) ma `calyArkuszWypelnionyTrescia = NIE`, a istnieje starszy
+(wybierany przez [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)) ma `calyArkuszWypelnionyTrescia = NIE`, a istnieje starszy
 rekord tego samego wariantu (układ, rozdzielczość NMT, kolor orto) z flagą TAK.
 Wynik: 14 arkuszy z niepełnym najnowszym rekordem, w 8 z nich istnieje starsza pełna kampania.
 Pozostałe to głównie NMT 0,5 m bez starszej pełnej wersji.

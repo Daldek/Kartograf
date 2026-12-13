@@ -57,5 +57,5 @@ Brak FAIL. Wszystkie zmiany 0.7.1 objete testem (godla bez zer wiodacych,
 kampanie i `--min-year`, wycinek `--target-crs`, `--country auto` z
 `all_nodata`, BDOT10k z wielu powiatow i `keep_raw`, `hsg_from_rasters`,
 `build_cutout_from_sheets`, bledy zamiast cichych zamian, LAZ `--year`,
-`cache stats`) dzialaja na zywo zgodnie z `docs/CHANGELOG.md` [0.7.1].
+`cache stats`) dzialaja na zywo zgodnie z [`docs/CHANGELOG.md`](../../CHANGELOG.md) [0.7.1].
 Galaz nie wymaga zmian przed wydaniem.

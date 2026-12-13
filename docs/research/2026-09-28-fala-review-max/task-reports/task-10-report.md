@@ -26,9 +26,9 @@
 
 ### Dokumentacja
 - `CLAUDE.md` (punkt `--target-crs` dla PL): tekst z briefu doslownie w miejsce "failed arkusz = kod 1".
-- `docs/CHANGELOG.md` `### Changed`: tekst z briefu + jedno zdanie (API: `PlCutoutResult.missing_sheets`; obszar bez danych w zadnym arkuszu = `ValidationError`). Wpis wstawiony zaraz po wpisie o siatce arkuszy (oba o wycinku).
-- `docs/CHANGELOG.md` `### Added` (**poza briefem, ten sam plik**): nawias "failed arkusz = kod 1" przy `--target-crs` dla PL byl po tej zmianie falszywy i sprzeczny z nowym wpisem Changed w tym samym wydaniu 0.7.0 -> "awaria pobrania arkusza = kod 1, arkusz bez danych GUGiK = nodata — patrz Changed".
-- `docs/DECISIONS.md`: uzupelnienie ADR-027 — **tekst briefu poprawiony po weryfikacji na kodzie** (ponizej).
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) `### Changed`: tekst z briefu + jedno zdanie (API: `PlCutoutResult.missing_sheets`; obszar bez danych w zadnym arkuszu = `ValidationError`). Wpis wstawiony zaraz po wpisie o siatce arkuszy (oba o wycinku).
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) `### Added` (**poza briefem, ten sam plik**): nawias "failed arkusz = kod 1" przy `--target-crs` dla PL byl po tej zmianie falszywy i sprzeczny z nowym wpisem Changed w tym samym wydaniu 0.7.0 -> "awaria pobrania arkusza = kod 1, arkusz bez danych GUGiK = nodata — patrz Changed".
+- [`docs/DECISIONS.md`](../../../DECISIONS.md): uzupelnienie [ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) — **tekst briefu poprawiony po weryfikacji na kodzie** (ponizej).
 
 ## Weryfikacja uzupelnienia ADR-027 zdanie po zdaniu
 
@@ -36,11 +36,11 @@
 |---|---|---|---|
 | 1 | `NoCoverageError` — wszystkie warstwy skorowidza odpowiedzialy i zadna nie ma arkusza | `providers/pl/gugik.py:571-596`: `NoCoverageError` tylko gdy `transport_errors == 0` (HTTP-blad warstwy = `RequestException` = blad transportu) i zadna warstwa nie dala URL; wczesniej wraca URL z cache | prawda, bez zmian |
 | 2 | nie wetuje wycinka: nodata, CLI `Warning:`, sidecar `extra.missing_sheets` | kod tej zmiany + testy; nodata = inicjalizacja `merge` tam, gdzie nie siega zaden pobrany arkusz | prawda; dopisane "(API biblioteki: `PlCutoutResult.missing_sheets`)" |
-| 3 | Kazda inna porazka ... **nadal konczy zadanie kodem 1** | Nieprecyzyjne: pod `--country auto` porazka PL przy sukcesie CZ = kod 0 + `Warning:` (`cli/download_cmd.py:534-544`, `_dispatch_area`; zmierzone w RED testu pogranicza: "Warning: nie pobrano danych z PL ... pobrano CZ") | -> "nadal przerywa wycinek przed budowa, kodem 1" + osobne zdanie o `--country auto` (ADR-023 pkt 4-5) |
+| 3 | Kazda inna porazka ... **nadal konczy zadanie kodem 1** | Nieprecyzyjne: pod `--country auto` porazka PL przy sukcesie CZ = kod 0 + `Warning:` (`cli/download_cmd.py:534-544`, `_dispatch_area`; zmierzone w RED testu pogranicza: "Warning: nie pobrano danych z PL ... pobrano CZ") | -> "nadal przerywa wycinek przed budowa, kodem 1" + osobne zdanie o `--country auto` ([ADR-023](../../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5) |
 | 4 | chwilowy blad ... plik pomijany jako istniejacy | `run_pl_cutout`: `force=False` + istniejacy plik -> `skipped=True` (tez CLI i `download_pl_cutout`) | prawda, bez zmian |
 | — | (brak w briefie) przypadek "zaden arkusz nie ma danych" | nowy `ValidationError` w `run_pl_cutout`; CLI -> kod 1 | dopisane zdanie |
-| 5 | Zastepuje "kazdy failed arkusz = blad calosci" (spec 6.1 pkt 1) | spec `2026-08-28-uklad-data-i-target-crs-pl-design.md:181-182` (6.1 pkt 1) ✓; to samo zdanie stoi w Decyzji ADR-027 (`DECISIONS.md:1023-1024`) | dopisane "(Decyzja wyzej, spec 6.1 pkt 1)" |
-| 6 | bbox przygraniczny **zawsze** obejmuje arkusze po stronie czeskiej, ktorych GUGiK nie ma | "zawsze" nieweryfikowalne i watpliwe: maly bbox na granicy moze trafic tylko w arkusze przecinajace granice (GUGiK je ma). Weryfikowalne: selekcja to czysta matematyka siatki (`find_sheets_for_bbox`, ADR-010; review zn. 2: "bbox na Baltyku zwraca 9 arkuszy") | -> "selekcja arkuszy to czysta matematyka siatki godel, wiec obszar zadania (z zapasem) siega arkuszy spoza pokrycia GUGiK — na morzu, w dziurach pokrycia 1 m, po czeskiej stronie bboxa przygranicznego" |
+| 5 | Zastepuje "kazdy failed arkusz = blad calosci" (spec 6.1 pkt 1) | spec `2026-08-28-uklad-data-i-target-crs-pl-design.md:181-182` (6.1 pkt 1) ✓; to samo zdanie stoi w Decyzji [ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (`DECISIONS.md:1023-1024`) | dopisane "(Decyzja wyzej, spec 6.1 pkt 1)" |
+| 6 | bbox przygraniczny **zawsze** obejmuje arkusze po stronie czeskiej, ktorych GUGiK nie ma | "zawsze" nieweryfikowalne i watpliwe: maly bbox na granicy moze trafic tylko w arkusze przecinajace granice (GUGiK je ma). Weryfikowalne: selekcja to czysta matematyka siatki (`find_sheets_for_bbox`, [ADR-010](../../../DECISIONS.md#adr-010-the-find_sheets_for_bbox-algorithm--hierarchical-clipping-without-wfs); review zn. 2: "bbox na Baltyku zwraca 9 arkuszy") | -> "selekcja arkuszy to czysta matematyka siatki godel, wiec obszar zadania (z zapasem) siega arkuszy spoza pokrycia GUGiK — na morzu, w dziurach pokrycia 1 m, po czeskiej stronie bboxa przygranicznego" |
 | 7 | dotad `--country auto --target-crs` na granicy **nie dawal wycinka PL w ogole** | Prawda tylko warunkowo (gdy choc jeden arkusz byl bez danych): stary kod `if failed: raise DownloadError` | -> "jeden taki arkusz wetowal dotad caly wycinek, wiec ... na granicy dawal wtedy sam wycinek CZ" |
 
 Wersja zacommitowana: `docs/DECISIONS.md:1055-1070`.
@@ -113,15 +113,15 @@ Uwagi do mutacji:
 - `kartograf/cli/download_cmd.py`
 - `tests/test_pl_cutout.py`
 - `CLAUDE.md`
-- `docs/CHANGELOG.md`
-- `docs/DECISIONS.md`
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md)
+- [`docs/DECISIONS.md`](../../../DECISIONS.md)
 
 ## Samoocena i watpliwosci
-1. **Odstepstwa od briefu (wszystkie opisane wyzej):** tekst uzupelnienia ADR-027 poprawiony w 3 miejscach + 2 dopiski (tabela weryfikacji); `Warning:` po pustym `print()`; docstring CLI; dodatkowy test + M6-M9; nawias w `### Added` CHANGELOG; zdanie dopisane do wpisu `### Changed`.
+1. **Odstepstwa od briefu (wszystkie opisane wyzej):** tekst uzupelnienia [ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) poprawiony w 3 miejscach + 2 dopiski (tabela weryfikacji); `Warning:` po pustym `print()`; docstring CLI; dodatkowy test + M6-M9; nawias w `### Added` [CHANGELOG](../../../CHANGELOG.md); zdanie dopisane do wpisu `### Changed`.
 2. **Znane falszywe zdania zostawione dla Zad. 17** (plan przydziela je tam jawnie; poza lista plikow tego zadania): `docs/ARCHITECTURE.md:386` ("wycinek wymaga kompletu pokrycia" — przepis sekcji 4.3 z R5, Zad. 17 Step 1) i `docs/SCOPE.md:339` ("failed arkusz = kod 1" — grep `failed arkusz`, Zad. 17 Step 3).
 3. **Duplikacja na stderr w realnym CLI (przed ta zmiana, poza zakresem):** `DownloadManager` (Zad. 6) loguje `logger.warning("No data for <godlo>: ...")` PER arkusz, a CLI nie konfiguruje logowania — wiec handler `lastResort` Pythona wypisze te linie na stderr obok podsumowania `Warning:` z CLI. Podsumowanie biblioteki jest INFO (zgodnie z uwaga kontrolera), wiec podsumowanie nie dubluje sie; linie per arkusz tak. Kandydat na minor (np. `info` w managerze albo swiadoma akceptacja).
 4. **Przypadek zdegenerowany (tylko biblioteka):** `run_pl_cutout` z `PlCutoutSheets(godla=())` konczy sie "GUGiK nie ma danych dla zadnego z 0 arkuszy obszaru" (tekst widoczny w wyjsciu M2) — mylace, ale nieosiagalne z `select_pl_cutout_sheets`/CLI (pusta lista = wczesniejszy `ValidationError`). Komunikat z briefu zostawiony doslownie.
-5. **Wynik `skipped=True` ma `missing_sheets=()`** (bez sieci — lista zyje w sidecarze istniejacego pliku). Zgodne z kontraktem skrotu, warte zdania w ARCHITECTURE 4.3 (Zad. 17).
+5. **Wynik `skipped=True` ma `missing_sheets=()`** (bez sieci — lista zyje w sidecarze istniejacego pliku). Zgodne z kontraktem skrotu, warte zdania w [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) (Zad. 17).
 6. **Kolizja nazw:** `DownloadManager.get_missing_sheets()` (= arkusze jeszcze nie na dysku) vs `PlCutoutResult.missing_sheets` (= arkusze bez danych GUGiK). Nazwa narzucona przez R5 (`extra.missing_sheets`) — tylko sygnal.
 7. **Checklista live:** sciezka R5 zaklada, ze skorowidz dla arkusza spoza pokrycia NIE zwraca zadnego URL. Jesli punkt srodka takiego arkusza trafi w poligon innego arkusza (np. PL-2000, fakt 7), `_get_opendata_url` pojdzie fallbackiem "URL innego arkusza" (`gugik.py:554-563`), a nie `NoCoverageError` — dla PL-2000 wycinek konczy sie wtedy glosnym bledem `_reject_pl2000_sheets`. Warto sprawdzic na zywo arkusz lezacy w calosci po czeskiej stronie granicy.
 8. Kosmetyka (tekst briefu doslowny): "dla 1 arkuszy" przy liczbie 1.

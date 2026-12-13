@@ -26,7 +26,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
 - Uzasadnienie: rozroznienie, o ktore prosil brief — (a) BLOK w `corine.py`:67-227 jest martwy
   (`get_clms_credentials`/`save_credentials_to_keychain` = 0 wywolan, `get_credentials_from_keychain`
   wolane wylacznie z martwego `get_clms_credentials`); (b) FUNKCJA "CORINE jako GeoTIFF" **dziala**,
-  ale tylko dwiema drogami: macOS Keychain przez proxy (ADR-002) albo jawne
+  ale tylko dwiema drogami: macOS Keychain przez proxy ([ADR-002](../../DECISIONS.md#adr-002-auth-proxy-for-isolating-clms-credentials)) albo jawne
   `CorineProvider(clms_credentials={...})` z biblioteki (`CLMSAuth` jest zywe: `corine.py`:432, 442).
   Zmienna `CLMS_CREDENTIALS` nie dziala nigdzie — jest w env subprocessu, ale nikt jej tam nie czyta.
   ADR-002 mowi wprost "Credentials pobierane z macOS Keychain", wiec zachowanie jest zgodne z ADR,
@@ -40,7 +40,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   (bez `CLMSAuth`) jest bezpieczne i opisane w sekcji "Martwy kod — potwierdzony", ale
   **nie mozna** go zrobic bez rownoczesnej korekty README (blok jest jedynym czytelnikiem env).
   Podpiecie `get_clms_credentials()` pod `CorineProvider.__init__` odradzam przed 0.7.0: wlaczyloby
-  tryb direct z pominieciem izolacji z ADR-002 i wymaga zywego testu CLMS (brak sieci).
+  tryb direct z pominieciem izolacji z [ADR-002](../../DECISIONS.md#adr-002-auth-proxy-for-isolating-clms-credentials) i wymaga zywego testu CLMS (brak sieci).
   Test przypinajacy: nowy `test_landcover.py::test_env_var_nie_wlacza_geotiff` (monkeypatch env ->
   `CorineProvider()._use_proxy is True`), S (<30 linii), ryzyko regresji: niskie.
 
@@ -58,7 +58,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   download_by_bbox()    -> out/CORINE Land Cover_bbox_500000_300000_510000_310000.gpkg
   ```
 - Uzasadnienie: potwierdzone dla wszystkich trzech trybow, nie tylko godla. Obie sciezki sa publiczne
-  (`LandCoverManager` w `kartograf/__all__`, `download_by_*` udokumentowane w `docs/CHANGELOG.md`:643).
+  (`LandCoverManager` w `kartograf/__all__`, `download_by_*` udokumentowane w [`docs/CHANGELOG.md`](../../CHANGELOG.md):643).
   CLI uzywa wylacznie `download()` (`landcover_cmd.py`:181-192), wiec uzytkownik CLI tego nie zobaczy —
   dotyka to konsumentow biblioteki (Hydrograf/Hydrolog). Nazwa ze spacjami to realny problem
   przenoszalnosci (URL/skrypty shell), nie tylko kosmetyka.
@@ -69,7 +69,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   `tests/test_landcover.py::test_download_by_bbox_auto_path` i `::test_download_by_godlo_auto_path`;
   **wymaga poprawki jednej asercji**: `test_download_by_teryt_auto_path`:872 sprawdza
   `assert "TestProv" in str(auto_path)`, a po normalizacji bedzie `testprov` — zmienic na
-  `assert "testprov" in str(auto_path).lower()`. Dopisac wpis BREAKING w `docs/CHANGELOG.md`
+  `assert "testprov" in str(auto_path).lower()`. Dopisac wpis BREAKING w [`docs/CHANGELOG.md`](../../CHANGELOG.md)
   (zmiana domyslnych nazw plikow `download_by_*`). S (<30 linii), ryzyko regresji: niskie.
 
 ---
@@ -87,7 +87,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   Istniejace providery maja wlasne, przetestowane implementacje tego wzorca
   i NIE sa przepinane w etapie 0.
   ```
-  Spec etapu 0, sekcja 6.5 (`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`:422-434):
+  Spec etapu 0, sekcja 6.5 ([`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`](../../superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md):422-434):
   "`http.py` — kanoniczny downloader dla **nowego** kodu (etap 1+). (...) Istniejace providery
   **nie sa** przepinane w etapie 0 (kazdy ma wlasna, przetestowana implementacje tego wzorca;
   ujednolicenie oportunistycznie pozniej)."
@@ -97,11 +97,11 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   (kanoniczny: proby 0,1,2, czekanie 1 s i 2 s; kopie: proby 1,2,3, czekanie 2 s i 4 s — liczba prob
   identyczna, 3), ale to roznica w czasie oczekiwania, nie w wyniku. Zarzut o brak
   `mkdir(parents=True)` w kopiach jest **nietrafiony**: katalog tworza wywolujacy
-  (`gugik.py`:410, :636, `gugik_laz.py`:513, `storage.py`:234, :286). ADR-022 dodatkowo odrzucil
+  (`gugik.py`:410, :636, `gugik_laz.py`:513, `storage.py`:234, :286). [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) dodatkowo odrzucil
   opcje C ("pelna ekstrakcja silnikow transportu juz teraz") z uzasadnieniem "ryzyko dla ~1060 testow
-  bez zysku". `docs/PROGRESS.md` ("Nastepne kroki" / "Backlog") tego odroczenia NIE odnotowuje.
+  bez zysku". [`docs/PROGRESS.md`](../../PROGRESS.md) ("Nastepne kroki" / "Backlog") tego odroczenia NIE odnotowuje.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/PROGRESS.md` sekcja "Backlog" — jedna pozycja:
+- Zakres naprawy: [`docs/PROGRESS.md`](../../PROGRESS.md) sekcja "Backlog" — jedna pozycja:
   "[ ] Ujednolicenie transportu: przepiecie `_download_with_retry`/`_save_response` 6 providerow PL/EU
   na `transport.download_to` (odroczone w etapie 0, spec 6.5; skutek uboczny: wyrownanie backoffu 2/4 s -> 1/2 s)".
   Zadnych zmian w kodzie. S, ryzyko regresji: brak.
@@ -118,7 +118,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   ```
   Trzy lokalizacje potwierdzone: `download/manager.py`:175-181, `providers/pl/__init__.py`:35-41
   (bajtowo ten sam blok + warning), `providers/pl/gugik.py`:194-201 (`raise ValueError`).
-- Uzasadnienie: oba zachowania sa udokumentowane w `docs/CHANGELOG.md` (v0.5.x, l. 533-538):
+- Uzasadnienie: oba zachowania sa udokumentowane w [`docs/CHANGELOG.md`](../../CHANGELOG.md) (v0.5.x, l. 533-538):
   "Automatyczna walidacja: 5m wymaga EVRF2007" dla `GugikProvider` **oraz**
   "`DownloadManager(resolution='5m')` - automatycznie wymusza EVRF2007". Docstring
   `create_nmt_provider` ("Egzekwuje regule 5m => EVRF2007 (identycznie jak DownloadManager)")
@@ -155,7 +155,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   Kartograf-specific errors with a single except clause") jest w praktyce mylaca dla ~37 sciezek
   walidacyjnych. ALE to zmiana hierarchii wyjatkow publicznego API, ktora regula weryfikacji
   wprost kwalifikuje jako "odlozyc": `ValidationError` NIE dziedziczy po `ValueError`, wiec kod
-  konsumenta lapiacy `ValueError` przestanie dzialac, `docs/CHANGELOG.md`:534 dokumentuje
+  konsumenta lapiacy `ValueError` przestanie dzialac, [`docs/CHANGELOG.md`](../../CHANGELOG.md):534 dokumentuje
   `ValueError` jako kontrakt (`download_bbox()` dla 5m), a w `tests/` jest **30 asercji
   `pytest.raises(ValueError)` w 11 plikach**, ktore trzeba by przepisac.
 - Naprawa przed wydaniem 0.7.0: NIE (odlozyc)
@@ -191,7 +191,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   wpuszcza ballpark **tylko dla egzotycznych datow historycznych** (DHDN, Stereo70) — dla wszystkich
   ukladow realnie uzywanych w PL/CZ, wlacznie z czeskim Krovakiem 5514 dodanym w etapie 1,
   `from_crs` NIE zwraca ballparku (sprawdzone wyzej). Blad rzedu 100-200 m przy arkuszu 1:10000
-  o boku ~5,5 km moze przesunac wybor godla tylko przy krawedzi. `docs/PROGRESS.md`
+  o boku ~5,5 km moze przesunac wybor godla tylko przy krawedzi. [`docs/PROGRESS.md`](../../PROGRESS.md)
   ("Nastepne kroki"/"Backlog") tego odroczenia nie odnotowuje, a docstring `transform/crs.py`:6
   ("Transformer budowany WYLACZNIE przez TransformerGroup") czyta sie jak deklaracja o zasiegu
   calego pakietu.
@@ -200,7 +200,7 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   "Polityka obowiazuje NOWY kod (etap 1+); migracja istniejacych wywolan pyproj w
   `core/geometry.py`, `core/sheet_parser.py`, `core/parser_2000.py`, `providers/corine.py`,
   `providers/soilgrids.py` odroczona (spec etapu 0, sekcja 'Nie wchodzi')".
-  (2) `docs/PROGRESS.md` "Backlog" — pozycja: "[ ] `core/geometry.py:_transform_bbox` na
+  (2) [`docs/PROGRESS.md`](../../PROGRESS.md) "Backlog" — pozycja: "[ ] `core/geometry.py:_transform_bbox` na
   `build_pinned_transform` (CRS z pliku uzytkownika; dzis mozliwy cichy ballpark dla obcych datow
   typu DHDN/Stereo70)". Bez zmian w logice. S, ryzyko regresji: brak.
 
@@ -248,11 +248,11 @@ Wszystkie snippety uruchomione w `.venv/bin/python`.
   $ grep -n '__version__' docs/PRD.md
   538:    __version__,  # "0.6.1"      vs   kartograf/__init__.py:51  __version__ = "0.7.0-dev"
   ```
-- Uzasadnienie: porownanie tekst-vs-kod wykonane maszynowo; PRD gubi dokladnie trzy eksporty
+- Uzasadnienie: porownanie tekst-vs-kod wykonane maszynowo; [PRD](../../PRD.md) gubi dokladnie trzy eksporty
   etapu 1 i podaje wersje starsza o dwa wydania. Sam `__all__` jest w 100% spojny z modulem
   (zero nazw bez atrybutu, zero publicznych nazw poza `__all__`) — blad jest wylacznie w PRD.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/PRD.md`:495-540 — dopisac `ParserTM33` do bloku "# Core",
+- Zakres naprawy: [`docs/PRD.md`](../../PRD.md):495-540 — dopisac `ParserTM33` do bloku "# Core",
   `CuzkDmrProvider` i `create_dmr_provider` do bloku "# Providers", zmienic komentarz
   `# "0.6.1"` na `# "0.7.0"`; naglowek "# Download (NMT/NMPT/Orto)" uzupelnic o LAZ.
   Nic tego nie przypina testem — rozwazyc zastapienie listy odsylaczem do `kartograf/__init__.py`
@@ -316,7 +316,7 @@ Fasada musi zachowac: `main`, `create_parser` (54 uzycia w testach), `format_she
 
 ### Korekta inwentarza raportu A5
 
-Raport A5 (sekcja "Aliasy zgodnosciowe", `A5-report.md`:389) twierdzi, ze
+Raport A5 (sekcja "Aliasy zgodnosciowe", [`A5-report.md`](A5-report.md):389) twierdzi, ze
 `LandCoverProvider.validate_teryt` (`providers/base.py`:403) ma "tylko testy (11 wystapien),
 zero uzyc produkcyjnych". To **nieprawda**: `kartograf/providers/soilgrids.py`:414 zawiera
 `if not self.validate_teryt(teryt):`. Symbol jest zywy — nie usuwac.

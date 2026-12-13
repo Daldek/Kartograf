@@ -2,7 +2,7 @@
 
 **Data:** 2026-10-11 (16:35-17:55)
 **Backlog:** "Do 0.7.2" — strojenie kawalkow ASC NMPT (z
-`docs/research/2026-10-11-wcs-cutouts-live/raport.md` pkt 4-5)
+[`docs/research/2026-10-11-wcs-cutouts-live/raport.md`](../2026-10-11-wcs-cutouts-live/raport.md) pkt 4-5)
 **Srodowisko:** jednorazowe skrypty `requests` + `rasterio` z `.venv`;
 skrypty, log `probe.jsonl` i rastry poza repo (katalog wskazany przez
 uzytkownika). Host w trakcie pomiaru NIE byl spokojny (zawieszenia

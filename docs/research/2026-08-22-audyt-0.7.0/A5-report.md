@@ -13,7 +13,7 @@ Przeczytane w istotnych fragmentach (wszystkie miejsca, ktorych dotycza ustaleni
 `kartograf/transform/crs.py`, `kartograf/auth/{proxy,client}.py`, `kartograf/hydrology/hsg.py`,
 `kartograf/cache/metadata.py`, `kartograf/cli/{_parser,landcover_cmd,soilgrids_cmd,parse_cmd,cache_cmd}.py`.
 Dokumenty odniesienia: `CLAUDE.md`, `docs/DEVELOPMENT_STANDARDS.md` (sekcje 4, 7, 8, 9, 11, 12),
-`README.md`, `docs/PRD.md`.
+`README.md`, [`docs/PRD.md`](../../PRD.md).
 
 Metoda:
 - inwentarz AST wszystkich 514 definicji `def`/`class`/stalych UPPER_CASE na poziomie
@@ -140,7 +140,7 @@ Nie sprawdzono:
   -> NIE KartografError -> ValueError : Resolution 5m is only available for EVRF2007 ...
   ```
   Zliczenie per plik: `grep -rn "raise ValueError" --include='*.py' kartograf/ | awk -F: '{print $1}' | sort | uniq -c` → 37 wystapien w 14 plikach.
-- Proponowana naprawa: zamienic `raise ValueError` na `raise ValidationError` w `providers/pl/*`, `providers/soilgrids.py`, `providers/corine.py`, `providers/base.py`, `core/parser_registry.py`, `download/storage.py` (`ValidationError` dziedziczy po `Exception`, wiec kod lapiacy `ValueError` przestanie dzialac — odnotowac jako BREAKING w `docs/CHANGELOG.md` dla v0.7.0). `KeyError` w `sources/registry.py` mozna zostawic (semantyka slownika), ale warto to zapisac w standardzie.
+- Proponowana naprawa: zamienic `raise ValueError` na `raise ValidationError` w `providers/pl/*`, `providers/soilgrids.py`, `providers/corine.py`, `providers/base.py`, `core/parser_registry.py`, `download/storage.py` (`ValidationError` dziedziczy po `Exception`, wiec kod lapiacy `ValueError` przestanie dzialac — odnotowac jako BREAKING w [`docs/CHANGELOG.md`](../../CHANGELOG.md) dla v0.7.0). `KeyError` w `sources/registry.py` mozna zostawic (semantyka slownika), ale warto to zapisac w standardzie.
 - Pewnosc: wysoka
 
 ### A5-6 [Important] Polityka "zero ballpark" z `transform/crs.py` obowiazuje tylko sciezke CZ — 9 miejsc uzywa surowego `Transformer.from_crs`
@@ -177,8 +177,8 @@ Nie sprawdzono:
 - Pewnosc: wysoka
 
 ### A5-8 [Important] `docs/PRD.md` sekcja 5 "Public API" nie odpowiada faktycznym eksportom v0.7.0
-- Plik: `docs/PRD.md`:494-540 vs `kartograf/__init__.py`:54-93
-- Twierdzenie: PRD deklaruje sie jako lista eksportow `kartograf/__init__.py`, a pomija trzy eksporty dodane w etapie 1 (`ParserTM33`, `CuzkDmrProvider`, `create_dmr_provider`) i podaje wersje `"0.6.1"` zamiast `"0.7.0-dev"`.
+- Plik: [`docs/PRD.md`](../../PRD.md):494-540 vs `kartograf/__init__.py`:54-93
+- Twierdzenie: [PRD](../../PRD.md) deklaruje sie jako lista eksportow `kartograf/__init__.py`, a pomija trzy eksporty dodane w etapie 1 (`ParserTM33`, `CuzkDmrProvider`, `create_dmr_provider`) i podaje wersje `"0.6.1"` zamiast `"0.7.0-dev"`.
 - Dowod:
   ```
   docs/PRD.md:495   # kartograf/__init__.py exports:
@@ -189,8 +189,8 @@ Nie sprawdzono:
   ```
   brak atrybutu dla __all__: []      publiczne nie w __all__: []      liczba __all__: 31
   ```
-  czyli sam `__all__` jest w pelni spojny z modulem — rozjazd jest wylacznie po stronie PRD. `README.md`:107-110 jest poprawny i wymienia CZ.
-- Proponowana naprawa: uzupelnic `docs/PRD.md` sekcja 5 o trzy brakujace nazwy i podbic komentarz wersji do `"0.7.0"`; ewentualnie zastapic liste odsylaczem do `kartograf/__init__.py` (tak jak zrobil to README).
+  czyli sam `__all__` jest w pelni spojny z modulem — rozjazd jest wylacznie po stronie [PRD](../../PRD.md). `README.md`:107-110 jest poprawny i wymienia CZ.
+- Proponowana naprawa: uzupelnic [`docs/PRD.md` sekcja 5](../../PRD.md#5-public-api) o trzy brakujace nazwy i podbic komentarz wersji do `"0.7.0"`; ewentualnie zastapic liste odsylaczem do `kartograf/__init__.py` (tak jak zrobil to README).
 - Pewnosc: wysoka
 
 ### A5-9 [Minor] Martwe symbole: `TEXTURE_NAMES`, `DLR_YEARS` oraz caly blok Keychain w `corine.py`
@@ -317,7 +317,7 @@ Nie sprawdzono:
   ```
   Trzeci fragment: domyslna wartosc `"KRON86"` przeczy udokumentowanemu domyslnemu `EVRF2007` (`_parser.py`:140 + `_resolve_pl_sentinels`:118) i jest nieosiagalna, bo argparse zawsze ustawia atrybut — martwy, mylacy fallback powielony 3x.
 - Weryfikacja: `grep -rn "uklad = \|id=\"" kartograf/core/parser_registry.py kartograf/providers/cuzk/sheets.py kartograf/core/parser_tm33.py`; `grep -n 'vertical_crs", "KRON86"' kartograf/cli/download_cmd.py` → l. 550, 757, 1381.
-- Proponowana naprawa: usunac trzy fallbacki `"KRON86"` (zostawic `args.vertical_crs`); w dluzszym terminie doprowadzic `parser.uklad` do wartosci `SheetSystem.id` (BREAKING — do CHANGELOG) albo udokumentowac mapowanie w `parser_registry`.
+- Proponowana naprawa: usunac trzy fallbacki `"KRON86"` (zostawic `args.vertical_crs`); w dluzszym terminie doprowadzic `parser.uklad` do wartosci `SheetSystem.id` (BREAKING — do [CHANGELOG](../../CHANGELOG.md)) albo udokumentowac mapowanie w `parser_registry`.
 - Pewnosc: wysoka
 
 ### A5-18 [Minor] Udokumentowane w `CLAUDE.md` timeouty nie zgadzaja sie z kodem
@@ -383,7 +383,7 @@ Nie sprawdzono:
 `core.parser_2000.SHEET_DIMENSIONS_2000` (:22), `TransportKind.ARCGIS_QUERY` / `.OGC_API_FEATURES` (`sources/descriptor.py`:24-25 — rezerwacja pod etap 3),
 `transform.crs.KNOWN_PATHS` (:127 — stala dokumentacyjna).
 
-**Aliasy zgodnosciowe z CHANGELOG 0.7.0 — potwierdzone jako uzywane:**
+**Aliasy zgodnosciowe z [CHANGELOG](../../CHANGELOG.md) 0.7.0 — potwierdzone jako uzywane:**
 - `LandCoverProvider.source_url` (`providers/base.py`:237) — uzywany produkcyjnie w `base.py`:413 (`__str__`) + 4 asercje w testach; **zywy**.
 - `LandCoverProvider.download_by_teryt` (`base.py`:293) — uzywany produkcyjnie w `landcover/manager.py`:198, 242 + 8 miejsc w testach; **zywy** (manager wola alias, nie kanoniczne `download_by_admin_unit`).
 - `LandCoverProvider.validate_teryt` (`base.py`:403) — tylko testy (11 wystapien), zero uzyc produkcyjnych.

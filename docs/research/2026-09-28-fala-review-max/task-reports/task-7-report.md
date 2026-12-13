@@ -9,7 +9,7 @@ Commit: `3ce32a1` (na `2856f41`, HEAD-1)
    - `DownloadManager.expand_sheets(godla: list[str]) -> list[str]` (`@staticmethod`) — dla kazdego godla: `SheetParser(godlo)`; jesli `uklad != "2000"` i `scale != "1:10000"` — rozwiniecie przez `get_all_descendants("1:10000")` (lista `.godlo`); inaczej jeden lisc (`parser.godlo`, znormalizowany). Dedup przez `set` + lista wynikowa w kolejnosci pierwszego wystapienia.
    - `DownloadManager.download_sheets(godla, skip_existing=True, on_progress=None, max_workers=None) -> list[Path]` — `self.last_result = None`; `leaves = [SheetParser(g) for g in self.expand_sheets(godla)]` (cale rozwiniecie/parsowanie PRZED wejsciem w pobieranie — to ten fragment gwarantuje "ParseError przed jakimkolwiek pobraniem"); potem dispatch do istniejacych `_download_hierarchy_sequential`/`_download_hierarchy_parallel` (te same helpery co `download_hierarchy`, z Zad. 6 wlacznie z obsluga `NoCoverageError`/`no_coverage`) — zero duplikacji logiki pobierania/postepu/last_result.
 2. `tests/test_download_manager.py` — nowa klasa `TestDownloadManagerDownloadSheets` (7 testow: `test_expand_sheets_leaves_dedup_order`, `test_expands_coarse_and_dedupes[1]`/`[4]`, `test_failures_collected_not_raised[1]`/`[4]`, `test_skip_existing`, `test_invalid_godlo_raises_before_any_download`) — tresc z briefu doslownie, wstawiona po `TestDownloadResultNoCoverage` (przed `TestDownloadManagerDownloadBbox`). `ruff format` przelamal jedna asercje (`sorted(manager.last_result.failed) == [...]`) na wiele linii (E501) — tresc bez zmian.
-3. `docs/CHANGELOG.md` — bullet z briefu dopisany na poczatku `### Added` w `[0.7.0] - Unreleased` (przed bulletem `NoCoverageError` z Zad. 6, ten sam wzorzec "najnowsze na gorze" co Zad. 6 zastosowal wobec Zad. 5).
+3. [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — bullet z briefu dopisany na poczatku `### Added` w `[0.7.0] - Unreleased` (przed bulletem `NoCoverageError` z Zad. 6, ten sam wzorzec "najnowsze na gorze" co Zad. 6 zastosowal wobec Zad. 5).
 
 Zadne odejscie od kotwic z briefu — kod wstawiany "po `download_hierarchy`" pokrywal sie z aktualnym stanem `manager.py` (HEAD `2856f41`, bez zmian od Zad. 6).
 
@@ -78,11 +78,11 @@ Wszystkie 3 mutacje z briefu daly FAIL dokladnie tam, gdzie przewidywal brief/pr
 
 - `kartograf/download/manager.py` (+67 linii: `expand_sheets` + `download_sheets`)
 - `tests/test_download_manager.py` (+73 linie: `TestDownloadManagerDownloadSheets`)
-- `docs/CHANGELOG.md` (+4 linie w `### Added`)
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) (+4 linie w `### Added`)
 
 ## Samoocena i watpliwosci
 
-- Zgodnosc z briefem: pelna — kod, testy i tresc CHANGELOG przepisane doslownie z briefu; jedyna zmiana to zawijanie dlugiej linii przez `ruff format` (tresc identyczna).
+- Zgodnosc z briefem: pelna — kod, testy i tresc [CHANGELOG](../../../CHANGELOG.md) przepisane doslownie z briefu; jedyna zmiana to zawijanie dlugiej linii przez `ruff format` (tresc identyczna).
 - `download_sheets` celowo NIE ma wlasnego try/except wokol `_download_hierarchy_*` — deleguje w calosci do mechanizmu z Zad. 6 (`_download_single_sheet_task`, `DownloadResult.no_coverage`), wiec "porazki nigdy nie rzucaja" dziedziczy sie automatycznie z juz przetestowanego kodu `download_hierarchy`; nowe testy tej klasy pokrywaja WYLACZNIE nowa sciezke wejscia (`expand_sheets` + dispatch), nie duplikuja pokrycia `no_coverage`/postepu z `TestDownloadResultNoCoverage`/`TestDownloadManagerDownloadHierarchy` — to zamierzone (brief: "Nowe metody uzywaja maszynerii hierarchii").
 - `test_skip_existing` polega na tym, ze domyslny `FileStorage(tmp_path)` (bez argumentow) daje identyczna sciezke co storage managera zbudowany z domyslnym providerem `Mock(spec=GugikProvider)` (ktorego `descriptor_key` jest Mockiem, nie str — `isinstance(key, str)` w `__init__` jest False, wiec `subdir=None` i oba `FileStorage` uzywaja tych samych domyslnych `resolution="1m"`/`vertical_crs="EVRF2007"`) — zweryfikowane empirycznie (test przechodzi), nie tylko przez lekture kodu.
 - Tor CZ (`providers/cuzk/*`) i `transform/raster.py` — nie dotkniete; pelna suita (w tym `test_cuzk_client.py`/`test_cuzk_dmr.py`) przeszla w ramach `pytest tests/ -q -m "not live"`.

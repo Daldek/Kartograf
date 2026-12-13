@@ -1,7 +1,7 @@
 # Wdrozenie — pakiet A1 skorowidz (K3, K4, S1, S4, H1, N1, N6-biblioteka)
 
-Data: 2026-09-29. Galaz `develop`. Projekt: `research-skorowidz.md` (2.1-2.7, 3.1-3.3),
-rozstrzygniecia `decisions.md` (D4, D5, D9; P1-P10). Pakiet dokonczony po przerwaniu
+Data: 2026-09-29. Galaz `develop`. Projekt: [`research-skorowidz.md`](research-skorowidz.md) (2.1-2.7, 3.1-3.3),
+rozstrzygniecia [`decisions.md`](decisions.md) (D4, D5, D9; P1-P10). Pakiet dokonczony po przerwaniu
 poprzednika (transkrypt `history://A1Skorowidz`): `transport/http.py` (`make_gugik_session`,
 `get_with_retry`) byl juz zacommitowany jako `eb2ea10`; reszta ponizej.
 
@@ -53,9 +53,9 @@ Passing-after: `.venv/bin/python -m pytest tests/test_skorowidz.py tests/test_gu
 3. **B1 (CLI):** `test_cli.py` przechodzi bez zmian po tym pakiecie; do zrobienia w B1: `_create_provider_and_storage(cache=)`, `cache = None if args.force else MetadataCache()` + `close()` na galezi PL, `download_pl_cutout(cache=...)`; komunikaty `NoCoverageError` sa teraz po polsku ("Brak danych NMT 1m dla ... ") — `download_cmd.py` nie parsuje ich tresci (sprawdzone grepem: brak dopasowan do starego "No NMT").
 4. **B2 (`cutout.py`):** ten pakiet zmienil `write_pl_cutout_sidecar` (nowy kwarg `sheet_paths`), wywolanie w `run_pl_cutout` i `download_pl_cutout`; B2 dopisuje `off_grid_sheets=` i `skipped_pl_cutout` PO tym commicie (uzgodnione przez IRC).
 5. **Hydrograf:** `DownloadError` zamiast cichej degradacji przy zerwanej warstwie (D5); `MetadataCache.get_url/set_url` -> `get_record/set_record` (BREAKING dla bezposrednich uzytkownikow API cache); testy Hydrografu z wlasna sesja musza podawac GetCapabilities albo `provider._validated_layers[<endpoint URL>] = [...]` (klucz = URL endpointu, nie `(res, vcrs)`).
-6. Godla PL-2000 1:10000 (`5.167.25`) daja teraz `NoCoverageError` z podpowiedzia `--scale 1:2000` (GUGiK publikuje moduly 1:5000/1:2000/1:1000) — zamierzone (D4), do CHANGELOG jako BREAKING zachowania.
+6. Godla PL-2000 1:10000 (`5.167.25`) daja teraz `NoCoverageError` z podpowiedzia `--scale 1:2000` (GUGiK publikuje moduly 1:5000/1:2000/1:1000) — zamierzone (D4), do [CHANGELOG](../../CHANGELOG.md) jako BREAKING zachowania.
 7. Parser regexowy: wartosc z `"` w srodku urwalaby pare (brak takich w 100+ rekordach); escape spoza JSON (`\'`) dekodowany doslownie (`_decode_value`).
-8. Dokumentacja (fala C): ADR-020 errata (brak zaszytych list), ADR-027 R5 ("brak pokrycia niepewny" znika), nowy ADR (wybor rekordu + `extra.source`/`extra.sheet_sources`), CLAUDE.md (K3/K4/S1/S4/N1/N6, `--force` = `cache=None`, `kartograf cache stats` -> `Record entries`), ARCHITECTURE 3.2/4.2/4.3, CHANGELOG (Fixed/Breaking), SCOPE (PL-2000 1:10000).
+8. Dokumentacja (fala C): [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) errata (brak zaszytych list), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) R5 ("brak pokrycia niepewny" znika), nowy ADR (wybor rekordu + `extra.source`/`extra.sheet_sources`), CLAUDE.md (K3/K4/S1/S4/N1/N6, `--force` = `cache=None`, `kartograf cache stats` -> `Record entries`), [ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1)/4.2/4.3, [CHANGELOG](../../CHANGELOG.md) (Fixed/Breaking), [SCOPE](../../SCOPE.md) (PL-2000 1:10000).
 
 ## 5. Lista plikow pakietu
 

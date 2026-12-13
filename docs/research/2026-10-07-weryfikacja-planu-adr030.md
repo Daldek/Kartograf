@@ -1,6 +1,6 @@
 # Weryfikacja planu wdrozenia ADR-030 (2026-10-07)
 
-**Przedmiot:** `docs/research/2026-10-07-plan-adr030.md` wobec ADR-030
+**Przedmiot:** [`docs/research/2026-10-07-plan-adr030.md`](2026-10-07-plan-adr030.md) wobec [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)
 (`docs/DECISIONS.md:1436-1588`) i kodu na develop `4f2c416` (plan cytuje
 `b17b3b1`; numery linii zgodne — commity po nim dotycza tylko docs).
 **Glebokosc:** umiarkowana (celowane sprawdzenie, nie pelny audyt).
@@ -12,7 +12,7 @@ Bez zmian kodu, bez sieci.
 
 ## Werdykt: GOTOWY PO POPRAWKACH
 
-Plan jest spojny z ADR-030, twierdzenia o kodzie i fixturach sie potwierdzaja
+Plan jest spojny z [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link), twierdzenia o kodzie i fixturach sie potwierdzaja
 (12/12 sprawdzonych), fale nie maja kolizji plikow, zaleznosci miedzy falami
 sa kompletne. Do poprawienia przed startem: cztery sprawy ISTOTNE (zadna nie
 jest blokujaca — kazda ma poprawke na kilka linii planu), szesc DROBNYCH.
@@ -44,14 +44,14 @@ jest blokujaca — kazda ma poprawke na kilka linii planu), szesc DROBNYCH.
 Faktycznie od litery odbiegaja takze: Q2 (nowy zakaz `--target-crs` +
 `--min-year`, (j)), Q5 (pomijanie warstw tylko w `all`, (g) mowi o
 `--min-year` bez rozroznienia strategii) i Q8 (`request.min_year` warunkowo,
-(i)). Kazde z nich jest uzasadnione (sekcja 5), ale errata ADR-030 musi
+(i)). Kazde z nich jest uzasadnione (sekcja 5), ale errata [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) musi
 objac wszystkie piec — patrz problem I-4.
 
 **Czego plan nie przemilcza, a warto odnotowac:** ADR (j) nazywa odrzucenie
 wycinka z `all` `ValidationError` (wyjatek biblioteki). Plan realizuje to w
 CLI (`_resolve_pl_sentinels`). Skoro `run_pl_cutout` nie przyjmuje
 `campaigns`, biblioteka nie ma jak zazadac `all` dla wycinka — nie ma luki,
-ale T10 powinno to zapisac w ARCHITECTURE 4.3 ("wycinek zawsze `newest`").
+ale T10 powinno to zapisac w [ARCHITECTURE 4.3](../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) ("wycinek zawsze `newest`").
 
 ---
 
@@ -164,13 +164,13 @@ jednoznacznie CZ + opcja tylko-PL).
 rekomendacja: `Error:` (tabela 1.8 wiersz "godlo CZ pod auto" -> `Error:`,
 test `test_cz_godlo_auto_with_all_is_error`); `Info:` tylko dla obszaru.
 
-**I-4. Errata ADR-030 niekompletna.** Plan deklaruje errate dla Q1 i Q7;
+**I-4. Errata [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) niekompletna.** Plan deklaruje errate dla Q1 i Q7;
 od litery ADR odbiegaja takze Q2 ((j): nowy zakaz `--min-year` z
 `--target-crs`), Q5 ((g): pomijanie warstw tylko w `all`) i Q8 ((i):
 `request.min_year` warunkowo).
 *Poprawka planu (T10 / krok koordynatora):* lista erraty = (d) Q7, (g) Q1 +
 Q5, (i) Q8, (j) Q2 (+ Q9 jesli rozstrzygniete inaczej niz litera).
-DECISIONS.md jest CRLF — osobny, swiadomy krok, jak plan juz zaznacza.
+[DECISIONS.md](../DECISIONS.md) jest CRLF — osobny, swiadomy krok, jak plan juz zaznacza.
 
 ### DROBNE
 
@@ -249,5 +249,5 @@ jeden `ensure`); mutacja: usun `seen` z `expand_sheets` -> test pada
 1. I-1: `manager.last_sheet.skipped` na atrapie `Mock()` jest prawdziwe, wiec E15 wypisze "Skipped" i przewroci istniejace testy CLI — potrzebna straz `isinstance(fetch, SheetFetch)`.
 2. I-2: `newest` z najnowsza kampania `.xyz` zwraca nieistniejaca sciezke standardowa jako sukces — zdefiniowac twarda porazke arkusza.
 3. I-3: dla godla CZ pod `auto` kod daje `Error:` przy `--product nmpt`, a plan proponuje `Info:` przy `--campaigns all` — ujednolicic (rekomendacja: `Error:`).
-4. I-4: errata ADR-030 musi objac Q1, Q2, Q5, Q7 i Q8, nie tylko Q1 i Q7.
+4. I-4: errata [ADR-030](../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) musi objac Q1, Q2, Q5, Q7 i Q8, nie tylko Q1 i Q7.
 5. D-1: brak/nieczytelny sidecar kampanii-celu pozwala `ensure_standard_link` cofnac link na starsza kampanie — fallback klucza z nazwy katalogu `<date>_<id>`.

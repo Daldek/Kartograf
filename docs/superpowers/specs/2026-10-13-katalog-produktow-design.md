@@ -7,17 +7,17 @@ doprecyzowane pomiarami planow A/B); plany A-E realizowane przed wydaniem
 0.8.0
 **Wersja docelowa:** 0.8.0 (wszystkie plany A-E w jednym wydaniu; decyzja
 uzytkownika 2026-10-15)
-**Warunek wstepny:** grupy komend CLI (ADR-039) scalone do `develop`;
-magazyn wersjonowany ADR-036, CLI = API ADR-037 i jawny tryb wycinka
-ADR-038 sa juz w 0.8.0-dev; manifest projektu (ADR-040) w tym samym wydaniu
+**Warunek wstepny:** grupy komend CLI ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)) scalone do `develop`;
+magazyn wersjonowany [ADR-036](../../DECISIONS.md#adr-036-versioned-store), CLI = API [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency) i jawny tryb wycinka
+[ADR-038](../../DECISIONS.md#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system) sa juz w 0.8.0-dev; manifest projektu ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)) w tym samym wydaniu
 **Dokumenty zrodlowe:**
-- `docs/research/2026-10-13-katalog-produktow/raport.md` (inwentaryzacja,
+- [`docs/research/2026-10-13-katalog-produktow/raport.md`](../../research/2026-10-13-katalog-produktow/raport.md) (inwentaryzacja,
   statusy produktow) i `probki.md` (dowody dostepnosci, 212 probek)
-- `docs/SCOPE.md` 3.3 (podprojekt 3: "Katalog GUGiK i gotowe dane";
+- [`docs/SCOPE.md` 3.3](../../SCOPE.md#33-roadmap-to-v100) (podprojekt 3: "Katalog GUGiK i gotowe dane";
   kazdy nowy produkt od razu wersjonowany, z wycinkiem i sidecarem)
-- `docs/ARCHITECTURE.md` 1 (deskryptory jako dane), 3.1 (`storage_subdir`),
+- [`docs/ARCHITECTURE.md` 1](../../ARCHITECTURE.md#1-overview-and-design-principles) (deskryptory jako dane), 3.1 (`storage_subdir`),
   3.3 (uklad `data/`), 5 (nowe zrodlo); STANDARDS 7.3 (CLI tylko tlumaczy)
-- backlog `docs/PROGRESS.md`: "NMT 0,5 m i wszystkie rozdzielczosci GUGiK",
+- backlog [`docs/PROGRESS.md`](../../PROGRESS.md): "NMT 0,5 m i wszystkie rozdzielczosci GUGiK",
   "Sprawdzenie dostepnosci danych dla obszaru przed pobraniem"
 
 ---
@@ -59,11 +59,11 @@ tylko podglad, duplikaty INSPIRE, dane nieprzestrzenne), manifest projektu
 | # | Decyzja | Odrzucone |
 |---|---|---|
 | K1 | Wariant produktu = rekord rejestru (`ProductVariant`: produkt, kraj, rozdzielczosc w m jako `Decimal`, uklad poziomy, uklad wysokosci, format, kanal, warstwa/typ skorowidza, pole rozdzielczosci w skorowidzu). Walidacja CLI/API, `--help`, `storage_subdir` i filtr rekordow skorowidza czytaja rejestr | kolejne stale `("1m","5m")` w `options.py`, providerze i `FileStorage` (dzis 7 miejsc - backlog) |
-| K2 | Etykieta rozdzielczosci w CLI i segmencie: `0.5m`, `1m`, `5m` (i kazda inna z rejestru: `0.15m`, `0.6m`, `10m`, CZ `2m`; kropka dozwolona w segmencie `[a-z0-9.-]`, regula 8 ARCHITECTURE 3.3); API przyjmuje te same napisy | `50cm` (dwie jednostki w jednym parametrze); `0_5m` |
-| K3 | Raport dostepnosci jako funkcja biblioteki `check_availability(...) -> AvailabilityReport` + podkomenda grupy CLI `kartograf <grupa> availability` (np. `kartograf elevation availability`; ADR-037: decyzje w bibliotece, CLI drukuje) | flaga `--dry-run` w `download` (miesza dwa wyniki w jednym typie); rozszerzenie `--check-updates` (ten porownuje z magazynem, nie z obszarem) |
-| K4 | Raport odpowiada na pytanie "czy dla obszaru jest komplet PELNYCH arkuszy danej kombinacji" (rok x uklad poziomy x rozdzielczosc x uklad wysokosci) wylacznie ze skorowidza: kombinacja jest kompletna, gdy suma poligonow jej arkuszy z `czy_ark_wypelniony = TAK` pokrywa obszar przeciety z ladem PL (maska PRG, jak wycinki ADR-035). Arkusze `NIE` i brakujace arkusze sa wypisane z godlami; zadnych pobran ani pomiaru tresci. Podstawa: pomiar `pokrycie.md` (arkusze TAK = 100% danych na ladzie, poligony TAK stykaja sie bez szczelin; "pelny" = w granicach PL) | procent pikseli z pomiaru tresci i opcja `--measure` (pobieranie w raporcie, wbrew "bez pobierania"); prog 99,9%; obszar bez maski ladu (bbox przy brzegu nigdy kompletny) |
+| K2 | Etykieta rozdzielczosci w CLI i segmencie: `0.5m`, `1m`, `5m` (i kazda inna z rejestru: `0.15m`, `0.6m`, `10m`, CZ `2m`; kropka dozwolona w segmencie `[a-z0-9.-]`, regula 8 [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout)); API przyjmuje te same napisy | `50cm` (dwie jednostki w jednym parametrze); `0_5m` |
+| K3 | Raport dostepnosci jako funkcja biblioteki `check_availability(...) -> AvailabilityReport` + podkomenda grupy CLI `kartograf <grupa> availability` (np. `kartograf elevation availability`; [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency): decyzje w bibliotece, CLI drukuje) | flaga `--dry-run` w `download` (miesza dwa wyniki w jednym typie); rozszerzenie `--check-updates` (ten porownuje z magazynem, nie z obszarem) |
+| K4 | Raport odpowiada na pytanie "czy dla obszaru jest komplet PELNYCH arkuszy danej kombinacji" (rok x uklad poziomy x rozdzielczosc x uklad wysokosci) wylacznie ze skorowidza: kombinacja jest kompletna, gdy suma poligonow jej arkuszy z `czy_ark_wypelniony = TAK` pokrywa obszar przeciety z ladem PL (maska PRG, jak wycinki [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)). Arkusze `NIE` i brakujace arkusze sa wypisane z godlami; zadnych pobran ani pomiaru tresci. Podstawa: pomiar `pokrycie.md` (arkusze TAK = 100% danych na ladzie, poligony TAK stykaja sie bez szczelin; "pelny" = w granicach PL) | procent pikseli z pomiaru tresci i opcja `--measure` (pobieranie w raporcie, wbrew "bez pobierania"); prog 99,9%; obszar bez maski ladu (bbox przy brzegu nigdy kompletny) |
 | K5 | Nowe kanaly jako generyczne silniki sterowane deskryptorem (`AccessChannel.endpoint` + nowe pole `params`): `index_files` (skorowidz WMS/WFS -> plik), `unit_package` (paczka per jednostka administracyjna: URL z szablonu albo z `GetFeatureInfo`), `wcs_bbox`, `feature_bbox` (WFS / OGC API Features / ArcGIS query z paginacja), `atom_files` (CUZK: szablon URL arkusz/kafel/KU/obec/kraj), `arcgis_image` (istniejacy) | provider per produkt (dzis wzorzec `providers/pl/*.py`) |
-| K6 | Kazdy nowy produkt od razu w magazynie wersjonowanym (ADR-036), z sidecarem i sygnalem swiezosci kanalu: skorowidz `index` (akt_data/nr_zglosz), CUZK `http` (ETag/Last-Modified - openzu je podaje), ATOM `<updated>` jako `metadata`, WFS/OGC API bez sygnalu = `none` | wyjatki od magazynu dla danych wektorowych |
+| K6 | Kazdy nowy produkt od razu w magazynie wersjonowanym ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)), z sidecarem i sygnalem swiezosci kanalu: skorowidz `index` (akt_data/nr_zglosz), CUZK `http` (ETag/Last-Modified - openzu je podaje), ATOM `<updated>` jako `metadata`, WFS/OGC API bez sygnalu = `none` | wyjatki od magazynu dla danych wektorowych |
 | K7 | Dane krajowe w jednym pliku (ZABAGED 5,8 GB, Data50, HY-NET, PRG kraj) domyslnie przez kanal obszarowy (`feature_bbox`); plik krajowy na jawne zadanie `--whole-country` z ostrzezeniem o rozmiarze (z `HEAD`) - decyzja uzytkownika 2026-10-13: udostepniamy | domyslne pobieranie calego kraju dla malego bboxa; brak opcji krajowej |
 | K8 | Wybor wariantu pozostaje jawny (zasada "bez wartosci domyslnych wplywajacych na dane", 0.8.0): `--resolution` wymagane tam, gdzie produkt ma >1 rozdzielczosc; raport dostepnosci podpowiada wartosci | automatyczny wybor "najlepszej" rozdzielczosci |
 | K9 | Pobieranie bez `Range` po stronie GUGiK `opendata` (zmierzone): ortofotomapa 5 cm = 1,1 GB/arkusz; wycinek orto wylacznie przez WCS (`orto` + `--cutout`), arkusze orto z ostrzezeniem o rozmiarze z `HEAD Content-Length` przed pobraniem | czesciowe pobieranie arkusza (serwer nie wspiera) |
@@ -73,9 +73,9 @@ tylko podglad, duplikaty INSPIRE, dane nieprzestrzenne), manifest projektu
 
 Rewizja 2026-10-15 (plany A/B): sekcje 3 i 4 doprecyzowane pelna
 inwentaryzacja skorowidzy WFS i sondami uslug
-(`docs/research/2026-10-15-plan-a-b/raport.md`); plany:
-`docs/superpowers/plans/2026-10-15-plan-a-elevation-pl.md`,
-`docs/superpowers/plans/2026-10-15-plan-b-elevation-cz.md`.
+([`docs/research/2026-10-15-plan-a-b/raport.md`](../../research/2026-10-15-plan-a-b/raport.md)); plany:
+[`docs/superpowers/plans/2026-10-15-plan-a-elevation-pl.md`](../plans/2026-10-15-plan-a-elevation-pl.md),
+[`docs/superpowers/plans/2026-10-15-plan-b-elevation-cz.md`](../plans/2026-10-15-plan-b-elevation-cz.md).
 
 ### 3.1 Model
 
@@ -120,13 +120,13 @@ uklad) i kanal (CZ).
   inaczej). NMT 100 m z ATOM - plan E.
 - Rekordy arkuszy NMT/NMPT pobierane ze skorowidza WFS (nadzbior WMS dla
   siatek, jedyne zrodlo 10 m) - ten sam indeks dla pobierania i raportu;
-  format i rozdzielczosc to twardy filtr rekordu (ADR-028), bo ten sam
+  format i rozdzielczosc to twardy filtr rekordu ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)), bo ten sam
   arkusz i zgloszenie bywa opublikowany w dwoch formatach.
 - Wycinek WCS (`--cutout`) pozostaje 1 m jako decyzja produktowa:
   WCS GUGiK daje kompozycje lotow, nie wybor arkusza 0,5 m wg roku
-  (ADR-035); `--cutout --resolution 0.5m` = `Error:` z podpowiedzia
+  ([ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)); `--cutout --resolution 0.5m` = `Error:` z podpowiedzia
   (arkusze bez `--cutout`).
-- Kampanie, wybor roku (ADR-032), `full_sheet/` (ADR-033) dzialaja per
+- Kampanie, wybor roku ([ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)), `full_sheet/` ([ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)) dzialaja per
   wariant bez zmian - wariant to inny segment, wiec inne wersje.
 
 ### 3.3 Kryteria akceptacji
@@ -135,7 +135,7 @@ uklad) i kanal (CZ).
   0.5m --vertical-crs EVRF2007 -o <dir>` zapisuje
   `nmt/pl_1992_0.5m_evrf2007/.../N-33-58-A-c-1-4.asc` (probka
   `pl.gugik.nmt_0_5m`: 4202x2600 px, piksel 0,5 m) jako wersje z etykieta
-  `<akt_data>_84020` (ADR-036).
+  `<akt_data>_84020` ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)).
 - `--product nmpt` wymaga `--resolution` (0.5m, 0.6m, 1m) - zmiana lamiaca
   z "Co zrobic".
 - Zadne miejsce w kodzie poza rejestrem nie utrzymuje drugiej listy
@@ -199,7 +199,7 @@ z `download_hint` dla najnowszej kompletnej kombinacji w dwoch postaciach:
 `kartograf project add NAZWA <hint>`. `--json` wypisuje
 strukture `AvailabilityReport` (ten sam ksztalt co API). Kod wyjscia 0
 takze przy braku danych (to raport), 1 przy bledzie zrodla. Komenda nie
-jest komenda danych manifestu projektu (bez `_task`, ADR-040).
+jest komenda danych manifestu projektu (bez `_task`, [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)).
 
 ### 4.3 Zrodla danych raportu
 
@@ -209,7 +209,7 @@ jest komenda danych manifestu projektu (bez `_task`, ADR-040).
   `format`, `nr_zglosz`, `czy_ark_wypelniony`, geometria arkusza; jedno
   zapytanie `GetFeature` z `TYPENAMES` wszystkich warstw rocznych, BBOX N,E,
   paginacja (`next`), filtry po stronie klienta (serwer ignoruje `FILTER`),
-  wynik w cache metadanych (ADR-037); maska ladu:
+  wynik w cache metadanych ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)); maska ladu:
   `providers/pl/prg.py::fetch_land_mask`. Rekordy archiwalne - tylko
   `Info:`.
 - CZ (plan B): DMR/DMP nie maja lotow ani flagi pelnosci - raport podaje
@@ -249,14 +249,14 @@ Wymagania wspolne (z pulapek raportu):
 - Kolejnosc osi BBOX jest parametrem kanalu i ma test na prawdziwej
   odpowiedzi (CUZK ArcGIS WFS: X,Y mimo osi EPSG:5514; GUGiK WFS: N,E).
 - Typy/kolekcje WFS i coverage WCS czytane z `GetCapabilities` (wzorzec
-  ADR-020 errata) - przyklady z katalogow GUGiK bywaja nieaktualne (PRNG
+  [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) errata) - przyklady z katalogow GUGiK bywaja nieaktualne (PRNG
   `ms:Wsie`, POLSA `Land_use_classification`).
 - Odpowiedz HTML/wyjatek OGC przy kodzie 200 = blad pobrania (EGiB WFS bez
   parametrow zwraca HTML RCN).
 - Timeouty i ponowienia jak dzis (STANDARDS 13.4); ATOM GUGiK z dluzszym
   timeoutem (zmierzony timeout 120 s).
 
-**Errata 1 (2026-10-15, rekonesans planow C/D, ADR-042 D1/D4):**
+**Errata 1 (2026-10-15, rekonesans planow C/D, [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D1/D4):**
 (1) EPSG:5514 ma osie X = wschod, Y = polnoc (pyproj `axis_info`), wiec
 kolejnosc X,Y w BBOX uslug CUZK jest ZGODNA z EPSG, a nie wyjatkiem
 ("X,Y mimo osi EPSG:5514" wyzej jest bledne); GUGiK
@@ -264,7 +264,7 @@ kolejnosc X,Y w BBOX uslug CUZK jest ZGODNA z EPSG, a nie wyjatkiem
 wynik BEZ bledu, dlatego kolejnosc jest parametrem kanalu
 (`FeatureBBoxParams.axis_order`: `yx` GUGiK, `xy` CUZK) z testem na
 prawdziwej odpowiedzi (ADR-042 D4; pomiary:
-`docs/research/2026-10-15-plan-c-d/raport.md`). (2) Szablon URL paczki
+[`docs/research/2026-10-15-plan-c-d/raport.md`](../../research/2026-10-15-plan-c-d/raport.md)). (2) Szablon URL paczki
 jednostki ma tylko tokeny `{teryt}` i `{woj}`; rok, format i LoD sa
 wartosciami wariantu (`PackageVariant.choice`, ADR-042 D1), a nie tokenem
 `{rok}` z tabeli wyzej.
@@ -317,7 +317,7 @@ Data50/250, katastralni mapa, Geonames, ZTM, QGZU, Bodova pole,
 geomorfologia.
 
 Dla kazdego produktu plan zawiera: wpis deskryptora (klucz z raportu),
-segment `data/` (regula ARCHITECTURE 3.3), sygnal swiezosci (K6), fixtury
+segment `data/` (regula [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout)), sygnal swiezosci (K6), fixtury
 z prawdziwych odpowiedzi (probki z `probki.md` jako zrodlo), scenariusz
 zgodnosci CLI = API, wpis CHANGELOG/USAGE/SCOPE.
 
@@ -342,7 +342,7 @@ aliasow); nowe grupy powstaja razem z produktami:
 
 Mniejsze zbiory (osnowy, quasi-geoidy, siec HY-NET) dostaja grupe przy
 wejsciu do planu. Biblioteka bez zmian ksztaltu (CLI tlumaczy na
-`download_data`, menedzery i kalkulatory, ADR-037).
+`download_data`, menedzery i kalkulatory, [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)).
 
 ## 7. Uklad `data/` (nowe segmenty)
 

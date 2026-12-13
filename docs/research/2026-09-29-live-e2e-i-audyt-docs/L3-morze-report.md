@@ -67,7 +67,7 @@ stderr: 5 linii `No data for N-33-48-C-a-...` (logger managera) i
   `request.bbox` = zadanie, `extra.parent_request` (countries `["PL"]`),
   `extra.missing_sheets` = 5 godel jak wyzej (posortowane). Wynik 6,7 MB, 1201 x 1401 px.
 - Siatka: bounds `(403997.5, 764997.5, 410002.5, 772002.5)` — faza 2,5 m, rozszerzenie
-  dokladnie 2,5 m na strone (bbox calkowity) — zgodnie z ARCHITECTURE 4.3 pkt 6.
+  dokladnie 2,5 m na strone (bbox calkowity) — zgodnie z [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) pkt 6.
 - Wartosci (`check_2180.py`, niezaleznie od kodu mozaiki: srodek piksela -> ASC):
   **0 z 1 682 601** pikseli rozbieznych.
 - Nodata 841 526 px (50,0 %): 447 334 w arkuszach `missing_sheets` (100 % ich pikseli),
@@ -174,7 +174,7 @@ dane.
 Ocena uzytkownika: bbox przybrzezny w trybie listy NIGDY nie konczy sie kodem 0
 (ponowienie: arkusze z dysku sa pomijane, morskie znow koncza sie bledem); wynik zalezy
 od `--workers`; komunikat sugeruje brak pokrycia calego obszaru. R5 (brak danych = nie
-blad) dziala tylko w torze wycinka. ARCHITECTURE 4.2 mowi ogolnie "Nieudany arkusz konczy
+blad) dziala tylko w torze wycinka. [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout) mowi ogolnie "Nieudany arkusz konczy
 polska czesc zadania kodem 1" — nie mowi, ze sekwencyjnie przerywa liste, ani ze morze to
 "nieudany arkusz".
 

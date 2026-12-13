@@ -1,6 +1,6 @@
 # Weryfikacja na zywo planu 2/3 magazynu wersjonowanego (2026-10-12)
 
-**Zakres:** Task 13 planu `docs/superpowers/plans/2026-10-12-versioned-store-2-laz-cz-cutouts.md`
+**Zakres:** Task 13 planu [`docs/superpowers/plans/2026-10-12-versioned-store-2-laz-cz-cutouts.md`](../../superpowers/plans/2026-10-12-versioned-store-2-laz-cz-cutouts.md)
 na galezi `feat/versioned-store` (`07eb8db`). CLI z `.venv`, z korzenia repo,
 kazde polecenie z jawnym `--output` w
 `<katalog-danych>/kartograf/e2e/2026-10-12-plan2-live/` (udzial SMB bez

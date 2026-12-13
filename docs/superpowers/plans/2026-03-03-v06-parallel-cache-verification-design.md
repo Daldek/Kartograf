@@ -101,8 +101,8 @@ Kazdy subagent ma dostep do:
 ### Kluczowe pliki do przeczytania na start
 
 - `CLAUDE.md` — instrukcje projektu
-- `docs/PROGRESS.md` — aktualny stan
-- `docs/DECISIONS.md` — decyzje architektoniczne
+- [`docs/PROGRESS.md`](../../PROGRESS.md) — aktualny stan
+- [`docs/DECISIONS.md`](../../DECISIONS.md) — decyzje architektoniczne
 - `kartograf/__init__.py` — public API exports
 
 ---
@@ -200,7 +200,7 @@ Zmienic sekwencyjne pobieranie na rownolegle z konfigurowalna liczba watkow.
 - `--workers 1` — wymusza sekwencyjne pobieranie (backward compat)
 - Live progress: `DownloadProgress` callback z thread-safe counter + lock
 - Testy: mock-based parallel download tests, weryfikacja poprawnej liczby watkow
-- Aktualizacja `CHANGELOG.md`
+- Aktualizacja [`CHANGELOG.md`](../../CHANGELOG.md)
 - Pliki: `kartograf/cli/commands.py`, `tests/test_cli.py`, `tests/test_parallel_download.py`
 
 ### Agent 2V — Weryfikacja poprawnosci
@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS bbox_cache (
 - Nowy subparser `cache` w `kartograf/cli/commands.py`
 - Testy: pelne unit testy MetadataCache (CRUD, TTL expiry, thread-safety z WAL)
 - Testy integracyjne: provider + cache end-to-end (mock HTTP, real SQLite)
-- Aktualizacja `CHANGELOG.md`
+- Aktualizacja [`CHANGELOG.md`](../../CHANGELOG.md)
 - Pliki: `kartograf/cli/commands.py`, `tests/test_metadata_cache.py`, `tests/test_cli.py`
 
 ### Agent 3V — Weryfikacja poprawnosci
@@ -351,9 +351,9 @@ Kolejnosc merge (minimalizacja konfliktow):
   - Jesli testy padaja — napraw i re-merge
 
 - **Agent M3** — dokumentacja i finalizacja
-  - Aktualizacja `CHANGELOG.md` (wpis v0.6.0)
-  - Aktualizacja `docs/PROGRESS.md` (nowy checkpoint CP9)
-  - Aktualizacja `docs/DECISIONS.md` (ADR-018: parallel downloads, ADR-019: metadata cache)
+  - Aktualizacja [`CHANGELOG.md`](../../CHANGELOG.md) (wpis v0.6.0)
+  - Aktualizacja [`docs/PROGRESS.md`](../../PROGRESS.md) (nowy checkpoint CP9)
+  - Aktualizacja [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads): parallel downloads, [ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache): metadata cache)
   - `develop` → `main` merge (po zatwierdzeniu)
 
 ---

@@ -1,6 +1,6 @@
 # Implementacja — pakiet A2 CZ (K2, K6, N3 + helper N2)
 
-Data: 2026-09-29. Galaz `develop`, baza `eb2ea10`. Projekt: `research-cz.md`
+Data: 2026-09-29. Galaz `develop`, baza `eb2ea10`. Projekt: [`research-cz.md`](research-cz.md)
 sekcje 1.2-1.3, 2.2-2.3, 3.2-3.3, 4.2, 6; decyzje D1 + rozstrzygniecia
 koordynatora (pin niejawny w `build_pinned_transform`, `MAX_EXPORT_PIXELS =
 4_000_000`, kafle kwadratowawe, snap NW). Prace rozpoczal agent `A2Cz`
@@ -27,7 +27,7 @@ Zero sieci; tylko wlasne pliki testow.
 - `providers/cuzk/dmr.py`: TYLKO komentarze/docstringi (`NATIVE_CRS`,
   `_HORIZONTAL_POLICY`, docstring `_export_raster`) — "1,25 m dla 3045" to
   roznica operacji 1622/4829 w lokalnej referencji, nie blad serwera
-  (errata ADR-024; 135 m dla `imageSR=2180` zostaje).
+  (errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native); 135 m dla `imageSR=2180` zostaje).
 - `transform/raster.py`: docstring `:4-7` — usuniete "tor CZ zweryfikowany
   na zywo — nie ruszamy" (D1); oba tory wymuszaja operacje z `transform/crs.py`.
 

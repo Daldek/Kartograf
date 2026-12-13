@@ -4,7 +4,7 @@
 zapisu i skladowania, decyzje D13-D24); rewizja 2026-10-12 (weryfikacja
 przed planem 2/3, decyzje D26-D28; D25 odrzucone); rewizja 2026-10-12
 (weryfikacja przed planem 3/3, decyzje D29-D33,
-`docs/research/2026-10-12-plan3-spec-check/raport.md`)
+[`docs/research/2026-10-12-plan3-spec-check/raport.md`](../../research/2026-10-12-plan3-spec-check/raport.md))
 **Status:** ZAAKCEPTOWANY przez uzytkownika 2026-10-11 (rewizja D13-D24);
 D26-D28 decyzje uzytkownika 2026-10-12; D29-D33 z weryfikacji przed planem
 3/3 (2026-10-12; sygnaly SoilGrids i CORINE uzytkownik powierzyl
@@ -13,26 +13,26 @@ wykonawcy z wymogiem porownywalnosci wersji)
 **Wersja docelowa:** 0.8.0 (zmiany lamiace ukladu `data/`, `--force`,
 sidecara, nazw wycinkow `bbox/` i CLI land cover)
 **Warunek wstepny:** usuniety przestarzaly tor arkuszowy wycinkow PL
-(backlog "Do 0.8.0", ADR-035) — osobna galaz z `develop` przed planem 1/3
+(backlog "Do 0.8.0", [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)) — osobna galaz z `develop` przed planem 1/3
 (D16)
 **Dokumenty zrodlowe:**
-- `docs/SCOPE.md` 3.3 (roadmapa do v1.0.0, zasady magazynu i manifestu)
-- ADR-026 (uklad `data/` per produkt), ADR-030 + errata 1-8 (kampanie
-  i dowiazania), ADR-031 (angielskie identyfikatory)
-- ADR-032 (wybor roku), ADR-033 (`full_sheet/`), ADR-035 (wycinki PL z WCS)
-- `docs/ARCHITECTURE.md` 3.2 (sidecar), 3.3 (uklad `data/`), 4.8 (land cover)
+- [`docs/SCOPE.md` 3.3](../../SCOPE.md#33-roadmap-to-v100) (roadmapa do v1.0.0, zasady magazynu i manifestu)
+- [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (uklad `data/` per produkt), [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) + errata 1-8 (kampanie
+  i dowiazania), [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (angielskie identyfikatory)
+- [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (wybor roku), [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) (`full_sheet/`), [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) (wycinki PL z WCS)
+- [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (sidecar), 3.3 (uklad `data/`), 4.8 (land cover)
 
 ---
 
 ## 1. Kontekst i cel
 
-Dzis tylko kampanie NMT/NMPT/orto PL (ADR-030) maja niezmienne wersje
+Dzis tylko kampanie NMT/NMPT/orto PL ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)) maja niezmienne wersje
 (`<segment>/kampanie/<data>_<id>/...` + dowiazanie standardowe, od 0.7.2
-takze dowiazanie `full_sheet/` do najnowszego pelnego lotu, ADR-033).
+takze dowiazanie `full_sheet/` do najnowszego pelnego lotu, [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)).
 Pozostale produkty (BDOT10k, CORINE, SoilGrids, HSG, LAZ, CZ) maja jedna
 sciezke na plik: istniejacy plik jest pomijany bez kontaktu ze zrodlem albo
 nadpisywany (`--force`; land cover nadpisuje przy KAZDYM pobraniu), a
-poprzednia tresc przepada. Wycinki PL z WCS (ADR-035) maja w nazwie date
+poprzednia tresc przepada. Wycinki PL z WCS ([ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)) maja w nazwie date
 pobrania i sa pobierane przy kazdym uruchomieniu (ten sam dzien =
 nadpisanie). Sidecar ma od 0.7.1 `sha256` i `size_bytes` pliku danych, ale
 nie jest niezmienny: `extra.parent_requests` jest dopisywany przy ponownym
@@ -54,8 +54,8 @@ projekty uzywaja pliku".
 |---|---|---|
 | D1 | Wersja = TRESC: tozsamosc to sha256 pliku danych; identyczne ponowne pobranie = ta sama wersja, bez duplikatu | wersja wg daty zrodla (nie kazde zrodlo ja podaje); wersja per pobranie (duplikaty) |
 | D2 | Data/edycja zrodla tylko jako etykieta wersji | — |
-| D3 | Uklad: uogolnione kampanie ADR-030 — katalog wersji w segmencie + dowiazanie standardowe | magazyn adresowany trescia (`.store/sha256/...`): nieczytelny dla czlowieka i konsumentow |
-| D4 | Jeden katalog `versions/` (angielski, ADR-031) dla WSZYSTKICH produktow; `kampanie/` znika, kampania = wersja z etykieta ze skorowidza | dwa mechanizmy (`versions/` + `kampanie/`); polskie `wersje/` |
+| D3 | Uklad: uogolnione kampanie [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) — katalog wersji w segmencie + dowiazanie standardowe | magazyn adresowany trescia (`.store/sha256/...`): nieczytelny dla czlowieka i konsumentow |
+| D4 | Jeden katalog `versions/` (angielski, [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)) dla WSZYSTKICH produktow; `kampanie/` znika, kampania = wersja z etykieta ze skorowidza | dwa mechanizmy (`versions/` + `kampanie/`); polskie `wersje/` |
 | D5 | Domyslnie: lokalna wersja, a przy tanim sygnale tylko informacja o nowszej; jedna regula dla wszystkich produktow (takze kampanii) — powtarzalne wyniki | automatyczna aktualizacja przy tanim sygnale (dzisiejsze `newest`) |
 | D6 | `--check-updates` = wylacznie raport; `--upgrade` = pobiera tylko to, co sprawdzenie potwierdzilo; `--force` = ponowne pobranie calosci | jedna flaga laczaca sprawdzanie i pobieranie |
 | D7 | Plan aktualizacji `kartograf-plan/1` jako mechanizm (`check_updates` -> plan -> `upgrade(plan)`); `--upgrade` bez planu = skrot "sprawdz i wykonaj" | ukryty stan sprawdzen w cache SQLite |
@@ -65,18 +65,18 @@ projekty uzywaja pliku".
 | D11 | Land cover (BDOT10k, CORINE, SoilGrids) i HSG wchodza do kanonicznego ukladu `data/` (segmenty, wersje, domyslne uzycie lokalnej wersji) | osobna konwencja nazw z wersjami obok |
 | D12 | Sidecar wersji pisany RAZ; `extra.parent_requests` usuniete (Hydrograf z niego nie korzysta), `extra.parent_request` zostaje | dopiski w sidecarze standardowym scalane przy przestawieniu |
 | D13 | Pokrycie lotu (`extra.coverage`) mierzone PRZED zapisem sidecara wersji dla kazdego lotu bez `full_sheet = true` (takze pojedynczego); sidecar wersji niezmienny bez wyjatkow (2026-10-11) | dopisywanie po pobraniu (0.7.2); pokrycie tylko w sidecarze dowiazania (pomiar w kazdym zadaniu); wyjatek dla pol wynikajacych z tresci |
-| D14 | Zakres lat i niedostepny skorowidz: gdy KAZDY arkusz zadania ma lokalna wersje z rocznikiem w zakresie — lokalne wersje + `Warning:` (D5); w przeciwnym razie blad calego zadania bez pobran (ADR-032 pkt 2) (2026-10-11) | zawsze blad zadania; decyzja per arkusz (lamie "zero plikow" ADR-032) |
-| D15 | Wycinek PL z WCS (ADR-035) jak kazdy produkt: `bbox/<wsp>.tif` = dowiazanie do najnowszej wersji, data pobrania tylko w etykiecie wersji, domyslnie lokalna wersja (zmienia W-U3/W-U8) (2026-10-11) | pobieranie przy kazdym uruchomieniu; nazwy z data |
+| D14 | Zakres lat i niedostepny skorowidz: gdy KAZDY arkusz zadania ma lokalna wersje z rocznikiem w zakresie — lokalne wersje + `Warning:` (D5); w przeciwnym razie blad calego zadania bez pobran ([ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 2) (2026-10-11) | zawsze blad zadania; decyzja per arkusz (lamie "zero plikow" ADR-032) |
+| D15 | Wycinek PL z WCS ([ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)) jak kazdy produkt: `bbox/<wsp>.tif` = dowiazanie do najnowszej wersji, data pobrania tylko w etykiecie wersji, domyslnie lokalna wersja (zmienia W-U3/W-U8) (2026-10-11) | pobieranie przy kazdym uruchomieniu; nazwy z data |
 | D16 | Przestarzaly tor arkuszowy wycinkow PL usuwany PRZED planem 1/3; magazyn go nie wersjonuje (2026-10-11) | magazyn najpierw z tymczasowa obsluga toru arkuszowego |
 | D17 | Uklad per plik: `<segment>/versions/<hierarchia>/<etykieta>_<sha8>/<nazwa>`; sprawdzenie "ta sama tresc" przeglada tylko wersje jednego pliku (review 2026-10-11, K1) | katalog wersji nad hierarchia: kazdy zapis przeglada wszystkie wersje segmentu (20 000 wersji: ok. 0,9 s lokalnie, szacunkowo 20-40 s na SMB na kazdy plik) |
 | D18 | Zapis wersji wylaczny: `os.link` pliku roboczego (nigdy nie nadpisuje); istniejacy cel sprawdzany sha256 (K2) | `os.replace` (drugi proces podmienia plik pod dowiazaniem pierwszego) |
 | D19 | Katalog roboczy `.incoming/<host>_<pid>_<token>/`; pozostalosci usuwane tylko wg wieku (mtime > 24 h) (I2) | `<pid>_<tid>` (niejednoznaczne miedzy hostami); sprzatanie przez nastepny zapis (moze usunac plik zywego procesu) |
 | D20 | Jeden odczyt pliku przy zapisie: sha256 i pokrycie w jednym przebiegu, wynik przekazany do `build_metadata(digest=)` (I3) | trzy pelne odczyty (sha przy zapisie, sha w `build_metadata`, pokrycie) |
 | D21 | `fsync` pliku roboczego przed `os.link` i tmp sidecara przed `os.replace` (I5) | brak gwarancji trwalosci przy utracie zasilania |
-| D22 | Hardlinki wymagane: brak hardlinku = `DownloadError` pliku, bez kopii (I4; zmienia ADR-030 errata 4) | kopia + `Warning:` (2-3x miejsca, pelna kopia przy kazdym przestawieniu dowiazania) |
+| D22 | Hardlinki wymagane: brak hardlinku = `DownloadError` pliku, bez kopii (I4; zmienia [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 4) | kopia + `Warning:` (2-3x miejsca, pelna kopia przy kazdym przestawieniu dowiazania) |
 | D23 | Ta sama tresc pod nowym sygnalem (nowy rekord skorowidza, nowy `ETag`, nowa edycja): nowy katalog wersji `<nowa_etykieta>_<sha8>` z hardlinkiem do tych samych danych i wlasnym sidecarem; status `relabeled` (review 2026-10-11, I1) | `unchanged` bez sladu nowego sygnalu (petla "dostepna nowsza" -> `--upgrade` -> bez zmian); jeden katalog na tresc z etykieta poza niezmiennym sidecarem |
-| D24 | Stary zwykly plik 0.7.x w sciezce, ktora w 0.8.0 staje sie dowiazaniem (LAZ `laz/pl_<uklad>_<vcrs>/...`, CZ godlo i `bbox/` w `nmt/cz_*`), jest NADPISYWANY przy pierwszym dowiazaniu, bez kopii i bez komunikatu; tylko wpis BREAKING w CHANGELOG (review 2026-10-11, D5; uzytkownik: brak innych uzytkownikow 0.7.x) | odlozenie jako `<nazwa>.pre-0.8`; przyjecie starego pliku jako wersji (migracja, wbrew D10) |
-| D26 | LAZ wersjonowany per plik: nazwa kafla niesie id rekordu (`<zgloszenie>_<rekord>_<godlo>.laz`), wiec nowszy nalot to INNE pliki, nie nowa wersja tego samego. Selekcja kafli zawsze wg ADR-029/ADR-030 (najnowsza w zakresie lat); kafel z lokalna wersja nie jest pobierany ponownie (domyslnie i `--upgrade`), nowy kafel z nowszego nalotu pobiera sie takze domyslnie — wyjatek od D5 dla LAZ. WFS niedostepny = blad zadania jak dzis (bez lokalnej mapy pokrycia obszaru) (2026-10-12) | pokrycie obszaru najpierw z lokalnych kafli + `Info:` o nowszym nalocie (nowa sciezka selekcji) |
+| D24 | Stary zwykly plik 0.7.x w sciezce, ktora w 0.8.0 staje sie dowiazaniem (LAZ `laz/pl_<uklad>_<vcrs>/...`, CZ godlo i `bbox/` w `nmt/cz_*`), jest NADPISYWANY przy pierwszym dowiazaniu, bez kopii i bez komunikatu; tylko wpis BREAKING w [CHANGELOG](../../CHANGELOG.md) (review 2026-10-11, D5; uzytkownik: brak innych uzytkownikow 0.7.x) | odlozenie jako `<nazwa>.pre-0.8`; przyjecie starego pliku jako wersji (migracja, wbrew D10) |
+| D26 | LAZ wersjonowany per plik: nazwa kafla niesie id rekordu (`<zgloszenie>_<rekord>_<godlo>.laz`), wiec nowszy nalot to INNE pliki, nie nowa wersja tego samego. Selekcja kafli zawsze wg [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)/[ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (najnowsza w zakresie lat); kafel z lokalna wersja nie jest pobierany ponownie (domyslnie i `--upgrade`), nowy kafel z nowszego nalotu pobiera sie takze domyslnie — wyjatek od D5 dla LAZ. WFS niedostepny = blad zadania jak dzis (bez lokalnej mapy pokrycia obszaru) (2026-10-12) | pokrycie obszaru najpierw z lokalnych kafli + `Info:` o nowszym nalocie (nowa sciezka selekcji) |
 | D27 | `DownloadManager.download_bbox` USUNIETE (BREAKING): plik o nazwie wywolujacego w korzeniu `--output`, zawsze nadpisywany, dubluje `download_pl_cutout(target_crs="EPSG:2180")` bez maski PRG; Hydrograf go nie wola. NMT/NMPT bbox -> `download_pl_cutout` (wersjonowany, D15); orto i surowy WCS -> `provider.download_bbox(bbox, path)` poza magazynem, bez wersji i sidecara (2026-10-12) | wymagana `path` poza magazynem z odmowa nadpisania (dwa API do zblizonego wyniku); osobny segment `bbox_raw/` (trzecia regula sciezek) |
 | D28 | `Content-Length` z `HEAD` NIE jest sygnalem uzupelniajacym zrodel `index`; cicha poprawke u zrodla wykrywa tylko `--force` (ograniczenie 4.1) (2026-10-12) | `HEAD` na plik w `--check-updates`/`--upgrade` (1 zapytanie na plik) |
 | D29 | Sygnal `metadata` = identyfikator WYDANIA zbioru, etykieta `edition` = ten identyfikator: SoilGrids — wydanie z tytulu GetCapabilities mapy wlasciwosci (`SoilGrids250m 2.0 - ...` -> `2.0`); CORINE (CLMS) — `characteristics_release_major_version` rekordu zbioru rocznika w publicznym katalogu CLMS (`V2020_20u1`), rocznik w segmencie. Poprawka w obrebie wydania wykrywa tylko `--force` (ograniczenie 4.1) (2026-10-12) | SoilGrids `none` + `downloaded` (wersje bez nazwy wydania, nieporownywalne miedzy projektami); `ETag` VRT z `files.isric.org` (inny kanal niz WCS); rocznik CORINE jako sygnal (parametr zadania — zawsze "aktualne") |
@@ -96,12 +96,12 @@ projekty uzywaja pliku".
   sprawdzenie "ta sama tresc" czyta tylko katalogi tego miejsca i tylko
   pliki `<nazwa>`. Kampania nie ma wspolnego katalogu (i tak rozbija ja
   `sha8` per plik).
-- `<segment>` i `<hierarchia>` bez zmian wzgledem ADR-026 (dla land cover
+- `<segment>` i `<hierarchia>` bez zmian wzgledem [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (dla land cover
   i HSG nowe segmenty — sekcja 3.4).
 - `sha8` = pierwsze 8 znakow szesnastkowych sha256 pliku danych; pelne
   sha256 w sidecarze.
 - **Etykieta** (tylko dla czlowieka; w kolejnosci):
-  1. kampania ze skorowidza: `<aktualnosc RRRR-MM-DD>_<id>` jak dzis w ADR-030;
+  1. kampania ze skorowidza: `<aktualnosc RRRR-MM-DD>_<id>` jak dzis w [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link);
   2. wydanie zrodla (D29): CORINE (CLMS) `V2020_20u1`, SoilGrids `2.0`,
      HSG — wydanie wejsc (D33); CUZK nie ma wydania (sekcja 8);
   3. data pobrania `RRRR-MM-DD` (UTC).
@@ -168,24 +168,24 @@ hoscie. Dotyczy tez pozostalosci po braku miejsca na dysku.
 
 ### 3.2 Dowiazanie standardowe
 
-Mechanizm ADR-030 (errata 4) i ADR-033 bez zmian w zasadzie, z kluczem
+Mechanizm [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (errata 4) i [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) bez zmian w zasadzie, z kluczem
 wersji zamiast klucza kampanii:
 
-- metoda: wylacznie hardlink (D22, zmienia ADR-030 errata 4 — bez kopii
+- metoda: wylacznie hardlink (D22, zmienia [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 4 — bez kopii
   zapasowej); magazyn wymaga systemu plikow z hardlinkami (ext4, NTFS,
   SMB — sprawdzone w ADR-030 errata 4), brak hardlinku = `DownloadError`
   pliku z opisem; bez symlinkow; `extra.link = "hardlink"`;
 - dwa dowiazania: sciezka standardowa `<segment>/<hierarchia>/<nazwa>` do
   najnowszej wersji oraz — tylko kampanie NMT/NMPT/orto —
   `<segment>/full_sheet/<hierarchia>/<nazwa>` do najnowszej wersji
-  z `extra.campaign.full_sheet = true` (ADR-033; brak takiej wersji = brak
+  z `extra.campaign.full_sheet = true` ([ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet); brak takiej wersji = brak
   pliku w `full_sheet/`);
 - sidecar dowiazania = kopia sidecara wersji docelowej + `extra.link`
   i `extra.link_target` (jedyne zrodlo celu) + pola zestawu lotow zadania,
   ktore nie opisuja jednej wersji (`extra.flights`, `extra.better_coverage`,
-  ADR-032 pkt 4 i 7); sidecar dowiazania jest przepisywany, sidecar wersji
+  [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 4 i 7); sidecar dowiazania jest przepisywany, sidecar wersji
   nigdy;
-- **najnowsza wersja**: kampanie — klucz ADR-028/030 (`extra.campaign.date`,
+- **najnowsza wersja**: kampanie — klucz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)/030 (`extra.campaign.date`,
   `extra.campaign.pzgik_date`, `extra.source.url`); pozostale produkty —
   data etykiety, przy remisie albo braku daty `downloaded_at`;
 - dowiazanie nigdy nie cofa sie na wersje starsza od biezacego celu; gdy przy
@@ -212,7 +212,7 @@ Sidecar wersji jest pisany raz i nigdy nie zmieniany.
 | `extra.http` | istnieje od 0.7.1 dla BDOT10k (`{etag, last_modified, content_length}`; serwer paczek GUGiK podaje tylko `Content-Length`); NOWE dla pozostalych zrodel, gdy daja naglowki — sygnal `http` (sekcja 4.1) |
 | `extra.source` / `extra.campaign` | bez zmian (kampanie PL; `extra.campaign.full_sheet` wyznacza cel `full_sheet/`) |
 | `extra.coverage` | w sidecarze wersji liczone przy zapisie (D13), nigdy dopisywane; `extra.flights`, `extra.better_coverage` tylko w sidecarze dowiazania |
-| `request.*`, `extra.available_years` (ADR-032 pkt 7) | bez zmian; `request` opisuje pobranie, ktore UTWORZYLO wersje (ponowne pobranie tej samej tresci go nie zmienia) |
+| `request.*`, `extra.available_years` ([ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 7) | bez zmian; `request` opisuje pobranie, ktore UTWORZYLO wersje (ponowne pobranie tej samej tresci go nie zmienia) |
 | `extra.edition` | NOWE dla zrodel `metadata` (D29): `{id, title?, url}` — `id` = etykieta wydania, `title` = surowy tytul (SoilGrids), `url` = zapytanie metadanych; CORINE dodatkowo `dataset_uid`. BDOT10k i CZ bez wydania (sekcja 8) |
 | `extra.source_files[]` (HSG, GPKG z `keep_raw`) | istnieje w `hsg_from_rasters` (`name`, `file`, `sha256`); NOWE w `HSGCalculator` (D33: `file` = sciezka wersji wejscia wzgledem `--output`, dodatkowo `label`) i w GPKG BDOT10k z `keep_raw` (ZIP paczki) |
 | inne pochodne z lokalnych plikow | lista wejsc z `sha256` w postaci `extra.source_files[]` |
@@ -223,7 +223,7 @@ Schemat pozostaje `kartograf-meta/1`: stare sidecary czytane jak dzis
 
 ### 3.4 Land cover i HSG w ukladzie `data/`
 
-`LandCoverManager` i `HSGCalculator` przechodza na segmenty ADR-026 i pisza
+`LandCoverManager` i `HSGCalculator` przechodza na segmenty [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) i pisza
 tylko do magazynu (D32). Segment niesie parametry tresci, ktore dzis sa w
 nazwie pliku (od 0.7.1 `bdot10k_teryt_<TERYT>.gpkg`, z filtrem warstw
 `bdot10k_PTWP-SWRS_teryt_<TERYT>.gpkg`); wartosci lowercase (ADR-026
@@ -288,7 +288,7 @@ pobraniu. Sprawdzanie swiezosci (domyslne `Info:`, `--check-updates`,
 
 | Sygnal | Strona lokalna (sidecar wersji) | Strona zrodla |
 |---|---|---|
-| `index` | `extra.campaign` / `extra.source` (data aktualnosci, id kampanii z URL, numer zgloszenia); LAZ: URL kafla w sidecarze wersji (D26: plik = rekord) | najnowszy rekord skorowidza w zakresie strategii kampanii; LAZ: selekcja kafli WFS (ADR-029/030) |
+| `index` | `extra.campaign` / `extra.source` (data aktualnosci, id kampanii z URL, numer zgloszenia); LAZ: URL kafla w sidecarze wersji (D26: plik = rekord) | najnowszy rekord skorowidza w zakresie strategii kampanii; LAZ: selekcja kafli WFS ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)/030) |
 | `metadata` | etykieta wydania (`extra.version.label`, `label_source = "edition"`) | wydanie z metadanych uslugi (D29): SoilGrids — tytul GetCapabilities mapy wlasciwosci; CORINE — `characteristics_release_major_version` z katalogu CLMS |
 | `http` | `extra.http` (`etag`, `last_modified`, `content_length`) | naglowki odpowiedzi na `HEAD` |
 | `none` | — | brak; wynik "nie da sie sprawdzic bez pobrania" |
@@ -328,21 +328,21 @@ najnowsza; `--check-updates` raportuje "do pobrania".
 - `--force` (BREAKING, nowe znaczenie): pobiera bajty ponownie i odswieza
   cache metadanych (`MetadataCache(refresh=True)`), niezaleznie od sygnalu.
 - Bledy sa per plik; reszta zadania sie wykonuje; kod wyjscia wg dzisiejszej
-  reguly czesciowego sukcesu (ARCHITECTURE 4.2). `--check-updates` z choc
+  reguly czesciowego sukcesu ([ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout)). `--check-updates` z choc
   jedna pozycja "nie udalo sie sprawdzic" konczy sie tym samym kodem.
 - Strategie kampanii (`--campaigns newest|all`; w 0.8.0 przelacznik bez
   wartosci, backlog) i zakres lat (`--year`/`--min-year`/`--max-year`,
-  ADR-032) okreslaja, KTORE wersje sa w zakresie zadania; tryby `update` —
+  [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)) okreslaja, KTORE wersje sa w zakresie zadania; tryby `update` —
   czy siegac po nie do zrodla. Dzisiejsze automatyczne pobranie nowszej
   kampanii przy `newest` znika (BREAKING, D5).
 - Zakres lat, domyslnie: lokalna wersja liczy sie, gdy jej rocznik
-  (`aktualnoscRok`, ADR-032 pkt 1) jest w zakresie. Faza sprawdzenia
+  (`aktualnoscRok`, [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 1) jest w zakresie. Faza sprawdzenia
   ADR-032 (pelna lista rocznikow przed pobraniem, `YearRangeError`) dziala
   bez zmian, gdy skorowidz odpowiada. Skorowidz niedostepny: D14 — KAZDY
   arkusz ma lokalna wersje w zakresie = lokalne + `Warning:`; w przeciwnym
   razie blad calego zadania, zero pobran. Bez zakresu lat: tabela wyzej
   (dzisiejsze I-1 dla wszystkich strategii).
-- `--full-sheet` (ADR-033): brakujacy lokalnie najnowszy pelny lot
+- `--full-sheet` ([ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)): brakujacy lokalnie najnowszy pelny lot
   z zakresu to pozycja "brak lokalnej wersji" (domyslnie, `--upgrade`
   i `--force` pobieraja; `--check-updates` raportuje "do pobrania").
   `full_sheet/` powstaje tez bez flagi z wersji lokalnych.
@@ -365,7 +365,7 @@ liczony tylko, gdy zestaw sha256 sie zmienil); `--check-updates` raportuje
 wejscia oraz pochodna (`missing` — brak wersji dla biezacych lokalnych
 wejsc, `current` — jest; pochodna nigdy `newer`).
 
-Wycinki PL z WCS (ADR-035) i wycinki CZ nie sa pochodnymi: ich zrodlem jest
+Wycinki PL z WCS ([ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)) i wycinki CZ nie sa pochodnymi: ich zrodlem jest
 usluga, nie lokalne pliki — wersjonowane jak produkty zrodlowe (sekcja 4.6).
 
 ### 4.4 Plan aktualizacji (`kartograf-plan/1`)
@@ -412,7 +412,7 @@ usluga, nie lokalne pliki — wersjonowane jak produkty zrodlowe (sekcja 4.6).
   (D17, hierarchia = `bbox`) z etykieta `downloaded` (data pobrania UTC).
   Dotychczasowe `<wsp>_<RRRRMMDD>.tif` przestaja byc rozpoznawane (D10,
   bez migracji).
-- Domyslnie lokalna wersja (zmiana W-U8 ADR-035: koniec pobierania przy
+- Domyslnie lokalna wersja (zmiana W-U8 [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask): koniec pobierania przy
   kazdym uruchomieniu); `--force` pobiera ponownie — ta sama tresc =
   "bez zmian", inna = nowa wersja. Sygnal wg inwentaryzacji (sekcja 8);
   bez taniego sygnalu `none`.
@@ -438,7 +438,7 @@ usluga, nie lokalne pliki — wersjonowane jak produkty zrodlowe (sekcja 4.6).
 | `sources/` (deskryptory) | pole `update_signal` |
 | `sources/sidecar.py` | `extra.version`; `build_metadata(digest=)` (sha256 i rozmiar z zapisu, bez drugiego odczytu, D20); `fsync` tmp sidecara (D21); usuniecie `parent_requests` |
 | `download/storage.py` | `get_version_path` zamiast `get_campaign_path`; `list_files` pomija `versions/` i `full_sheet/` |
-| `download/manager.py` | `update=` zamiast `skip_existing`; usuniety `_note_reuse`; kampanie przez `versions.py`; faza zakresu lat (ADR-032) z regula D14; pomiar pokrycia przy zapisie wersji (D13); `full_sheet` jako pozycje "brak lokalnej wersji"; usuniete `download_bbox` (D27) |
+| `download/manager.py` | `update=` zamiast `skip_existing`; usuniety `_note_reuse`; kampanie przez `versions.py`; faza zakresu lat ([ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)) z regula D14; pomiar pokrycia przy zapisie wersji (D13); `full_sheet` jako pozycje "brak lokalnej wersji"; usuniete `download_bbox` (D27) |
 | `download/cutout.py` (tor WCS), `download/cz_cutout.py`, `download/laz.py` | zapis wersji; wycinki bez daty w nazwie (D15) |
 | `landcover/manager.py`, `hydrology/hsg.py` | segmenty 3.4, wersje, tryby `update`, wynik z wersja zamiast `Path`, bez `output_path`/`keep_intermediate` (D32, D33); `source_files[]` w HSG |
 | `providers/corine.py`, `providers/soilgrids.py` | odczyt wydania (D29); CORINE: UID-y zbiorow i `@id` RASTER z katalogu CLMS (2012/2006/2000 w kodzie nie istnieja, raport 2026-10-12) |
@@ -528,18 +528,18 @@ surowe odpowiedzi jako fixtury:
   (D28).
 - Pozostale hosty (paczki BDOT10k, LAZ, ISRIC, CUZK): te same pytania —
   sumy kontrolne, `ETag`/`Last-Modified`, `Content-Length`.
-- WCS GUGiK (wycinki `bbox/`, ADR-035): naglowki odpowiedzi
+- WCS GUGiK (wycinki `bbox/`, [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)): naglowki odpowiedzi
   (`ETag`/`Last-Modified`) i data aktualizacji w GetCapabilities; brak =
   `none`.
 - Powtarzalnosc bajtowa: dla kazdego zrodla pobrac ten sam obiekt dwa razy
   i porownac sha256 (szczegolnie wycinki WCS, GPKG BDOT10k skladany
-  lokalnie, wycinki CZ); wynik zapisac w 4.6 i USAGE.
+  lokalnie, wycinki CZ); wynik zapisac w 4.6 i [USAGE](../../USAGE.md).
 
 Wynik ustala `update_signal` i etykiete zrodla per deskryptor; zrodlo bez
 taniego sygnalu dostaje `none`.
 
 **Wynik (2026-10-12,** raport
-`docs/research/2026-10-12-signal-inventory/raport.md`, naglowki
+[`docs/research/2026-10-12-signal-inventory/raport.md`](../../research/2026-10-12-signal-inventory/raport.md), naglowki
 `tests/fixtures/signals/real_2026_10_12/`**):**
 
 | Deskryptor / kanal | Sygnal | Etykieta | Powtarzalnosc bajtowa |
@@ -562,7 +562,7 @@ obszaru, nie tozsamosc wersji pobieranego pliku — nie jest sygnalem ani
 etykieta. `ETag` dokumentu `ImageServer?f=json` dotyczy dokumentu JSON.
 
 Rozstrzygniecia przed planem 3/3 (D29-D31,
-`docs/research/2026-10-12-plan3-spec-check/raport.md`, fixtura
+[`docs/research/2026-10-12-plan3-spec-check/raport.md`](../../research/2026-10-12-plan3-spec-check/raport.md), fixtura
 `clms_corine_2018_search.json`): wydanie SoilGrids per wlasciwosc z
 GetCapabilities; wydanie CORINE z publicznego katalogu CLMS (bez
 credentials; `ETag` odpowiedzi opisuje strone katalogu, nie zbior); `ETag`
@@ -570,13 +570,13 @@ VRT na `files.isric.org` nie jest sygnalem tresci WCS.
 
 ## 9. Dokumentacja
 
-- Nowy ADR-036 "Magazyn wersjonowany" (CRLF w `docs/DECISIONS.md`):
-  czesciowo zastepuje ADR-030 (uklad `kampanie/`, automatyczne `newest`,
+- Nowy [ADR-036](../../DECISIONS.md#adr-036-versioned-store) "Magazyn wersjonowany" (CRLF w [`docs/DECISIONS.md`](../../DECISIONS.md)):
+  czesciowo zastepuje [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (uklad `kampanie/`, automatyczne `newest`,
   errata 4: kopia zamiast hardlinku — D22),
-  ADR-033 (F-U5: "`kampanie/` zostaje"), ADR-035 (W-U3/W-U8: nazwa z data,
-  pobieranie przy kazdym uruchomieniu), ADR-032 (pkt 2: awaria skorowidza
-  przy zakresie — D14; pkt 4: pomiar pokrycia — D13), ADR-026 (land cover
-  poza ukladem) i ADR-004 (`DownloadManager.download_bbox` usuniete — D27);
+  [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) (F-U5: "`kampanie/` zostaje"), [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) (W-U3/W-U8: nazwa z data,
+  pobieranie przy kazdym uruchomieniu), [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (pkt 2: awaria skorowidza
+  przy zakresie — D14; pkt 4: pomiar pokrycia — D13), [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (land cover
+  poza ukladem) i [ADR-004](../../DECISIONS.md#adr-004-evrf2007-as-the-default-vertical-crs) (`DownloadManager.download_bbox` usuniete — D27);
   ADR-036 zapisuje wyjatek LAZ od D5 (D26); errata/odsylacze w indeksie.
   ADR-036 zapisuje tez D29-D33 (wydania jako sygnal `metadata`, brak wersji
   bez wydania, podglad CORINE jako osobny produkt, land cover i HSG tylko

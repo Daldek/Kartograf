@@ -27,7 +27,7 @@
 3. `tests/test_pl_cutout.py`: nowa klasa `TestCutoutSize` (4 testy) — wstawiona
    po `TestDownloadPlBboxCutout` (przed `TestGeometryCutout`), bo
    `test_disk_check_blocks_before_download` uzywa `TestDownloadPlBboxCutout()._run(...)`.
-4. `docs/CHANGELOG.md` — nowy bullet w `## [0.7.0] - Unreleased` / `### Changed`
+4. [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — nowy bullet w `## [0.7.0] - Unreleased` / `### Changed`
    (tresc doslownie z briefu, Step 6).
 
 Tresc kodu i tekstow wzieta doslownie z briefu (Step 3); jedyna zmiana

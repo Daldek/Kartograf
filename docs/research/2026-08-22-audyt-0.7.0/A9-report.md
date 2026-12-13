@@ -8,7 +8,7 @@ kazdy przeczytany w calosci: `__init__.py`, `exceptions.py`, `auth/*`, `cache/*`
 
 Metoda: pelne czytanie kazdego pliku (Read); porownanie docstringow modulu/klas/
 funkcji publicznych z sygnaturami i faktyczna implementacja; grep po
-`docs/PROGRESS.md`/`docs/CHANGELOG.md`/`docs/DECISIONS.md` dla potwierdzenia
+[`docs/PROGRESS.md`](../../PROGRESS.md)/[`docs/CHANGELOG.md`](../../CHANGELOG.md)/[`docs/DECISIONS.md`](../../DECISIONS.md) dla potwierdzenia
 kontekstu znanych problemow; uruchomione snippety w `.venv/bin/python`:
 - `find_sheets_for_bbox(bbox, target_scale=..., system="banana")` — sprawdzenie
   walidacji parametru `system`
@@ -91,7 +91,7 @@ instrukcji), testow (inny obszar audytu), plikow `tests/`, `docs/*.md`
 - Plik: kartograf/providers/pl/gugik.py:568-648 (docstring), WCS_ENDPOINTS:81-86
 - Twierdzenie: docstring i `Examples` dla `download_bbox()` prezentują domyślne
   użycie (`GugikProvider()` = `vertical_crs="EVRF2007"`) jako działającą ścieżkę,
-  ale wg `docs/PROGRESS.md` GUGiK usunął endpoint WCS EVRF2007 (HTTP 404) —
+  ale wg [`docs/PROGRESS.md`](../../PROGRESS.md) GUGiK usunął endpoint WCS EVRF2007 (HTTP 404) —
   `download_bbox` dla NMT 1m działa dziś wyłącznie z `vertical_crs="KRON86"`.
   Żaden komentarz w `gugik.py` (ani w `WCS_ENDPOINTS`, ani w docstringu klasy/
   metody) o tym nie informuje.
@@ -119,12 +119,12 @@ instrukcji), testow (inny obszar audytu), plikow `tests/`, `docs/*.md`
   ```
 - Weryfikacja: brak dostępu do sieci w tym audycie (wymagane przez zadanie) —
   nie odtwarzano live 404; ustalenie oparte na udokumentowanym, wcześniej
-  zweryfikowanym stanie w `docs/PROGRESS.md` (ten sam plik potwierdza status
+  zweryfikowanym stanie w [`docs/PROGRESS.md`](../../PROGRESS.md) (ten sam plik potwierdza status
   jako wciąż nierozwiązany do "osobnego zgłoszenia"). Kod `gugik.py` sam w
   sobie nie ma żadnej wzmianki o tym stanie.
 - Proponowana naprawa: dopisać w `gugik.py` (docstring `download_bbox` +
   komentarz przy `WCS_ENDPOINTS["EVRF2007"]`) ostrzeżenie o znanym problemie
-  usługowym i odesłanie do `docs/PROGRESS.md`, ewentualnie zmienić przykład w
+  usługowym i odesłanie do [`docs/PROGRESS.md`](../../PROGRESS.md), ewentualnie zmienić przykład w
   docstringu na `vertical_crs="KRON86"`.
 - Pewność: średnia (zależy od aktualnego stanu usługi GUGiK, którego nie
   weryfikowano na żywo w tej sesji; ustalenie liczy się do dokumentacji, nie do
@@ -302,7 +302,7 @@ instrukcji), testow (inny obszar audytu), plikow `tests/`, `docs/*.md`
 
 ## Pozytywy (krotko, max 5 punktow)
 - `kartograf/providers/cuzk/*` i `kartograf/transform/crs.py`: docstringi
-  gesto opisuja "dlaczego" (np. ADR-024, przyczyny odrzucen transformacji),
+  gesto opisuja "dlaczego" (np. [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native), przyczyny odrzucen transformacji),
   dokladnie zgodne z faktycznym kodem — najbardziej rzetelna czesc bazy.
 - `download_sheet()` (manager.py): `Returns`/`Raises` scisle zgodne z
   faktyczna sygnatura (`Path | list[Path]`, `DownloadError`, `ParseError`).

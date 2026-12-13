@@ -5,9 +5,9 @@ Reviewer: Senior Code Reviewer (fable), 2026-08-23. Read-only; zadnych zmian w d
 ### Verdict: NEEDS ONE FIX WAVE
 
 Mala fala: **1 poprawka kodu (S)**, 1 decyzja kontrolera (kod S warunkowy), reszta to
-docs/docstringi XS. Zero ustalen Critical, zero naruszen kontraktow ADR-022/023/024,
+docs/docstringi XS. Zero ustalen Critical, zero naruszen kontraktow [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)/023/024,
 zero regresji funkcjonalnych wykrytych miedzy zadaniami. Blokuja wylacznie: falszywe
-zdania w dokumentach-kontraktach (CLAUDE.md, README tabela sidecara, SCOPE, ADR-025
+zdania w dokumentach-kontraktach (CLAUDE.md, README tabela sidecara, [SCOPE](../../SCOPE.md), [ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
 przypis) oraz niedomkniety fix N4-1 (wyscig `__new__` singletonu — udowodniony
 snippetem, osiagalny przez publiczne `LandCoverManager.download_batch()` z domyslnym
 `max_workers=4`).
@@ -19,9 +19,9 @@ snippetem, osiagalny przez publiczne `LandCoverManager.download_batch()` z domys
 | (a) zero shimow | OK | `git diff ff145a9..7e6036b -- kartograf/ \| grep -i "alias\|compat\|shim"` -> jedyne trafienie to docstring `SheetParser` ("aliases are planned for the next major"); `kartograf.__all__` bez zmian (31 nazw), `kartograf/__init__.py` nie w diffie |
 | (b) test przypinajacy per naprawa | OK | 27 sprawdzonych nazw testow z planu (po jednym na zadanie 1-21) — 27/27 istnieje w `tests/` (`grep -rl "def <nazwa>"`); ledger niesie RED/GREEN per zadanie |
 | (c) ruff / format / mypy | OK | `ruff check kartograf/ tests/` -> `All checks passed!`; `ruff format --check` -> `83 files already formatted`; `mypy kartograf/` -> `Found 32 errors in 9 files` (baseline 33) |
-| (d) ADR-022/023/024 | OK | `exportImage` wolane wylacznie z `image_sr=NATIVE_CRS` (dmr.py:278-299, oba wywolania); `ResultMetadata.schema == "kartograf-meta/1"` (`sources/sidecar.py` nie w diffie); `parent_request` budowany w `_dispatch_area` dla KAZDEGO trybu bbox/geometry, takze po `auto -> pl` (download_cmd.py:~488); `server_reprojection=False` dla obu CZ; lokalny warp `_warp_to_grid` nietkniety |
-| (e) ASCII | OK (z rulingiem) | diakrytyki PL: DEVELOPMENT_STANDARDS 0->0, IMPLEMENTATION_PROMPT 0->0, PROGRESS 1->1, CLAUDE.md 2->2, DECISIONS 12->12 (base vs HEAD); SCOPE/README/CHANGELOG mialy je wczesniej (styl pliku, ruling zad. 22) |
-| (f) zakres zadan | OK (ledger) | jedyne rozszerzenie zakresu (zad. 25, ADR-023 pkt 5) ma ruling |
+| (d) [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)/023/024 | OK | `exportImage` wolane wylacznie z `image_sr=NATIVE_CRS` (dmr.py:278-299, oba wywolania); `ResultMetadata.schema == "kartograf-meta/1"` (`sources/sidecar.py` nie w diffie); `parent_request` budowany w `_dispatch_area` dla KAZDEGO trybu bbox/geometry, takze po `auto -> pl` (download_cmd.py:~488); `server_reprojection=False` dla obu CZ; lokalny warp `_warp_to_grid` nietkniety |
+| (e) ASCII | OK (z rulingiem) | diakrytyki PL: DEVELOPMENT_STANDARDS 0->0, IMPLEMENTATION_PROMPT 0->0, [PROGRESS](../../PROGRESS.md) 1->1, CLAUDE.md 2->2, [DECISIONS](../../DECISIONS.md) 12->12 (base vs HEAD); SCOPE/README/CHANGELOG mialy je wczesniej (styl pliku, ruling zad. 22) |
+| (f) zakres zadan | OK (ledger) | jedyne rozszerzenie zakresu (zad. 25, [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5) ma ruling |
 | (g) testy offline | OK | pelna suita z wlasnym pluginem blokujacym `socket.getaddrinfo` (scratchpad, nie w repo) -> **0 prob DNS**, `pyproj.network.is_network_enabled() == False`; `-m "not live"`: 1700 passed, 8 deselected. UWAGA: bez `-m "not live"` 8 testow `live` (`test_pl2000_verification.py::TestPL2000LiveWMS`) faktycznie odpytuje GUGiK (przeszly w przebiegu 1 — sa wylaczone z blokady) |
 | (h) wersja / authors | OK | `__version__ == "0.7.0-dev"`; diff `pyproject.toml`: `authors`/`license` nietkniete |
 | (i) komendy | OK | jak w (c); pytest: przebieg 1 (pelny) `1708 passed in 24.13s`; przebieg 2 (swiezy `__pycache__`, `-m "not live"`) `1700 passed, 8 deselected in 23.90s`; przebieg 3 (plugin DNS) `1700 passed`; testy wspolbiezne (`test_metadata_cache`, `test_auth_client`, `test_parallel_download`) 5x pod rzad `140 passed` — suita deterministyczna |
@@ -42,7 +42,7 @@ naraz przy pierwszym uzyciu. Dwie instancje => `_ensure_proxy` drugiej widzi kla
 (udowodnione snippetem offline: `popen calls: 2`, `AuthProxyClient._proxy_process: None`,
 oba instancyjne `True`). Fix N4-1 (lock w `_ensure_proxy`) jest wiec niedomkniety dla
 scenariusza, ktory go motywowal. Ruling odlozyl to do A4-10 (reszta) — skutek
-nieprzewidziany: fala 0.7.0 deklaruje "start proxy pod lockiem" (CHANGELOG Fixed), a
+nieprzewidziany: fala 0.7.0 deklaruje "start proxy pod lockiem" ([CHANGELOG](../../CHANGELOG.md) Fixed), a
 wyscig zostal o jeden krok wczesniej. Naprawa: `__new__` pod `cls._lock` (double-checked)
 + `AuthProxyClient._proxy_process = proc` (stan klasowy, jak `_proxy_port`); przy okazji
 `proc.wait()` po `proc.kill()` w `_fail_proxy`/`_cleanup` (zombie) i `resp.close()` w
@@ -71,7 +71,7 @@ wylacznie zywa weryfikacja przed tagiem (Checklista, pkt nowy) i naprawa dopiero
 
 **I-4 `README.md:134-145` tabela sidecara (kontrakt dla Hydrografa) — dwie nieprawdy:**
 `horizontal_crs` "CZ `EPSG:5514`" — kafel TM33 pobrany godlem ma `EPSG:3045`, a
-`--target-crs` daje uklad docelowy (ADR-024); `transform` opisany jako string
+`--target-crs` daje uklad docelowy ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)); `transform` opisany jako string
 "np. `pinned: ...`" — to slownik `{"horizontal": ..., "vertical": ...}`
 (`ResultMetadata.transform: dict | None`). Dodatkowo `README.md:51-52` "flagi ...
 same przelaczaja auto na pl" bez kwalifikatora z rulingu zad. 17 (tylko obszar w
@@ -80,7 +80,7 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 
 **I-5 Falszywe liczby / zdania w docs (XS kazde):**
 - `docs/DEVELOPMENT_STANDARDS.md:323` "(1402 testy)" — stan 1708 (reszta pliku juz ma 1708).
-- `docs/DECISIONS.md:919-920` (ADR-025, przypis) "`clay = 27%` ... `loam` (21 punktow)" — poprawnie **22**: dla clay=27 i 20<sand<=45 jest 25 punktow symplexu, z czego sand 24..45 (22) idzie do `loam`, a sand 21..23 (3) do `clay_loam`; 28 + 22 = 50 = 226 - 176 (rachunek przypisu sie wtedy domyka; z 21 sie nie domyka).
+- `docs/DECISIONS.md:919-920` ([ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit), przypis) "`clay = 27%` ... `loam` (21 punktow)" — poprawnie **22**: dla clay=27 i 20<sand<=45 jest 25 punktow symplexu, z czego sand 24..45 (22) idzie do `loam`, a sand 21..23 (3) do `clay_loam`; 28 + 22 = 50 = 226 - 176 (rachunek przypisu sie wtedy domyka; z 21 sie nie domyka).
 - `docs/CHANGELOG.md:104-107` (Breaking, A4-10): "Dodatkowo `/download` przyjmuje wylacznie hosty ..." — allowlista obejmuje `/proxy` I `/download` (proxy.py:273 i :336).
 - `tests/test_sheet_parser.py:410/428/437` docstringi "sekcja A (1-36)", "C (73-108)", "D (109-144)" koduja STARA (bledna) semantyke naprawiona w zad. 2.
 -> F-5.
@@ -95,7 +95,7 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 | Pozycja (skrot) | Werdykt | Uzasadnienie |
 |---|---|---|
 | T1: test uszkodzonego kafla nie cwiczy galezi `unlink` | DROP | sciezka produkcyjna poprawna (unlink `missing_ok`), test pinuje kontrakt widoczny dla uzytkownika |
-| T1: `mosaic_and_crop` moze zostawic obciety plik przy bledzie `merge` | BACKLOG (nie ma w PROGRESS — dopisac) | jedyne wywolanie produkcyjne (`export_image`) sprzata samo; dotyczy tylko bezposrednich konsumentow biblioteki |
+| T1: `mosaic_and_crop` moze zostawic obciety plik przy bledzie `merge` | BACKLOG (nie ma w [PROGRESS](../../PROGRESS.md) — dopisac) | jedyne wywolanie produkcyjne (`export_image`) sprzata samo; dotyczy tylko bezposrednich konsumentow biblioteki |
 | T1: noqa BLE001 dekoracyjne; `dst_kwds` redundantne | DROP | kosmetyka, nieszkodliwe |
 | T1: Checklista — E2E kafelkowania > 16 Mpx (sciezka chunkowana `merge(dst_path)`) | CHECKLISTA | dopisac do pkt 2 |
 | T2: docstringi 3 testow ze stara numeracja | MUST-FIX (XS, F-5) | falszywa dokumentacja semantyki naprawionej w tym wydaniu |
@@ -106,7 +106,7 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 | T5: Notes o trybie sekwencyjnym (A2-4) | BACKLOG (jest: A2-4) | sekwencyjny TEZ lapie `DownloadError` do `failed`; roznica dotyczy tylko wyjatkow spoza `DownloadError` |
 | T5: completed/skipped z `path None` nie trafia do licznika; duplikacja zliczania w 2 petlach | BACKLOG (dopisac do A2-4) | nieosiagalne dzis (`_download_single` zawsze oddaje path przy completed/skipped) |
 | T5: `download_bbox` nie dotyka `last_result` | DROP | docstring atrybutu mowi to wprost |
-| T6: ADR-025 przypis "21 punktow" -> 22 | MUST-FIX (XS, F-5) | zweryfikowany rachunek (28+22=50=226-176); ADR ma byc arytmetycznie spojny |
+| T6: [ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) przypis "21 punktow" -> 22 | MUST-FIX (XS, F-5) | zweryfikowany rachunek (28+22=50=226-176); ADR ma byc arytmetycznie spojny |
 | T6: 2 punkty kontrolne domkniec; anotacje `_normalize_pct`; 5151 wywolan skalara | DROP | test symplexu juz pinuje oba domkniecia; +0,5 s OK |
 | T7: `rel=0.02` luzne; percent z pikseli vs area geodezyjne; linia 517 redundantna; anotacja `src` | DROP / BACKLOG(percent) | roznica procent-piksele vs procent-pole dla rastra 20 km jest < 0,5 %; percent z `area_m2` = zmiana kontraktu, nie w 0.7.0 |
 | T8: `width_px` z bboxa zrodlowego (106 m/px) | BACKLOG (dopisac do pozycji "Minor CLI ... A4-20") | plan-mandated; docelowo oba wymiary z obwiedni 3857 |
@@ -114,15 +114,15 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 | T9: zywa weryfikacja CORINE GeoTIFF vs allowlista | CHECKLISTA (MUST) + F-2 warunkowe | patrz I-2 |
 | T9: `resp.close()`/finally w proxy | DROP | juz zrobione (`finally: resp.close()`, proxy.py:407) |
 | T9: docstring `Path` bez importu; chunked bez `request_version`; `BrokenPipeError`; testy podmieniaja `ProxyHandler.credentials` | DROP | kosmetyka / nieosiagalne / pre-existing |
-| T10 [KANDYDAT]: `__new__` poza lockiem + `_proxy_process` per instancja | MUST-FIX (S, F-1) | patrz I-1 — udowodnione dwa podprocesy; jest w PROGRESS (A4-10 reszta), ale to domkniecie N4-1 z tej fali, nie nowy protokol |
+| T10 [KANDYDAT]: `__new__` poza lockiem + `_proxy_process` per instancja | MUST-FIX (S, F-1) | patrz I-1 — udowodnione dwa podprocesy; jest w [PROGRESS](../../PROGRESS.md) (A4-10 reszta), ale to domkniecie N4-1 z tej fali, nie nowy protokol |
 | T10: `kill()` bez `wait()`; `resp` stream niezamykany | MUST-FIX (XS, w F-1) | ten sam plik, 3 linie |
 | T10: `_fail_proxy` nie zeruje `_stderr_thread`; literowka commitu; test-straznik | DROP | — |
 | T11: test rozjazdu endiannosci; walidacja bajtu kolejnosci WKB; fixtura 4326 | BACKLOG (dopisac 1 linie do Minor) | wariant patologiczny (bajt kolejnosci spoza {0,1}) daje smieci zamiast `None` |
-| T12: duplikat `_expand_degenerate`; `<= _EDGE_TOL` celowe; CHANGELOG 2e-9 | DROP | duplikat juz usuniety (import z `sheet_parser`), reszta zrobiona |
+| T12: duplikat `_expand_degenerate`; `<= _EDGE_TOL` celowe; [CHANGELOG](../../CHANGELOG.md) 2e-9 | DROP | duplikat juz usuniety (import z `sheet_parser`), reszta zrobiona |
 | T13: `gugik_orto.py` brak strazy na pusta liste warstw | DROP | nieosiagalne: `_fetch_wms_layers` rzuca `ValueError` na pusta liste (gugik_orto.py:183, gugik.py:299) -> fallback na hardcoded |
 | T13: czesciowa awaria bez k/n; 4xx jako transport; tresc ValidationError hardcoded | DROP / BACKLOG | plan-mandated; kosmetyka |
 | T13: `DownloadManager.download_bbox` docstring `Raises` bez `ValidationError` | MUST-FIX (XS, F-5) | docstring publicznej metody klamie o wyjatkach od tej fali |
-| T15: `_generate_output_path` nie roznicuje year/property/depth | BACKLOG (jest w PROGRESS) | — |
+| T15: `_generate_output_path` nie roznicuje year/property/depth | BACKLOG (jest w [PROGRESS](../../PROGRESS.md)) | — |
 | T15: asymetria patcha `_write_sidecar` w tescie | DROP | — |
 | T16: `getattr(args,"product","nmt")` martwy fallback; `ValidationError` poza `try` | DROP | barier `main()` (zad. 18) i tak lapie `KartografError` — interakcja zadan 16 x 18 zamyka te uwage |
 | T16: `--product orto --resolution 5m` cicho przechodzi | BACKLOG (dopisac do Minor CLI) | ta sama klasa co V2-N1, ale bez skutku dla danych (sidecar bierze rozdzielczosc z deskryptora) |
@@ -135,8 +135,8 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 | T19: `connect_ex`; snapshot `WMS_LAYERS`; A8-5 pinuja wynik; commit "21" | DROP | — |
 | T22: format ID bez prefiksu; meta-uzasadnienie A6-16; etykieta A2-3 x2 | DROP | — |
 | T23 [KANDYDAT]: README tabela sidecara; auto->pl bez kwalifikatora; NMT bez "(WCS: tylko KRON86)" | MUST-FIX (XS, F-4) | patrz I-4 — README jest dokumentacja kontraktu dla Hydrografa |
-| T24 [KANDYDAT]: SCOPE.md:296-298; IMPLEMENTATION_PROMPT.md:118; CLAUDE.md:223-224 | MUST-FIX (XS, F-3) | patrz I-3 |
-| T24: PRD §5 eksporty CZ bez sekcji 3.x; alias `download_by_teryt` w managerze | BACKLOG (alias jest w PROGRESS; PRD -> decyzja PO, Checklista pkt 7) | — |
+| T24 [KANDYDAT]: [SCOPE.md](../../SCOPE.md):296-298; IMPLEMENTATION_PROMPT.md:118; CLAUDE.md:223-224 | MUST-FIX (XS, F-3) | patrz I-3 |
+| T24: [PRD §5](../../PRD.md#5-public-api) eksporty CZ bez sekcji 3.x; alias `download_by_teryt` w managerze | BACKLOG (alias jest w [PROGRESS](../../PROGRESS.md); [PRD](../../PRD.md) -> decyzja PO, Checklista pkt 7) | — |
 | Rulingi (linie 3-47) | bez zastrzezen | jedyny nieprzewidziany skutek rulingu: Decyzja 13 (allowlista) x A4-1 — patrz I-2; ruling "odlozone A4-10" x N4-1 — patrz I-1 |
 
 ### Lista do JEDNEJ fali naprawczej
@@ -146,12 +146,12 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 - `_start_proxy`: `AuthProxyClient._proxy_process = proc` (stan klasowy, spojnie z `_proxy_port`); `_fail_proxy`/`_cleanup`: zerowac przez klase; po `proc.kill()` dodac `proc.wait(timeout=5)`.
 - `download_file`: `resp` w `try/finally` z `resp.close()` (albo `with self._session.post(..., stream=True) as resp:`).
 - Test `tests/test_auth_client.py::test_concurrent_first_instantiation_yields_one_instance`: `_instance=None`, `threading.Barrier(4)` + 4 watki `AuthProxyClient()`; asercja `len({id(x) for x in results}) == 1`. Drugi test: dwa obiekty utworzone przez `object.__new__` (symulacja) -> po `_ensure_proxy` obu `Popen.call_count == 1` (pinuje stan klasowy). Mutacja kontrolna: usuniecie locka z `__new__` nie musi wywalic testu barierowego (wyscig), dlatego drugi test jest obowiazkowy.
-- CHANGELOG Fixed (A4-10/N4-1): "singleton tworzony pod lockiem; stan podprocesu klasowy".
+- [CHANGELOG](../../CHANGELOG.md) Fixed (A4-10/N4-1): "singleton tworzony pod lockiem; stan podprocesu klasowy".
 
 **F-2 `kartograf/auth/proxy.py` (S, WARUNKOWE — decyzja kontrolera wzgledem Decyzji planu 13)**
 - `/download`: `host_ok = _host_allowed(url)`; gdy `urlparse(url).scheme != "https"` -> 403 jak dotad; gdy https i `not host_ok` -> forward BEZ `Authorization` (token tylko dla allowlisty). `/proxy` bez zmian.
 - Testy `tests/test_auth_proxy.py`: `test_download_foreign_https_host_forwarded_without_token` (`requests.get` wolany bez naglowka Authorization, `creds.get_access_token` NIE wolany), `test_download_rejects_http_scheme_foreign_host`; przepiac `test_download_rejects_foreign_host` na `/proxy` lub `http://`.
-- CHANGELOG Breaking (A4-10): doprecyzowac ("token wylacznie do `*.copernicus.eu`/`*.eea.europa.eu`; `/download` na inny host https idzie bez tokena").
+- [CHANGELOG](../../CHANGELOG.md) Breaking (A4-10): doprecyzowac ("token wylacznie do `*.copernicus.eu`/`*.eea.europa.eu`; `/download` na inny host https idzie bez tokena").
 - Jesli kontroler NIE przyjmuje F-2: pkt Checklisty "zywy CORINE GeoTIFF z `CLMS_CREDENTIALS` na Linux" staje sie BLOKUJACY przed tagiem.
 
 **F-3 timeouty — `CLAUDE.md:223-224`, `docs/SCOPE.md:296-298`, `docs/IMPLEMENTATION_PROMPT.md:118` (XS, tekst)**
@@ -174,7 +174,7 @@ obwiedniach OBU krajow; obszar w calosci CZ + flaga PL = nadal blad etapu 2).
 
 **F-6 (opcjonalne, XS) `kartograf/cli/download_cmd.py:514-520`** — `Warning: nie pobrano z {failed} dla tego obszaru (brak danych albo awaria zrodla — patrz komunikaty wyzej) - pobrano {ok}`; przepiac `tests/test_cli.py:3974/3992`.
 
-**F-7 `docs/PROGRESS.md` (XS, obowiazkowe po fali)** — "Backlog po audycie 0.7.0": dopisac pozycje z triage oznaczone "dopisac" (mosaic_and_crop unlink; A2-4 rozszerzenie; T8 width_px; T11 bajt kolejnosci WKB; T16 orto+5m; T17 TransformError w petli; T19 getaddrinfo/PROJ do A8-7/CI); zaktualizowac liczbe commitow ("64" -> stan po fali) i rozklad typow; sekcja "Ostatnia sesja": adnotacja o finalnym review (ten plik, git-ignored) i fali F-1..F-7.
+**F-7 [`docs/PROGRESS.md`](../../PROGRESS.md) (XS, obowiazkowe po fali)** — "Backlog po audycie 0.7.0": dopisac pozycje z triage oznaczone "dopisac" (mosaic_and_crop unlink; A2-4 rozszerzenie; T8 width_px; T11 bajt kolejnosci WKB; T16 orto+5m; T17 TransformError w petli; T19 getaddrinfo/PROJ do A8-7/CI); zaktualizowac liczbe commitow ("64" -> stan po fali) i rozklad typow; sekcja "Ostatnia sesja": adnotacja o finalnym review (ten plik, git-ignored) i fali F-1..F-7.
 
 Oszacowanie calej fali: kod S (F-1) + S warunkowe (F-2) + docs XS x5 — 1 implementer, 2-3 commity
 (`fix(auth): ...`, `docs: ...`, ewentualnie `fix(auth): /download bez tokena poza allowlista`),
@@ -186,9 +186,9 @@ Oszacowanie calej fali: kod S (F-1) + S warunkowe (F-2) + docs XS x5 — 1 imple
 2. (do pkt 2) Po E2E kafelkowania sprawdzic dodatkowo wariant > 16 Mpx (np. bbox 8,5 x 8,5 km przy 2 m) — tylko wtedy `merge(dst_path=)` wchodzi w sciezke chunkowana (`mem_limit`); asercje jak w planie + brak pliku `*.native.tif` po `--target-crs`.
 3. (NOWY, po pkt 3) **Zywy tor CORINE GeoTIFF z `CLMS_CREDENTIALS` na Linux** (pierwszy raz osiagalny dzieki A4-1): `kartograf landcover download --source corine --year 2018 --godlo N-34-130-D` z ustawiona zmienna; oczekiwany `.tif` (nie `.png`) i sidecar bez `extra.fallback`. Jesli wynik to `DownloadError: Failed to download file via proxy` i w logu proxy `Host not allowed: <host>` — to I-2: wdrozyc F-2 PRZED tagiem. Zanotowac host `DownloadURL` w `docs/research/` (jedna linia), bo to jedyne zrodlo prawdy dla allowlisty.
 4. (do pkt 4) `python -m build` w srodowisku z `setuptools>=61`: oprocz `unzip -l dist/*.whl | grep -c tests/ == 0` sprawdzic `grep Version dist/*/METADATA` == `0.7.0` (normalizacja PEP 440 z literalu `__version__`) i ze `import kartograf` NIE byl potrzebny do zbudowania (setuptools czyta literal statycznie — build w izolowanym srodowisku bez rasterio musi przejsc).
-5. (do pkt 7) `docs/PROGRESS.md` liczba commitow na galezi i "64 commity" -> stan po fali (tekst sam to zapowiada).
+5. (do pkt 7) [`docs/PROGRESS.md`](../../PROGRESS.md) liczba commitow na galezi i "64 commity" -> stan po fali (tekst sam to zapowiada).
 6. (do pkt 9) W pelnej weryfikacji koncowej dodac przebieg `HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 pytest -m "not live"` (P-13) — dzis zielony (sprawdzone rownowaznym pluginem DNS); ma zostac zielony po fali.
-7. (do pkt 10) Przed merge do `develop`: `git diff develop...fix/release-0.7.0-audit --stat` musi pokazac `requirements*.txt` jako usuniete i `docs/superpowers/plans/2026-08-22-release-0.7.0-audit.md` jako dodany (plan jest sladem w repo); `.superpowers/` pozostaje git-ignored.
+7. (do pkt 10) Przed merge do `develop`: `git diff develop...fix/release-0.7.0-audit --stat` musi pokazac `requirements*.txt` jako usuniete i [`docs/superpowers/plans/2026-08-22-release-0.7.0-audit.md`](../../superpowers/plans/2026-08-22-release-0.7.0-audit.md) jako dodany (plan jest sladem w repo); `.superpowers/` pozostaje git-ignored.
 
 ### Strengths
 
@@ -197,4 +197,4 @@ Oszacowanie calej fali: kod S (F-1) + S warunkowe (F-2) + docs XS x5 — 1 imple
 - Zadanie 6 x 7: maska nodata liczona ze zrodla, a nie z wyniku — poprawnie omija `default=loam` klasyfikatora; reguly USDA partycjonuja symplex (test na 5151 punktach).
 - Zadanie 9: ramkowanie chunked po stronie proxy + surowe bajty (`decode_content=False`) to jedyne rozwiazanie spojne z kontrola `Content-Length` klienta (zad. 10); test socket-level pinuje to naprawde.
 - Zadanie 19: blokada sieci dziala — pomiar niezaleznym pluginem: 0 prob DNS w 1700 testach; suita deterministyczna w 3 pelnych przebiegach + 5 przebiegach testow wspolbieznych.
-- Docs: CHANGELOG 0.7.0 ma dokladnie 6 naglowkow (Breaking/Added/Changed/Removed/Fixed/Tests), kazdy wpis z ID ustalenia; ADR-023 addendum, ADR-024 i ADR-025 zgodne z kodem; liczby 1708/93 %/mypy 32 spojne w README, SCOPE, PROGRESS, DEVELOPMENT_STANDARDS (poza jedna linia 323).
+- Docs: [CHANGELOG](../../CHANGELOG.md) 0.7.0 ma dokladnie 6 naglowkow (Breaking/Added/Changed/Removed/Fixed/Tests), kazdy wpis z ID ustalenia; [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) addendum, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) i [ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) zgodne z kodem; liczby 1708/93 %/mypy 32 spojne w README, [SCOPE](../../SCOPE.md), [PROGRESS](../../PROGRESS.md), DEVELOPMENT_STANDARDS (poza jedna linia 323).

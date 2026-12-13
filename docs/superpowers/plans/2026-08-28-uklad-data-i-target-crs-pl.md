@@ -5,19 +5,19 @@
 **Goal:** Nowy uklad `data/<produkt>/<kraj>_<uklad>[_<wariant>][_<vcrs>]/...`
 (szablony `{uklad}`/`{vcrs}` w deskryptorach) oraz `--target-crs` dla PL
 w trybie bbox/geometry (jeden scalony wycinek: mozaika + crop + pinned warp),
-z kompletem dokumentacji (nowy `docs/ARCHITECTURE.md`, ADR-026/027).
+z kompletem dokumentacji (nowy [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)/027).
 
 **Architecture:** `SourceDescriptor.storage_subdir` staje sie szablonem;
 `resolve_subdir()` wypelnia go czesciowo (`str.replace`), a `FileStorage`
 rozwiazuje `{uklad}` per godlo i waliduje zero klamer. Wycinek PL sklada sie
 z istniejacych klockow: arkusze przez `DownloadManager` (cache),
 `mosaic_and_crop` (rozszerzone o `dst_kwds`), nowy `transform/raster.py::
-warp_to_grid` (wzorzec ADR-024 z `providers/cuzk/dmr.py`), sidecar pisze CLI.
+warp_to_grid` (wzorzec [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) z `providers/cuzk/dmr.py`), sidecar pisze CLI.
 
 **Tech Stack:** Python 3.12+, rasterio (merge/warp), pyproj (PinnedTransform),
 pytest (offline, blokada gniazd w conftest), ruff, mypy.
 
-**Spec:** `docs/superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md`
+**Spec:** [`docs/superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md`](../specs/2026-08-28-uklad-data-i-target-crs-pl-design.md)
 (czytaj razem z planem; plan argumentuje ze specu). Decyzje D1-D8 w sekcji 2
 specu sa zatwierdzone przez uzytkownika 2026-08-28.
 
@@ -39,7 +39,7 @@ specu sa zatwierdzone przez uzytkownika 2026-08-28.
   2026-08-23; nie traktuj ich jako pomiaru, mierz sam.
 - Punkt startowy suity: **1716 testow, pokrycie 93%** (2026-08-23).
 - Bez shimow zgodnosciowych (feedback uzytkownika): zmiany lamiace uklad na
-  dysku ida wprost do CHANGELOG Breaking Changes; zadnych warstw kompatu.
+  dysku ida wprost do [CHANGELOG](../../CHANGELOG.md) Breaking Changes; zadnych warstw kompatu.
 - Dokumentacja i komentarze: polski bez znakow diakrytycznych (ASCII), jak
   reszta repo. Docstringi w istniejacych plikach: zachowaj jezyk pliku
   (storage.py/manager.py sa po angielsku — nowe fragmenty w nich tez).
@@ -57,10 +57,10 @@ specu sa zatwierdzone przez uzytkownika 2026-08-28.
    wylacznie KRON86 (`EPSG:9650`) — sidecar wycinka EVRF2007 dostalby
    `vertical_crs="EPSG:5621"` zamiast faktycznego `EPSG:9651`. Kanal
    `sheet_files` opisuje fakt (dane pochodza z arkuszy OpenData) i rozwiazuje
-   pion poprawnie dla obu ukladow. Odnotowane w ADR-027 (Zad. 11).
+   pion poprawnie dla obu ukladow. Odnotowane w [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (Zad. 11).
 2. **Warp PL to NOWA funkcja `kartograf/transform/raster.py::warp_to_grid`
    (sparametryzowana kopia wzorca), a nie refaktoryzacja/wspoldzielenie
-   `providers/cuzk/dmr.py::_warp_to_grid`.** Powod: testy regresyjne ADR-024
+   `providers/cuzk/dmr.py::_warp_to_grid`.** Powod: testy regresyjne [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)
    patchuja `kartograf.providers.cuzk.dmr.reproject`
    (tests/test_cuzk_dmr.py:496,527) — przeniesienie wywolania `reproject`
    z dmr.py zlamaloby patch targety; tor CZ jest zweryfikowany live i spec
@@ -69,8 +69,8 @@ specu sa zatwierdzone przez uzytkownika 2026-08-28.
 3. **CLAUDE.md nie zawiera dzis literalu `nmt_2000_1m`** (zweryfikowane
    grep-em 2026-08-28; spec 10.2 kaze "skorygowac nieaktualna wzmianke").
    Korekta materializuje sie jako nowa, poprawna sekcja struktury `data/`
-   w CLAUDE.md (Zad. 11 Step 3); stale wzmianki `nmt_2000_1m` sa w CHANGELOG
-   (wpis historyczny 0.5.0 — zostaje, ma juz uwage) i PROGRESS (A1-9 —
+   w CLAUDE.md (Zad. 11 Step 3); stale wzmianki `nmt_2000_1m` sa w [CHANGELOG](../../CHANGELOG.md)
+   (wpis historyczny 0.5.0 — zostaje, ma juz uwage) i [PROGRESS](../../PROGRESS.md) (A1-9 —
    domkniete w Zad. 11 Step 6).
 4. **Kaskada `_laz_uklad` jest szersza niz spec 5.5 pkt 2.** Spec bramkuje
    krok "format godla" warunkiem `crs=None`; plan schodzi do formatu godla dla
@@ -101,7 +101,7 @@ specu sa zatwierdzone przez uzytkownika 2026-08-28.
 - `kartograf/transform/raster.py` — `warp_to_grid` (+ cichy filtr GDAL)
 - `tests/test_transform_raster.py`
 - `tests/test_pl_cutout.py`
-- `docs/ARCHITECTURE.md`
+- [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 
 **Modyfikowane (kod):**
 - `kartograf/sources/descriptor.py` — `resolve_subdir` (Zad. 1) + komentarz pola (Zad. 2)
@@ -117,8 +117,8 @@ specu sa zatwierdzone przez uzytkownika 2026-08-28.
 `tests/test_download_manager.py`, `tests/test_integration.py`,
 `tests/test_cli.py`, `tests/test_transport_mosaic.py`.
 
-**Modyfikowane (docs):** `CLAUDE.md`, `README.md`, `docs/SCOPE.md`,
-`docs/CHANGELOG.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`.
+**Modyfikowane (docs):** `CLAUDE.md`, `README.md`, [`docs/SCOPE.md`](../../SCOPE.md),
+[`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/DECISIONS.md`](../../DECISIONS.md), [`docs/PROGRESS.md`](../../PROGRESS.md).
 
 **Tabela zamian literalow sciezkowych** (uzywana w Zad. 2 i 5; spec sekcja 3).
 UWAGA: to mapa POJEC, nie recepta "znajdz i zamien" — pion segmentu zawsze
@@ -598,7 +598,7 @@ Run: `.venv/bin/python -m pytest tests/test_storage.py -q`
 
 Padajace stare asercje napraw wg tabeli zamian (Mapa plikow). PELNA lista
 miejsc, ktore pekaja (zweryfikowana na repo 2026-08-28 — jesli pada cos
-poza nia, to przeoczony konsument: napraw i odnotuj w PROGRESS przy Zad. 11):
+poza nia, to przeoczony konsument: napraw i odnotuj w [PROGRESS](../../PROGRESS.md) przy Zad. 11):
 - :326 `expected_parts = ["nmt_1m", "N-34", ...]` ->
   `["nmt", "pl_1992_1m_evrf2007", "N-34", ...]`
 - :350 `common_parent = tmp_path / "nmt_1m" / ...` ->
@@ -735,14 +735,14 @@ ustawione w tescie na linii ~3086):
 
 Ten ostatni test pokrywa juz kryterium 13.4 (pion w segmencie) — nie dodawaj
 osobnego testu EVRF2007. Dopisz tylko do jego docstringa: "segment niesie
-pion providera (ADR-026)".
+pion providera ([ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors))".
 
 - [ ] **Step 9: Pelna suita + lint**
 
 Run: `.venv/bin/python -m pytest tests/ -q`
 Expected: PASS w calosci. Jesli pada cos spoza list powyzej — to przeoczony
 konsument starego literalu; napraw wg tabeli zamian (i dopisz go do notatki
-w PROGRESS przy Zad. 11).
+w [PROGRESS](../../PROGRESS.md) przy Zad. 11).
 Run: `.venv/bin/python -m ruff check kartograf/ tests/ && .venv/bin/python -m ruff format --check kartograf/ tests/`
 
 - [ ] **Step 10: Commit**
@@ -1234,7 +1234,7 @@ git commit -m "feat(transport): mosaic_and_crop przyjmuje dst_kwds (GTiff+CRS dl
 
 ### Zad. 7: `kartograf/transform/raster.py` — `warp_to_grid`
 
-Sparametryzowana kopia wzorca ADR-024 (`providers/cuzk/dmr.py::_warp_to_grid`,
+Sparametryzowana kopia wzorca [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (`providers/cuzk/dmr.py::_warp_to_grid`,
 linie 500-561) — patrz "Odstepstwa" pkt 2 (dlaczego kopia, nie
 wspoldzielenie). Zrodlo wzorca NIE jest modyfikowane.
 
@@ -1971,7 +1971,7 @@ obok istniejacych walidacji par produkt/flaga:
 
 Zaktualizuj docstring funkcji: usun ze zdania o walidacjach sugestie
 "target-crs tylko CZ", dopisz "oraz wylaczen --target-crs (produkt != nmt,
-system 2000 — ADR-027)".
+system 2000 — [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp))".
 
 (c) `cmd_download`, galaz GODLOWA PL — DODAJ.
 
@@ -2550,7 +2550,7 @@ git commit -m "feat(cli): wycinek --target-crs takze w trybie --geometry (ADR-02
 ### Zad. 10: `docs/ARCHITECTURE.md` (nowy, kanoniczny)
 
 **Files:**
-- Create: `docs/ARCHITECTURE.md`
+- Create: [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 
 **Interfaces:** dokument-kontrakt; README/CLAUDE.md/SCOPE (Zad. 11) beda
 ODSYLAC do jego sekcji 3 zamiast duplikowac tabele ukladu `data/`.
@@ -2561,14 +2561,14 @@ Struktura obowiazkowa (naglowki `##` numerowane 1-6). Tresc per sekcja:
 
 **Naglowek:** tytul "Architektura Kartografa", data, zdanie "Dokument
 kanoniczny: README/CLAUDE.md/SCOPE odsylaja tutaj; przy sprzecznosci
-rozstrzyga ARCHITECTURE.md + DECISIONS.md."
+rozstrzyga [ARCHITECTURE.md](../../ARCHITECTURE.md) + [DECISIONS.md](../../DECISIONS.md)."
 
 **1. Przeglad i zasady projektowe** — 4 akapity (po 3-5 zdan):
 deskryptory-jako-dane (zero IO przy imporcie; `sources/registry.py` zrodlem
 prawdy dla subdir/rozszerzen/licencji/capabilities); sidecar obowiazkowy
 przy KAZDYM udanym pobraniu (`<plik>.meta.json`, schema `kartograf-meta/1`,
 pisza go managery/CLI — nigdy providery; blad zapisu = warning); polityka
-transformacji ADR-024 (ballpark ban, `TransformerGroup(allow_ballpark=
+transformacji [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (ballpark ban, `TransformerGroup(allow_ballpark=
 False)`, filtr accuracy, probe, przypiete operacje + wymuszanie
 `COORDINATE_OPERATION` w warpach, pulapka osi northing-first/axisswap);
 brak scalania miedzykrajowego (kontrakt z Hydrografem: Kartograf dostarcza
@@ -2627,9 +2627,9 @@ z rejestru automatycznie); (6) testy: fixtury z realnych odpowiedzi,
 deskryptor-provider consistency, KNOWN_PATHS dla transformacji.
 
 **6. Indeks ADR** — lista `ADR-001`..`ADR-027`: numer + tytul (skopiuj
-naglowki z `docs/DECISIONS.md` — pelna lista jest w raporcie rekonesansu,
-linie DECISIONS.md:8-925) + jedno zdanie streszczenia kazdy; przy ADR-013
-i ADR-017 dopisek "(zastapiona/domknieta przez ADR-026)".
+naglowki z [`docs/DECISIONS.md`](../../DECISIONS.md) — pelna lista jest w raporcie rekonesansu,
+linie DECISIONS.md:8-925) + jedno zdanie streszczenia kazdy; przy [ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m)
+i [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) dopisek "(zastapiona/domknieta przez [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors))".
 
 - [ ] **Step 2: Weryfikacja odsylaczy**
 
@@ -2651,14 +2651,14 @@ git commit -m "docs(architecture): kanoniczny opis warstw, kontraktow i ukladu d
 ### Zad. 11: Pozostala dokumentacja — ADR-y, CHANGELOG, CLAUDE, README, SCOPE, PROGRESS
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (ADR-026, ADR-027, korekty ADR-013/017, addendum ADR-023)
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp), korekty [ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m)/017, addendum [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1))
 - Modify: `docs/CHANGELOG.md:8-518` (sekcja [0.7.0] Unreleased)
-- Modify: `CLAUDE.md`, `README.md`, `docs/SCOPE.md`, `docs/PROGRESS.md`
+- Modify: `CLAUDE.md`, `README.md`, [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PROGRESS.md`](../../PROGRESS.md)
 
 **Interfaces:** teksty ponizej sa TRESCIA docelowa (wklej, dostosowujac
-wciecia otoczenia); tabela migracji identyczna jak w ARCHITECTURE.md (Zad. 10).
+wciecia otoczenia); tabela migracji identyczna jak w [ARCHITECTURE.md](../../ARCHITECTURE.md) (Zad. 10).
 
-- [ ] **Step 1: `docs/DECISIONS.md`**
+- [ ] **Step 1: [`docs/DECISIONS.md`](../../DECISIONS.md)**
 
 (a) Na koncu rejestru dodaj. **Miejsce wstawienia: PRZED linia 923
 (`<!-- Szablon nowej decyzji:`)** — naglowek `## ADR-XXX` z linii 925 lezy
@@ -2733,14 +2733,14 @@ niewspoldzielona (testy ADR-024 patchuja `providers.cuzk.dmr.reproject`,
 tor CZ zweryfikowany live tuz przed wydaniem).
 ```
 
-(b) Korekta ADR-013 — na koncu sekcji ADR-013 (po linii ~230) dopisz:
+(b) Korekta [ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m) — na koncu sekcji ADR-013 (po linii ~230) dopisz:
 
 ```markdown
 **Korekta (2026-08-28):** uklad `nmt_1m`/`nmt_5m` zastapiony segmentami
 `nmt/pl_<uklad>_<res>_<vcrs>` — patrz ADR-026.
 ```
 
-(c) Korekta ADR-017 — na koncu sekcji (po "Konsekwencje", linia ~299) dopisz:
+(c) Korekta [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) — na koncu sekcji (po "Konsekwencje", linia ~299) dopisz:
 
 ```markdown
 **Korekta (2026-08-28, ADR-026):** zapowiedziany tu podkatalog `nmt_2000_1m`
@@ -2749,7 +2749,7 @@ patrz uwaga w CHANGELOG 0.5.0). Odroczenie domkniete w ADR-026: PL-2000 ma
 wlasne segmenty `pl_2000_*`.
 ```
 
-(d) Addendum ADR-023 — punkt 5 ZACZYNA sie na linii 597 i ciagnie do konca
+(d) Addendum [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) — punkt 5 ZACZYNA sie na linii 597 i ciagnie do konca
 ADR-023 (~633); wstaw nowy punkt na SAMYM KONCU tej listy, bezposrednio przed
 naglowkiem `## ADR-024:` (linia 635), zeby nie rozciac punktu 5 w polowie:
 
@@ -2762,7 +2762,7 @@ naglowkiem `## ADR-024:` (linia 635), zeby nie rozciac punktu 5 w polowie:
    przestaje obejmowac `--target-crs` z PL.
 ```
 
-- [ ] **Step 2: `docs/CHANGELOG.md`** (sekcja `## [0.7.0] - Unreleased`)
+- [ ] **Step 2: [`docs/CHANGELOG.md`](../../CHANGELOG.md)** (sekcja `## [0.7.0] - Unreleased`)
 
 (a) Do `### Breaking Changes` (linia 10, na poczatek listy) dodaj:
 
@@ -2819,7 +2819,7 @@ naglowkiem `## ADR-024:` (linia 635), zeby nie rozciac punktu 5 w polowie:
 ed939a0, linie 245-250) podmien przyklad sciezki
 `data/cz_dmr5g/bbox/-447000_-1114000_-446000_-1113000.tif` na
 `data/nmt/cz_dmr5g_bpv/bbox/-447000_-1114000_-446000_-1113000.tif`
-i dopisz na koncu wpisu: "(segment wg ADR-026)". Nastepnie dodaj wpis:
+i dopisz na koncu wpisu: "(segment wg [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors))". Nastepnie dodaj wpis:
 
 ```markdown
 - LAZ: segment storage wyznaczany per kafel z `uklad_xy`
@@ -2842,7 +2842,7 @@ Wpisy w sekcjach `[0.6.1]` i starszych (m.in. `nmt_2000_1m` w 0.5.0, linie
 
 - [ ] **Step 3: `CLAUDE.md`**
 
-(a) Sekcja "Dokumentacja" — wstaw po pozycji 2 (SCOPE.md):
+(a) Sekcja "Dokumentacja" — wstaw po pozycji 2 ([SCOPE.md](../../SCOPE.md)):
 `3. docs/ARCHITECTURE.md — architektura, kontrakty danych, kanoniczny uklad data/`
 (przenumeruj kolejne).
 
@@ -2890,7 +2890,7 @@ dostarcza produkt natywny 1:1)". Dodaj nowy punkt listy:
 
 - Linia 160: `data/nmt_1m/`, `data/nmt_5m/` ->
   `data/nmt/pl_1992_1m_evrf2007/`, `data/nmt/pl_1992_5m_evrf2007/`
-  (i dopisek "pelny uklad: docs/ARCHITECTURE.md").
+  (i dopisek "pelny uklad: [docs/ARCHITECTURE.md](../../ARCHITECTURE.md)").
 - Linia 179: `data/nmpt/` -> `data/nmpt/pl_1992_1m_evrf2007/`.
 - Linia 186: `data/orto/` -> `data/orto/pl_1992/`.
 - Linia 190: `data/laz/` -> `data/laz/pl_<uklad>_<vcrs>/`.
@@ -2902,14 +2902,14 @@ dostarcza produkt natywny 1:1)". Dodaj nowy punkt listy:
   przeliczenia (pliki PL) całe pole to `null`" doprecyzuj na "bez żadnego
   przeliczenia (pliki PL pobierane godłem/arkuszami oraz wycinek
   `--target-crs EPSG:2180`) całe pole to `null`; wycinek PL w innym
-  układzie niesie `pinned: ...` w osi poziomej (ADR-027)". Zadnych nowych
+  układzie niesie `pinned: ...` w osi poziomej ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp))". Zadnych nowych
   wierszy — sidecar nie ma pola `capability`.
 - Sekcja struktury projektu (294-312): dodaj `raster.py` pod transform
-  oraz linijke o ARCHITECTURE.md w opisie docs.
+  oraz linijke o [ARCHITECTURE.md](../../ARCHITECTURE.md) w opisie docs.
 - Stopka (353): bez zmian liczby testow tutaj — zaktualizuje ja Zad. 12
   po pomiarze.
 
-- [ ] **Step 5: `docs/SCOPE.md`**
+- [ ] **Step 5: [`docs/SCOPE.md`](../../SCOPE.md)**
 
 - 2.1 (NMT PL, In Scope) — dodaj punkt:
   `- Wycinek bbox z reprojekcją lokalną: \`--target-crs {EPSG:2180,EPSG:5514,EPSG:3045}\` w trybie \`--bbox\`/\`--geometry\` — jeden scalony GeoTIFF (mozaika arkuszy + pinned warp, ADR-027)`
@@ -2939,7 +2939,7 @@ dostarcza produkt natywny 1:1)". Dodaj nowy punkt listy:
   i zbij stopke dokumentu (linie ~492-493): `**Wersja dokumentu:** 3.9`,
   `**Data ostatniej aktualizacji:** 2026-08-28`.
 
-- [ ] **Step 6: `docs/PROGRESS.md`**
+- [ ] **Step 6: [`docs/PROGRESS.md`](../../PROGRESS.md)**
 
 - W "Ostatnia sesja" dodaj sekcje datowana:
 
@@ -3006,7 +3006,7 @@ git commit -m "docs: ADR-026/027, tabela migracji data/, aktualizacja CLAUDE/REA
 
 **Files:**
 - Modify (tylko w razie znalezisk): dowolne z powyzszych
-- Modify: `README.md:353`, `docs/PROGRESS.md` (liczba testow po pomiarze)
+- Modify: `README.md:353`, [`docs/PROGRESS.md`](../../PROGRESS.md) (liczba testow po pomiarze)
 
 - [ ] **Step 1: Pelna brama (spec 8 "Brama jakosci", 13.1)**
 
@@ -3036,7 +3036,7 @@ Przejdz liste i wskaz test/artefakt dowodowy (wszystko offline):
    powstaja dwa pliki) + `test_border_bbox_with_target_crs_runs_both_countries`
    (Zad. 8 Step 2; dyspozycja i wspoldzielenie `parent_request`).
 7. Walidacje 6.3 — `TestTargetCrsValidations` (Zad. 8).
-8. Dokumentacja — `docs/ARCHITECTURE.md` istnieje wg konspektu; CHANGELOG
+8. Dokumentacja — [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) istnieje wg konspektu; [CHANGELOG](../../CHANGELOG.md)
    z tabela migracji; pozostale wg Zad. 11.
 
 Kazdy brak = wroc do wlasciwego zadania, dopisz/napraw, powtorz Step 1.
@@ -3044,11 +3044,11 @@ Kazdy brak = wroc do wlasciwego zadania, dopisz/napraw, powtorz Step 1.
 - [ ] **Step 3: Aktualizacja liczb**
 
 Wpisz zmierzona liczbe testow/pokrycie do `README.md:353` (stopka) oraz
-do sekcji sesji w `docs/PROGRESS.md` (Zad. 11 Step 6). Pokrycie zmierz:
+do sekcji sesji w [`docs/PROGRESS.md`](../../PROGRESS.md) (Zad. 11 Step 6). Pokrycie zmierz:
 `.venv/bin/python -m pytest tests/ --cov=kartograf --cov-report=term | tail -5`.
 Sprawdz tez `docs/DEVELOPMENT_STANDARDS.md`: jesli wymienia liczbe plikow
 testowych, dolicz `test_transform_raster.py` i `test_pl_cutout.py`
-(spec 10.8 — "ewentualnie"); merytorycznie DS i PRD bez zmian.
+(spec 10.8 — "ewentualnie"); merytorycznie DS i [PRD](../../PRD.md) bez zmian.
 
 - [ ] **Step 4: Commit koncowy**
 
@@ -3063,11 +3063,11 @@ git commit -m "chore(release): brama jakosci po ukladzie data/ i target-crs PL (
 
 ## Poza zakresem planu (swiadomie)
 
-- Bump wersji 0.7.0, tag i push — checklista release w PROGRESS
+- Bump wersji 0.7.0, tag i push — checklista release w [PROGRESS](../../PROGRESS.md)
   ("Nastepne kroki" pkt 11-12), nie ten plan.
 - E2E live nowego ukladu — pozycja checklisty release (spec sekcja 12);
   ten plan konczy sie na pelnej weryfikacji offline.
 - Migracja danych uzytkownikow na dysku — swiadomie reczna (tabela
-  w CHANGELOG); zadnego skryptu migracyjnego (YAGNI, uklad 0.6.x mial
+  w [CHANGELOG](../../CHANGELOG.md)); zadnego skryptu migracyjnego (YAGNI, uklad 0.6.x mial
   malo instalacji, a cz_* nigdy nie wyszedl poza dev).
 

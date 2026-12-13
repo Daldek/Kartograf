@@ -9,8 +9,8 @@ Stan wejsciowy: **1775 testow PASS, pokrycie 93 %, mypy 32, ruff czysty**
 Wiazace ograniczenia: testy OFFLINE (conftest przewraca gniazdo spoza
 loopbacku); **tor czeski `kartograf/providers/cuzk/` NIETYKALNY** (wolno tylko
 importowac `bbox_to_crs`); `landcover/` nietkniety; docs po polsku bez
-diakrytykow w plikach, ktore juz tak maja (CLAUDE.md, CHANGELOG, DECISIONS,
-PROGRESS, ARCHITECTURE), README i SCOPE maja wlasna konwencje z diakrytykami.
+diakrytykow w plikach, ktore juz tak maja (CLAUDE.md, [CHANGELOG](../../CHANGELOG.md), [DECISIONS](../../DECISIONS.md),
+[PROGRESS](../../PROGRESS.md), [ARCHITECTURE](../../ARCHITECTURE.md)), README i [SCOPE](../../SCOPE.md) maja wlasna konwencje z diakrytykami.
 
 ---
 
@@ -53,7 +53,7 @@ uczciwym domknieciem tej obietnicy jest wypelnienie jej danymi.
    gdy flagi nie ma.
 4. Test trybu `--geometry` z `--target-crs EPSG:5514` (dzis NIE PRZESZEDLBY —
    patrz triage #206), asertujacy pelne pokrycie wyniku.
-5. Jedno zdanie w `docs/ARCHITECTURE.md` (sekcja 4.3): przy rzadkiej geometrii
+5. Jedno zdanie w [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (sekcja 4.3): przy rzadkiej geometrii
    wieloobiektowej wypelnienie obwiedni oznacza pobranie arkuszy dla calej
    obwiedni — swiadomy koszt.
 
@@ -86,7 +86,7 @@ przechodzi 1775/1775 — `test_default_storage_respects_kron86` nie broni tego,
 na co wyglada (sciezka deskryptorowa wypelnia `{vcrs}` wczesniej).
 
 **Skutek:** dane KRON86 i EVRF2007 tego samego arkusza znow trafiaja do JEDNEGO
-katalogu — dokladnie problem, ktory ADR-026 mial usunac. Osiagalne z API
+katalogu — dokladnie problem, ktory [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) mial usunac. Osiagalne z API
 biblioteki (uzywa go Hydrograf), nie z CLI.
 
 **Naprawa:** `vertical_crs = getattr(self._provider, "vertical_crs", vertical_crs)`
@@ -178,7 +178,7 @@ dla `_build_pl_cutout` przez patch `warp_to_grid`.
 
 **Dowod:** `--country auto --force --target-crs` na pograniczu; nieudana budowa
 wycinka PL kasuje poprzedni plik i zwraca 1, ale skoro CZ sie udalo,
-`_dispatch_area` wypisuje `Warning:` i zwraca **0**. ADR-023 pkt 4-5 pisano,
+`_dispatch_area` wypisuje `Warning:` i zwraca **0**. [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5 pisano,
 gdy porazka kraju znaczyla „nic nie pobrano", a nie „poprzedni wynik zniszczony".
 
 **Kluczowa obserwacja reviewera:** `target_path.unlink()` w `_build_pl_cutout`
@@ -191,7 +191,7 @@ z `_build_pl_cutout:1087`. To zdejmuje utrate danych zamiast ja dokumentowac.
 Sprawdz, czy analogiczne `unlink` w `transform/raster.py:132-134` tez jest
 zbedne — **jesli TAK, zostaw je mimo to** (to kopia wzorca toru CZ, ktorego
 tuz przed wydaniem nie ruszamy) i opisz roznice w raporcie.
-Zaktualizowac opis semantyki w `docs/ARCHITECTURE.md` sekcja 4.3.
+Zaktualizowac opis semantyki w [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14).
 
 ---
 
@@ -200,7 +200,7 @@ Zaktualizowac opis semantyki w `docs/ARCHITECTURE.md` sekcja 4.3.
 `download_cmd.py:1166` (`except (ValidationError, TransformError)`).
 `mosaic_and_crop`/`warp_to_grid` moga rzucic `rasterio.errors.RasterioIOError`
 (uszkodzony arkusz z cache). Taki wyjatek wychodzi poza petle krajow
-`_dispatch_area`, wiec kontrakt czesciowego sukcesu ADR-023 przestaje
+`_dispatch_area`, wiec kontrakt czesciowego sukcesu [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) przestaje
 obowiazywac.
 
 **Naprawa:** dolozyc `Exception` do klauzuli (z zachowaniem komunikatu).
@@ -214,7 +214,7 @@ obowiazywac.
    sprawdza wylacznie produkt i `--system 2000`, a wariant godlowy odrzuca
    `cmd_download:652-658` (dla CZ `_cmd_download_cz:1796-1801`).
 2. `cli/_parser.py:69-74` — `description` subkomendy `download` nie przeszlo
-   ADR-027: „Dla PL `--bbox` rozwija sie na arkusze zrodlowe; dla CZ `--bbox`
+   [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp): „Dla PL `--bbox` rozwija sie na arkusze zrodlowe; dla CZ `--bbox`
    zwraca jeden wycinek…". Widoczne w `kartograf download --help`, koliduje
    z `docs/SCOPE.md:339-343` i `CLAUDE.md:261-264` TEJ SAMEJ galezi.
 3. `CLAUDE.md:115-118` i `docs/SCOPE.md:272-274` mowia o „KAZDYM `--bbox` CZ",
@@ -225,7 +225,7 @@ obowiazywac.
    northing-first; `transform/crs.py:103-107` wstawia `axisswap` niezaleznie dla
    ZRODLA i celu. W torze PL zrodlem jest EPSG:2180 (northing-first).
    Zmierzone: warp 2180->5514 bez czolowego axisswap daje 0/46225 waznych pikseli.
-5. Docstringi `FileStorage` opisuja uklad sprzed ADR-026: `storage.py:41-42`
+5. Docstringi `FileStorage` opisuja uklad sprzed [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors): `storage.py:41-42`
    („resolution : Resolution subdirectory"), `:77-78` („output_dir/resolution/..."),
    `:81-82` („uses product instead of resolution as subdirectory"), `:83-84`
    (przyklad `subdir="cz_dmr5g"`), `:393` (`list_files` — „Searches within the
@@ -251,7 +251,7 @@ obowiazywac.
 ## NIE RUSZAC (swiadome decyzje kontrolera)
 
 - **Duplikacja `warp_to_grid` wzgledem `providers/cuzk/dmr.py::_warp_to_grid`** —
-  swiadoma; wspoldzielenie zlamaloby patch targety testow ADR-024.
+  swiadoma; wspoldzielenie zlamaloby patch targety testow [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native).
 - **`nodata = -9999.0` na sztywno w wycinku** (`download_cmd.py:930`, `:1129`) —
   zgodne z litera specu 6.1 pkt 2; do backlogu, nie teraz.
 - **`_prepare_pl_cutout` sklada sciezke z pominieciem `FileStorage`** — oba
@@ -259,7 +259,7 @@ obowiazywac.
 - **Guard R-12 robi `raise` zamiast `print + return 1`** — dzis nieosiagalny.
 - **`LandCoverManager` trzyma martwy `FileStorage`** (`landcover/manager.py:85`) —
   `landcover/` mial pozostac nietkniety; do backlogu.
-- **ADR-005 ma ten sam problem statusu co mial ADR-013** — niespojnosc sprzed
+- **[ADR-005](../../DECISIONS.md#adr-005-nmt-directory-structure-split-by-resolution) ma ten sam problem statusu co mial [ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m)** — niespojnosc sprzed
   tego planu.
 - Drobiazgi z triazu: redundantny import w tescie, `assert "nmt" in parts`,
   polskie wtrety w `storage.py`, `kwds: dict` bez generykow, skrocony docstring

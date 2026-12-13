@@ -7,12 +7,12 @@ wg propozycji w sekcji 7; kryterium sekcji 1 poprawione o pola czasowe)
 **Wersja docelowa:** 0.8.0 (zmiany lamiace API i CLI w tym samym wydaniu
 co magazyn wersjonowany)
 **Dokumenty zrodlowe:**
-- `docs/research/2026-10-12-cli-api-consistency/raport.md` (R1-R13, dowody)
+- [`docs/research/2026-10-12-cli-api-consistency/raport.md`](../../research/2026-10-12-cli-api-consistency/raport.md) (R1-R13, dowody)
 - decyzje uzytkownika 2026-10-12: R1-R5, R7, R11-R13 zatwierdzone; R3
   usunac `stat` z HSG; R6 wariant B; R9 jezyk polski, wymuszone ASCII;
   R12 biblioteka domyslnie z cache jak CLI
-- ADR-023 (kraje, `--country auto`), ADR-031 (angielskie identyfikatory),
-  ADR-036 (magazyn wersjonowany, plan `kartograf-plan/1`)
+- [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (kraje, `--country auto`), [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (angielskie identyfikatory),
+  [ADR-036](../../DECISIONS.md#adr-036-versioned-store) (magazyn wersjonowany, plan `kartograf-plan/1`)
 - `docs/DEVELOPMENT_STANDARDS.md` 9.4 (jezyk), 11 (wyjatki)
 
 ---
@@ -80,7 +80,7 @@ i `plan=`.
 str, text: str)`). CLI wypisuje `Info: <text>` / `Warning: <text>` na
 stderr (takze z `-q`). Biblioteka NIE loguje dodatkowo tych samych
 komunikatow (jedno zrodlo tekstu; usuwa tez podwojna linie ostrzezenia I-1
-z "Otwarte drobne" ADR-030).
+z "Otwarte drobne" [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)).
 
 **Z4. Wyjatki (R6, wariant B).** Bledne wejscie = `ValidationError`
 (`ParseError` dla godel), problem zrodla = `DownloadError`
@@ -93,7 +93,7 @@ wewnetrznych niezmiennikow (bledy programu) zostaja wbudowane
 **Z5. Jezyk (R9).** `--help`, komunikaty CLI i teksty wyjatkow biblioteki
 (trafiaja do CLI 1:1 jako `Error:`) — po polsku, wylacznie ASCII (bez
 znakow diakrytycznych). Nazwy flag, parametrow i wartosci — po angielsku
-(ADR-031). Docstringi i komentarze — po angielsku (bez zmian). `metavar`
+([ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)). Docstringi i komentarze — po angielsku (bez zmian). `metavar`
 jednolicie po polsku: `PLIK`, `KATALOG`, `GODLO`, `BBOX`, `ROK`.
 
 **Z6. Cache metadanych (R12).** Domyslnie CLI i biblioteka uzywaja tego
@@ -153,7 +153,7 @@ biblioteki (`kartograf/download/data.py`): rozpoznanie godla i kraju,
 `--country auto` z zawezeniem do PL (`_pl_only_flags`), walidacja opcji
 dla kazdego kraju przed pobraniem, wartosci per kraj, rozwiniecie obszaru
 PL na arkusze (PL-1992 zawsze 1:10000, PL-2000 `scale`), `parent_request`,
-czesciowy sukces `auto` (ADR-023 pkt 4-5).
+czesciowy sukces `auto` ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5).
 
 `DataReport`:
 
@@ -232,7 +232,7 @@ Bez zmian w 0.8.0 (R8 pozniej); `cache` korzysta ze sciezki Z6.
 | T6 | CLI jako tlumacz (Z1) dla `download`, `landcover`, `soilgrids`; flagi R7 | R7, R11 |
 | T7 | Jezyk wg Z5: `--help`, komunikaty, teksty wyjatkow; test ASCII; STANDARDS 9.4 | R9 |
 | T8 | Testy zgodnosci wg Z7 (rosna od T3; komplet po T6) | R13 |
-| T9 | Dokumentacja: ADR-037 (CRLF), errata decyzji 9 planu 2/3, ARCHITECTURE, USAGE, README, CHANGELOG [0.8.0] BREAKING z "Co zrobic", STANDARDS | — |
+| T9 | Dokumentacja: [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency) (CRLF), errata decyzji 9 planu 2/3, [ARCHITECTURE](../../ARCHITECTURE.md), [USAGE](../../USAGE.md), README, [CHANGELOG](../../CHANGELOG.md) [0.8.0] BREAKING z "Co zrobic", STANDARDS | — |
 | T10 | Weryfikacja na zywo (katalog danych od uzytkownika) | — |
 
 T7 po T6, bo T6 przepisuje wiekszosc komunikatow; wczesniej nowy tekst
