@@ -6,11 +6,11 @@ poprawek DOKUMENTACJI: 12 commitow `152c31e..515f275` (BASE `152c31e`, HEAD `515
 Wszystkie pliki ponizej leza w katalogu tego zlecenia:
 `<workspace>/Kartograf/.superpowers/sdd/2026-09-29-live-e2e-i-docs/`.
 
-- wymagania fali: `DOCS-FIX-BRIEF.md`; raport wykonawcy: `DOCS-FIX-REPORT.md`;
+- wymagania fali: [`DOCS-FIX-BRIEF.md`](DOCS-FIX-BRIEF.md); raport wykonawcy: [`DOCS-FIX-REPORT.md`](DOCS-FIX-REPORT.md);
 - pakiet recenzji (log, stat, `diff -U10` calej fali): `DOCS-REVIEW-PACKAGE.diff` (4809 linii — czytaj
   partiami);
 - zrodla prawdy: kod na HEAD; fakty z testow na zywo w `L1`..`L7-*-report.md`; audyty
-  `D1-docs-uzytkownik-report.md`, `D2-docs-architektura-report.md`; lista bledow KODU `KNOWN-BUGS.md`
+  [`D1-docs-uzytkownik-report.md`](D1-docs-uzytkownik-report.md), [`D2-docs-architektura-report.md`](D2-docs-architektura-report.md); lista bledow KODU [`KNOWN-BUGS.md`](KNOWN-BUGS.md)
   (K1-K6, S1-S5, N1-N9, H1 — w tej fali swiadomie NIE naprawiane w kodzie; dokumenty maja je oznaczac,
   a nie opisywac bledne zachowanie jako zamierzone).
 
@@ -31,26 +31,26 @@ Pliki tymczasowe tylko w katalogu z `mktemp -d`.
 2. **Prawdziwosc.** Kazde NOWE lub ZMIENIONE twierdzenie o zachowaniu w diffie (dokumenty
    i docstringi) zweryfikuj na kodzie HEAD (`plik:linia`) albo w raporcie L/D (fakty z testow na
    zywo). CLAUDE.md (steruje kazda sesja agenta) i sekcje "Znane problemy" README sprawdz W CALOSCI;
-   reszte probkuj szeroko, z priorytetem: CHANGELOG `[0.7.0]` (uwagi migracyjne 0.6.1 -> 0.7.0 —
+   reszte probkuj szeroko, z priorytetem: [CHANGELOG](../../CHANGELOG.md) `[0.7.0]` (uwagi migracyjne 0.6.1 -> 0.7.0 —
    przeniesione moduly sprawdz importem, np. `.venv/bin/python -c "import kartograf.providers.pl.bdot10k"`,
-   i ze stara sciezka nie istnieje), DECISIONS (erraty; ADR-024/K2 — liczby zgodne z L4
-   i KNOWN-BUGS; ADR-021/K1), ARCHITECTURE, SCOPE, PRD, DEVELOPMENT_STANDARDS, IMPLEMENTATION_PROMPT,
-   PROGRESS.
-3. **Znane bledy.** Zadne zachowanie z `KNOWN-BUGS.md` nie jest opisane jako zamierzone lub
+   i ze stara sciezka nie istnieje), [DECISIONS](../../DECISIONS.md) (erraty; [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)/K2 — liczby zgodne z L4
+   i KNOWN-BUGS; [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based)/K1), [ARCHITECTURE](../../ARCHITECTURE.md), [SCOPE](../../SCOPE.md), [PRD](../../PRD.md), DEVELOPMENT_STANDARDS, IMPLEMENTATION_PROMPT,
+   [PROGRESS](../../PROGRESS.md).
+3. **Znane bledy.** Zadne zachowanie z [`KNOWN-BUGS.md`](KNOWN-BUGS.md) nie jest opisane jako zamierzone lub
    projektowe; kazda wzmianka niesie ID zgodne z `KNOWN-BUGS.md` i tresc zgodna z jego opisem.
-   `docs/PROGRESS.md`: tabela "Znane bledy" oraz podsekcja
+   [`docs/PROGRESS.md`](../../PROGRESS.md): tabela "Znane bledy" oraz podsekcja
    "#### Do naprawy — testy na zywych danych 2026-09-29 (przed wydaniem 0.7.0)" na poczatku
    "## Backlog" — kazde ID (K1-K6, S1-S5, N1-N9, H1) dokladnie raz jako checkbox; K2 i K6 z dopiskiem
-   o odmrozeniu toru CZ (ADR-024); odsylacze `plik:linia` trafiaja w opisany kod na HEAD (sprawdz
+   o odmrozeniu toru CZ ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)); odsylacze `plik:linia` trafiaja w opisany kod na HEAD (sprawdz
    co najmniej 10).
 4. **Odsylacze do raportow.** Dokumenty biezace odsylaja do
    `docs/research/2026-09-29-live-e2e-i-audyt-docs/<nazwa>` (katalog powstanie po tym review).
-   Kontroler skopiuje tam DOKLADNIE te nazwy: `README.md`, `sdd-ledger.md`, `LIVE-COMMON.md`,
-   `DOCS-COMMON.md`, `L1-centrum-produkty-report.md`, `L2-wycinki-siatka-report.md`,
-   `L3-morze-report.md`, `L4-pogranicze-cz-report.md`, `L5-pogranicze-de-report.md`,
-   `L6-inne-granice-report.md`, `L7-duzy-wycinek-report.md`, `D1-docs-uzytkownik-report.md`,
-   `D2-docs-architektura-report.md`, `KNOWN-BUGS.md`, `DOCS-FIX-BRIEF.md`, `DOCS-FIX-REPORT.md`,
-   `hydrograf-uwagi-migracyjne.md`, `DOCS-REREVIEW-BRIEF.md`, `DOCS-REREVIEW-REPORT.md`, `gfi/`
+   Kontroler skopiuje tam DOKLADNIE te nazwy: `README.md`, [`sdd-ledger.md`](sdd-ledger.md), [`LIVE-COMMON.md`](LIVE-COMMON.md),
+   [`DOCS-COMMON.md`](DOCS-COMMON.md), [`L1-centrum-produkty-report.md`](L1-centrum-produkty-report.md), [`L2-wycinki-siatka-report.md`](L2-wycinki-siatka-report.md),
+   [`L3-morze-report.md`](L3-morze-report.md), [`L4-pogranicze-cz-report.md`](L4-pogranicze-cz-report.md), [`L5-pogranicze-de-report.md`](L5-pogranicze-de-report.md),
+   [`L6-inne-granice-report.md`](L6-inne-granice-report.md), [`L7-duzy-wycinek-report.md`](L7-duzy-wycinek-report.md), [`D1-docs-uzytkownik-report.md`](D1-docs-uzytkownik-report.md),
+   [`D2-docs-architektura-report.md`](D2-docs-architektura-report.md), [`KNOWN-BUGS.md`](KNOWN-BUGS.md), [`DOCS-FIX-BRIEF.md`](DOCS-FIX-BRIEF.md), [`DOCS-FIX-REPORT.md`](DOCS-FIX-REPORT.md),
+   [`hydrograf-uwagi-migracyjne.md`](hydrograf-uwagi-migracyjne.md), `DOCS-REREVIEW-BRIEF.md`, [`DOCS-REREVIEW-REPORT.md`](DOCS-REREVIEW-REPORT.md), `gfi/`
    (surowe odpowiedzi GetFeatureInfo). Zglos kazdy odsylacz do nazwy spoza tej listy oraz kazda
    sciezke `.superpowers/`, `/tmp/` lub `e2e-data/` podana w dokumencie biezacym jako miejsce, gdzie
    czytelnik ma cos znalezc.
@@ -59,14 +59,14 @@ Pliki tymczasowe tylko w katalogu z `mktemp -d`.
    36,4 s / 108,7 s, ~1 GiB, 2,3 m / 0,38 m, 1,1-4,9 m, 1,25/4,92 m, 13-50 %, 82 %, 766 px, 0,88 px,
    ~5,5 x 5,5 km, ~8 Mpx, 22 Mpx, 310-350 m, -0,19..+0,14 m, 21 %, 4,2 m, 5,2 m, 426 km, 2,0004 m).
 6. **Spojnosc miedzy dokumentami.** To samo zachowanie opisane tak samo w CLAUDE.md, README,
-   ARCHITECTURE, SCOPE, PRD i PROGRESS — co najmniej: tryb listy bez `--target-crs` (S2, zachowanie
+   [ARCHITECTURE](../../ARCHITECTURE.md), [SCOPE](../../SCOPE.md), [PRD](../../PRD.md) i [PROGRESS](../../PROGRESS.md) — co najmniej: tryb listy bez `--target-crs` (S2, zachowanie
    `--workers 1` vs `> 1`), `--country auto` i przycinanie do prostokata (S3), `missing_sheets`
    i pominiety wycinek (N4), R5 w wycinku, limit `exportImage` (K6), operacja S-JTSK (K2), LAZ (K1),
    `MetadataCache` (N6).
-7. **Hydrograf.** Twierdzenia `hydrograf-uwagi-migracyjne.md` o kodzie, dokumentacji i cache
+7. **Hydrograf.** Twierdzenia [`hydrograf-uwagi-migracyjne.md`](hydrograf-uwagi-migracyjne.md) o kodzie, dokumentacji i cache
    Hydrografu — sprawdz co najmniej 5 w repo Hydrografu (tylko odczyt).
 8. **Forma.** Pliki pisane bez polskich znakow zostaja bez nich (README ma diakrytyki — tam ich
-   brak to usterka); `docs/DECISIONS.md` ma konce linii CRLF — porownaj liczbe linii CRLF i LF
+   brak to usterka); [`docs/DECISIONS.md`](../../DECISIONS.md) ma konce linii CRLF — porownaj liczbe linii CRLF i LF
    w BASE i HEAD (`git show 152c31e:docs/DECISIONS.md | grep -c $'\r$'`, analogicznie HEAD i
    `grep -vc $'\r$'`); brak pozostalosci roboczych w dokumentach biezacych (TODO, "kontroler",
    "agent", sciezki `/tmp`).
@@ -108,7 +108,7 @@ for f in files:
 
 ## Raport
 
-Zapisz `DOCS-REREVIEW-REPORT.md` w katalogu tego zlecenia:
+Zapisz [`DOCS-REREVIEW-REPORT.md`](DOCS-REREVIEW-REPORT.md) w katalogu tego zlecenia:
 
 - **werdykt:** CZYSTO albo POPRAWKI POTRZEBNE;
 - wyniki pkt 1-9 (polecenie + wynik);
@@ -118,7 +118,7 @@ Zapisz `DOCS-REREVIEW-REPORT.md` w katalogu tego zlecenia:
   `plik:linia` (HEAD), cytat, dowod (`plik:linia` kodu / raport / wynik polecenia) i proponowany
   tekst poprawki;
 - lista sprawdzonych twierdzen (`plik:linia` -> OK + dowod), zeby bylo widac zakres;
-- dokumenty historyczne (`docs/research/`, `docs/superpowers/`, datowane sekcje PROGRESS
-  i CHANGELOG starszych wersji) poza zakresem — nie zglaszaj ich tresci.
+- dokumenty historyczne (`docs/research/`, `docs/superpowers/`, datowane sekcje [PROGRESS](../../PROGRESS.md)
+  i [CHANGELOG](../../CHANGELOG.md) starszych wersji) poza zakresem — nie zglaszaj ich tresci.
 
 Odpowiedz kontrolerowi krotko (<= 10 linii): werdykt, liczba znalezisk per waga, najwazniejsze.

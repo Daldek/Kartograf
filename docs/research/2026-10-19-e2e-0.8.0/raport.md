@@ -28,8 +28,8 @@ roboczym kazdego przebiegu.
   i smoke koncowy na wheel z `631e36df`.
 
 Szczegolowe raporty (tabele przypadkow, polecenia, dowody) leza obok tego pliku:
-`e2e-A.md` ... `e2e-E.md` (runda 1), `audyt-dokumentacji.md`, `fix-*.md` (poprawki),
-`r2-reg.md`, `r2-mcp.md` (runda 2), `fix-round3.md` (runda 3).
+[`e2e-A.md`](e2e-A.md) ... [`e2e-E.md`](e2e-E.md) (runda 1), [`audyt-dokumentacji.md`](audyt-dokumentacji.md), `fix-*.md` (poprawki),
+[`r2-reg.md`](r2-reg.md), [`r2-mcp.md`](r2-mcp.md) (runda 2), [`fix-round3.md`](fix-round3.md) (runda 3).
 
 ## Podsumowanie
 
@@ -54,26 +54,26 @@ Parytet biblioteka == CLI `--json` (ok. 70 porownan) i MCP == CLI (16 porownan) 
 
 | Id | Opis | Stan |
 |---|---|---|
-| A P2-1, E P2-1 | Na SMB bez `serverino` dowiazanie sciezki standardowej cofalo sie na starszy lot, `link_target()` zwracal `None`, zbedne przepisanie sidecara dowiazania | naprawione (`fix-links.md`; potwierdzenie trescia bez liczby dowiazan); runda 2: 210/210 |
-| A P2-2 (+B/D/E P3) | Surowe `UserWarning` pyproj i nieprefiksowane linie loggera na stderr, takze w `--json` | naprawione (`fix-stderr.md`); stderr 0 B |
-| A P2-3 | `--check-updates`/plan: arkusze bez danych jako `check_failed`, kod 1 | naprawione (`fix-pl-sheets.md`) |
-| B P2-1, C P2-5, D P2-2 | Ctrl-C przy `--workers >= 2` nie zatrzymywal kolejki, zatwierdzal jednostki; SIGTERM bez obslugi | naprawione (`fix-cancel.md`; `kartograf.interrupt.run_parallel`, kod 143); runda 2: wyjscie 0,2-2,4 s, 0 wersji po sygnale |
-| C P2-1, P2-2 | CORINE: podglad 2012/2006/2000 nie dzialal; pusty PNG zapisywany jako wersja | naprawione (`fix-landcover-soil.md`) |
+| A P2-1, E P2-1 | Na SMB bez `serverino` dowiazanie sciezki standardowej cofalo sie na starszy lot, `link_target()` zwracal `None`, zbedne przepisanie sidecara dowiazania | naprawione ([`fix-links.md`](fix-links.md); potwierdzenie trescia bez liczby dowiazan); runda 2: 210/210 |
+| A P2-2 (+B/D/E P3) | Surowe `UserWarning` pyproj i nieprefiksowane linie loggera na stderr, takze w `--json` | naprawione ([`fix-stderr.md`](fix-stderr.md)); stderr 0 B |
+| A P2-3 | `--check-updates`/plan: arkusze bez danych jako `check_failed`, kod 1 | naprawione ([`fix-pl-sheets.md`](fix-pl-sheets.md)) |
+| B P2-1, C P2-5, D P2-2 | Ctrl-C przy `--workers >= 2` nie zatrzymywal kolejki, zatwierdzal jednostki; SIGTERM bez obslugi | naprawione ([`fix-cancel.md`](fix-cancel.md); `kartograf.interrupt.run_parallel`, kod 143); runda 2: wyjscie 0,2-2,4 s, 0 wersji po sygnale |
+| C P2-1, P2-2 | CORINE: podglad 2012/2006/2000 nie dzialal; pusty PNG zapisywany jako wersja | naprawione ([`fix-landcover-soil.md`](fix-landcover-soil.md)) |
 | C P2-3, P2-4 | SoilGrids `ocd`/`ocs` nie dzialaly; jednostki w opisach niezgodne z plikami | naprawione; `extra.units` w sidecarze |
 | C P2-6, P2-7 | BDOT10k z obszaru bez limitu 100 plikow/10 GB; `--layers` z klasa nieobecna w powiecie = blad | naprawione |
 | C P2-8 | Zly CRS bbox (metry z EPSG:4326) = wyjatki wewnetrzne / zapytania z `inf` | naprawione (walidacja centralna, kod 2) |
-| D P2-1 | `cadastre map --country auto`: obszar tylko w PL w prostokacie CZ przerywal cale zadanie | naprawione (`fix-collections.md`) |
-| E P2-2 | Kafel LAZ: `Sidecar.unit` i `file_footprint` z bbox zadania zamiast kafla | naprawione (`fix-store-project.md`) |
-| R2 N-P2-1 | `file_footprint()` rzucal `TransformUnavailableError` dla wpisow `OGC:CRS84` (names, granice specjalne) na PROJ 9.8 | naprawione (`fix-round3.md`); smoke: 25/25 wpisow bez bledu |
+| D P2-1 | `cadastre map --country auto`: obszar tylko w PL w prostokacie CZ przerywal cale zadanie | naprawione ([`fix-collections.md`](fix-collections.md)) |
+| E P2-2 | Kafel LAZ: `Sidecar.unit` i `file_footprint` z bbox zadania zamiast kafla | naprawione ([`fix-store-project.md`](fix-store-project.md)) |
+| R2 N-P2-1 | `file_footprint()` rzucal `TransformUnavailableError` dla wpisow `OGC:CRS84` (names, granice specjalne) na PROJ 9.8 | naprawione ([`fix-round3.md`](fix-round3.md)); smoke: 25/25 wpisow bez bledu |
 
 Najwazniejsze P3 naprawione: rodzaje porazek `no_coverage`/`year_out_of_range`, `--workers
 >= 1` we wszystkich torach, bbox zerowej powierzchni i punkt w `--geometry` (blad z
 `option=geometry` tam, gdzie potrzebny obszar), availability (obwiednia kraju, obszar bez ladu,
 `--min-density`), podpowiedzi `Przyklad:` wg produktu i trybu, podpowiedz zakresu lat,
 czesciowy sukces `auto` w kolekcjach = kod 0, krotka lista jednostek, cache wyszukania KU
-RUIAN (offline), `project download --force` naprawia uszkodzona wersje, przyklady USAGE 1.1
-sprawdzone na zywo. Pelna lista: `docs/CHANGELOG.md` [0.8.0] (wpisy "test E2E 2026-10-19")
-i erraty ADR (DECISIONS, "test E2E 0.8.0").
+RUIAN (offline), `project download --force` naprawia uszkodzona wersje, przyklady [USAGE 1.1](../../USAGE.md#11-nmt-nmpt-orthophoto-laz-poland)
+sprawdzone na zywo. Pelna lista: [`docs/CHANGELOG.md`](../../CHANGELOG.md) [0.8.0] (wpisy "test E2E 2026-10-19")
+i erraty ADR ([DECISIONS](../../DECISIONS.md), "test E2E 0.8.0").
 
 ## MCP z malym agentem (haiku)
 
@@ -84,7 +84,7 @@ projekt init/add/download/status; przeglad magazynu). Koszt 0,005-0,01 USD i 10-
 zadanie. Luka: narzedzia MCP nie daja obrysu w WGS84 (`file_footprint` jest tylko w
 bibliotece) - agent odmowil zgadywania.
 
-Runda 2 (wheel `2828808f`, 6 zadan, `r2-mcp.md`): 6/6 poprawnych, 17 wywolan narzedzi
+Runda 2 (wheel `2828808f`, 6 zadan, [`r2-mcp.md`](r2-mcp.md)): 6/6 poprawnych, 17 wywolan narzedzi
 (2 oczekiwane `is_error`), 0,037 USD lacznie; mapa katastralna `auto` dla obszaru PL dziala
 (plik PL + `auto_partial_success`), zly CRS bbox daje `invalid_input` z `option=bbox`, agent
 dostaje pola KD (`full_m2`, `campaign_coverage`) jednym wywolaniem; stderr serwera czysty.
@@ -93,14 +93,14 @@ Uwaga metodyczna: w rundzie 1 skrypt uruchamial `claude -p` w petli `while read`
 
 ## Audyt dokumentacji
 
-`audyt-dokumentacji.md`: 17 poprawek w 8 plikach (CLAUDE.md, USAGE, ARCHITECTURE, CHANGELOG,
-DECISIONS, PRD, SCOPE, STANDARDS), 400 przykladow CLI przez prawdziwy parser, 54 bloki
+[`audyt-dokumentacji.md`](audyt-dokumentacji.md): 17 poprawek w 8 plikach (CLAUDE.md, [USAGE](../../USAGE.md), [ARCHITECTURE](../../ARCHITECTURE.md), [CHANGELOG](../../CHANGELOG.md),
+[DECISIONS](../../DECISIONS.md), [PRD](../../PRD.md), [SCOPE](../../SCOPE.md), STANDARDS), 400 przykladow CLI przez prawdziwy parser, 54 bloki
 Pythona zgodne z API, 274 linki. README poza zakresem (nastepny krok).
 
 ## Smoke koncowy (wheel `631e36df`)
 
 22 polecenia w 13 grupach (`--json`): NMT arkusz + powtorka + `--check-updates` pierwszego
-przykladu USAGE 1.1 (kod 0), availability PL i CZ, wycinek orto, BDOO, SoilGrids, HSG,
+przykladu [USAGE 1.1](../../USAGE.md#11-nmt-nmpt-orthophoto-laz-poland) (kod 0), availability PL i CZ, wycinek orto, BDOO, SoilGrids, HSG,
 granice gmin i specjalne, nazwy, mapa katastralna `auto` (obszar PL), sieci wodne CZ,
 osnowy, ZTM CZ, bledne wejscia (zly CRS bbox, `--workers 0`), `parse`, `catalog`: wszystkie
 kody zgodne z oczekiwaniem, stderr pusty poza dozwolonymi liniami ponowien HTTP.
@@ -109,12 +109,12 @@ kody zgodne z oczekiwaniem, stderr pusty poza dozwolonymi liniami ponowien HTTP.
 
 ## Otwarte (do decyzji, bez wplywu na poprawnosc danych)
 
-- SIGTERM w serwerze MCP: zostaje domyslne zakonczenie procesu (opcje w `fix-cancel.md`).
+- SIGTERM w serwerze MCP: zostaje domyslne zakonczenie procesu (opcje w [`fix-cancel.md`](fix-cancel.md)).
 - `project download` zadania `--country auto` z czesciowym sukcesem: zadanie atomowe nie
-  przypina czesci PL (kod 1), a ostrzezenie biblioteki mowi o kodzie 0 (`r2-reg.md` N-P3-5).
+  przypina czesci PL (kod 1), a ostrzezenie biblioteki mowi o kodzie 0 ([`r2-reg.md`](r2-reg.md) N-P3-5).
 - Obrys w WGS84 przez MCP (narzedzie albo pole w `store_entries`) - funkcja na pozniej.
 - Dowiazanie bez czytelnego sidecara moze sie nadal cofnac na SMB bez `serverino`
-  (`fix-links.md`); niezalezna kopia z ta sama trescia jest teraz rozpoznawana jako wersja.
+  ([`fix-links.md`](fix-links.md)); niezalezna kopia z ta sama trescia jest teraz rozpoznawana jako wersja.
 - Komunikaty argparse po angielsku (znane od 2026-10-17), pasek postepu na stdout bez TTY.
 - Data wydania 2026-10-17 w CHANGELOG/SCOPE/PRD przy braku tagu.
 - Nie sprawdzone: pobranie CORINE z CLMS (brak `CLMS_CREDENTIALS`, decyzja uzytkownika),

@@ -1,7 +1,7 @@
 # Przebieg na zywo galezi `fix/review-0.7.1` (2026-10-10)
 
 Galaz `fix/review-0.7.1` (drobiazgi z review 0.7.1, spec
-`docs/superpowers/specs/2026-10-09-review-0.7.1-drobiazgi-design.md`).
+[`docs/superpowers/specs/2026-10-09-review-0.7.1-drobiazgi-design.md`](../../superpowers/specs/2026-10-09-review-0.7.1-drobiazgi-design.md)).
 CLI z korzenia repo (cache metadanych lokalnie), dane w
 `<katalog-danych>/kartograf/e2e/2026-10-10-review-0.7.1/` z jawnym
 `--output`. Skrypty biblioteczne jednorazowe, poza repo.

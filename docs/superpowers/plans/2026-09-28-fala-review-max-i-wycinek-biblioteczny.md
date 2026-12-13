@@ -8,23 +8,23 @@
 
 **Tech Stack:** Python 3.12+, rasterio 1.5.0 / GDAL 3.12.1 (`merge` ze sciezkami, VRT w `/vsimem/`), pyproj 3.7.2 (`PinnedTransform`), numpy, pytest (offline), ruff, mypy.
 
-**Spec:** raport `docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md` (znaleziska 1-15, file:line, pomiary) + ADR-027 (`docs/DECISIONS.md`) + `docs/ARCHITECTURE.md` sekcja 4.3 + rozstrzygniecia i fakty ponizej (nadrzedne wobec raportu tam, gdzie sie roznia). Czytaj razem z planem.
+**Spec:** raport [`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`](../../research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md) (znaleziska 1-15, file:line, pomiary) + [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) ([`docs/DECISIONS.md`](../../DECISIONS.md)) + [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) + rozstrzygniecia i fakty ponizej (nadrzedne wobec raportu tam, gdzie sie roznia). Czytaj razem z planem.
 
 ---
 
 ## Kontekst (dlaczego)
 
-Sesja 2026-08-28 wdrozyla nowy uklad `data/` (ADR-026) i `--target-crs` dla PL (ADR-027). Review max z 2026-08-30 znalazl 15 potwierdzonych defektow; trzy blokuja checkliste live i wydanie: (1) mozaika wycinka PL przesuwa tresc o ulamek piksela, (2) arkusz bez danych GUGiK wetuje caly wycinek, (3) mozaika trzyma otwarte deskryptory WSZYSTKICH arkuszy i pada powyzej ~1024 arkuszy (Linux) / ~256 (macOS) — po godzinach pobierania. CLAUDE.md i ADR-027 opisuja semantyke `--force` odwrotnie niz kod. Planowanie (pomiary na realnych arkuszach GUGiK + adwersarialny review projektu) dolozylo piec defektow spoza raportu: przesuniecie o 0,5 px takze dla bboxow calkowitych, obcinanie wysokosci do Int32, `CRS mismatch` przy arkuszach z `.prj` od Hydrografu, gubienie arkuszy przy gornej krawedzi bboxa na poludniku 19°E oraz ciche pomijanie arkuszy 1 m wydanych przez GUGiK w ukladzie PL-2000. Uzytkownik zdecydowal, ze Hydrograf ma dostac wycinek jako wywolanie biblioteki juz w 0.7.0.
+Sesja 2026-08-28 wdrozyla nowy uklad `data/` ([ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)) i `--target-crs` dla PL ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)). Review max z 2026-08-30 znalazl 15 potwierdzonych defektow; trzy blokuja checkliste live i wydanie: (1) mozaika wycinka PL przesuwa tresc o ulamek piksela, (2) arkusz bez danych GUGiK wetuje caly wycinek, (3) mozaika trzyma otwarte deskryptory WSZYSTKICH arkuszy i pada powyzej ~1024 arkuszy (Linux) / ~256 (macOS) — po godzinach pobierania. CLAUDE.md i ADR-027 opisuja semantyke `--force` odwrotnie niz kod. Planowanie (pomiary na realnych arkuszach GUGiK + adwersarialny review projektu) dolozylo piec defektow spoza raportu: przesuniecie o 0,5 px takze dla bboxow calkowitych, obcinanie wysokosci do Int32, `CRS mismatch` przy arkuszach z `.prj` od Hydrografu, gubienie arkuszy przy gornej krawedzi bboxa na poludniku 19°E oraz ciche pomijanie arkuszy 1 m wydanych przez GUGiK w ukladzie PL-2000. Uzytkownik zdecydowal, ze Hydrograf ma dostac wycinek jako wywolanie biblioteki juz w 0.7.0.
 
 ## Rozstrzygniecia uzytkownika (2026-09-28) — WIAZACE
 
 | # | Decyzja |
 |---|---|
 | R1 (zn. 1) | Wycinek `--target-crs EPSG:2180` lezy na **siatce arkuszy**: obszar zadania rozszerzony NA ZEWNATRZ do pelnych pikseli arkuszy (< 1 px na strone), wartosci 1:1 bez przeprobkowania, `transform: null` w sidecarze pozostaje prawda, nazwa pliku niesie wspolrzedne ZADANIA. |
-| R2 (zn. 15) | **Poza zakresem, bez zmian w kodzie.** Rzadka geometria wieloobiektowa nie wystepuje w praktyce (uzytkownik pobiera godla albo bbox); dla jednego obiektu i dla bboxa "cala obwiednia" i "pierscien" daja ten sam zbior arkuszy. R-01 zostaje; koszt juz opisany w ARCHITECTURE 4.3. |
+| R2 (zn. 15) | **Poza zakresem, bez zmian w kodzie.** Rzadka geometria wieloobiektowa nie wystepuje w praktyce (uzytkownik pobiera godla albo bbox); dla jednego obiektu i dla bboxa "cala obwiednia" i "pierscien" daja ten sam zbior arkuszy. R-01 zostaje; koszt juz opisany w [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14). |
 | R3 (zn. 12) | **W tej fali**: wycinek PL jako API biblioteki (`kartograf.download.cutout`, eksport w `kartograf/__init__.py`), CLI jako nakladka. |
 | R4 | Wykonanie: **team-driven** (patrz "Tryb wykonania"). |
-| R5 (zn. 2) | **Arkusz, dla ktorego GUGiK nie ma danych** (morze, strona czeska bboxa przygranicznego, dziury pokrycia 1 m) = **nodata + `Warning:` + lista w sidecarze (`extra.missing_sheets`)**, wycinek powstaje (kod 0). Kazda INNA porazka pobrania (siec, serwer, niepelna odpowiedz skorowidza) = kod 1 i brak pliku — chwilowy blad nigdy nie zostawia trwalej dziury. Zastepuje "kazdy failed arkusz = blad calosci" ze specu 6.1 pkt 1 / ADR-027. |
+| R5 (zn. 2) | **Arkusz, dla ktorego GUGiK nie ma danych** (morze, strona czeska bboxa przygranicznego, dziury pokrycia 1 m) = **nodata + `Warning:` + lista w sidecarze (`extra.missing_sheets`)**, wycinek powstaje (kod 0). Kazda INNA porazka pobrania (siec, serwer, niepelna odpowiedz skorowidza) = kod 1 i brak pliku — chwilowy blad nigdy nie zostawia trwalej dziury. Zastepuje "kazdy failed arkusz = blad calosci" ze specu 6.1 pkt 1 / [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp). |
 | R6 | **Scalanie PL+CZ w jedna ciagla powierzchnie przygraniczna** (wspolna siatka, EVRF2007 po obu stronach, regula zakladki) — **backlog / etap 2**, po zywym sprawdzeniu, jak GUGiK i CUZK przycinaja dane na granicy. W tej fali wycinek PL na granicy w ogole zaczyna powstawac. |
 
 Decyzja kontrolera (bez pytania, w duchu raportu): zn. 9 — bez twardego limitu rozmiaru; kompresja pliku posredniego, fail-fast przy braku miejsca na dysku, `Info:` dla siatek > 1 GiB.
@@ -52,11 +52,11 @@ Decyzja kontrolera (bez pytania, w duchu raportu): zn. 9 — bez twardego limitu
 - **Dowod mutacyjny obowiazkowy** dla kazdego nowego/zmienionego testu zachowania: zepsuj kod produkcyjny w miejscu, ktorego test broni -> pokaz FAIL -> przywroc -> pokaz PASS -> `git status` czysty poza zmianami zadania. Mutacje wymienione w zadaniach sa MINIMUM. Wynik (mutacja + fragment FAIL) idzie do raportu zadania; re-reviewer powtarza co najmniej jedna mutacje samodzielnie.
 - **Dokumentacja klamie czesciej niz kod**: kazde twierdzenie o zachowaniu w docs/komentarzach/docstringach weryfikuj na zywym kodzie; gotowe teksty z tego planu tez nie sa nieomylne. Liczby wpisuj tylko zmierzone.
 - Dokumentacja i komentarze: polski bez znakow diakrytycznych (ASCII). Docstringi w istniejacych plikach: jezyk pliku (`download/storage.py`, `download/manager.py` — angielski; `cli/*`, `transform/*`, `transport/*`, `core/sheet_parser.py`, nowy `download/cutout.py` — polski ASCII).
-- **Tor CZ zamrozony**: zadnych zmian w `kartograf/providers/cuzk/*` (zweryfikowany live, ADR-024). Zmiany we wspolnym `transport/mosaic.py` musza zachowac zachowanie wywolania CZ (`providers/cuzk/client.py:182`: bez `dst_kwds`, bez nowych parametrow) — po Zad. 2-4 uruchom `tests/test_cuzk_client.py tests/test_cuzk_dmr.py`.
-- `transform/raster.py::warp_to_grid` pozostaje osobna od CZ `_warp_to_grid` (testy ADR-024 patchuja `kartograf.providers.cuzk.dmr.reproject`) i nie zmienia sie w tej fali.
-- Bez shimow zgodnosciowych (feedback uzytkownika): funkcje prywatne CLI przenoszone do biblioteki znikaja z CLI, testy przepinamy. Publiczne API tylko przybywa (addytywnie), wpisy w CHANGELOG.
-- Semantyka, ktorej NIE wolno zmienic: nieudana budowa wycinka PL nie kasuje poprzedniego pliku wyniku (zapis atomowy `os.replace`); `--country auto` z sukcesem jednego kraju konczy sie kodem 0 + `Warning:` (ADR-023 pkt 4-5); kazdy blad budowy wycinka w CLI = kod 1, nigdy traceback; tryby bez `--target-crs` (godlo, lista arkuszy bbox/geometry) zachowuja dotychczasowe kody wyjscia (R5 dotyczy wylacznie wycinka).
-- Wycinki zbudowane PRZED ta fala maja te same nazwy plikow i bylyby pomijane jako istniejace — CHANGELOG ma powiedziec wprost: przebuduj z `--force` (bledna rejestracja z zn. 1).
+- **Tor CZ zamrozony**: zadnych zmian w `kartograf/providers/cuzk/*` (zweryfikowany live, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)). Zmiany we wspolnym `transport/mosaic.py` musza zachowac zachowanie wywolania CZ (`providers/cuzk/client.py:182`: bez `dst_kwds`, bez nowych parametrow) — po Zad. 2-4 uruchom `tests/test_cuzk_client.py tests/test_cuzk_dmr.py`.
+- `transform/raster.py::warp_to_grid` pozostaje osobna od CZ `_warp_to_grid` (testy [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) patchuja `kartograf.providers.cuzk.dmr.reproject`) i nie zmienia sie w tej fali.
+- Bez shimow zgodnosciowych (feedback uzytkownika): funkcje prywatne CLI przenoszone do biblioteki znikaja z CLI, testy przepinamy. Publiczne API tylko przybywa (addytywnie), wpisy w [CHANGELOG](../../CHANGELOG.md).
+- Semantyka, ktorej NIE wolno zmienic: nieudana budowa wycinka PL nie kasuje poprzedniego pliku wyniku (zapis atomowy `os.replace`); `--country auto` z sukcesem jednego kraju konczy sie kodem 0 + `Warning:` ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5); kazdy blad budowy wycinka w CLI = kod 1, nigdy traceback; tryby bez `--target-crs` (godlo, lista arkuszy bbox/geometry) zachowuja dotychczasowe kody wyjscia (R5 dotyczy wylacznie wycinka).
+- Wycinki zbudowane PRZED ta fala maja te same nazwy plikow i bylyby pomijane jako istniejace — [CHANGELOG](../../CHANGELOG.md) ma powiedziec wprost: przebuduj z `--force` (bledna rejestracja z zn. 1).
 
 ## Tryb wykonania (R4)
 
@@ -83,14 +83,14 @@ sie zmienilo):
 | P-05 | IMPORTANT | 4 | Zapas testu deskryptorow VRT: `in_use + 160` -> `in_use + 64` (160 maskowalo mutacje); usuniety nakaz STOP. |
 | P-06 | IMPORTANT | 7 | Mutacja (3) przeniesiona z `_download_single_sheet_task` (nie failuje) na `_download_hierarchy_sequential`. |
 | P-07 | IMPORTANT | 9 | `test_integer_first_sheet_keeps_decimals` sparametryzowany na obie kolejnosci wejscia — oryginalna kolejnosc `[b, a]` nie dawala RED. |
-| P-08 | MINOR | 5 | Step 4 i CHANGELOG opisuja tez znana nadmiarowa selekcje (+4 arkusze dla bboxa testu). |
+| P-08 | MINOR | 5 | Step 4 i [CHANGELOG](../../CHANGELOG.md) opisuja tez znana nadmiarowa selekcje (+4 arkusze dla bboxa testu). |
 | P-09 | MINOR | 15 | Asercja spojnosci CLI sprawdza tez literalny segment sciezki, nie tylko rownosc z ta sama funkcja; poprawiona atrybucja mutacji (1). |
 | P-10 | MINOR | 6 | Mutacja (1): usunieto falszywe "i test managera FAIL". |
 | P-11 | MINOR | 3, 4, 13, global | `zip(..., strict=True)` we wszystkich blokach kodu; zagniezdzone `with` w Zad. 13 polaczone; nowa regula globalna o `ruff check`. |
 | P-12 | MINOR | 8 | Doprecyzowane przepiecie testow: trzeci argument `vertical_crs` NIE jest zawsze `"EVRF2007"`; `TestGeometryCutout`/`TestBorderTwoCutouts` nie maja `_run`; stary docstring "guard R-12". |
-| P-13 | MINOR | mapa plikow | Tabela "Mapa plikow" poprawiona: CLAUDE.md (1,8,9,10,15,17), DECISIONS.md (1,10,17), README.md (8,17), ARCHITECTURE.md (15,17). |
+| P-13 | MINOR | mapa plikow | Tabela "Mapa plikow" poprawiona: CLAUDE.md (1,8,9,10,15,17), [DECISIONS.md](../../DECISIONS.md) (1,10,17), README.md (8,17), [ARCHITECTURE.md](../../ARCHITECTURE.md) (15,17). |
 | P-14 | MINOR | 10 | Dopisano odswiezenie docstringu `run_pl_cutout` z Zad. 8 (falszywe po R5) + uwaga o tescie-strazniku. |
-| P-15 | MINOR | 5 | Docstring i CHANGELOG doprecyzowane (ekstremum tylko na gornej krawedzi); `parser_2000._transform_bbox_to_wgs84` dopisany do backlogu. |
+| P-15 | MINOR | 5 | Docstring i [CHANGELOG](../../CHANGELOG.md) doprecyzowane (ekstremum tylko na gornej krawedzi); `parser_2000._transform_bbox_to_wgs84` dopisany do backlogu. |
 | P-16 | MINOR | global, 0, 17 | Wszystkie bramki testowe dostaja `-m "not live"`; baseline 1787 -> 1779 offline (+8 `live`). |
 | P-17 | MINOR | 4 | Mutacja (5): sprecyzowano, ze FAIL nastepuje przy zapisie (sterownik VRT), nie na asercji drivera. |
 | P-18 | MINOR | 13 | Test bez klasy przeniesiony do `TestMissingSheets`, uzywa `self._cutout`/`self._provider`. |
@@ -113,7 +113,7 @@ Pelny raport: `.superpowers/sdd/2026-09-28-fala-review-max-i-wycinek-biblioteczn
 | Plik | Zmiana | Zadania |
 |---|---|---|
 | `CLAUDE.md` | prawda o `--force` i selekcji R-01 (1); drzewo modulow — `cutout.py` (8); `--target-crs` PL: siatka arkuszy, blad PL-2000 (9); R5 — `NoCoverageError`/`Warning:` (10); uklad kafla LAZ (15); przeglad koncowy (17) | 1, 8, 9, 10, 15, 17 |
-| `docs/DECISIONS.md` | ADR-027: prawda o `--force`, zdanie R-01 (1); uzupelnienie R5 (10); drugie uzupelnienie koncowe (17) | 1, 10, 17 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) | [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp): prawda o `--force`, zdanie R-01 (1); uzupelnienie R5 (10); drugie uzupelnienie koncowe (17) | 1, 10, 17 |
 | `kartograf/transport/mosaic.py` | leniwe zrodla, `snap_to_source_grid=`, `assign_crs=`/`dtype=` (VRT) | 2, 3, 4 |
 | `kartograf/core/sheet_parser.py` | obwiednia WGS84 z poludnikiem osiowym | 5 |
 | `kartograf/exceptions.py`, `kartograf/providers/pl/gugik.py` | `NoCoverageError`; niepewne pokrycie; ostrzezenie przy URL innego arkusza | 6 |
@@ -125,10 +125,10 @@ Pelny raport: `.superpowers/sdd/2026-09-28-fala-review-max-i-wycinek-biblioteczn
 | `kartograf/sources/descriptor.py` | pusty wymiar -> `ValidationError` | 14 |
 | `kartograf/providers/pl/gugik_laz.py` | `LazTile.uklad` | 15 |
 | `tests/test_transport_mosaic.py`, `tests/test_sheet_parser.py`, `tests/test_gugik_provider.py`, `tests/test_download_manager.py`, `tests/test_pl_cutout.py`, `tests/test_cli.py`, `tests/test_storage.py`, `tests/test_sources_registry.py`, `tests/test_gugik_laz.py` | testy + dowody mutacyjne | 2-16 |
-| `docs/CHANGELOG.md` | wpis w kazdym zadaniu (0.7.0: Added/Changed/Fixed/Tests) | 2-17 |
-| `docs/ARCHITECTURE.md` | sekcja 3.1, wiersz `{uklad}` (15); sekcja 4.3 przepisana calosc, koncowa synchronizacja (17) | 15, 17 |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md) | wpis w kazdym zadaniu (0.7.0: Added/Changed/Fixed/Tests) | 2-17 |
+| [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) | sekcja 3.1, wiersz `{uklad}` (15); sekcja 4.3 przepisana calosc, koncowa synchronizacja (17) | 15, 17 |
 | `README.md` | przyklad `download_pl_cutout` w bibliotece (8); koncowa synchronizacja (17) | 8, 17 |
-| `docs/PROGRESS.md` | "Ostatnia sesja" po zamknieciu fali (kontroler, po 17) | 17 |
+| [`docs/PROGRESS.md`](../../PROGRESS.md) | "Ostatnia sesja" po zamknieciu fali (kontroler, po 17) | 17 |
 
 **Poza zakresem** (zapisac w PROGRESS/backlogu w Zad. 17): zn. 15 (R2); scalanie PL+CZ (R6); obsluga arkuszy PL-2000 w wycinku (w tej fali tylko glosny blad — fakt 7); podwojna obwiednia, gdy uklad zadania = `--target-crs` (np. bbox i cel EPSG:5514: siatka 11,51 x 11,51 km zamiast 10 x 10 km — do rozwiazania razem z R6, bo tez dotyczy wspolnej siatki); przejscie trybow CLI bez `--target-crs` na `download_sheets` (dzis `_download_godlo_list` rzuca pierwsza porazka); tolerancja braku pokrycia w trybach bez wycinka; `warp_to_grid` zaokragla wymiary siatki (`round`), wiec moze uciac < 0,5 px na krawedzi wschodniej/poludniowej obwiedni. Znaleziska 13 i 14 zamykaja sie w Zad. 8 (duplikacja i mylace nazwy znikaja z przeniesieniem potoku do biblioteki).
 
@@ -137,7 +137,7 @@ Pelny raport: `.superpowers/sdd/2026-09-28-fala-review-max-i-wycinek-biblioteczn
 | Zad. | Co | Zamyka | Model (impl./review) |
 |---|---|---|---|
 | 0 | Pomiar bazowy, commit raportu review i planu, pamiec | — | kontroler |
-| 1 | CLAUDE.md + ADR-027: prawda o `--force` i selekcji R-01 | zn. 5, 6 | sonnet / sonnet |
+| 1 | CLAUDE.md + [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp): prawda o `--force` i selekcji R-01 | zn. 5, 6 | sonnet / sonnet |
 | 2 | Mozaika otwiera zrodla leniwie (limit deskryptorow) | zn. 3 | sonnet / sonnet |
 | 3 | Mozaika: crop na siatce zrodel (siatka wiekszosci + ostrzezenie) | zn. 1 (A) | sonnet / opus |
 | 4 | Mozaika: normalizacja zrodel przez VRT (`assign_crs`, `dtype`) | fakty 5, 6 | opus / opus |
@@ -154,14 +154,14 @@ Pelny raport: `.superpowers/sdd/2026-09-28-fala-review-max-i-wycinek-biblioteczn
 | 15 | Uklad kafla LAZ z `LazTile.uklad` (CLI = biblioteka) | zn. 8 | sonnet / sonnet |
 | 16 | Szablony segmentow `FileStorage` z rejestru | zn. 11 | sonnet / sonnet |
 | 17 | Dokumentacja, E2E offline na realnych arkuszach 5 m, brama jakosci | — | opus / opus |
-| — | Finalny review galezi, fala naprawcza, PROGRESS, artefakty, pamiec | — | fable (opus) |
+| — | Finalny review galezi, fala naprawcza, [PROGRESS](../../PROGRESS.md), artefakty, pamiec | — | fable (opus) |
 
 ---
 ### Zad. 0: Start — pomiar bazowy, commit raportu i planu (kontroler)
 
 **Files:**
-- Add: `docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md` (dzis nieskomitowany)
-- Modify: `docs/research/2026-08-28-uklad-data-target-crs-pl/README.md` (wiersz tabeli)
+- Add: [`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`](../../research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md) (dzis nieskomitowany)
+- Modify: [`docs/research/2026-08-28-uklad-data-target-crs-pl/README.md`](../../research/2026-08-28-uklad-data-target-crs-pl/README.md) (wiersz tabeli)
 - Create: `docs/superpowers/plans/2026-09-28-fala-review-max-i-wycinek-biblioteczny.md` (kopia tego planu)
 
 - [ ] **Step 0: Pamiec** (kontroler): zapisz feedback z sesji planowania — pytania projektowe zadawaj po jednym watku, najpierw prostym jezykiem i na przykladzie z realnego uzycia (bbox, godlo, pogranicze); scenariusze bez praktycznego znaczenia uzytkownik odrzuca (zn. 15). Zaktualizuj `project_uklad_data_target_crs_pl.md`: plan fali 2026-09-28, R1-R6.
@@ -203,7 +203,7 @@ Pierwsze, bo implementerzy kolejnych zadan czytaja CLAUDE.md, a ten dzis opisuje
 
 **Files:**
 - Modify: `CLAUDE.md:297-298`
-- Modify: `docs/DECISIONS.md:1034-1040` (ADR-027 Decyzja) i `docs/DECISIONS.md:1046-1048` (ADR-027 Konsekwencje)
+- Modify: `docs/DECISIONS.md:1034-1040` ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) Decyzja) i `docs/DECISIONS.md:1046-1048` (ADR-027 Konsekwencje)
 
 - [ ] **Step 1: Zweryfikuj fakty na kodzie** (nie ufaj temu planowi):
   - `kartograf/cli/download_cmd.py::_build_pl_cutout` — brak `target_path.unlink`, tylko `tmp.unlink` w `finally`; `transform/raster.py:133-137` — `os.replace` + sprzatanie tylko tmp; testy `tests/test_pl_cutout.py::TestBuildPlCutout::test_failed_build_keeps_previous_result` i `tests/test_transform_raster.py::test_failed_warp_keeps_previous_destination`.
@@ -225,7 +225,7 @@ nowe:
   (kod zweryfikowany live, ADR-024 — nie ruszamy go przed wydaniem)
 ```
 
-- [ ] **Step 3: ADR-027, Decyzja** (`docs/DECISIONS.md:1036-1038`) — zamien:
+- [ ] **Step 3: [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp), Decyzja** (`docs/DECISIONS.md:1036-1038`) — zamien:
 
 stare:
 ```
@@ -242,7 +242,7 @@ dla celu EPSG:2180 zapasu nie ma, wiec arkusze wyznacza sama geometria).
 Wycinek z `--geometry`
 ```
 
-- [ ] **Step 4: ADR-027, Konsekwencje** (`docs/DECISIONS.md:1046-1048`) — zamien:
+- [ ] **Step 4: [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp), Konsekwencje** (`docs/DECISIONS.md:1046-1048`) — zamien:
 
 stare:
 ```
@@ -325,7 +325,7 @@ def test_many_inputs_do_not_exhaust_file_descriptors(tmp_path):
 Run: `.venv/bin/python -m pytest tests/test_transport_mosaic.py::test_many_inputs_do_not_exhaust_file_descriptors -q`
 Expected: FAIL z `Too many open files` (RasterioIOError przy `rasterio.open` w `ExitStack`).
 
-- [ ] **Step 3: Implementacja** — w `kartograf/transport/mosaic.py` usun `import contextlib`, docstring modulu uzupelnij o "drugi konsument: wycinek PL (ADR-027)", a funkcje zastap:
+- [ ] **Step 3: Implementacja** — w `kartograf/transport/mosaic.py` usun `import contextlib`, docstring modulu uzupelnij o "drugi konsument: wycinek PL ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp))", a funkcje zastap:
 
 ```python
 def mosaic_and_crop(
@@ -396,7 +396,7 @@ Run: `.venv/bin/python -m pytest tests/test_transport_mosaic.py tests/test_cuzk_
 
 - [ ] **Step 5: Dowod mutacyjny** — przywroc tymczasowo `contextlib.ExitStack()` z `sources = [stack.enter_context(rasterio.open(p)) for p in paths]` i `merge(sources, ...)`: nowy test FAIL (`Too many open files`); przywroc -> PASS; `git status` czysty poza zmianami zadania.
 
-- [ ] **Step 6: CHANGELOG** (`docs/CHANGELOG.md`, 0.7.0, `### Fixed`):
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`docs/CHANGELOG.md`, 0.7.0, `### Fixed`):
 
 ```markdown
 - **Wycinek PL z >1024 arkuszy konczyl sie "Too many open files" dopiero po
@@ -619,7 +619,7 @@ def _snap_outward(
   3. `math.ceil((max_x - x0) / rx - _GRID_TOL_PX)` -> `math.ceil((max_x - x0) / rx)` — `test_snap_keeps_bbox_already_on_grid` FAIL (szerokosc 4).
   4. Usun petle sprawdzajaca obrot — `test_snap_rejects_rotated_source` FAIL.
 
-- [ ] **Step 6: Commit** (CHANGELOG w Zad. 9, gdy przyciaganie wlaczy sie w torze PL)
+- [ ] **Step 6: Commit** ([CHANGELOG](../../CHANGELOG.md) w Zad. 9, gdy przyciaganie wlaczy sie w torze PL)
 
 ```bash
 git add kartograf/transport/mosaic.py tests/test_transport_mosaic.py
@@ -845,7 +845,7 @@ def _same_projection(src_crs, target: CRS) -> bool:
   5. Usun `kwds.setdefault("driver", "GTiff")` — zapis pada sterownikiem VRT (`RasterioIOError: Write failed`), ZANIM asercja `src.driver == "GTiff"` jest w ogole sprawdzona: FAIL (zapis przez sterownik VRT), nie asercja drivera (P-17).
   6. `_same_projection` -> samo `candidate.equals(target, ignore_axis_order=True)` (usun fallback `to_dict()`) — `test_assign_crs_merges_sources_with_and_without_prj` FAIL dla wszystkich trzech wariantow (`wkt1_gdal`, `wkt1_esri`, `hydrograf`) (P-01).
 
-- [ ] **Step 6: Commit** (CHANGELOG w Zad. 9)
+- [ ] **Step 6: Commit** ([CHANGELOG](../../CHANGELOG.md) w Zad. 9)
 
 ```bash
 git add kartograf/transport/mosaic.py tests/test_transport_mosaic.py
@@ -953,7 +953,7 @@ def _transform_bbox_to_wgs84(bbox: BBox) -> BBox:
 
 - [ ] **Step 5: Dowod mutacyjny** — usun dopisywanie punktow poludnika: test FAIL; przywroc -> PASS.
 
-- [ ] **Step 6: CHANGELOG** (`### Fixed`):
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Fixed`):
 
 ```markdown
 - **Selekcja arkuszy PL-1992 z bboxa EPSG:2180 gubila pas przy gornej
@@ -1181,7 +1181,7 @@ class NoCoverageError(DownloadError):
 
 - [ ] **Step 5: Dowody mutacyjne:** (1) koncowe `raise NoCoverageError` -> `raise DownloadError` — test (a) FAIL (test managera NIE jest tym dotkniety: jego mock providera sam rzuca `NoCoverageError` wprost, wiec zmiana w `gugik.py` na niego nie wplywa — P-10); (2) usun galaz `if transport_errors:` — test (b) FAIL; (3) w `_download_hierarchy_parallel` nie dopisuj do `no_coverage` — wariant `[4]` FAIL, a w sekwencyjnym — `[1]` FAIL (dwie osobne mutacje, bo to dwie sciezki); (4) przywroc `logger.debug` przy fallbacku — test (c) FAIL.
 
-- [ ] **Step 6: CHANGELOG** — `### Added`: "`NoCoverageError(DownloadError)` — zrodlo nie ma danych dla arkusza (wszystkie warstwy skorowidza odpowiedzialy); `DownloadResult.no_coverage` — podzbior `failed`." `### Changed`: "Czesciowa awaria warstw skorowidza GUGiK przy braku arkusza w pozostalych to teraz 'brak pokrycia niepewny' (`DownloadError`), nie brak pokrycia; URL innego arkusza z fallbacku skorowidza loguje ostrzezenie (arkusze PL-2000 pod godlem PL-1992)."
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** — `### Added`: "`NoCoverageError(DownloadError)` — zrodlo nie ma danych dla arkusza (wszystkie warstwy skorowidza odpowiedzialy); `DownloadResult.no_coverage` — podzbior `failed`." `### Changed`: "Czesciowa awaria warstw skorowidza GUGiK przy braku arkusza w pozostalych to teraz 'brak pokrycia niepewny' (`DownloadError`), nie brak pokrycia; URL innego arkusza z fallbacku skorowidza loguje ostrzezenie (arkusze PL-2000 pod godlem PL-1992)."
 
 - [ ] **Step 7: Commit**
 
@@ -1350,7 +1350,7 @@ class TestDownloadManagerDownloadSheets:
 
 - [ ] **Step 5: Dowody mutacyjne:** (1) w `expand_sheets` dodawaj zawsze (bez `seen`) — dwa testy FAIL; (2) wywoluj `self.expand_sheets` dopiero po `self.last_result = None` ale leniwie w petli pobierania (tak, by `ParseError` padal po pierwszym pobraniu) — `test_invalid_godlo_raises_before_any_download` FAIL; (3) `_download_hierarchy_sequential`: cialo `except DownloadError as e:` -> `raise` — `test_failures_collected_not_raised[1]` FAIL (P-06: `_download_single_sheet_task` nie dziala jako cel tej mutacji — wyjatek i tak trafia do ogolnego `except Exception` w `_download_hierarchy_parallel`, wiec test tam PRZECHODZI mimo mutacji).
 
-- [ ] **Step 6: CHANGELOG** (`### Added`):
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Added`):
 
 ```markdown
 - `DownloadManager.download_sheets(godla, ...)` i `DownloadManager.expand_sheets(godla)`
@@ -1378,7 +1378,7 @@ Zamierzone zmiany zachowania (jedyne): (a) porazka arkusza w trybie wycinka konc
 - Modify: `kartograf/cli/download_cmd.py` (usun `_PL_NODATA`, `_PL_PIXEL_SIZES`, `_PL_WARP_MARGIN_PX`, `_PL_HORIZONTAL_POLICY`, `_PlCutout`, `_prepare_pl_cutout`, `_build_pl_cutout`, `_write_pl_cutout_sidecar`, `_finalize_pl_cutout`; dodaj `_download_pl_cutout`; przerob `_download_pl_bbox` i `_download_pl_geometry`; usun nieuzywane importy, m.in. `TransformPolicy`, `replace`, `dataclass`, jesli juz zbedne)
 - Modify: `kartograf/cli/_parser.py:113-121` (`choices=list(SUPPORTED_TARGET_CRS)`), `kartograf/__init__.py` (eksport)
 - Test: `tests/test_pl_cutout.py` (przepiecie + nowa klasa `TestLibraryApi`), `tests/test_cli.py` (przepiecie patchy wycinka, jesli sa)
-- Docs: `docs/CHANGELOG.md`, `README.md`, `CLAUDE.md` (drzewo modulow)
+- Docs: [`docs/CHANGELOG.md`](../../CHANGELOG.md), `README.md`, `CLAUDE.md` (drzewo modulow)
 
 **Interfaces (Produces — kolejne zadania na nich stoja):**
 - `PlCutout` (frozen dataclass): `target_crs: str`, `resolution: str`, `vertical_crs: str` (faktyczny), `output_dir: Path`, `bbox_2180: BBox`, `bbox_source_2180: BBox`, `bbox_target: BBox`, `pinned: PinnedTransform | None`, `target_path: Path`; property `pixel_size -> float`.
@@ -1889,7 +1889,7 @@ def _download_pl_cutout(
         print(f"Downloaded to {result.path}")
     return 0
 ```
-  (b) `_download_pl_bbox`: zaraz po `if _resolve_pl_sentinels(args): return 1` dodaj `if args.target_crs is not None: return _download_pl_cutout(args, bbox, parent_request)`; z reszty funkcji usun wszystko, co dotyczylo `cutout` (selekcja wprost z `bbox`, bez finalize). Docstring: zdanie o `--target-crs` -> "z `--target-crs` (ADR-027) — `_download_pl_cutout` (biblioteka `download/cutout.py`)".
+  (b) `_download_pl_bbox`: zaraz po `if _resolve_pl_sentinels(args): return 1` dodaj `if args.target_crs is not None: return _download_pl_cutout(args, bbox, parent_request)`; z reszty funkcji usun wszystko, co dotyczylo `cutout` (selekcja wprost z `bbox`, bez finalize). Docstring: zdanie o `--target-crs` -> "z `--target-crs` ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) — `_download_pl_cutout` (biblioteka `download/cutout.py`)".
   (c) `_download_pl_geometry(args, filepath, parent_request, bbox: BBox)` — `bbox` wymagany; po sentinelach `if args.target_crs is not None: return _download_pl_cutout(args, bbox, parent_request, geometry=filepath)`; usun martwy guard `if bbox is None: raise ValidationError(...)` i caly blok wycinka/R-01 (przeniesiony do `select_pl_cutout_sheets`). Docstring odpowiednio.
   (d) `kartograf/cli/_parser.py`: `from kartograf.download.cutout import SUPPORTED_TARGET_CRS` i `choices=list(SUPPORTED_TARGET_CRS)`.
   (e) `kartograf/__init__.py`: import z `kartograf.download.cutout` i `__all__` (nowa sekcja `# Download (wycinek PL, ADR-027)`): `PlCutout`, `PlCutoutResult`, `PlCutoutSheets`, `download_pl_cutout`, `prepare_pl_cutout`, `run_pl_cutout`, `select_pl_cutout_sheets`.
@@ -2018,7 +2018,7 @@ class TestLibraryApi:
   4. CLI: pomin `parent_request=parent_request` w `run_pl_cutout(...)` — test sidecara z `parent_request` FAIL.
 
 - [ ] **Step 7: Dokumentacja**
-  - `docs/CHANGELOG.md` `### Added`:
+  - [`docs/CHANGELOG.md`](../../CHANGELOG.md) `### Added`:
 
 ```markdown
 - **Wycinek PL jako API biblioteki** (`kartograf.download.cutout`, eksport
@@ -2060,7 +2060,7 @@ Model: **opus** (review: **opus**). Wlacza w torze PL mechanizmy z Zad. 3-4 i do
 **Files:**
 - Modify: `kartograf/download/cutout.py` (`build_pl_cutout`, `select_pl_cutout_sheets`, nowy `_reject_pl2000_sheets`)
 - Test: `tests/test_pl_cutout.py`
-- Docs: `docs/CHANGELOG.md`, `CLAUDE.md` (punkt o `--target-crs` dla PL)
+- Docs: [`docs/CHANGELOG.md`](../../CHANGELOG.md), `CLAUDE.md` (punkt o `--target-crs` dla PL)
 
 **Interfaces:**
 - Consumes: `mosaic_and_crop(..., snap_to_source_grid=, assign_crs=, dtype=)` (Zad. 3-4).
@@ -2351,13 +2351,13 @@ git commit -m "fix(download): wycinek PL na siatce arkuszy, arkusze w VRT (EPSG:
 ---
 ### Zad. 10: Arkusz bez danych GUGiK = nodata + ostrzezenie; awaria pobrania = blad (zn. 2; R5)
 
-Model: **opus** (review: **opus**). Zastepuje "kazdy failed arkusz = blad calosci" (spec 6.1 pkt 1, ADR-027) — tylko w wycinku. Dzieki temu bbox przygraniczny `--country auto --target-crs` daje wycinek PL (strona czeska = nodata) obok wycinka CZ.
+Model: **opus** (review: **opus**). Zastepuje "kazdy failed arkusz = blad calosci" (spec 6.1 pkt 1, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) — tylko w wycinku. Dzieki temu bbox przygraniczny `--country auto --target-crs` daje wycinek PL (strona czeska = nodata) obok wycinka CZ.
 
 **Files:**
 - Modify: `kartograf/download/cutout.py` (`PlCutoutResult`, `write_pl_cutout_sidecar`, `run_pl_cutout`)
 - Modify: `kartograf/cli/download_cmd.py` (`_download_pl_cutout` — `Warning:`)
 - Test: `tests/test_pl_cutout.py`
-- Docs: `docs/CHANGELOG.md`, `CLAUDE.md`, `docs/DECISIONS.md` (uzupelnienie ADR-027)
+- Docs: [`docs/CHANGELOG.md`](../../CHANGELOG.md), `CLAUDE.md`, [`docs/DECISIONS.md`](../../DECISIONS.md) (uzupelnienie [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp))
 
 **Interfaces:**
 - Consumes: `DownloadResult.no_coverage` (Zad. 6), `download_sheets` (Zad. 7).
@@ -2552,7 +2552,7 @@ class TestMissingSheets:
 
 - [ ] **Step 6: Dokumentacja**
   - `CLAUDE.md` (punkt `--target-crs` dla PL): "failed arkusz = kod 1" -> "arkusz bez danych GUGiK (`NoCoverageError`: morze, strona czeska bboxa przygranicznego, dziury pokrycia) = nodata + `Warning:` + `extra.missing_sheets` w sidecarze; kazda inna porazka pobrania = kod 1 (R5, 2026-09-28)".
-  - `docs/DECISIONS.md`, na koncu ADR-027 nowy akapit:
+  - [`docs/DECISIONS.md`](../../DECISIONS.md), na koncu [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) nowy akapit:
 
 ```markdown
 **Uzupelnienie 2026-09-28 (R5, review max zn. 2):** arkusz, dla ktorego GUGiK
@@ -2585,7 +2585,7 @@ Model: sonnet (review: sonnet).
 - Modify: `kartograf/download/cutout.py` (`PlCutout.grid_shape`/`estimated_bytes`, `estimate_pl_cutout_bytes`, `check_pl_cutout_disk_space`, `build_pl_cutout`, `run_pl_cutout`)
 - Modify: `kartograf/cli/download_cmd.py` (`_download_pl_cutout` — `Info:`)
 - Test: `tests/test_pl_cutout.py`
-- Docs: `docs/CHANGELOG.md`
+- Docs: [`docs/CHANGELOG.md`](../../CHANGELOG.md)
 
 **Interfaces:**
 - Produces: `PlCutout.grid_shape -> tuple[int, int]` (wysokosc, szerokosc — jak `warp_to_grid`: `max(1, round(bok / px))`); `PlCutout.estimated_bytes -> int` (float32 bez kompresji); `estimate_pl_cutout_bytes(cutout, sheets, *, storage=None) -> tuple[int, int]` (bajty, liczba arkuszy do pobrania); `check_pl_cutout_disk_space(cutout, sheets, *, storage=None) -> None` (`ValidationError`); `run_pl_cutout` wola kontrole PRZED pobraniem.
@@ -2775,7 +2775,7 @@ def check_pl_cutout_disk_space(
 
 - [ ] **Step 5: Dowody mutacyjne:** (1) usun wywolanie `check_pl_cutout_disk_space` — `test_disk_check_blocks_before_download` FAIL; (2) licz takze arkusze z cache — `test_estimate_counts_only_pending_sheets` FAIL; (3) usun `dst_kwds.update(...)` — `test_warp_mosaic_tmp_is_compressed_and_bigtiff_safe` FAIL; (4) usun `Info:` — `test_large_grid_prints_info` FAIL; (5) z `dst_kwds.update(...)` usun `blockxsize`/`blockysize` zostawiajac `tiled=True` — zapis konczy sie `RasterBlockError: The height and width of TIFF dataset blocks must be multiples of 16` (bloki 512 sa WYMAGANE, nie tylko jawne — zmierzone w pre-flight 2026-09-28, P-19).
 
-- [ ] **Step 6: CHANGELOG** (`### Changed`): "Wycinek PL: plik posredni mozaiki przy warpie jest kompresowany (deflate, kafle 512 px, BigTIFF gdy trzeba); przed pobraniem kontrola miejsca na dysku (dolne oszacowanie: wynik + arkusze do pobrania) i `Info:` dla wycinkow >= 1 GiB. Twardego limitu rozmiaru nie ma."
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Changed`): "Wycinek PL: plik posredni mozaiki przy warpie jest kompresowany (deflate, kafle 512 px, BigTIFF gdy trzeba); przed pobraniem kontrola miejsca na dysku (dolne oszacowanie: wynik + arkusze do pobrania) i `Info:` dla wycinkow >= 1 GiB. Twardego limitu rozmiaru nie ma."
 
 - [ ] **Step 7: Commit**
 
@@ -2882,7 +2882,7 @@ def _geometry_envelope(filepath: Path, layer: str | None) -> BBox:
 
 - [ ] **Step 6: Dowod mutacyjny** — `_geometry_envelope` zawsze zwraca `get_overall_bbox(..., "EPSG:2180")`: test FAIL; przywroc -> PASS.
 
-- [ ] **Step 7: CHANGELOG** (`### Fixed`): "Plik geometrii w ukladzie czeskim (EPSG:5514/3045) z `--country pl|auto`: obwiednia opuszcza Krovaka przypieta operacja (jak `--bbox`), nie domyslnym transformerem — dotad siatka i nazwa wycinka PL byly przesuniete o ~1,2 m (review max, zn. 4). `parent_request.bbox_crs` niesie wtedy uklad pliku."
+- [ ] **Step 7: [CHANGELOG](../../CHANGELOG.md)** (`### Fixed`): "Plik geometrii w ukladzie czeskim (EPSG:5514/3045) z `--country pl|auto`: obwiednia opuszcza Krovaka przypieta operacja (jak `--bbox`), nie domyslnym transformerem — dotad siatka i nazwa wycinka PL byly przesuniete o ~1,2 m (review max, zn. 4). `parent_request.bbox_crs` niesie wtedy uklad pliku."
 
 - [ ] **Step 8: Commit**
 
@@ -3009,7 +3009,7 @@ def prune_empty_dirs(start: Path, stop: Path) -> None:
 
 - [ ] **Step 5: Dowody mutacyjne:** (1) usun `prune_empty_dirs` w `_cz_download_bbox` — test CLI FAIL; (2) usun `try/except` w `run_pl_cutout` — `test_failed_build_leaves_no_empty_bbox_dir` FAIL; (3) w `prune_empty_dirs` warunek `while stop in current.parents or current == stop:` — `test_removes_empty_chain_but_not_stop` FAIL (usuwa `stop`).
 
-- [ ] **Step 6: CHANGELOG** (`### Fixed`): "Nieudany wycinek CZ (bbox) i nieudana budowa wycinka PL nie zostawiaja pustych katalogow `<segment>/bbox/` (review max, zn. 10)."
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Fixed`): "Nieudany wycinek CZ (bbox) i nieudana budowa wycinka PL nie zostawiaja pustych katalogow `<segment>/bbox/` (review max, zn. 10)."
 
 - [ ] **Step 7: Commit**
 
@@ -3081,7 +3081,7 @@ Model: sonnet (review: sonnet).
 
 - [ ] **Step 5: Dowod mutacyjny** — usun petle: oba testy FAIL; przywroc -> PASS.
 
-- [ ] **Step 6: CHANGELOG** (`### Fixed`): "`SourceDescriptor.resolve_subdir(vertical_crs='')` (takze przez `DownloadManager` z providerem o pustym `vertical_crs`) konczy sie `ValidationError` zamiast cichego segmentu `nmt/pl_1992_1m_` (review max, zn. 7)."
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Fixed`): "`SourceDescriptor.resolve_subdir(vertical_crs='')` (takze przez `DownloadManager` z providerem o pustym `vertical_crs`) konczy sie `ValidationError` zamiast cichego segmentu `nmt/pl_1992_1m_` (review max, zn. 7)."
 
 - [ ] **Step 7: Commit**
 
@@ -3101,7 +3101,7 @@ Model: sonnet (review: sonnet).
 - Modify: `kartograf/download/storage.py` (`get_raw_path(..., uklad=)`, `_resolved_subdir(identifier, uklad=None)`)
 - Modify: `kartograf/cli/download_cmd.py` (`_cmd_download_laz`: jeden `FileStorage(product="laz")` + `uklad=tile.uklad`; usun `_laz_uklad`)
 - Test: `tests/test_gugik_laz.py` (nowa klasa `TestLazTileUklad` = przeniesione przypadki z `tests/test_cli.py::TestLazUklad`, l. ~2461-2513 — te usun), `tests/test_storage.py`, `tests/test_cli.py`
-- Docs: `CLAUDE.md:112-114`, `docs/ARCHITECTURE.md` sekcja 3.1 (wiersz `{uklad}` jawnie), `docs/CHANGELOG.md`
+- Docs: `CLAUDE.md:112-114`, [`docs/ARCHITECTURE.md` sekcja 3.1](../../ARCHITECTURE.md#31-sourcedescriptor-and-storage_subdir-templates) (wiersz `{uklad}` jawnie), [`docs/CHANGELOG.md`](../../CHANGELOG.md)
 
 **Interfaces:**
 - Produces: `LazTile.uklad -> str` ("1992" | "2000"; kaskada: `crs` (`uklad_xy`) -> format godla -> "2000" z ostrzezeniem); `FileStorage.get_raw_path(identifier, filename, *, uklad: str | None = None)` — `uklad` podany wypelnia `{uklad}` (dozwolone "1992"/"2000", inaczej `ValidationError`), `None` = wykrycie z identyfikatora jak dotad.
@@ -3179,7 +3179,7 @@ Model: sonnet (review: sonnet).
 
 - [ ] **Step 5: Dowody mutacyjne:** (1) `get_raw_path` ignoruje `uklad` — `test_laz_uklad_from_tile_overrides_identifier` FAIL; w CLI to lapia istniejace asercje `"pl_2000_evrf2007" in str(...)`/`"pl_2000_kron86"` ORAZ nowa asercja segmentu literalnego ze Step 1 (sama asercja rownosci z `FileStorage(...).get_raw_path(...)` zostalaby zielona, bo liczy oczekiwanie ta sama, zmutowana funkcja — P-09); (2) CLI bez `uklad=tile.uklad` — asercja spojnosci FAIL; (3) w `LazTile.uklad` sprawdzaj format godla PRZED `crs` — `TestLazTileUklad` FAIL.
 
-- [ ] **Step 6: Dokumentacja** — `CLAUDE.md:112-114`: po "(`pl_1992` vs `pl_2000` rozstrzyga format godla KAZDEGO pliku" dopisz "; wyjatek: kafle LAZ — `uklad_xy` kafla (`LazTile.uklad`)"; `docs/ARCHITECTURE.md` 3.1, wiersz `{uklad}` (jawnie): `_laz_uklad(tile)` -> `LazTile.uklad` przez `FileStorage.get_raw_path(..., uklad=)`; `CHANGELOG` `### Added`: "`LazTile.uklad` i `FileStorage.get_raw_path(..., uklad=)` — biblioteka zapisuje kafle LAZ w tym samym segmencie co CLI (dotad kafel `PL-2000:*` z godlem myslnikowym trafial przez API do `laz/pl_1992_*`; review max, zn. 8)".
+- [ ] **Step 6: Dokumentacja** — `CLAUDE.md:112-114`: po "(`pl_1992` vs `pl_2000` rozstrzyga format godla KAZDEGO pliku" dopisz "; wyjatek: kafle LAZ — `uklad_xy` kafla (`LazTile.uklad`)"; [`docs/ARCHITECTURE.md` 3.1](../../ARCHITECTURE.md#31-sourcedescriptor-and-storage_subdir-templates), wiersz `{uklad}` (jawnie): `_laz_uklad(tile)` -> `LazTile.uklad` przez `FileStorage.get_raw_path(..., uklad=)`; `CHANGELOG` `### Added`: "`LazTile.uklad` i `FileStorage.get_raw_path(..., uklad=)` — biblioteka zapisuje kafle LAZ w tym samym segmencie co CLI (dotad kafel `PL-2000:*` z godlem myslnikowym trafial przez API do `laz/pl_1992_*`; review max, zn. 8)".
 
 - [ ] **Step 7: Commit**
 
@@ -3271,7 +3271,7 @@ Model: sonnet (review: sonnet).
 
 - [ ] **Step 5: Dowod mutacyjny** — przywroc kopie szablonu dla `"1m"` (np. `template = "nmt/pl_{uklad}_1m_{vcrs}"`): wariant `resolution` FAIL; analogicznie `nmpt`.
 
-- [ ] **Step 6: CHANGELOG** (`### Changed`): "`FileStorage` bierze szablony segmentow z deskryptorow rejestru zamiast wlasnych kopii (jedno zrodlo prawdy, ADR-026; review max, zn. 11)."
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Changed`): "`FileStorage` bierze szablony segmentow z deskryptorow rejestru zamiast wlasnych kopii (jedno zrodlo prawdy, [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors); review max, zn. 11)."
 
 - [ ] **Step 7: Commit**
 
@@ -3287,12 +3287,12 @@ git commit -m "refactor(storage): szablony segmentow FileStorage z rejestru zrod
 Model: **opus** (review: opus). Kazde twierdzenie w dokumentach weryfikuj na zywym kodzie (Global Constraints).
 
 **Files:**
-- Modify: `docs/ARCHITECTURE.md` (sekcja 4.3 — przepisz calosc), `docs/DECISIONS.md` (ADR-027: drugie uzupelnienie 2026-09-28), `CLAUDE.md` (przeglad punktow o `--target-crs`, drzewo modulow), `README.md`, `docs/CHANGELOG.md` (`### Tests`, spojnosc sekcji), `docs/SCOPE.md` (jesli wymienia wycinek PL / API biblioteki)
+- Modify: [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (sekcja 4.3 — przepisz calosc), [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp): drugie uzupelnienie 2026-09-28), `CLAUDE.md` (przeglad punktow o `--target-crs`, drzewo modulow), `README.md`, [`docs/CHANGELOG.md`](../../CHANGELOG.md) (`### Tests`, spojnosc sekcji), [`docs/SCOPE.md`](../../SCOPE.md) (jesli wymienia wycinek PL / API biblioteki)
 
-- [ ] **Step 1: `docs/ARCHITECTURE.md` 4.3** — przepisz na stan po fali: (1) API biblioteki `kartograf.download.cutout` (`download_pl_cutout`; kroki `prepare_pl_cutout` -> `select_pl_cutout_sheets` -> `run_pl_cutout`) i CLI jako nakladka; (2) fail-fast przed siecia; (3) zapas zrodla + selekcja z dodatkowym 1 px; R-01 bez zmian (R2 — z krotkim uzasadnieniem: dla jednego obiektu i bboxa "cala obwiednia" = "pierscien"); (4) arkusze jako cache; R5: `NoCoverageError` = nodata + `Warning:` + `extra.missing_sheets`, inne porazki = kod 1; (5) mozaika: siatka arkuszy (siatka wiekszosci, ostrzezenie dla odstajacych), VRT z EPSG:2180/Float32, sortowanie, odrzucenie arkuszy PL-2000; (6) warp bez zmian; dla EPSG:2180 wynik = obszar rozszerzony < 1 px na siatce arkuszy; (7) kompresja pliku posredniego, kontrola dysku, `Info:`; (8) "Nieudana budowa a poprzedni wynik" (zachowaj) + sprzatanie pustych `bbox/`. Liczby tylko zmierzone (fakty planu, pomiary z raportow zadan).
-- [ ] **Step 2: ADR-027** — akapit "Uzupelnienie 2026-09-28 (R1, R3, fakty 5-8)": siatka arkuszy dla EPSG:2180 (i crop mozaiki przy warpie), normalizacja VRT, glosny blad dla arkuszy PL-2000 (reprojekcja = etap 2), API biblioteki, R-01 bez zmian (R2), scalanie PL+CZ = etap 2 (R6).
-- [ ] **Step 3: `CLAUDE.md`, `README.md`, `docs/SCOPE.md`** — przeglad pod katem sprzecznosci z kodem po falach 1-16 (grep: `failed arkusz`, `sam crop`, `_laz_uklad`, `_prepare_pl_cutout`, `_build_pl_cutout`, `_finalize_pl_cutout`, `odswiez albo nic`); kazde trafienie popraw albo uzasadnij w raporcie.
-- [ ] **Step 4: Weryfikacja E2E offline na realnych arkuszach 5 m** (skrypt w katalogu roboczym SDD, NIE w repo; cache Hydrografu wylacznie do odczytu): `download_pl_cutout` z providerem, ktorego `download(godlo, path)` KOPIUJE `.../Hydrograf/cache/nmt/nmt_5m/<hierarchia godla>/<godlo>.asc` do `path` ORAZ (dla co najmniej jednego arkusza wycinka — kazdy z 1977 arkuszy w cache ma `.prj`) KOPIUJE TAKZE `<godlo>.prj` obok `.asc`, zeby fakt 6 (`_same_projection`, P-01) byl sprawdzony na PRAWDZIWYM WKT Hydrografu, nie tylko na syntetycznym z testow jednostkowych (P-21), dla bboxa w obszarze arkuszy `N-34-139-A-c-4-*` (obejmujacego szew arkuszy): (a) cel EPSG:2180 — poczatek siatki `mod 5 == 2,5`, wartosci wyniku rowne wartosciom arkusza zawierajacego srodek piksela (0 rozbieznosci), brak nodata wewnatrz zasiegu danych; (b) cel EPSG:5514 — porownanie z niezaleznym warpem (`rasterio.warp.reproject` kazdego arkusza z ta sama operacja przypieta na te sama siatke, czyli GDAL-vs-GDAL) — sredni i maks. |roznica| na pikselach waznych w obu; rozbieznosci rzedu cm miedzy GDAL a pyproj (P-02) SA tu oczekiwane i nieistotne, liczy sie zgodnosc dwoch niezaleznych warpow GDAL na ta sama siatke; (c) arkusz bez pliku w cache -> provider rzuca `NoCoverageError` -> `missing_sheets` i nodata w jego miejscu. Wyniki (liczby) do ledgera i do PROGRESS.
+- [ ] **Step 1: [`docs/ARCHITECTURE.md` 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14)** — przepisz na stan po fali: (1) API biblioteki `kartograf.download.cutout` (`download_pl_cutout`; kroki `prepare_pl_cutout` -> `select_pl_cutout_sheets` -> `run_pl_cutout`) i CLI jako nakladka; (2) fail-fast przed siecia; (3) zapas zrodla + selekcja z dodatkowym 1 px; R-01 bez zmian (R2 — z krotkim uzasadnieniem: dla jednego obiektu i bboxa "cala obwiednia" = "pierscien"); (4) arkusze jako cache; R5: `NoCoverageError` = nodata + `Warning:` + `extra.missing_sheets`, inne porazki = kod 1; (5) mozaika: siatka arkuszy (siatka wiekszosci, ostrzezenie dla odstajacych), VRT z EPSG:2180/Float32, sortowanie, odrzucenie arkuszy PL-2000; (6) warp bez zmian; dla EPSG:2180 wynik = obszar rozszerzony < 1 px na siatce arkuszy; (7) kompresja pliku posredniego, kontrola dysku, `Info:`; (8) "Nieudana budowa a poprzedni wynik" (zachowaj) + sprzatanie pustych `bbox/`. Liczby tylko zmierzone (fakty planu, pomiary z raportow zadan).
+- [ ] **Step 2: [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)** — akapit "Uzupelnienie 2026-09-28 (R1, R3, fakty 5-8)": siatka arkuszy dla EPSG:2180 (i crop mozaiki przy warpie), normalizacja VRT, glosny blad dla arkuszy PL-2000 (reprojekcja = etap 2), API biblioteki, R-01 bez zmian (R2), scalanie PL+CZ = etap 2 (R6).
+- [ ] **Step 3: `CLAUDE.md`, `README.md`, [`docs/SCOPE.md`](../../SCOPE.md)** — przeglad pod katem sprzecznosci z kodem po falach 1-16 (grep: `failed arkusz`, `sam crop`, `_laz_uklad`, `_prepare_pl_cutout`, `_build_pl_cutout`, `_finalize_pl_cutout`, `odswiez albo nic`); kazde trafienie popraw albo uzasadnij w raporcie.
+- [ ] **Step 4: Weryfikacja E2E offline na realnych arkuszach 5 m** (skrypt w katalogu roboczym SDD, NIE w repo; cache Hydrografu wylacznie do odczytu): `download_pl_cutout` z providerem, ktorego `download(godlo, path)` KOPIUJE `.../Hydrograf/cache/nmt/nmt_5m/<hierarchia godla>/<godlo>.asc` do `path` ORAZ (dla co najmniej jednego arkusza wycinka — kazdy z 1977 arkuszy w cache ma `.prj`) KOPIUJE TAKZE `<godlo>.prj` obok `.asc`, zeby fakt 6 (`_same_projection`, P-01) byl sprawdzony na PRAWDZIWYM WKT Hydrografu, nie tylko na syntetycznym z testow jednostkowych (P-21), dla bboxa w obszarze arkuszy `N-34-139-A-c-4-*` (obejmujacego szew arkuszy): (a) cel EPSG:2180 — poczatek siatki `mod 5 == 2,5`, wartosci wyniku rowne wartosciom arkusza zawierajacego srodek piksela (0 rozbieznosci), brak nodata wewnatrz zasiegu danych; (b) cel EPSG:5514 — porownanie z niezaleznym warpem (`rasterio.warp.reproject` kazdego arkusza z ta sama operacja przypieta na te sama siatke, czyli GDAL-vs-GDAL) — sredni i maks. |roznica| na pikselach waznych w obu; rozbieznosci rzedu cm miedzy GDAL a pyproj (P-02) SA tu oczekiwane i nieistotne, liczy sie zgodnosc dwoch niezaleznych warpow GDAL na ta sama siatke; (c) arkusz bez pliku w cache -> provider rzuca `NoCoverageError` -> `missing_sheets` i nodata w jego miejscu. Wyniki (liczby) do ledgera i do [PROGRESS](../../PROGRESS.md).
 - [ ] **Step 5: Brama jakosci**
 
 ```bash
@@ -3314,8 +3314,8 @@ git commit -m "docs: synchronizacja po fali review max — wycinek PL (siatka ar
 ## Zakonczenie (kontroler, po Zad. 17)
 
 1. **Finalny review calej galezi** (fable; gdy niedostepny — opus) od commitu po Zad. 0 do HEAD: defekty miedzyzadaniowe, zgodnosc z R1-R6, kod vs dokumentacja. Fala naprawcza z dowodami mutacyjnymi + scoped re-review (re-reviewer powtarza mutacje).
-2. **`docs/PROGRESS.md`**: nowa podsekcja "Ostatnia sesja" (co zrobiono, decyzje R1-R6, fakty 1-11, stan: testy/pokrycie/mypy); "Nastepne kroki": pkt 12 (checklista live) uzupelnic o: (f) siatka pikseli arkuszy 1 m EVRF2007 i KRON86 — jedna siatka? (skrypt faz jak w fakcie 1); (g) arkusze 1 m w ukladzie PL-2000 pod godlami PL-1992 — czestosc (ostrzezenia fallbacku skorowidza, bledy PL-2000 wycinka); (h) pogranicze `--country auto --target-crs` na zywo: wycinek PL z nodata po stronie CZ + wycinek CZ, jak wyglada styk na granicy (dane wejsciowe do R6); (i) duzy wycinek (>= 1000 arkuszy): czas, pamiec, deskryptory; (j) bbox nad morzem (np. Leba): `missing_sheets`. Backlog: R6 (scalanie PL+CZ, etap 2), reprojekcja arkuszy PL-2000 w wycinku, podwojna obwiednia przy ukladzie zadania = `--target-crs`, tryby CLI bez wycinka na `download_sheets`, tolerancja braku pokrycia poza wycinkiem, `round` w `warp_to_grid`, obwiednia WGS84 z 4 naroznikow takze w providerach landcover (`corine`/`soilgrids` `_transform_bbox_to_wgs84`) i w `parser_2000._transform_bbox_to_wgs84` (ta sama luka 4-naroznikowa, uzywana przez `--system 2000` — P-15) — do sprawdzenia.
-3. **Artefakty**: ledger, raport pre-flight, raporty review i fali naprawczej -> `docs/research/2026-09-28-fala-review-max/` + `README.md` (wzor: `docs/research/2026-08-28-uklad-data-target-crs-pl/README.md`).
+2. **[`docs/PROGRESS.md`](../../PROGRESS.md)**: nowa podsekcja "Ostatnia sesja" (co zrobiono, decyzje R1-R6, fakty 1-11, stan: testy/pokrycie/mypy); "Nastepne kroki": pkt 12 (checklista live) uzupelnic o: (f) siatka pikseli arkuszy 1 m EVRF2007 i KRON86 — jedna siatka? (skrypt faz jak w fakcie 1); (g) arkusze 1 m w ukladzie PL-2000 pod godlami PL-1992 — czestosc (ostrzezenia fallbacku skorowidza, bledy PL-2000 wycinka); (h) pogranicze `--country auto --target-crs` na zywo: wycinek PL z nodata po stronie CZ + wycinek CZ, jak wyglada styk na granicy (dane wejsciowe do R6); (i) duzy wycinek (>= 1000 arkuszy): czas, pamiec, deskryptory; (j) bbox nad morzem (np. Leba): `missing_sheets`. Backlog: R6 (scalanie PL+CZ, etap 2), reprojekcja arkuszy PL-2000 w wycinku, podwojna obwiednia przy ukladzie zadania = `--target-crs`, tryby CLI bez wycinka na `download_sheets`, tolerancja braku pokrycia poza wycinkiem, `round` w `warp_to_grid`, obwiednia WGS84 z 4 naroznikow takze w providerach landcover (`corine`/`soilgrids` `_transform_bbox_to_wgs84`) i w `parser_2000._transform_bbox_to_wgs84` (ta sama luka 4-naroznikowa, uzywana przez `--system 2000` — P-15) — do sprawdzenia.
+3. **Artefakty**: ledger, raport pre-flight, raporty review i fali naprawczej -> `docs/research/2026-09-28-fala-review-max/` + `README.md` (wzor: [`docs/research/2026-08-28-uklad-data-target-crs-pl/README.md`](../../research/2026-08-28-uklad-data-target-crs-pl/README.md)).
 4. **Pamiec**: aktualizacja `project_uklad_data_target_crs_pl.md` (stan po fali, R1-R6, fakty 1, 5-8 jako drogie do odtworzenia), indeks `MEMORY.md`.
 5. Commit zamykajacy: `docs(progress): domkniecie fali review max + wycinek PL w bibliotece`. Bez push (decyzja uzytkownika).
 
@@ -3324,4 +3324,4 @@ git commit -m "docs: synchronizacja po fali review max — wycinek PL (siatka ar
 - `.venv/bin/python -m pytest tests/ -q -m "not live"` — zielono (1779+); `ruff check`/`format --check` czyste; mypy bez nowych bledow (diff listy).
 - Zad. 17 Step 4 — E2E offline na realnych arkuszach 5 m: siatka `mod 5 = 2,5`, 0 rozbieznosci wartosci dla EPSG:2180, zgodnosc z niezaleznym warpem dla EPSG:5514, `missing_sheets` dla arkusza bez danych.
 - Reczny smoke CLI (offline, bez sieci): `kartograf download --help` pokazuje `--target-crs {EPSG:2180,EPSG:5514,EPSG:3045}`; `python -c "from kartograf import download_pl_cutout, NoCoverageError"`.
-- Zywe sprawdzenie (poza ta fala): checklista live w PROGRESS pkt 12 (a)-(j).
+- Zywe sprawdzenie (poza ta fala): checklista live w [PROGRESS](../../PROGRESS.md) pkt 12 (a)-(j).

@@ -1,13 +1,13 @@
 # Drugie dowiazanie do najnowszego pelnego lotu (`full_sheet/`, `--full-sheet`) — Implementation Plan
 
 **Status:** WYKONANY 2026-10-10 (Task 1-6; odstepstwa od planu:
-`docs/PROGRESS.md`, sesja "Drugie dowiazanie do pelnego lotu —
+[`docs/PROGRESS.md`](../../PROGRESS.md), sesja "Drugie dowiazanie do pelnego lotu —
 implementacja"); checkboxy ponizej nieodhaczane.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Wdrozyc w 0.7.2 spec
-`docs/superpowers/specs/2026-10-10-full-sheet-link-design.md` (decyzje
+[`docs/superpowers/specs/2026-10-10-full-sheet-link-design.md`](../specs/2026-10-10-full-sheet-link-design.md) (decyzje
 F-U1..F-U5): drugie dowiazanie `<segment>/full_sheet/<hierarchia>/<godlo>.<ext>`
 do najnowszego lokalnego lotu z `full_sheet is True`, flaga CLI
 `--full-sheet` / `DownloadManager(full_sheet=True)` dociagajaca najnowszy
@@ -28,9 +28,9 @@ niczego sam.
 **Tech Stack:** Python 3.12, `pytest` (offline; `conftest` blokuje
 gniazda), `rasterio` (tylko istniejacy pomiar), bez nowych zaleznosci.
 
-**Spec:** `docs/superpowers/specs/2026-10-10-full-sheet-link-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-10-full-sheet-link-design.md`](../specs/2026-10-10-full-sheet-link-design.md)
 (zaakceptowany 2026-10-10). Pomiar flagi na granicach:
-`docs/research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md`.
+[`docs/research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md`](../../research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md).
 
 ## Global Constraints
 
@@ -48,12 +48,12 @@ gniazda), `rasterio` (tylko istniejacy pomiar), bez nowych zaleznosci.
 - Commity: Conventional Commits z opisem po polsku, autor
   `Daldek <git@debever.pl>`, BEZ stopki `Co-Authored-By`. Docstringi
   i komentarze po angielsku; dokumentacja po polsku bez diakrytykow
-  (poza `USAGE.md`, ktory ma diakrytyki); komunikaty CLI po polsku bez
+  (poza [`USAGE.md`](../../USAGE.md), ktory ma diakrytyki); komunikaty CLI po polsku bez
   diakrytykow.
-- `docs/DECISIONS.md` ma konce linii CRLF — zachowaj je (sprawdz
+- [`docs/DECISIONS.md`](../../DECISIONS.md) ma konce linii CRLF — zachowaj je (sprawdz
   `git diff --stat`: kilka-kilkadziesiat linii, nie cały plik).
 - Kazde zadanie zmieniajace zachowanie dopisuje wpis do
-  `docs/CHANGELOG.md`, sekcja `## [0.7.2] - Unreleased`.
+  [`docs/CHANGELOG.md`](../../CHANGELOG.md), sekcja `## [0.7.2] - Unreleased`.
 - Testy offline na rekordach z surowych nagran
   (`tests/fixtures/gugik_skorowidz/real_2026_10_06/`, helpery
   `c14_records()`, `c14_fake()`, `FakeCampaignProvider` w
@@ -94,8 +94,8 @@ gniazda), `rasterio` (tylko istniejacy pomiar), bez nowych zaleznosci.
 | `kartograf/download/links.py` | `ensure_standard_link` -> `ensure_link`, `write_standard_sidecar` -> `write_link_sidecar` | 1 |
 | `kartograf/download/manager.py` | drugie dowiazanie, pola `SheetFetch`/`DownloadResult`, `full_sheet=`, dociaganie, `request.full_sheet` | 1-3 |
 | `kartograf/cli/_parser.py`, `kartograf/cli/download_cmd.py` | flaga, straze, komunikaty | 4 |
-| `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`, `README.md` (jesli opisuje uklad `kampanie/`) | ADR-033, erraty, opis | 5 |
-| `docs/CHANGELOG.md`, `docs/PROGRESS.md` | wpisy | 1-6 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), `README.md` (jesli opisuje uklad `kampanie/`) | [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet), erraty, opis | 5 |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md) | wpisy | 1-6 |
 | `tests/test_links.py` (albo plik testow `links.py` — znajdz po `ensure_standard_link`), `tests/test_storage*.py`, `tests/test_manager_campaigns.py`, `tests/test_cli.py` | testy | 1-4 |
 
 ---
@@ -138,16 +138,16 @@ testy wolajace stare nazwy.
     modulu wspomina drugie dowiazanie `full_sheet/`). Bez aliasow —
     migruj WSZYSTKICH wolajacych (`grep -rn "ensure_standard_link\|write_standard_sidecar" kartograf tests docs`):
     `manager.py` (`_fetch_campaigns`, `_note_standard_reuse`,
-    `_local_newest`), testy, wzmianki w `docs/ARCHITECTURE.md`.
+    `_local_newest`), testy, wzmianki w [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md).
 - [ ] **Step 3:** brama; commit
   `refactor(links): uklad full_sheet/ w FileStorage, ogolne nazwy dowiazan`.
-  Bez wpisu CHANGELOG (zachowanie uzytkownika bez zmian poza
+  Bez wpisu [CHANGELOG](../../CHANGELOG.md) (zachowanie uzytkownika bez zmian poza
   `list_files`/`delete` — wpis trafia w Task 2 razem z drzewem).
 
 ### Task 2: Drugie dowiazanie w `_fetch_campaigns`
 
 **Files:** `kartograf/download/manager.py`, `tests/test_manager_campaigns.py`,
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **Interfejs (spec 5.3, 5.4):**
 ```python
@@ -222,7 +222,7 @@ przenosi pola jak `link_outside_range`.
   `full_link=full if linked_campaign(full) else None`. `_note_reuse`
   dla sciezki `full_sheet/`, gdy dowiazanie bez zmian (jak
   `_note_standard_reuse`, jesli dotyczy `parent_requests`).
-- [ ] **Step 3:** CHANGELOG `### Dodane`: drugie dowiazanie
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Dodane`: drugie dowiazanie
   `<segment>/full_sheet/<hierarchia>/<godlo>.<ext>` do najnowszego
   lokalnego lotu oznaczonego w skorowidzu jako pelny (pelny = w granicach
   Polski), hardlink bez kosztu miejsca, `list_files()` je pomija,
@@ -233,7 +233,7 @@ przenosi pola jak `link_outside_range`.
 ### Task 3: `DownloadManager(full_sheet=True)` — dociaganie pelnego lotu
 
 **Files:** `kartograf/download/manager.py`, `tests/test_manager_campaigns.py`,
-`docs/CHANGELOG.md`.
+[`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 - [ ] **Step 1: testy (czerwone):**
   - `test_full_sheet_flag_fetches_newest_full_flight` (F3): G,
@@ -281,7 +281,7 @@ przenosi pola jak `link_outside_range`.
   - `_write_campaign_sidecar`: `request["full_sheet"] = True`, gdy flaga
     (wszystkie pliki zadania — `request` opisuje zadanie, nie lot).
   - `SheetFetch.no_full_flight` -> `DownloadResult.without_full`.
-- [ ] **Step 3:** CHANGELOG `### Dodane`: `DownloadManager(full_sheet=True)`
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Dodane`: `DownloadManager(full_sheet=True)`
   (CLI w Task 4) — najwyzej jeden dodatkowy lot na arkusz, tylko gdy
   najnowszy nie jest pelny; `DownloadResult.without_full`.
 - [ ] **Step 4:** brama; commit
@@ -290,7 +290,7 @@ przenosi pola jak `link_outside_range`.
 ### Task 4: CLI `--full-sheet`, straze i komunikaty
 
 **Files:** `kartograf/cli/_parser.py`, `kartograf/cli/download_cmd.py`,
-`tests/test_cli.py`, `docs/CHANGELOG.md`.
+`tests/test_cli.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 - [ ] **Step 1: testy (czerwone)** (wzor: istniejace testy straz
   `--campaigns all`/`--min-year`):
@@ -332,7 +332,7 @@ przenosi pola jak `link_outside_range`.
     `_print_better_coverage`. Wycinek (`partial_sheets`) bez zmian.
   - `_print_link_outside_range`: dodatkowo `result.full_link_outside_range`
     (jedna linia na arkusz, z nazwa drzewa).
-- [ ] **Step 3:** CHANGELOG `### Dodane`: flaga `--full-sheet`; `### Zmienione`:
+- [ ] **Step 3:** [CHANGELOG](../../CHANGELOG.md) `### Dodane`: flaga `--full-sheet`; `### Zmienione`:
   `Warning:` o niepelnej najnowszej kampanii wskazuje `full_sheet/` albo
   podpowiada `--full-sheet`.
 - [ ] **Step 4:** brama; recznie `.venv/bin/kartograf download --help`
@@ -340,25 +340,25 @@ przenosi pola jak `link_outside_range`.
 
 ### Task 5: Dokumentacja
 
-**Files:** `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`,
-`docs/USAGE.md`, `docs/SCOPE.md`, `README.md` (jesli opisuje `kampanie/`),
+**Files:** [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md),
+[`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), `README.md` (jesli opisuje `kampanie/`),
 `CLAUDE.md` (mapa dokumentacji: wiersz kampanii — wzmianka o
-`full_sheet/`), `docs/CHANGELOG.md`.
+`full_sheet/`), [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
-- [ ] **Step 1:** ADR-033 "Drugie dowiazanie do najnowszego pelnego lotu
+- [ ] **Step 1:** [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) "Drugie dowiazanie do najnowszego pelnego lotu
   (`full_sheet/`, `--full-sheet`)": kontekst (E13, pomiar 8 par),
   decyzje F-U1..F-U5, znaczenie TAK = pelne w granicach Polski (raport
-  granic), alternatywy odrzucone (zmiana klucza ADR-028, mozaika,
+  granic), alternatywy odrzucone (zmiana klucza [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), mozaika,
   `--min-coverage`, dociaganie domyslne, `full_coverage/`), skutki.
-  Wiersz w indeksie na poczatku pliku; errata ADR-030 (d) (drugie
-  dowiazanie, `delete`/`list_files`), dopisek ADR-032 (flaga w modelu A:
+  Wiersz w indeksie na poczatku pliku; errata [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (d) (drugie
+  dowiazanie, `delete`/`list_files`), dopisek [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (flaga w modelu A:
   `--campaigns` = liczba lotow, `--full-sheet` = najwyzej jeden dodatkowy).
   CRLF zachowany.
-- [ ] **Step 2:** ARCHITECTURE 3.3 (drzewo `full_sheet/` w ukladzie
+- [ ] **Step 2:** [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout) (drzewo `full_sheet/` w ukladzie
   `data/`), 4.1 (akapit E13: znaczenie TAK, regula drugiego dowiazania,
-  dociaganie, I-1, wycinki bez zmian); USAGE 4 (przyklad
+  dociaganie, I-1, wycinki bez zmian); [USAGE 4](../../USAGE.md#4-gugik-campaigns) (przyklad
   `--full-sheet`, opis drzewa, arkusze graniczne: nodata za granica jest
-  normalne); SCOPE 2.12 + wiersz historii zmian; README, jesli dotyczy.
+  normalne); [SCOPE 2.12](../../SCOPE.md#212-gugik-campaigns-adr-030---in-scope) + wiersz historii zmian; README, jesli dotyczy.
 - [ ] **Step 3:** brama (dokumentacja nie zmienia testow, ale ruff/pytest
   i tak); commit `docs(campaigns): ADR-033 i opis full_sheet/`.
 
@@ -379,5 +379,5 @@ przenosi pola jak `link_outside_range`.
   sciezki katalogu danych).
 - [ ] **Step 2:** review galezi (reviewer) wg "Review Focus"; poprawki
   osobnym commitem.
-- [ ] **Step 3:** PROGRESS (sesja, backlog (c) [x] po merge), merge
+- [ ] **Step 3:** [PROGRESS](../../PROGRESS.md) (sesja, backlog (c) [x] po merge), merge
   `--no-ff` do `develop` po decyzji uzytkownika.

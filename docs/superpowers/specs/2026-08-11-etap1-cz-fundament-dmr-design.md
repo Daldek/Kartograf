@@ -5,11 +5,11 @@
 dla trybu `--country auto`; decyzja EVRF2007 globalnie = EPSG:5621)
 **Wersja docelowa:** 0.7.0 (develop)
 **Dokumenty zrodlowe:**
-- `docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md` (spec etapu 0,
+- [`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`](2026-08-10-etap0-zrodla-wielokrajowe-design.md) (spec etapu 0,
   sekcja 3 — decyzje kierunkowe etapu 1)
-- `docs/research/2026-08-10-czechy-dmr-zabaged.md` (research CUZK, wszystkie endpointy
+- [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../../research/2026-08-10-czechy-dmr-zabaged.md) (research CUZK, wszystkie endpointy
   weryfikowane na zywo)
-- ADR-022 (architektura zrodel wielokrajowych)
+- [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) (architektura zrodel wielokrajowych)
 
 **Errata (2026-08-18):**
 1. Reprojekcja serwerowa CUZK (`imageSR`, sidecar `server:EPSG:*` — dotyczy m.in.
@@ -19,17 +19,17 @@ dla trybu `--country auto`; decyzja EVRF2007 globalnie = EPSG:5621)
    `imageSR=2180`; takze `imageSR=3045` mial zmienny blad 1,25-4,92 m). Zadania do
    serwera ida wylacznie w natywnym EPSG:5514, reprojekcje robi lokalnie
    `rasterio.warp` z przypieta operacja; sidecar `transform.horizontal` =
-   `"pinned: ..."` zamiast `"server:EPSG:..."`. Patrz ADR-024.
+   `"pinned: ..."` zamiast `"server:EPSG:..."`. Patrz [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native).
 2. Fakt #2: przy `noData=-9999` serwer wypelnia obszar poza CZ wartoscia -9999
    (zera pojawiaja sie tylko bez tego parametru); zmierzony udzial nodata kafla
    przy Cieszynie to 48,3%, nie 49,3% — patrz rekonesans
-   (`docs/research/2026-08-11-etap1-rekonesans.md`).
+   ([`docs/research/2026-08-11-etap1-rekonesans.md`](../../research/2026-08-11-etap1-rekonesans.md)).
 3. `tests/test_cache.py` wymieniony w sekcji 8 to faktycznie
    `tests/test_metadata_cache.py` (skorygowane w planie implementacji).
 4. (2026-08-22) extra.parent_request powstaje ZAWSZE w trybie --bbox/--geometry
    (takze przy jawnym --country pl|cz), nigdy w trybie godlowym - sekcje 5.9 i 8
    opisuja stan sprzed rozstrzygniecia z konsultacji 2026-08-11; obowiazuje
-   ADR-023 pkt (f)1 (przypiete: tests/test_cli.py::TestAutoSplitBBox::
+   [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt (f)1 (przypiete: tests/test_cli.py::TestAutoSplitBBox::
    test_explicit_cz_bbox_gets_parent_request).
 
 ---
@@ -92,7 +92,7 @@ osobne pliki per kraj z pelnymi sidecarami (kontrakt z etapu 0).
    `extra.parent_request` grupujacy pliki jednego zadania `--country auto`
    (fundament pod przyszle scalanie w Hydrografie lub Kartografie)
 10. Dokumentacja: nowy ADR (silnik CUZK + polityka ukladow CZ + decyzja EVRF2007),
-    CHANGELOG, CLAUDE.md, SCOPE.md (w tym zalegle drzewo modulow z etapu 0), PROGRESS
+    [CHANGELOG](../../CHANGELOG.md), CLAUDE.md, [SCOPE.md](../../SCOPE.md) (w tym zalegle drzewo modulow z etapu 0), [PROGRESS](../../PROGRESS.md)
 
 **Nie wchodzi (jawnie poza zakresem):**
 - DMP 1G / DMP OK (NMPT), Ortofoto CZ, LAZ (natywny format DMR 5G/4G) — **etap 2**
@@ -219,7 +219,7 @@ Skutki:
   nie znajduje 5621 w opcjach kanalu PL, znajduje realizacje 9651 → zapisuje 9651.
   Sidecary CZ po transformacji pionowej zapisuja 5621 (kod docelowy operacji).
 - `vertical_crs_code("EVRF2007")` zmienia wynik z 9651 na 5621 — **BREAKING** dla
-  bezposrednich konsumentow tej funkcji (wpis w CHANGELOG); nowa nazwa `EVRF2007-PL`
+  bezposrednich konsumentow tej funkcji (wpis w [CHANGELOG](../../CHANGELOG.md)); nowa nazwa `EVRF2007-PL`
   daje jawny dostep do 9651.
 
 ### 5.3 `core/parser_tm33.py` + rejestracja systemow CZ
@@ -316,7 +316,7 @@ Rozszerzenia: `clear()`, `stats()` (+`sheet_count`), `prune_expired()`,
 
 ### 5.5 `providers/cuzk/client.py` — CuzkClient (silnik)
 
-Pierwszy silnik sterowany deskryptorem (ADR-022). Trzy kontrakty metod — pisane
+Pierwszy silnik sterowany deskryptorem ([ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)). Trzy kontrakty metod — pisane
 generycznie (parametryzowane endpointem, bez wiedzy o produktach), tak by DE/SK
 mogly je pozniej wyniesc do `transport/` bez zmian semantyki:
 
@@ -613,7 +613,7 @@ baseline), pokrycie nie spada ponizej 80%.
 |---|---|
 | Niezweryfikowane parametry `/query` warstw 24/26 i `noData`/`noDataInterpretation` w exportImage | pierwsze zadanie planu implementacji = weryfikacja live (sekcja 12); dopiero potem kodowanie na fixture'ach z realnych odpowiedzi |
 | exportImage dla `dmr4g` pokazany tylko jako endpoint (request zweryfikowano dla dmr5g) | ta sama weryfikacja live; fallback: DMR4G tylko plikowo (SM5) w etapie 1 |
-| Zmiana `vertical_crs_code("EVRF2007")` psuje niewykrytego konsumenta | grep po repo + Hydrograf/Hydrolog w CHANGELOG (BREAKING z tabelka); nazwa `EVRF2007-PL` jako droga migracji |
+| Zmiana `vertical_crs_code("EVRF2007")` psuje niewykrytego konsumenta | grep po repo + Hydrograf/Hydrolog w [CHANGELOG](../../CHANGELOG.md) (BREAKING z tabelka); nazwa `EVRF2007-PL` jako droga migracji |
 | Wzorzec `^[A-Z]{4}\d{2}$` (SM5) przechwyci przyszly format innego kraju | rejestracja per kraj; kolejnosc deterministyczna; detekcja uzywana tylko po przejsciu wzorcow PL |
 | Kafelkowanie exportImage: szwy/przesuniecia pikseli | kafle ciete po pelnych pikselach w ukladzie wyjsciowym; `mosaic_and_crop` waliduje CRS/rozdzielczosc wejsc; test syntetyczny 2x2 |
 | Transformacja pionowa na rastrze (EVRF2007) zmienia bajty wyniku | to jawne zadanie uzytkownika (zasada natywnosci zachowana); sidecar `transform` dokumentuje operacje i accuracy |
@@ -641,8 +641,8 @@ baseline), pokrycie nie spada ponizej 80%.
    cache stats).
 5. Deskryptory CZ kompletne; test spojnosci deskryptor↔provider dla CZ zielony.
 6. Dokumentacja: nowy ADR (CuzkClient + uklady CZ + decyzja EVRF2007→5621),
-   CHANGELOG (BREAKING `vertical_crs_code`), CLAUDE.md, SCOPE.md (w tym zalegle
-   drzewo modulow z etapu 0), PROGRESS.md.
+   [CHANGELOG](../../CHANGELOG.md) (BREAKING `vertical_crs_code`), CLAUDE.md, [SCOPE.md](../../SCOPE.md) (w tym zalegle
+   drzewo modulow z etapu 0), [PROGRESS.md](../../PROGRESS.md).
 
 ## 12. Fakty do potwierdzenia live przed implementacja
 
@@ -658,7 +658,7 @@ Pierwsze zadanie planu implementacji (rekonesans, bez kodu produkcyjnego):
 5. `bboxSR=3045` + `imageSR=3045` dla kafla TM33 (research pokazal 5514 i 2180).
 
 Wszystkie 5 punktow potwierdzone live 2026-08-11 — patrz
-`docs/research/2026-08-11-etap1-rekonesans.md` (z odchyleniami tam opisanymi).
+[`docs/research/2026-08-11-etap1-rekonesans.md`](../../research/2026-08-11-etap1-rekonesans.md) (z odchyleniami tam opisanymi).
 
 ## 13. Decyzje doprecyzowane wzgledem specu etapu 0
 

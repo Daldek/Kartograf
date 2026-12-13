@@ -1,7 +1,7 @@
 # Deduplikacja download/CLI/sidecar/landcover — implementacja (2026-10-07)
 
 Galaz `refactor/dedup-download` (worktree `Kartograf-dedup-download`), baza
-`a7bf7a8`. Zrodlo znalezisk: `review-1-duplikacje.md` — D7, D10, D11, D14,
+`a7bf7a8`. Zrodlo znalezisk: [`review-1-duplikacje.md`](review-1-duplikacje.md) — D7, D10, D11, D14,
 D15, D18. Poza zakresem (inni agenci / osobna ocena): LAZ w
 `cli/download_cmd.py` (sidecar i pula LAZ), deduplikacja providerow
 i transportu (D1, D2, D8, D9, D13, D19), parsery godel i `--bbox` (D4, D5,
@@ -24,7 +24,7 @@ testy dopisane, zanim mutacja zostala uznana).
   's/:[0-9]+:/:/' | sort`) **identyczna** z baza `a7bf7a8` (`diff` pusty).
 - Bilans linii `kartograf/`: +487 / -492 (netto -5; usunieta tresc
   zastapiona glownie docstringami nowych helperow), `tests/`: +483 / -4,
-  `docs/`: ARCHITECTURE (D11), CHANGELOG, ten raport.
+  `docs/`: [ARCHITECTURE](../../ARCHITECTURE.md) (D11), [CHANGELOG](../../CHANGELOG.md), ten raport.
 
 | D | commit | kod (+/-) | testy (+/-) |
 |---|---|---|---|
@@ -72,8 +72,8 @@ testy dopisane, zanim mutacja zostala uznana).
   (`ValidationError`). CLI `--resolution 5m --vertical-crs KRON86` korygowalo
   po cichu (tylko log).
 - **Wybor skutku:** CLAUDE.md ("NMT 5m (PL) dostepne tylko w ukladzie
-  EVRF2007"), ARCHITECTURE sekcja 3 ("korekte 5m => EVRF2007 robi
-  `download_pl_cutout`, a w CLI fabryka providera") i CHANGELOG (korekta
+  EVRF2007"), [ARCHITECTURE sekcja 3](../../ARCHITECTURE.md#3-data-contracts) ("korekte 5m => EVRF2007 robi
+  `download_pl_cutout`, a w CLI fabryka providera") i [CHANGELOG](../../CHANGELOG.md) (korekta
   przez fabryke w CLI) opisuja KOREKTE, nie blad — wiec skutkiem jest
   korekta, a w CLI jawna (`Info:` na stderr, jak inne rozstrzygniecia
   `--country auto`). Twardy blad zostaje tylko tam, gdzie wejscie z definicji

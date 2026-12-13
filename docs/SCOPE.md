@@ -3,7 +3,7 @@
 
 **Version:** 3.36
 **Date:** 2026-12-13
-**Status:** v0.12.0 released (2026-12-11), also the member of Nogat v0.9.0 (2026-12-13); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.12.0 released (2026-12-11), also the member of Nogat v0.9.0 (2026-12-13); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]
 
 ---
 
@@ -25,7 +25,7 @@ Kartograf automates this process by offering:
 - **Unified API** - a uniform interface for different data sources
 - **Sheet code parser** - validation and parsing of topographic map sheet codes
 - **Data providers** - an abstraction over various services (GUGiK, CUZK, Copernicus, ISRIC)
-- **Area selection** - sheet code, bbox, geometry file (SHP/GPKG/GeoJSON; PL sheets by the features, not their envelopes - ADR-058), unit code (TERYT, KU), whole country
+- **Area selection** - sheet code, bbox, geometry file (SHP/GPKG/GeoJSON; PL sheets by the features, not their envelopes - [ADR-058](decisions/0058-geometry-requests-select-by-features.md)), unit code (TERYT, KU), whole country
 - **Automatic download** - downloading many files with one command
 - **File organisation** - automatic directory structure
 
@@ -171,7 +171,7 @@ Contours CZ (0.8.0, plan E1): `elevation download --product contours
 --country cz --format SHP|DGN` - ZABAGED CUZK contours, SM5 sheet ZIP
 from openzu 1:1 (`contours/cz_zabaged_<format>/`; S-JTSK, Bpv heights;
 signal `http`), SM5 sheet code or SM5 sheets of the area from the index
-`KladyMapovychListu`; without cutout and without a REST channel (ADR-043).
+`KladyMapovychListu`; without cutout and without a REST channel ([ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)).
 
 **Out of scope (no assigned release):** administrative boundary polygon
 (instead of the rectangular country envelope) — sections 3.1 and 3.2.
@@ -537,9 +537,9 @@ from kartograf import (
 
 ### 2.11 Data layout on disk - IN SCOPE
 
-- `data/<produkt>/<country>_<crs>[_<variant>][_<vcrs>]/...` (ADR-026);
+- `data/<produkt>/<country>_<crs>[_<variant>][_<vcrs>]/...` ([ADR-026](DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors));
   canonical segment table and the 0.6.x→0.7.0 migration:
-  `docs/ARCHITECTURE.md` section 3
+  [`docs/ARCHITECTURE.md` section 3](ARCHITECTURE.md#3-data-contracts)
 - CZ cutouts and PL digital terrain model (NMT)/digital surface model (NMPT) 1 m cutouts (only with `--cutout`; without
   this flag PL stores sheets in the sheet code hierarchy) in
   `<segment>/bbox/<coords>.tif` — a link to the version in
@@ -548,7 +548,7 @@ from kartograf import (
   of each file separately — one old directory (e.g. `orto/`) splits
   into two segments during migration; exception: LAZ tiles — the CRS comes from `uklad_xy`
   of the tile (`LazTile.system`), and only secondarily from the sheet code format
-- Versioned store (ADR-036, since 0.8.0; every product: PL NMT/NMPT/orthophoto sheets,
+- Versioned store ([ADR-036](DECISIONS.md#adr-036-versioned-store), since 0.8.0; every product: PL NMT/NMPT/orthophoto sheets,
   LAZ tiles, CZ sheets and cutouts, PL cutouts, land cover, HSG and collections): real files in
   `<segment>/versions/<hierarchy>/<date>_<id>_<sha8>/...`, immutable
   (version sidecar written once, exclusive write), standard path =
@@ -562,11 +562,11 @@ from kartograf import (
   SoilGrids and CORINE CLMS; none for WCS/`exportImage`, BDOT10k and most
   GUGiK collections)
 - A second link `<segment>/full_sheet/<hierarchy>/<sheet_code>.<ext>` to the
-  latest local full flight (ADR-033); `list_files()` skips it,
+  latest local full flight ([ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)); `list_files()` skips it,
   `delete()` removes both links
 - Land cover and HSG in segments `landcover/`, `soil/`, `hsg/` (spec 3.4,
-  ARCHITECTURE 3.3 rule 8); `--root` = store root
-- Collections (ADR-042 D8, extension of rule 8):
+  [ARCHITECTURE 3.3](ARCHITECTURE.md#33-canonical-data-layout) rule 8); `--root` = store root
+- Collections ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D8, extension of rule 8):
   `<group>/<country>_<source>[_<tokens>]/{teryt/<T>|bbox/<coords>|country/<code>|ku/<code>|<sheet code hierarchy>|<zone>/<file>}<ext>`,
   versions in `<segment>/versions/<same hierarchy>/`. Tokens (`[a-z0-9.-]`)
   = content variant (level, LoD, vintage, network, scale, format); the area result (always GPKG
@@ -582,7 +582,7 @@ from kartograf import (
   `maps/pl_bdot10k_10000_tiff/M-34/64/D/d/1/M-34-64-D-d-1.tif`,
   `geodesy/pl_control_vertical/bbox/<coords>.gpkg`,
   `landcover/pl_bdot10k_shp_2024/teryt/1261.zip`; different content never
-  shares a slot (full tree: ARCHITECTURE 3.3)
+  shares a slot (full tree: [ARCHITECTURE 3.3](ARCHITECTURE.md#33-canonical-data-layout))
 - Every successful download (CLI, DownloadManager, download_landcover,
   download_soil, calculate_hsg, download_pl_cutout, download_laz_area,
   download_collection) has a sidecar `<file>.meta.json` (schema
@@ -1228,7 +1228,7 @@ from kartograf import (
 
 Direction approved 2026-10-08. Each subproject has its own spec and plan;
 subproject 3 enters 0.8.0 (user decision 2026-10-15), subproject 2 moved to
-Archiwista (ADR-057); the details are settled by their ADRs, not by this section.
+Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md)); the details are settled by their ADRs, not by this section.
 
 **v1.0.0 goal:**
 
@@ -1243,9 +1243,9 @@ Archiwista (ADR-057); the details are settled by their ADRs, not by this section
    and its read API.
 4. **QGIS plugin** as an overlay on the library; the data manager over a store is the
    separate Archiwista project (author's decision 2026-10-17), while Kartograf's own page
-   of plans and scripts for the user's machine (`kartograf gui serve`, ADR-063) downloads
+   of plans and scripts for the user's machine (`kartograf gui serve`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)) downloads
    and stores nothing.
-5. **English-only identifiers** in the API, CLI and sidecar (ADR-031).
+5. **English-only identifiers** in the API, CLI and sidecar ([ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)).
 
 **Audience of the QGIS plugin:** first the user and their team (local
 installation), after testing — publication (QGIS plugin repository).
@@ -1256,11 +1256,11 @@ installation), after testing — publication (QGIS plugin repository).
   (`src/kartograf/__init__.py`), Kartograf's page through the command layer of
   `kartograf server`; they have no download or processing logic of their own.
 - The store never overwrites data silently: each product has immutable
-  versions (ADR-036, since 0.8.0); the standard path points to the newest
+  versions ([ADR-036](DECISIONS.md#adr-036-versioned-store), since 0.8.0); the standard path points to the newest
   local version.
 - The sidecar remains an immutable description of a file's provenance; which
   projects use a file is not an entry in the sidecar. Projects (task lists with
-  pinned versions) are kept by Archiwista (ADR-057).
+  pinned versions) are kept by Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md)).
 - The store may sit on a network share without byte-range locks, so the
   shared directory cannot be a SQLite database on the share; the source of truth is the
   sidecars, the index and metadata cache are local.
@@ -1269,12 +1269,12 @@ installation), after testing — publication (QGIS plugin repository).
 
 | # | Subproject | Scope | Depends on |
 |---|------------|--------|-----------|
-| 1 | Versioned store | done (0.8.0, ADR-036): immutable versions for all products (previously only PL NMT/NMPT/orthophoto campaigns); plans 1/3 (PL sheets), 2/3 (LAZ, CZ, cutouts) and 3/3 (land cover, HSG), products of plans C-E in the store from the start (live E2E: `docs/research/2026-10-12-store-e2e/raport.md`); CLMS with credentials not verified live | — |
-| 2 | Project manifest | moved to Archiwista (ADR-057, supersedes ADR-040): Archiwista keeps the projects and pins the stored versions of any producer; Kartograf keeps download, check, the versioned store and its read API | 1 |
-| 3 | GUGiK catalogue and ready-to-use data | done (0.8.0, plans A-E, user decision 2026-10-15): GUGiK and ČÚZK products from the catalogue, each versioned and with a sidecar, with a cutout where the service provides one (sections 2.1-2.16). A: `elevation` PL — variant registry, NMT/NMPT grids in all GUGiK resolutions, GUGiK archives as source files, WFS sheet index, availability report (ADR-041); B: `elevation` CZ — DMP OK/1G, TM33 ETRS89 tiles, ČÚZK LAZ, CZ report; C: BDOT10k archive, PRG, EGiB, 3D building models (ADR-042); D: CZ orthophoto, PL orthophoto cutout, ZABAGED, RUIAN, HY-NET (ADR-042 D12-D17); E: GUGiK images, CZ contours, NMT 100 m, names, maps, addresses and special PRG boundaries, RCN, BDOO, Data50/250, geomorphology, CZ cadastral map, 3D mesh, trees, control networks, quasi-geoids (ADR-043). Outside 0.8.0: VKM, archival CUZK orthophoto (section 3.1). Inventory: `docs/research/2026-10-13-katalog-produktow/raport.md`; spec: `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`; plans: `docs/superpowers/plans/2026-10-15-plan-{a,b,c,d,e}-*.md` | 1; CLI command groups (0.8.0) |
+| 1 | Versioned store | done (0.8.0, [ADR-036](DECISIONS.md#adr-036-versioned-store)): immutable versions for all products (previously only PL NMT/NMPT/orthophoto campaigns); plans 1/3 (PL sheets), 2/3 (LAZ, CZ, cutouts) and 3/3 (land cover, HSG), products of plans C-E in the store from the start (live E2E: [`docs/research/2026-10-12-store-e2e/raport.md`](research/2026-10-12-store-e2e/raport.md)); CLMS with credentials not verified live | — |
+| 2 | Project manifest | moved to Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md), supersedes [ADR-040](DECISIONS.md#adr-040-project-manifest-and-pinned-versions)): Archiwista keeps the projects and pins the stored versions of any producer; Kartograf keeps download, check, the versioned store and its read API | 1 |
+| 3 | GUGiK catalogue and ready-to-use data | done (0.8.0, plans A-E, user decision 2026-10-15): GUGiK and ČÚZK products from the catalogue, each versioned and with a sidecar, with a cutout where the service provides one (sections 2.1-2.16). A: `elevation` PL — variant registry, NMT/NMPT grids in all GUGiK resolutions, GUGiK archives as source files, WFS sheet index, availability report ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)); B: `elevation` CZ — DMP OK/1G, TM33 ETRS89 tiles, ČÚZK LAZ, CZ report; C: BDOT10k archive, PRG, EGiB, 3D building models ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)); D: CZ orthophoto, PL orthophoto cutout, ZABAGED, RUIAN, HY-NET (ADR-042 D12-D17); E: GUGiK images, CZ contours, NMT 100 m, names, maps, addresses and special PRG boundaries, RCN, BDOO, Data50/250, geomorphology, CZ cadastral map, 3D mesh, trees, control networks, quasi-geoids ([ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)). Outside 0.8.0: VKM, archival CUZK orthophoto (section 3.1). Inventory: [`docs/research/2026-10-13-katalog-produktow/raport.md`](research/2026-10-13-katalog-produktow/raport.md); spec: [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](superpowers/specs/2026-10-13-katalog-produktow-design.md); plans: `docs/superpowers/plans/2026-10-15-plan-{a,b,c,d,e}-*.md` | 1; CLI command groups (0.8.0) |
 | 4 | QGIS plugin | download from within QGIS for an area from the map or a layer; repository: this one or a separate one, to be decided in the spec | 2, partly 3 |
-| 5 | Web GUI | the data manager over a store: replaced by the separate Archiwista project (author's decision 2026-10-17; Archiwista requires Kartograf, Obserwator is optional there); the page of plans and scripts for the user's own machine: `kartograf gui serve` with the read-only `kartograf server` (ADR-063, plan `docs/plans/2026-11-24-kartograf-gui.md`), on `develop`, shipping in the minor after 0.9.0 | — |
-| — | ADR-031 (English identifiers) | API and CLI in English in 0.8.0 without aliases (erratum 1) | done (0.8.0) |
+| 5 | Web GUI | the data manager over a store: replaced by the separate Archiwista project (author's decision 2026-10-17; Archiwista requires Kartograf, Obserwator is optional there); the page of plans and scripts for the user's own machine: `kartograf gui serve` with the read-only `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), plan [`docs/plans/2026-11-24-kartograf-gui.md`](plans/2026-11-24-kartograf-gui.md)), on `develop`, shipping in the minor after 0.9.0 | — |
+| — | [ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (English identifiers) | API and CLI in English in 0.8.0 without aliases (erratum 1) | done (0.8.0) |
 | — | Publishing the QGIS plugin | after testing 4 locally | 4 |
 
 Live verification of plans B-E: `docs/research/2026-10-16-plan-b-e2e/`,
@@ -1289,7 +1289,7 @@ and may proceed in parallel with 4.
 ### 4.1 Modules
 
 The tree corresponds to the `src/kartograf/` directory (source of truth: the directory itself); detailed
-description — `docs/ARCHITECTURE.md`.
+description — [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ```
 kartograf/
@@ -1474,7 +1474,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | PGW Wody Polskie | IIaPGW geodatabase of the water management plans (national archive; layers of an area) | file download (ZIP) | None |
 | CAMELS-PL (Zenodo) | Catchment boundaries and gauging stations of the gauges of IMGW-PIB (the two GeoPackages of a release) | HTTP range requests of the ZIP of a release, Zenodo records API | None |
 | EMODnet Bathymetry | DTM of the European seas (cutout, tiles), satellite-derived coastline of Europe | ERDDAP griddap, file download, HTTP range requests | None |
-| National registers EE, FI, LT, LV, SK (Maa- ja Ruumiamet, MML, Registru centras, VZD, GKU) | State territories (ADR-066) | file download, WFS 2.0 GetFeature (FI) | None |
+| National registers EE, FI, LT, LV, SK (Maa- ja Ruumiamet, MML, Registru centras, VZD, GKU) | State territories ([ADR-066](decisions/0066-state-territories-of-national-registers.md)) | file download, WFS 2.0 GetFeature (FI) | None |
 | Copernicus CLMS | CORINE | REST API | OAuth2 RSA |
 | EEA Discomap | CORINE (preview) | WMS | None |
 | DLR | CORINE 1990 (preview, fallback) | WMS | None |
@@ -1552,40 +1552,40 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-03-02 | 3.3 | Removed BDOT10k category filtering (download full package) |
 | 2026-03-02 | 3.4 | PL-2000 support, bump to v0.5.0 |
 | 2026-03-24 | 3.5 | WMS layer validation, 5m bugfix, bump to v0.6.1 |
-| 2026-08-11 | 3.6 | Stage 0 (sources/transform/transport/providers-pl, CLI split, LAZ) + stage 1 (CZ/CUZK: DMR 5G/4G, --country/--target-crs, ADR-023); module tree and sections refreshed |
+| 2026-08-11 | 3.6 | Stage 0 (sources/transform/transport/providers-pl, CLI split, LAZ) + stage 1 (CZ/CUZK: DMR 5G/4G, --country/--target-crs, [ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)); module tree and sections refreshed |
 | 2026-08-18 | 3.7 | Documentation consistency review: stage 1 merge status, section 2 heading (0.5.0→0.7.0), `cache` command in 2.9, missing exports in 2.10 |
 | 2026-08-22 | 3.8 | Consistency corrections after the 0.7.0 pre-release audit: WCS NMT only 1m/KRON86, 4 orthophoto WMS layers, SoilGrids without TERYT, per-source timeouts, edge convention and scale labels, `--country auto` semantics (CZ/PL rectangle extent, Info/Warning, partial success) |
-| 2026-08-28 | 3.9 | Per-product data layout (ADR-026), --target-crs for PL (ADR-027), section 2.11 |
+| 2026-08-28 | 3.9 | Per-product data layout ([ADR-026](DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)), --target-crs for PL ([ADR-027](DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)), section 2.11 |
 | 2026-09-28 | 3.10 | Max review wave: PL cutout as a library API (download_pl_cutout), sheet grid, R5 (NoCoverageError -> nodata + extra.missing_sheets), exports in 2.10, module tree, stage 2: PL+CZ mosaicking and cutout from PL-2000 sheets |
 | 2026-09-29 | 3.11 | Historical live tests and audit before the repair wave: diagnoses of LAZ, S-JTSK, sheet index, ortho, CUZK limit and country dispatch; evidence of behaviour at sea and in border areas and entry into R6 |
 | 2026-09-30 | 3.12 | Update after the repair wave: GUGiK record filter and cache, R5 in list/hierarchy, W1/phase error in 2180, EPSG:1622/1623 pin, 4 Mpx budget, LAZ axes |
-| 2026-10-07 | 3.13 | GUGiK campaigns (ADR-030): section 2.12, `kampanie/` layout with the link in 2.11, rejected strategies in 3.1 |
-| 2026-10-08 | 3.14 | Documentation review: erratum 5 of ADR-030 (local campaign on sheet index failure), CZ and --min-year x --year in 2.12, sidecars (HSG, general rule), BDOT10k GPKG assembled locally, full list of exports in 2.10, module tree and cache tables in 4.1, DLR in 5, no volatile values in 6.2 and history |
+| 2026-10-07 | 3.13 | GUGiK campaigns ([ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link)): section 2.12, `kampanie/` layout with the link in 2.11, rejected strategies in 3.1 |
+| 2026-10-08 | 3.14 | Documentation review: erratum 5 of [ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (local campaign on sheet index failure), CZ and --min-year x --year in 2.12, sidecars (HSG, general rule), BDOT10k GPKG assembled locally, full list of exports in 2.10, module tree and cache tables in 4.1, DLR in 5, no volatile values in 6.2 and history |
 | 2026-10-08 | 3.15 | Roadmap to v1.0.0 (section 3.3): complete public GUGiK data, ready-made data, data manager (versioned store, project manifest), QGIS plugin, web GUI |
-| 2026-10-09 | 3.16 | Campaign assembly tool (3.1) without an assigned release — did not make it into 0.7.1 (ADR-030 erratum 6) |
-| 2026-10-10 | 3.17 | Data year selection (ADR-032): --year/--min-year/--max-year for NMT/NMPT/ortho/LAZ in 2.12, CZ and cutouts without a year; model A (year = year filter, --campaigns = number of flights) |
-| 2026-10-10 | 3.18 | Second hard link `full_sheet/` and `--full-sheet` (ADR-033) in 2.11 and 2.12 |
-| 2026-10-11 | 3.19 | Release v0.7.2: PL NMT/NMPT cutouts from GUGiK WCS with the PRG land mask (ADR-035), area query chunks on the source grid (ADR-034), status |
-| 2026-10-12 | 3.20 | Versioned store plan 2/3 (ADR-036): LAZ, CZ and `bbox/` cutouts without a date in versions, update modes for each track, `DownloadManager.download_bbox` removed |
-| 2026-10-13 | 3.21 | Full verification against the 0.8.0-dev code (ADR-037): 0.8.0 status and headings, `--scale` for PL-2000, BDOT10k/CORINE/SoilGrids via geometry and layer filter, fallback when the sheet index is unavailable (D14), campaign API, module tree (missing modules, exceptions), criteria 6.1 |
-| 2026-10-13 | 3.22 | Explicit cutout mode (ADR-038): `--cutout` + `--horizontal-crs` instead of `--target-crs`, `--sheet-system` instead of `--system`; CZ area requires `--cutout` |
+| 2026-10-09 | 3.16 | Campaign assembly tool (3.1) without an assigned release — did not make it into 0.7.1 ([ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) erratum 6) |
+| 2026-10-10 | 3.17 | Data year selection ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)): --year/--min-year/--max-year for NMT/NMPT/ortho/LAZ in 2.12, CZ and cutouts without a year; model A (year = year filter, --campaigns = number of flights) |
+| 2026-10-10 | 3.18 | Second hard link `full_sheet/` and `--full-sheet` ([ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)) in 2.11 and 2.12 |
+| 2026-10-11 | 3.19 | Release v0.7.2: PL NMT/NMPT cutouts from GUGiK WCS with the PRG land mask ([ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)), area query chunks on the source grid ([ADR-034](DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)), status |
+| 2026-10-12 | 3.20 | Versioned store plan 2/3 ([ADR-036](DECISIONS.md#adr-036-versioned-store)): LAZ, CZ and `bbox/` cutouts without a date in versions, update modes for each track, `DownloadManager.download_bbox` removed |
+| 2026-10-13 | 3.21 | Full verification against the 0.8.0-dev code ([ADR-037](DECISIONS.md#adr-037-cli-and-api-consistency)): 0.8.0 status and headings, `--scale` for PL-2000, BDOT10k/CORINE/SoilGrids via geometry and layer filter, fallback when the sheet index is unavailable (D14), campaign API, module tree (missing modules, exceptions), criteria 6.1 |
+| 2026-10-13 | 3.22 | Explicit cutout mode ([ADR-038](DECISIONS.md#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system)): `--cutout` + `--horizontal-crs` instead of `--target-crs`, `--sheet-system` instead of `--system`; CZ area requires `--cutout` |
 | 2026-10-13 | 3.23 | Subproject 3: reference to the GUGiK/ČÚZK inventory and the accepted spec (order of plans A–E) |
-| 2026-10-15 | 3.24 | Plan A (ADR-041): NMT/NMPT variant registry (0.15–10 m grids, NMPT with `--resolution`), GUGiK archives as source files (`--format`), WFS sheet index, availability report `elevation availability`/`check_availability` (2.1, 2.3, 2.9, 2.10, 3.2, 3.3, 4.1, 6.1) |
-| 2026-10-15 | 3.25 | Plan C of subproject 3 (ADR-042): PRG boundaries, EGiB and 3D building models (groups `boundaries`, `cadastre`, `models3d`, section 2.13), BDOT10k yearly archive (2.6), `download_collection`/`check_collection`, collection segment layout (2.11), limitations (3.1, 3.2), modules and `pyogrio` (4), sources (5) |
-| 2026-10-16 | 3.26 | Plan D (ADR-042 D12-D17): CZ orthophoto and PL orthophoto cutout (2.4), CZ data ZABAGED, RUIAN, HY-NET and the `hydro` group (2.14), CLI and API (2.9, 2.10), limitations (3.1, 3.2), modules (4.1) |
-| 2026-10-16 | 3.27 | Plans B and E (ADR-041, ADR-043) and review before release 0.8.0: purpose (1), BDOO (2.6), PRG addresses and special boundaries, RCN, mesh, trees and area limit (2.13), CZ Data50/250, geomorphology and cadastral map (2.14), names and maps (2.15), control networks and quasi-geoids (2.16), CLI (2.9), collection layout (2.11), VKM and outdated tasks (3.1), checksums, 8-part sheet codes and collection limitations (3.2), roadmap (3.3), modules, sources and criteria (4-6); list blocks as `text` |
-| 2026-10-17 | 3.28 | Release v0.8.0: versioned store (ADR-036), project manifest (ADR-040), GUGiK/ČÚZK catalogue — plans A–E (ADR-041–043), CLI groups and unified API (ADR-039, ADR-044), status |
+| 2026-10-15 | 3.24 | Plan A ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)): NMT/NMPT variant registry (0.15–10 m grids, NMPT with `--resolution`), GUGiK archives as source files (`--format`), WFS sheet index, availability report `elevation availability`/`check_availability` (2.1, 2.3, 2.9, 2.10, 3.2, 3.3, 4.1, 6.1) |
+| 2026-10-15 | 3.25 | Plan C of subproject 3 ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)): PRG boundaries, EGiB and 3D building models (groups `boundaries`, `cadastre`, `models3d`, section 2.13), BDOT10k yearly archive (2.6), `download_collection`/`check_collection`, collection segment layout (2.11), limitations (3.1, 3.2), modules and `pyogrio` (4), sources (5) |
+| 2026-10-16 | 3.26 | Plan D ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D12-D17): CZ orthophoto and PL orthophoto cutout (2.4), CZ data ZABAGED, RUIAN, HY-NET and the `hydro` group (2.14), CLI and API (2.9, 2.10), limitations (3.1, 3.2), modules (4.1) |
+| 2026-10-16 | 3.27 | Plans B and E ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report), [ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)) and review before release 0.8.0: purpose (1), BDOO (2.6), PRG addresses and special boundaries, RCN, mesh, trees and area limit (2.13), CZ Data50/250, geomorphology and cadastral map (2.14), names and maps (2.15), control networks and quasi-geoids (2.16), CLI (2.9), collection layout (2.11), VKM and outdated tasks (3.1), checksums, 8-part sheet codes and collection limitations (3.2), roadmap (3.3), modules, sources and criteria (4-6); list blocks as `text` |
+| 2026-10-17 | 3.28 | Release v0.8.0: versioned store ([ADR-036](DECISIONS.md#adr-036-versioned-store)), project manifest ([ADR-040](DECISIONS.md#adr-040-project-manifest-and-pinned-versions)), GUGiK/ČÚZK catalogue — plans A–E ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)–043), CLI groups and unified API ([ADR-039](DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-044](DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)), status |
 | 2026-11-10 | 3.29 | Roadmap (3.3, 1.0+ list): subproject 5 (web GUI) replaced by the separate Archiwista project (author's decision 2026-10-17, recorded 2026-11-09) |
-| 2026-11-10 | 3.30 | The cell size of an NMT/NMPT grid checked against its index record (2.12, 3.2; ADR-060); HSG of the least permeable layer of 0-100 cm, `--depth-rule least-permeable` (2.8; ADR-061) |
+| 2026-11-10 | 3.30 | The cell size of an NMT/NMPT grid checked against its index record (2.12, 3.2; [ADR-060](decisions/0060-grid-cell-size-against-the-index-record.md)); HSG of the least permeable layer of 0-100 cm, `--depth-rule least-permeable` (2.8; [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md)) |
 | 2026-11-14 | 3.31 | Docs audit against the `develop` code: status (0.8.0 unreleased), exit codes 10/11 of failed units (2.5, 3.2), missing commands `sheet find`, `store`, `config show`, `commands guide` (2.9), Python API equal to `__all__` (2.10), counts of commands, documents and MCP tools (2.9, 2.17), module tree (4.1), dependencies `platformdirs`, `shapely`, `mcp` (4.2), `mypy src tests` (6.2) |
-| 2026-11-23 | 3.32 | CAMELS-PL catchments and gauging stations (2.14.2; ADR-062): `hydro download --product camels`, CLI (2.9), `ReleaseLayoutError` (2.10), modules (4.1), sources (5), criteria (6.1) |
-| 2026-11-29 | 3.33 | The GUI, plans and scripts (ADR-063): `kartograf gui serve` and the read-only `kartograf server` leave the 1.0+ list and the "web GUI = Archiwista" lines (3.1, 3.3), `script generate`, `gui serve` and `server` in the CLI (2.9), counts of commands and documents (2.17), modules (4.1), Starlette and uvicorn (4.2); status v0.9.0 released |
-| 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; ADR-062 erratum 2): `attribution.py` in the module tree (4.1) |
-| 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; ADR-067): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
-| 2026-12-13 | 3.36 | Docs refresh after Nogat v0.9.0: the state territories of the national registers of EE, FI, LT, LV and SK (2.13, CLI 2.9, sources 5; ADR-066); CLC 2024 not read (2.6) |
+| 2026-11-23 | 3.32 | CAMELS-PL catchments and gauging stations (2.14.2; [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md)): `hydro download --product camels`, CLI (2.9), `ReleaseLayoutError` (2.10), modules (4.1), sources (5), criteria (6.1) |
+| 2026-11-29 | 3.33 | The GUI, plans and scripts ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `kartograf gui serve` and the read-only `kartograf server` leave the 1.0+ list and the "web GUI = Archiwista" lines (3.1, 3.3), `script generate`, `gui serve` and `server` in the CLI (2.9), counts of commands and documents (2.17), modules (4.1), Starlette and uvicorn (4.2); status v0.9.0 released |
+| 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) erratum 2): `attribution.py` in the module tree (4.1) |
+| 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
+| 2026-12-13 | 3.36 | Docs refresh after Nogat v0.9.0: the state territories of the national registers of EE, FI, LT, LV and SK (2.13, CLI 2.9, sources 5; [ADR-066](decisions/0066-state-territories-of-national-registers.md)); CLC 2024 not read (2.6) |
 
 ---
 
 **Document version:** 3.36
 **Last updated:** 2026-12-13
-**Status:** v0.12.0 released (2026-12-11); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Status:** v0.12.0 released (2026-12-11); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]

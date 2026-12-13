@@ -176,7 +176,7 @@ pinuje kroku "(3)"), `TestMissingSheets::test_cutout_entirely_nodata_warns_and_f
 ## Uwagi dla Main
 
 - Docs (CLAUDE.md "Ograniczenia" + pkt (3)/(4) `--country auto`, S2 "Tryb listy arkuszy
-  nie ma tolerancji R5", N2 "bez komunikatu", N4, N6; README; CHANGELOG; ARCHITECTURE 4.3)
+  nie ma tolerancji R5", N2 "bez komunikatu", N4, N6; README; [CHANGELOG](../../CHANGELOG.md); [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14))
   NIE byly w moim zakresie plikow — do aktualizacji wg powyzszego.
 - `test_gugik_laz.py` bez zmian, zielony (46).
 - `MetadataCache.__del__` przy zamykaniu interpretera loguje `ImportError: sys.meta_path is

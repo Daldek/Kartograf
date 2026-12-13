@@ -1,8 +1,8 @@
 # ADR-052: Command catalog documents and the MCP server on the Nogat agent interface
 
 **Date:** 2026-10-24
-**Status:** Accepted — amended by ADR-054 (the options `output_dir` and `root`, `check` instead of
-`check_updates`, `store init`); partly superseded by ADR-057 (decision 9: the family `project`, the
+**Status:** Accepted — amended by [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (the options `output_dir` and `root`, `check` instead of
+`check_updates`, `store init`); partly superseded by [ADR-057](0057-projects-move-to-archiwista.md) (decision 9: the family `project`, the
 hidden project tools and the paths nested in `project add`; erratum 3); erratum 1: the command layer
 drives every command (AGI-2.1, decision 6); erratum 2: every example is the line `format_command`
 writes; erratum 3: `project add` gives `add_project_task` the library arguments of its task.
@@ -65,7 +65,7 @@ migration (ECO-020).
    A generic driver reads `command_schema(name)` and calls that function. The data-output
    change decides the store argument; revisit then.
 7. **Tables.** The exit code and error code tables and the list of schemas are no longer part
-   of the catalog: the tables of `docs/USAGE.md` 9.3 are generated from
+   of the catalog: the tables of [`docs/USAGE.md`](../USAGE.md) 9.3 are generated from
    `kartograf.error_report` and the registry is vendored.
 8. **Hints.** The hint of a usage error is `Parametry komendy: kartograf commands schema
    --command "<id>"`.
@@ -112,10 +112,10 @@ migration (ECO-020).
    *The texts* of the MCP layer (instructions, descriptions, its own messages) are English; the
    instructions are built from the names of the catalog and the mode (`build_instructions`, about
    2,300 characters of the 4,096 allowed). The messages of the library and the hints that
-   `error_report` composes stay Polish until the message catalogue (PROGRESS, Next item 25), so
+   `error_report` composes stay Polish until the message catalogue ([PROGRESS](../PROGRESS.md#next), Next item 25), so
    an invalid value has an English message and a Polish hint for now.
 
-   *The budget.* The 30,000 characters of `tools/list` that ADR-046 (D22) set no longer hold: the
+   *The budget.* The 30,000 characters of `tools/list` that [ADR-046](../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (D22) set no longer hold: the
    descriptions of the catalog and the `outputSchema` make the list about 207,000 characters of
    compact JSON for the 39 tools (87,000 without the `outputSchema`), 188,000 (77,000) for the
    36 of a server that does not write and 64,000 (34,000) for `--tools core`. The standard
@@ -176,9 +176,9 @@ options are its options except the run options `output_dir`, `update`, `plan`, `
 `summary` and `check_updates` (the `task` flag of the old document is not published). The error
 code table is read from the registry. `kartograf commands list` takes no argument. The
 repository files `AGENTS.md` and `llms.txt` change whenever the catalog, the error registry or
-a template does; the contract test says so until they are regenerated (USAGE 9.7).
+a template does; the contract test says so until they are regenerated ([USAGE](../USAGE.md) 9.7).
 
-**Erratum 1 (2026-10-25, AGI-2.1; ADR-054, decision 14):** Decision 6, the gap to AGI-2.1, is closed
+**Erratum 1 (2026-10-25, AGI-2.1; [ADR-054](0054-data-output-plain-mode-store-and-default-root.md), decision 14):** Decision 6, the gap to AGI-2.1, is closed
 in part. `parse_command`, `validate_command`, `format_command`, `run_command` and `check_command` take
 every command of the catalog (45), by its name or its `operation_id`, not the twelve data commands
 only, and know no command by name: the function, its arguments, the required options, the allowed
@@ -209,7 +209,7 @@ of a `project add` example are declared as words, so their order is the author's
 (`tests/contract/test_commands_schema.py`) writes every example back and compares the text.
 
 **Erratum 3 (2026-10-26, AGI-1.2; request of Archiwista):** the options of a `project add` call are the
-JSON form of its task (erratum 1), and `add_project_task` takes library arguments (ADR-040), but
+JSON form of its task (erratum 1), and `add_project_task` takes library arguments ([ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)), but
 `run_command` and the MCP tool `kartograf_project_add` passed the options on unconverted: a box (`bbox`
 with `bbox_crs`) passed `validate_command` and was then refused (`option 'bbox_crs' does not belong to
 the task`), where `kartograf project add` converted it. The three now convert the options of the task

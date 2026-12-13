@@ -1,10 +1,10 @@
 # Etap 0 — refaktor przygotowawczy pod zrodla wielokrajowe: plan implementacji
 
-**Status: WYKONANY** — zmergowany do develop 2026-08-11. Errata (2026-08-18): nota KNOWN_PATHS "preferowac reprojekcje serwerowa CUZK" odwrocona przez ADR-024; `vertical_crs_code("EVRF2007")` zmienione z 9651 na 5621 w etapie 1 (ADR-023d).
+**Status: WYKONANY** — zmergowany do develop 2026-08-11. Errata (2026-08-18): nota KNOWN_PATHS "preferowac reprojekcje serwerowa CUZK" odwrocona przez [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native); `vertical_crs_code("EVRF2007")` zmienione z 9651 na 5621 w etapie 1 (ADR-023d).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Spec:** `docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md` (zaakceptowany 2026-08-10)
+**Spec:** [`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`](../specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md) (zaakceptowany 2026-08-10)
 
 **Goal:** Refaktor zachowujacy zachowanie: deskryptory zrodel (`sources/`), sidecar `.meta.json` (jedyna zmiana obserwowalna), twarda polityka transformacji (`transform/`), wspolne narzedzia transportowe (`transport/`), rejestr systemow godel, unifikacja ABC providerow, przenosiny `providers/pl/` **bez shimow**, podzial CLI na moduly z fasada.
 
@@ -16,7 +16,7 @@
 
 - **Galaz:** cala praca na NOWEJ galezi `feature/etap0-zrodla-wielokrajowe` utworzonej z `develop` (Zadanie 0). Commity: Conventional Commits.
 - **Inwariant testowy:** wszystkie dotychczasowe 1060 testow przechodzi **bez zmiany asercji**. Dozwolone wylacznie: (a) mechaniczna aktualizacja patch-targetow i importow po przenosinach modulow (dokladne listy w Zadaniach 9 i 13), (b) addytywne asercje sidecara. Zakazane: zmiany asercji zachowania, usuwanie testow, oslabianie mockow.
-- **Wersja pakietu zostaje `0.6.1`** — testy ja asertuja (`tests/test_integration.py:56`, `tests/test_cli.py:259`); podbicie do 0.7.0 nastapi przy wydaniu na main, poza tym planem. CHANGELOG: wpisy pod `## [Unreleased]`.
+- **Wersja pakietu zostaje `0.6.1`** — testy ja asertuja (`tests/test_integration.py:56`, `tests/test_cli.py:259`); podbicie do 0.7.0 nastapi przy wydaniu na main, poza tym planem. [CHANGELOG](../../CHANGELOG.md): wpisy pod `## [Unreleased]`.
 - Jakosc po kazdym zadaniu: `.venv/bin/python -m pytest tests/ -q` zielone; na koncu takze `ruff check`, `ruff format --check`, mypy (patrz Zadanie 0 — baseline), pokrycie >= 80%.
 - Przenosiny kodu **1:1** — tresc funkcji bez zmian poza importami; sidecar/`descriptor_key` dokladane w OSOBNYCH zadaniach (nie w commitach przenosin).
 - Zero IO przy imporcie `kartograf.sources.*` (deskryptory to stale w kodzie).
@@ -2993,9 +2993,9 @@ git commit -m "refactor(cli): podzial commands.py na moduly per komenda + fasada
 ### Zadanie 14: Dokumentacja — ADR-022, CHANGELOG (BREAKING), CLAUDE.md, PROGRESS, SCOPE
 
 **Files:**
-- Modify: `docs/DECISIONS.md`, `docs/CHANGELOG.md`, `CLAUDE.md`, `docs/PROGRESS.md`, `docs/SCOPE.md`, `docs/IMPLEMENTATION_PROMPT.md`
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md), [`docs/CHANGELOG.md`](../../CHANGELOG.md), `CLAUDE.md`, [`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/SCOPE.md`](../../SCOPE.md), `docs/IMPLEMENTATION_PROMPT.md`
 
-- [ ] **Krok 14.1: ADR-022 w `docs/DECISIONS.md`** (format jak ADR-021; wstaw przed szablonem HTML na koncu)
+- [ ] **Krok 14.1: [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) w [`docs/DECISIONS.md`](../../DECISIONS.md)** (format jak [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based); wstaw przed szablonem HTML na koncu)
 
 ```markdown
 ## ADR-022: Architektura zrodel wielokrajowych — deskryptory, rejestry, sidecar, twarda polityka transformacji (etap 0)
@@ -3015,7 +3015,7 @@ git commit -m "refactor(cli): podzial commands.py na moduly per komenda + fasada
 **Konsekwencje:** Zachowanie identyczne (inwariant ~1060 testow bez zmiany asercji); jedyna zmiana obserwowalna to sidecary `.meta.json`. BREAKING dla glebokich importow (tabela w CHANGELOG). Etap 1 (CZ DMR) buduje na fabryce providerow pl/, deskryptorach i polityce transformacji.
 ```
 
-- [ ] **Krok 14.2: CHANGELOG — sekcja `## [Unreleased]`, NA GORZE dodaj (przed wpisami LAZ):**
+- [ ] **Krok 14.2: [CHANGELOG](../../CHANGELOG.md) — sekcja `## [Unreleased]`, NA GORZE dodaj (przed wpisami LAZ):**
 
 ```markdown
 ### Added
@@ -3065,13 +3065,13 @@ git commit -m "refactor(cli): podzial commands.py na moduly per komenda + fasada
 
 Zaktualizuj drzewo o: `sources/` (descriptor, registry, sidecar), `transport/` (http, mosaic), `transform/` (crs), `core/parser_registry.py`, `providers/pl/` (5 modulow + fabryka), podzial `cli/` (7 modulow), adnotacje "landcover_base.py USUNIETY". W sekcji "Ograniczenia" dopisz: "Kazde udane pobranie tworzy sidecar `<plik>.meta.json` (metadane CRS/licencja/nodata)".
 
-- [ ] **Krok 14.4: PROGRESS.md**
+- [ ] **Krok 14.4: [PROGRESS.md](../../PROGRESS.md)**
 
 Tabela statusu: dodaj wiersz "Etap 0 — zrodla wielokrajowe (sources/transform/transport/providers-pl/CLI split/sidecar) | Gotowy | galaz feature/etap0-zrodla-wielokrajowe". Sekcja "Ostatnia sesja": co zrobiono (lista zadan 0-15), stan testow (liczba, pokrycie), nastepny krok: **spec + plan etapu 1 (fundament CZ + DMR)**, decyzja o merge do develop po review.
 
-- [ ] **Krok 14.5: SCOPE.md i IMPLEMENTATION_PROMPT.md**
+- [ ] **Krok 14.5: [SCOPE.md](../../SCOPE.md) i IMPLEMENTATION_PROMPT.md**
 
-Zaktualizuj diagramy struktury (linie z `landcover_base.py`: SCOPE.md:251, IMPLEMENTATION_PROMPT.md:66,218) i sciezki providerow na `providers/pl/*`.
+Zaktualizuj diagramy struktury (linie z `landcover_base.py`: [SCOPE.md](../../SCOPE.md):251, IMPLEMENTATION_PROMPT.md:66,218) i sciezki providerow na `providers/pl/*`.
 
 - [ ] **Krok 14.6: Commit**
 
@@ -3116,7 +3116,7 @@ ls /tmp/kartograf-e2e/nmt_1m/N-34/130/D/d/2/4/
 cat /tmp/kartograf-e2e/nmt_1m/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc.meta.json
 ```
 
-Bez sieci: kryterium 3 pokrywaja testy `TestSidecarWritten` (Zadanie 12) — odnotuj to w PROGRESS.
+Bez sieci: kryterium 3 pokrywaja testy `TestSidecarWritten` (Zadanie 12) — odnotuj to w [PROGRESS](../../PROGRESS.md).
 
 - [ ] **Krok 15.4: Checklist kontraktow (spec sekcja 10)**
 
@@ -3147,7 +3147,7 @@ print("Kontrakty sekcji 10: OK")
 EOF
 ```
 
-- [ ] **Krok 15.5: Aktualizacja PROGRESS.md o wynik weryfikacji + commit koncowy**
+- [ ] **Krok 15.5: Aktualizacja [PROGRESS.md](../../PROGRESS.md) o wynik weryfikacji + commit koncowy**
 
 ```bash
 git add docs/PROGRESS.md

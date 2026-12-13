@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12+, pyproj (CRS transforms), pytest (TDD)
 
-**Design doc:** `docs/superpowers/plans/2026-02-24-pl2000-support-design.md`
+**Design doc:** [`docs/superpowers/plans/2026-02-24-pl2000-support-design.md`](2026-02-24-pl2000-support-design.md)
 
 **Delegation model:** Tasks 1-6 are delegated to subagents. Main agent supervises, reviews, and approves.
 
@@ -1603,8 +1603,8 @@ git commit -m "feat(cli): PL-2000 auto-detection in parse/download commands"
 ## Task 8: Technical Verification & Documentation
 
 **Files:**
-- Modify: `docs/CHANGELOG.md`
-- Modify: `docs/PROGRESS.md`
+- Modify: [`docs/CHANGELOG.md`](../../CHANGELOG.md)
+- Modify: [`docs/PROGRESS.md`](../../PROGRESS.md)
 - Modify: `kartograf/__init__.py` (version bump)
 
 **Depends on:** All previous tasks
@@ -1639,14 +1639,14 @@ kartograf parse 6.179.12.20.2.1
 
 ### Step 5: Update documentation
 
-**CHANGELOG.md** — add v0.5.0 entry:
+**[CHANGELOG.md](../../CHANGELOG.md)** — add v0.5.0 entry:
 - feat(parser): PL-2000 sheet naming system support
 - feat(parser): auto-detection PL-1992 vs PL-2000
 - feat(parser): find_sheets_2000_for_bbox
 - feat(cli): --system parameter for download/landcover
 - feat(storage): PL-2000 directory structure
 
-**PROGRESS.md** — update status table and "Ostatnia sesja"
+**[PROGRESS.md](../../PROGRESS.md)** — update status table and "Ostatnia sesja"
 
 ### Step 6: Commit docs
 

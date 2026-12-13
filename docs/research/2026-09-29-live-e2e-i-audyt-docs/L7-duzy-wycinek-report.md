@@ -5,7 +5,7 @@ zero zmian w kodzie/testach/dokumentacji, `git status` czysty przez cala sesje).
 Katalog roboczy: `<workspace>/Kartograf/e2e-data/2026-09-29-live/L7-duzy-wycinek/`
 (gitignored). **Zadanie jest OFFLINE** — siec zablokowana w skrypcie pomiarowym
 straznikiem na `socket.socket.connect` (dowod: `network_attempts_blocked: []` w kazdym
-z 4 raportow JSON), zasady "kultury wobec uslug publicznych" z `LIVE-COMMON.md` (workers
+z 4 raportow JSON), zasady "kultury wobec uslug publicznych" z [`LIVE-COMMON.md`](LIVE-COMMON.md) (workers
 2, budzet 3 GB) NIE dotycza tego zadania — uzyto `--workers 4` i lacznie ok. 6 GB na
 dysku roboczym (dane lokalne, cache Hydrografu tylko do odczytu, zero ruchu sieciowego).
 
@@ -139,7 +139,7 @@ zgodne z dokumentacja (arkusze GUGiK 5 m: "narozniki na 5k + 2,5 m").
   Pozostale 187 150 157 px nodata (99,87% calego nodata) to R5 (arkusz w ogole
   nieobecny) — zgodne z `missing_r5=1148`.
 - EPSG:5514 — test PROBKOWANY (8000 pikseli/przebieg, transformacja odwrotna punktu +
-  odczyt z arkusza zrodlowego, jak dopuszcza `LIVE-COMMON.md` pkt 3): 4/8000 (`normal_2180`
+  odczyt z arkusza zrodlowego, jak dopuszcza [`LIVE-COMMON.md`](LIVE-COMMON.md) pkt 3): 4/8000 (`normal_2180`
   miala swoj wlasny odpowiednik na poziomie 2180) i 8/8000 (`normal_5514`/`fd256_5514`)
   "niezgodnosci" — wszystkie zweryfikowane recznie jako TA SAMA przyczyna (wewnetrzna
   dziura zrodla, potwierdzona odczytem sasiedztwa 5x5 arkusza), zero prawdziwych

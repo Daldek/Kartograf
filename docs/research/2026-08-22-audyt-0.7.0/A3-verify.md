@@ -40,11 +40,11 @@ Ustalenia [Minor] (A3-6..A3-13) pominiete zgodnie z formatem.
   Skutki: (1) dolny wiersz wyniku lezy pod zasiegiem kafli => caly wiersz `-9999` mimo danych
   z serwera; (2) zasieg pliku rozni sie od zadanego; (3) **czego raport nie zmierzyl**: `merge`
   przenosi bloki pikseli bez resamplingu, wiec TRESC jest przesunieta pasami o maks. 1 piksel
-  (zmierzone -1,4 .. +0,6 m przy 2 m) — czyli ten sam rzad bledu, dla ktorego ADR-024 zakazal
+  (zmierzone -1,4 .. +0,6 m przy 2 m) — czyli ten sam rzad bledu, dla ktorego [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zakazal
   reprojekcji serwerowej (1,25 m), i tak samo niewidoczny w metadanych. Test
   `test_tiling_above_limits_mosaics` (`tests/test_cuzk_client.py:400`) uzywa bboxa 16x16 m przy
   2 m — dokladnej wielokrotnosci piksela — i wypelnia kazdy kafel STALA wartoscia, wiec nie
-  wykrylby ani wiersza nodata, ani przesuniecia tresci. E2E (`docs/research/2026-08-11-etap1-e2e.md`)
+  wykrylby ani wiersza nodata, ani przesuniecia tresci. E2E ([`docs/research/2026-08-11-etap1-e2e.md`](../2026-08-11-etap1-e2e.md))
   tez nie moglo tego pokazac: najwiekszy raster CZ w E2E to 2789x1821 px (krok 4), a kafelkowanie
   wlacza sie dopiero powyzej 4100 px wysokosci — **zaden krok E2E ani weryfikacji ADR-024 nie
   dotknal sciezki kafelkowanej** (grep "kafel/mozaik/4100" w obu raportach: brak).
@@ -81,7 +81,7 @@ Ustalenia [Minor] (A3-6..A3-13) pominiete zgodnie z formatem.
   (`sources/registry.py:310`), ktory pokrywa niemal cale Czechy na wschod od Pilzna, wiec
   `_countries_for_bbox` zwraca `('CZ','PL')` w Pradze, Brnie i Ostrawie. Sam fakt odpytania obu
   krajow jest **swiadomy** (docstring `_countries_for_bbox`: "auto-split zada wtedy obu zrodel,
-  a nie zgaduje granicy"; ADR-023 "Ustalenia dodatkowe" pkt 4; wielokat granicy zaplanowany na
+  a nie zgaduje granicy"; [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) "Ustalenia dodatkowe" pkt 4; wielokat granicy zaplanowany na
   etap 2). Niedokumentowana i asymetryczna jest **konsekwencja**: ADR-023 pkt 4 opisuje wylacznie
   kierunek PL->CUZK i zapewnia, ze skutkiem jest "dodatkowy raster wypelniony nodata (...), **a nie
   blad**"; kierunek CZ->GUGiK konczy sie twardym `DownloadError`, a `max(exit_codes)`
@@ -96,7 +96,7 @@ Ustalenia [Minor] (A3-6..A3-13) pominiete zgodnie z formatem.
   `auto` z >1 krajem: gdy co najmniej jeden kraj zwrocil 0, wypisac ostrzezenie na stderr
   ("brak danych w <kraj> dla tego obszaru — pobrano <kraj2>") i zwrocic 0; `max(exit_codes)`
   zostaje dla jawnego `--country` i dla przypadku, w ktorym padly wszystkie kraje.
-  Dodatkowo jedno zdanie w ADR-023 pkt 4 i w CLAUDE.md (akapit CZ) o symetrii prostokata PL.
+  Dodatkowo jedno zdanie w [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4 i w CLAUDE.md (akapit CZ) o symetrii prostokata PL.
   Test przypinajacy: nowy przypadek w `TestAutoSplitBBox` (bbox praski, `_cmd_download_cz`->0,
   `DownloadManager` rzuca `DownloadError`) => `result == 0` + komunikat na stderr; zaden
   istniejacy test nie przypina dzis semantyki "jeden kraj padl" (sprawdzone: w `TestAutoSplit*`
@@ -210,7 +210,7 @@ Ustalenia [Minor] (A3-6..A3-13) pominiete zgodnie z formatem.
 | ID | Werdykt | Naprawa 0.7.0 | Rozmiar | Ryzyko |
 |----|---------|---------------|---------|--------|
 | A3-1 | CONFIRMED (skutek powazniejszy: przesuniecie tresci do 1,4 m) | TAK | S | niskie |
-| A3-2 | CONFIRMED (odpytanie PL = DESIGN-DECISION/ADR-023 pkt 4; kod wyjscia 1 = blad) | TAK | S | srednie |
+| A3-2 | CONFIRMED (odpytanie PL = DESIGN-DECISION/[ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4; kod wyjscia 1 = blad) | TAK | S | srednie |
 | A3-3 | CONFIRMED | TAK | S | niskie |
 | A3-4 | CONFIRMED | TAK | S | niskie/srednie |
 | A3-5 | DOWNGRADE(Minor) | TAK (utwardzenie) | S | niskie |
@@ -222,11 +222,11 @@ Ustalenia [Minor] (A3-6..A3-13) pominiete zgodnie z formatem.
    "zatrzaskiwany" osobno. Pomiar (`v3_a31c.py`, wartosc piksela = jego northing, bbox
    500 x 181,4 m @ 2 m): blad geolokalizacji tresci **-1,400 .. +0,600 m** na sciezce
    kafelkowanej wobec **0,000 m** na jednokafelkowej. To ten sam rzad wielkosci, dla ktorego
-   ADR-024 zakazal reprojekcji serwerowej (1,25 m), i tak samo niewidoczny w metadanych pliku —
+   [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zakazal reprojekcji serwerowej (1,25 m), i tak samo niewidoczny w metadanych pliku —
    argument, by A3-1 traktowac jako blokujacy wydanie, a nie kosmetyczny.
-2. **[Important] Ani E2E, ani weryfikacja ADR-024 nigdy nie dotknely sciezki kafelkowanej.**
-   Najwiekszy raster CZ w `docs/research/2026-08-11-etap1-e2e.md` to 2789x1821 px (krok 4),
-   a w `docs/research/2026-08-11-adr024-verify-report.md` 2089x2981 px — kafelkowanie wlacza sie
+2. **[Important] Ani E2E, ani weryfikacja [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) nigdy nie dotknely sciezki kafelkowanej.**
+   Najwiekszy raster CZ w [`docs/research/2026-08-11-etap1-e2e.md`](../2026-08-11-etap1-e2e.md) to 2789x1821 px (krok 4),
+   a w [`docs/research/2026-08-11-adr024-verify-report.md`](../2026-08-11-adr024-verify-report.md) 2089x2981 px — kafelkowanie wlacza sie
    dopiero powyzej 4100 px wysokosci. Grep "kafel|mozaik|4100|15000" w obu raportach nie
    zwraca ani jednego pomiaru mozaiki. Wniosek: "E2E 11/11 PASS na zywych danych" nie jest
    dowodem poprawnosci trybu `--bbox` dla obszarow wiekszych niz ~8x30 km; przed 0.7.0 warto

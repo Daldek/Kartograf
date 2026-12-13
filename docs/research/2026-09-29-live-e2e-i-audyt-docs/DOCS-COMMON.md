@@ -1,6 +1,6 @@
 # Wspolne zasady audytu dokumentacji (Kartograf, 2026-09-29)
 
-**Kontekst.** Galaz `develop`, HEAD 152c31e. Dwie fale zmian dotknely dokumentacji: (1) uklad `data/` + `--target-crs` PL (2026-08-28, ADR-026/027) i (2) fala naprawcza "review max" + wycinek PL w bibliotece (2026-09-28; zakres zmian: `git log --oneline 5b5ffa4..152c31e`, pelny opis: `docs/PROGRESS.md` sekcja "Fala naprawcza po review max ..." i `docs/CHANGELOG.md` [0.7.0]). Uzytkownik pyta: **czy zaktualizowano CALA dokumentacje, ktorej dotykaja te zmiany?** W historii projektu dokumenty klamaly czesciej niz kod (kilkanascie przypadkow) — kazde twierdzenie weryfikuj na ZYWYM kodzie.
+**Kontekst.** Galaz `develop`, HEAD 152c31e. Dwie fale zmian dotknely dokumentacji: (1) uklad `data/` + `--target-crs` PL (2026-08-28, [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)/027) i (2) fala naprawcza "review max" + wycinek PL w bibliotece (2026-09-28; zakres zmian: `git log --oneline 5b5ffa4..152c31e`, pelny opis: [`docs/PROGRESS.md`](../../PROGRESS.md) sekcja "Fala naprawcza po review max ..." i [`docs/CHANGELOG.md`](../../CHANGELOG.md) [0.7.0]). Uzytkownik pyta: **czy zaktualizowano CALA dokumentacje, ktorej dotykaja te zmiany?** W historii projektu dokumenty klamaly czesciej niz kod (kilkanascie przypadkow) — kazde twierdzenie weryfikuj na ZYWYM kodzie.
 
 ## Zasady
 - Repo `<workspace>/Kartograf` **TYLKO DO ODCZYTU** — nie zmieniaj niczego, nie commituj. Hydrograf (`<workspace>/Hydrograf`) — tylko odczyt.

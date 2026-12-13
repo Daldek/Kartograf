@@ -22,7 +22,7 @@ Na koncu:
 
 Zasady werdyktow:
 - Domyslnie jestes SCEPTYKIEM: ustalenie jest CONFIRMED tylko gdy sam odtworzyles blad (snippet/test/komenda) albo dla docs — sam porownales tekst z kodem. "Wyglada na prawde" = nie wystarcza; wtedy uruchom reprodukcje.
-- Sprawdz kontekst decyzji: docs/DECISIONS.md (ADR-001..024), CLAUDE.md sekcja "Ograniczenia", docs/SCOPE.md. Jesli zachowanie jest SWIADOMA decyzja — werdykt DESIGN-DECISION (ale jesli docs o tym milcza lub klamia — Naprawa=DOCS-ONLY).
+- Sprawdz kontekst decyzji: [docs/DECISIONS.md](../../DECISIONS.md) ([ADR-001](../../DECISIONS.md#adr-001-flat-layout-instead-of-src-layout)..024), CLAUDE.md sekcja "Ograniczenia", [docs/SCOPE.md](../../SCOPE.md). Jesli zachowanie jest SWIADOMA decyzja — werdykt DESIGN-DECISION (ale jesli docs o tym milcza lub klamia — Naprawa=DOCS-ONLY).
 - "Naprawa przed wydaniem: TAK" tylko gdy: blad jest realny, naprawa jest lokalna i testowalna, ryzyko regresji <= srednie. Duze refaktory (np. ujednolicenie retry we wszystkich providerach, zmiana hierarchii wyjatkow, zmiana publicznego API) => NIE (odlozyc) z uzasadnieniem, nawet jesli ustalenie jest sluszne.
 - NIE modyfikuj plikow w repo. Tylko czytasz, uruchamiasz snippety offline (`.venv/bin/python`, `.venv/bin/python -m pytest ... -p no:cacheprovider`, `.venv/bin/kartograf --help`), piszesz raport. Pliki tymczasowe tylko w scratchpadzie.
 - Jezyk: polski bez diakrytykow.

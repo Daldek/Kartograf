@@ -16,7 +16,7 @@ zapisują we własnych raportach.
 
 Sprawdzić w praktyce, na prawdziwych danych GUGiK, trzy rzeczy:
 
-1. **Wybór pliku arkusza** (ADR-028): czy dla nietypowych arkuszy program
+1. **Wybór pliku arkusza** ([ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)): czy dla nietypowych arkuszy program
    bierze plik, który według reguły powinien wygrać: zgodne godło, układ
    i rozdzielczość, potem najnowsza `aktualnosc`, potem `dt_pzgik`, potem URL.
 2. **Sidecary `<plik>.meta.json`:** czy każde pole opisuje FAKTYCZNY plik,
@@ -110,7 +110,7 @@ Dla każdego pobranego pliku:
 - **W5** Pion w sidecarze = pion warstwy, z której pochodzi rekord
   (KRON86 = EPSG:9650; EVRF2007 dla PL wg deskryptora).
 - **W6** `nodata` w sidecarze = `NODATA_value` / nodata pliku.
-- **W7** Ścieżka zgodna z ADR-026 (`<produkt>/<kraj>_<uklad>_..._<vcrs>`),
+- **W7** Ścieżka zgodna z [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (`<produkt>/<kraj>_<uklad>_..._<vcrs>`),
   `<uklad>` z godła pliku (LAZ: z `uklad_xy` kafla).
 - **W8** Zasięg pliku pokrywa godło (bbox arkusza z `kartograf parse`).
 - **W9** `request` w sidecarze opisuje faktyczne żądanie (godło/bbox,
@@ -141,8 +141,8 @@ w trakcie rundy) · **wycofane**.
 |----|-----------|--------|--------|
 | E1 | Każdy przypadek C ma wyrocznię zapisaną PRZED uruchomieniem CLI. | aktywne | cykl F2 |
 | E2 | Każdy FAIL ma surowy dowód (body skorowidza, nagłówek pliku, sidecar) zapisany w katalogu danych i zacytowany w raporcie. | aktywne | cykl F1/F5 |
-| E3 | Sidecar opisuje faktyczny plik (W3–W6), nie żądanie. | aktywne | ADR-026/028 |
-| E4 | Wybór pliku arkusza zgodny z ADR-028 dla C1–C4, C8, C9, C12. | aktywne | ADR-028 |
+| E3 | Sidecar opisuje faktyczny plik (W3–W6), nie żądanie. | aktywne | [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)/028 |
+| E4 | Wybór pliku arkusza zgodny z [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) dla C1–C4, C8, C9, C12. | aktywne | ADR-028 |
 | E5 | Kod wyjścia i komunikaty zgodne z CLAUDE.md (W11). | aktywne | CLAUDE.md |
 | E6 | Każdy FAIL i każdy nowy wzorzec danych kończy się testem offline na surowej fixturze, z dowodem mutacyjnym. | aktywne | cykl F7 |
 | E7 | Dane tylko w katalogu danych, `--output` jawny, cache SQLite w repo. | aktywne | CLAUDE.md |
@@ -151,22 +151,22 @@ w trakcie rundy) · **wycofane**.
 | E10 | Kazde zapytanie sieciowe, ktore konczy tor bledem (indeks arkuszy CUZK, TERYT BDOT10k, GetCapabilities skorowidza), ma te sama polityke ponowien co pobieranie pliku i timeout zgodny z CLAUDE.md. | nowe (2026-10-06) | review-2 N3, N5 |
 | E11 | Wartosci `uklad_xy`/ukladu w rekordach GUGiK (skorowidz i WFS LAZ) sa zapisywane w raportach E2E dokladnie (z bialymi znakami i wielkoscia liter) — rozstrzygaja, czy rozjazd trzech parserow (review-1 D3) dotyczy realnych danych. | nowe (2026-10-06) | review-1 D3 |
 | E12 | Wariant orto (RGB/CIR/B-W) jest czescia tozsamosci pliku: rozne warianty nie dziela sciezki, skip nie zwraca innego wariantu niz zadany. | nowe (2026-10-06) | E2E-B C12-f (FAIL) |
-| E13 | Wybor rekordu `full_sheet=false` (niepelny arkusz) jest widoczny: `Warning:` w CLI i `extra.source.full_sheet` w sidecarze arkusza oraz w `extra.sheet_sources` wycinka. Regula wyboru ADR-028 (najnowsza kampania) bez zmian — zmiana reguly wymaga decyzji uzytkownika. | nowe (2026-10-06) | E2E-B C12-a, C14-b; E2E-A C5, C10d |
+| E13 | Wybor rekordu `full_sheet=false` (niepelny arkusz) jest widoczny: `Warning:` w CLI i `extra.source.full_sheet` w sidecarze arkusza oraz w `extra.sheet_sources` wycinka. Regula wyboru [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (najnowsza kampania) bez zmian — zmiana reguly wymaga decyzji uzytkownika. | nowe (2026-10-06) | E2E-B C12-a, C14-b; E2E-A C5, C10d |
 | E14 | `--force` omija ODCZYT cache rekordow, ale ZAPISUJE swiezo wybrany rekord (kolejne uruchomienie bez `--force` dostaje nowy rekord). | nowe (2026-10-06) | E2E-B C15 |
 | E15 | Komunikat przy skip mowi o skip (nie `Downloaded to`); pusty wycinek (`all_nodata`) jest zapisany w sidecarze i ostrzezenie powtarza sie przy skip. | nowe (2026-10-06) | E2E-B C17 |
 | E16 | Sidecar LAZ `request` zapisuje `year` i `min_density`; dokumentacja mowi, ze `gestosc`/`--min-density` to wartosc NOMINALNA GUGiK (faktyczna bywa kilkukrotnie wyzsza). | nowe (2026-10-06) | E2E-B C13-f |
-| E17 | Plik PL-2000 opublikowany przez GUGiK we wspolrzednych EPSG:2180 (strefa 7, niecalkowity `cellsize`): sidecar `horizontal_crs` = uklad pliku (EPSG:2180), `extra.source.uklad` = deklaracja rekordu, `Warning:`; segment sciezki wg godla (ADR-026) — zachowanie udokumentowane w CLAUDE.md. | nowe (2026-10-06) | E2E-A C6b/C6h (UWAGA, kod poprawny) |
+| E17 | Plik PL-2000 opublikowany przez GUGiK we wspolrzednych EPSG:2180 (strefa 7, niecalkowity `cellsize`): sidecar `horizontal_crs` = uklad pliku (EPSG:2180), `extra.source.uklad` = deklaracja rekordu, `Warning:`; segment sciezki wg godla ([ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)) — zachowanie udokumentowane w CLAUDE.md. | nowe (2026-10-06) | E2E-A C6b/C6h (UWAGA, kod poprawny) |
 | E18 | Testy offline wyboru rekordu korzystaja z SUROWYCH body z tej rundy (C1b, C3, C6, C9, C10g, C12, C13, C14) — kazdy z dowodem mutacyjnym. | nowe (2026-10-06) | E6 + raporty E2E |
 
 ## 7. Podział pracy
 
 | Rola | Model | Zakres | Raport |
 |------|-------|--------|--------|
-| E2E-A | Sonnet | NMT i NMPT: C1–C11, C16 (PL-1992/2000, KRON86/EVRF2007, 1 m/5 m, sidecary ASC) | `e2e-a-nmt.md` |
-| E2E-B | Sonnet | Orto, LAZ, wycinek, cache: C12–C15, C17 | `e2e-b-orto-laz-wycinek.md` |
-| Review-1 | Fable | Zduplikowana logika, overengineering | `review-1-duplikacje.md` |
-| Review-2 | Fable | Deklaracje (CLAUDE.md, ARCHITECTURE, ADR, docstringi, `--help`) vs faktyczny kod | `review-2-deklaracje.md` |
-| Koordynator | Opus | Ten dokument, weryfikacja znalezisk, F6–F9, raport końcowy | `raport-koncowy.md` |
+| E2E-A | Sonnet | NMT i NMPT: C1–C11, C16 (PL-1992/2000, KRON86/EVRF2007, 1 m/5 m, sidecary ASC) | [`e2e-a-nmt.md`](e2e-a-nmt.md) |
+| E2E-B | Sonnet | Orto, LAZ, wycinek, cache: C12–C15, C17 | [`e2e-b-orto-laz-wycinek.md`](e2e-b-orto-laz-wycinek.md) |
+| Review-1 | Fable | Zduplikowana logika, overengineering | [`review-1-duplikacje.md`](review-1-duplikacje.md) |
+| Review-2 | Fable | Deklaracje (CLAUDE.md, [ARCHITECTURE](../../ARCHITECTURE.md), ADR, docstringi, `--help`) vs faktyczny kod | [`review-2-deklaracje.md`](review-2-deklaracje.md) |
+| Koordynator | Opus | Ten dokument, weryfikacja znalezisk, F6–F9, raport końcowy | [`raport-koncowy.md`](raport-koncowy.md) |
 
 ## 7a. Ponowny przebieg na żywo (F9) — zakres
 
@@ -190,26 +190,26 @@ Po scaleniu `fix/review-2026-10-06` do `develop` (Sonnet, dane w katalogu danych
 - **2026-10-06, zamkniecie rundy** — fala C (E17 `Warning:` w CLI, D16
   `--force` CZ = refresh, N11, N17, errata dokumentacji). Merge
   `9c47988` do `develop`: 2216 testow offline. **F9: 9/9 PASS**
-  (`live-f9.md`) — E9, E12–E17 potwierdzone na zywo. Zmiana kontraktu
+  ([`live-f9.md`](live-f9.md)) — E9, E12–E17 potwierdzone na zywo. Zmiana kontraktu
   F9 po fakcie: cache SQLite dla testow cache NIE na udziale sieciowym CIFS (WAL
   -> `database is locked`), tylko lokalny katalog (zgodnie z CLAUDE.md;
   blad w zleceniu koordynatora). Otwarte: decyzja uzytkownika o regule
   niepelnego arkusza (E13 daje tylko widocznosc) i backlog —
-  `raport-koncowy.md` sekcje 4–5. Status wszystkich E: spelnione,
+  [`raport-koncowy.md`](raport-koncowy.md) sekcje 4–5. Status wszystkich E: spelnione,
   poza E13 w czesci "czy niepelny arkusz powinien wygrywac" (decyzja).
 
 - **2026-10-06, po falach A i B** — fala A (`fix/review-2026-10-06`, 6
   zadan: D8/N7, D1/N9, N5, N1, N8, N6) i fala B (8 zadan: E12–E17, N3, D3)
-  zaimplementowane TDD z dowodami mutacyjnymi (`impl-fala-a.md`,
-  `impl-fala-b.md`); 28 testow regresyjnych na surowych body z tej rundy
-  (`impl-fixtury.md`, E18). Koordynator powtorzyl niezaleznie 5 mutacji
+  zaimplementowane TDD z dowodami mutacyjnymi ([`impl-fala-a.md`](impl-fala-a.md),
+  [`impl-fala-b.md`](impl-fala-b.md)); 28 testow regresyjnych na surowych body z tej rundy
+  ([`impl-fixtury.md`](impl-fixtury.md), E18). Koordynator powtorzyl niezaleznie 5 mutacji
   (A1, A4, M3, B1, B3) — wszystkie wykryte. Suita: 2105 -> 2206 offline.
   Status wymagan: E8, E9, E10 (czesciowo: GetCapabilities N3, CUZK query,
   TERYT), E12, E14, E15, E16, E18 — spelnione offline; E13 i E17 —
   spelnione offline, E17 `Warning:` w fali C; wszystkie czekaja na F9
   (sekcja 7a). E11 rozstrzygniete (D3 naprawione mimo braku w danych —
   kafel/rekord z nierozpoznanym ukladem jest odrzucany).
-- Zauwazony problem procesu: agent fali A przepisal `docs/DECISIONS.md`
+- Zauwazony problem procesu: agent fali A przepisal [`docs/DECISIONS.md`](../../DECISIONS.md)
   z CRLF na LF (2740 linii diffu przy 5 liniach zmiany) — przywrocone,
   kolejne zlecenia zawieraja ostrzezenie o CRLF.
 

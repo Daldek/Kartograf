@@ -20,7 +20,7 @@ Stan galezi: **71 commitow** od `ff145a9` (`git log --oneline ff145a9..HEAD | wc
   Wybrano `try/finally` zamiast `with ... as resp`, bo istniejace testy podstawiaja
   `Mock()` (bez `__enter__`) — efekt identyczny, zero churnu w 6 testach.
 
-**Pliki:** `kartograf/auth/client.py`, `tests/test_auth_client.py`, `docs/CHANGELOG.md`.
+**Pliki:** `kartograf/auth/client.py`, `tests/test_auth_client.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md).
 
 **TDD Evidence**
 - RED: `pytest tests/test_auth_client.py -k "concurrent_first_instantiation or second_instance_reuses or fail_proxy_reaps or cleanup_waits_after_kill or closes_streamed"`
@@ -53,7 +53,7 @@ po naprawie `pgrep kartograf.auth.proxy` po przebiegu jest pusty.
 - Docstring `do_POST` opisuje obie sciezki i polityke tokena; komentarz przy
   `ALLOWED_HOST_SUFFIXES` zaktualizowany.
 
-**Pliki:** `kartograf/auth/proxy.py`, `tests/test_auth_proxy.py`, `docs/CHANGELOG.md`, `README.md`.
+**Pliki:** `kartograf/auth/proxy.py`, `tests/test_auth_proxy.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md), `README.md`.
 
 **TDD Evidence**
 - RED: `pytest tests/test_auth_proxy.py -k "download_foreign_https or download_allowed_host_gets_token or download_rejects_http_scheme"`
@@ -70,7 +70,7 @@ po naprawie `pgrep kartograf.auth.proxy` po przebiegu jest pusty.
 `test_download_rejects_http_scheme_foreign_host` i `..._allowed_host` (403, `requests.get`
 niewolany, token niepobierany).
 
-**Docs:** CHANGELOG — Breaking A4-10 przeformulowany ("token trafia wylacznie do hostow
+**Docs:** [CHANGELOG](../../CHANGELOG.md) — Breaking A4-10 przeformulowany ("token trafia wylacznie do hostow
 `*.copernicus.eu`/`*.eea.europa.eu`: `/proxy` i `/download` przyjmuja tylko https, a
 `/proxy` odrzuca kazdy host spoza listy") = realizacja rowniez punktu F-5; nowy wpis w
 Fixed opisujacy forward bez tokena. README (sekcja Bezpieczenstwo) zdanie "proxy pobiera
@@ -85,7 +85,7 @@ dane samo, wylacznie z hostow ..." bylo po tej zmianie nieprawda — poprawione.
 **Co:** `kartograf/cli/download_cmd.py` (~l. 514) — nowa tresc:
 `Warning: nie pobrano danych z {failed} dla tego obszaru (brak pokrycia albo awaria zrodla — patrz Error wyzej) — pobrano {ok} (prostokatne obwiednie krajow, ADR-023 pkt 4-5)`.
 
-**Pliki:** `kartograf/cli/download_cmd.py`, `tests/test_cli.py` (2 asercje), `docs/CHANGELOG.md` (A3-2).
+**Pliki:** `kartograf/cli/download_cmd.py`, `tests/test_cli.py` (2 asercje), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (A3-2).
 
 **TDD Evidence**
 - RED (asercje przepiete pierwsze): `pytest tests/test_cli.py -k "cz_failure_does_not_skip_pl_and_warns or pl_failure_with_cz_success_warns"`
@@ -102,7 +102,7 @@ dane samo, wylacznie z hostow ..." bylo po tej zmianie nieprawda — poprawione.
 - `CLAUDE.md`: "Timeouty domyslne: 30 s dla NMT/NMPT (GUGiK) i discovery WFS w LAZ;
   60 s dla Ortofoto, kafli LAZ, CORINE (bbox/godlo), CUZK i SoilGrids przez godlo;
   120 s dla BDOT10k (wszystkie tryby), CORINE przez TERYT oraz SoilGrids przez bbox i HSG".
-- `docs/SCOPE.md`: analogicznie (styl pliku: z diakrytykami).
+- [`docs/SCOPE.md`](../../SCOPE.md): analogicznie (styl pliku: z diakrytykami).
 - `docs/IMPLEMENTATION_PROMPT.md:118`: BDOT10k `120s` (usuniete nieosiagalne
   "/ 30s (WMS TERYT)"); wiersz CLMS: `60s (przez TERYT: 120s)` — bez tego tabela dalej
   rozjezdzalaby sie z 13.4.
@@ -124,7 +124,7 @@ dane samo, wylacznie z hostow ..." bylo po tej zmianie nieprawda — poprawione.
 - `docs/DEVELOPMENT_STANDARDS.md:323` "(1402 testy)" -> "(1716 testow)" (patrz nizej — nie 1708).
 - `docs/DECISIONS.md:920` "(21 punktow)" -> "(22 punkty)"; plik ma CRLF — koncowki
   zachowane (sprawdzone `git diff | cat -A`: `^M$` po obu stronach).
-- `docs/CHANGELOG.md` Breaking A4-10 — zrobione w commicie F-2 (ta sama fraza).
+- [`docs/CHANGELOG.md`](../../CHANGELOG.md) Breaking A4-10 — zrobione w commicie F-2 (ta sama fraza).
 - `tests/test_sheet_parser.py` (3 docstringi) -> "sekcja A (wiersze 0-5, kolumny 0-5)",
   "C (wiersze 6-11, kolumny 0-5)", "D (wiersze 6-11, kolumny 6-11)"; skrocone o
   "dla skali ... w", bo pelne brzmienie z briefu lamalo limit 88 znakow (ruff E501).
@@ -165,9 +165,9 @@ Fala dolozyla 8 testow (5 w `test_auth_client.py`, netto 3 w `test_auth_proxy.py
 suite ma **1716 collected** (1708 passed + 8 deselected `live`). Literalne wykonanie F-5
 ("1402 -> 1708") zostawiloby w 8 miejscach liczbe, ktora po tej samej fali przestaje byc
 prawdziwa. Zaktualizowalem wiec kazde miejsce, gdzie 1708 opisuje AKTUALNY rozmiar suity:
-`README.md` (x2), `docs/PRD.md`, `docs/SCOPE.md` (x2, w tym wiersz rewizji 3.8 "liczby
-1716/93%"), `docs/DEVELOPMENT_STANDARDS.md` (x2), `docs/CHANGELOG.md` (wpis Tests, z
-rozbiciem "1708 po 26 zadaniach + 8 w fali"), `docs/PROGRESS.md` (x2). Liczba 1708
+`README.md` (x2), [`docs/PRD.md`](../../PRD.md), [`docs/SCOPE.md`](../../SCOPE.md) (x2, w tym wiersz rewizji 3.8 "liczby
+1716/93%"), `docs/DEVELOPMENT_STANDARDS.md` (x2), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (wpis Tests, z
+rozbiciem "1708 po 26 zadaniach + 8 w fali"), [`docs/PROGRESS.md`](../../PROGRESS.md) (x2). Liczba 1708
 zostaje wylacznie tam, gdzie jest opisem stanu SPRZED fali. Jesli kontroler woli scisly
 zakres — do cofniecia jest 8 linii w 6 plikach.
 
@@ -191,10 +191,10 @@ zakres — do cofniecia jest 8 linii w 6 plikach.
 17 plikow, +384/-96. Kod: `auth/client.py`, `auth/proxy.py`, `cli/download_cmd.py`
 (1 komunikat), `download/manager.py` (sam docstring). Testy: `test_auth_client.py`,
 `test_auth_proxy.py`, `test_cli.py` (2 asercje), `test_sheet_parser.py` (3 docstringi).
-Docs: CLAUDE, README, PRD, SCOPE, PROGRESS, CHANGELOG, DECISIONS, DEVELOPMENT_STANDARDS,
+Docs: CLAUDE, README, [PRD](../../PRD.md), [SCOPE](../../SCOPE.md), [PROGRESS](../../PROGRESS.md), [CHANGELOG](../../CHANGELOG.md), [DECISIONS](../../DECISIONS.md), DEVELOPMENT_STANDARDS,
 IMPLEMENTATION_PROMPT. Nic poza lista F-1..F-7 (wyjatki opisane wyzej: README
 "Bezpieczenstwo" jako skutek F-2, przepiecie 5 testow na stan klasowy jako skutek F-1,
-liczba 1716). Kontrakty ADR-022/023/024 nietkniete (sidecar, `exportImage`, lokalny warp
+liczba 1716). Kontrakty [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)/023/024 nietkniete (sidecar, `exportImage`, lokalny warp
 poza diffem). Wersja nadal `0.7.0-dev`, `pyproject.toml` niezmieniony, `.superpowers/`
 niecommitowany. Konwencje znakow: CLAUDE 2->2 diakrytyki, DEVELOPMENT_STANDARDS/
 IMPLEMENTATION_PROMPT 0->0, DECISIONS 23->23 + CRLF, SCOPE/README/PRD z diakrytykami.

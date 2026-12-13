@@ -1,7 +1,7 @@
 # Fala naprawcza A — implementacja (2026-10-06)
 
 Galaz `fix/review-2026-10-06` (worktree `Kartograf-fix`), baza `ce2ef40`.
-Zrodla znalezisk: `review-1-duplikacje.md` (D1, D8), `review-2-deklaracje.md`
+Zrodla znalezisk: [`review-1-duplikacje.md`](review-1-duplikacje.md) (D1, D8), [`review-2-deklaracje.md`](review-2-deklaracje.md)
 (N1, N5, N6, N7, N8, N9). Kazde zadanie TDD: test czerwony na kodzie bazowym
 z wlasciwego powodu -> minimalna zmiana -> zielony -> mutacja (cofniecie
 naprawy) -> test znow czerwony -> przywrocenie.
@@ -25,8 +25,8 @@ naprawy) -> test znow czerwony -> przywrocenie.
   `_warp_to_grid`) oraz zbedne importy. Docstringi: `_export_raster`,
   modul `transform/raster.py`, filtr GDAL w `raster.py` (przejal opis
   z kopii CZ), komentarz `_tile_grid` w `cuzk/client.py`. Docs:
-  ARCHITECTURE sekcja 3 pkt 3 i "Nieudana budowa a poprzedni wynik",
-  ADR-027 Konsekwencje (korekta 2026-10-06).
+  [ARCHITECTURE sekcja 3](../../ARCHITECTURE.md#3-data-contracts) pkt 3 i "Nieudana budowa a poprzedni wynik",
+  [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) Konsekwencje (korekta 2026-10-06).
 - **Test:** `tests/test_cuzk_dmr.py::TestHorizontalReprojection::test_failed_warp_keeps_previous_output[bbox|godlo]`
   — pod sciezka wyniku lezy "poprzedni wynik", serwer (mock `export_image`)
   zwraca nieczytelny plik natywny -> `RasterioIOError`; poprzedni plik
@@ -115,7 +115,7 @@ naprawy) -> test znow czerwony -> przywrocenie.
   `_extract_gpkg_from_zip` nadaje `.gpkg`). Dotyczy tez bbox/godlo (oba
   koncza w `download_by_admin_unit`). `LandCoverManager` pisze sidecar
   obok zwroconej sciezki, CLI drukuje zwrocona sciezke — bez zmian w
-  managerze. Docs: ARCHITECTURE 4.8, README (Formaty), docstring.
+  managerze. Docs: [ARCHITECTURE 4.8](../../ARCHITECTURE.md#48-land-cover-and-soils-bdot10k-bdoo-corine-zabaged-data50-data250-soilgrids), README (Formaty), docstring.
 - **Test:** `tests/test_landcover.py::TestBdot10kShpFormat`:
   `test_cli_saves_shp_package_as_zip` (koncowy: `kartograf landcover
   download --source bdot10k --teryt 1465 --format SHP -o tmp`, mock sesji
@@ -150,7 +150,7 @@ naprawy) -> test znow czerwony -> przywrocenie.
   (blad pobrania): <godla> — ponow pobranie` + linia szczegolow dla
   KAZDEGO nieudanego kafla (posortowane po godle/URL, bo `as_completed`
   daje kolejnosc niedeterministyczna); kod 1 bez zmian. CLAUDE.md (LAZ)
-  i ARCHITECTURE 4.7: zdanie o kodzie wyjscia pobierania kafli.
+  i [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz): zdanie o kodzie wyjscia pobierania kafli.
 - **Test:** `tests/test_cli.py::TestCmdDownloadLaz::test_laz_tile_failures_are_error_with_full_list`
   — 8 kafli, 7 pada `DownloadError`; kod 1, brak `Warning:`, jest
   `Error: 7 z 8 kafli LAZ nie pobrano`, wszystkie 7 godel w stderr,

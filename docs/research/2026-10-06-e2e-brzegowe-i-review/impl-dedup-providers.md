@@ -1,7 +1,7 @@
 # Implementacja deduplikacji: providery i transport (2026-10-07)
 
 Galaz `refactor/dedup-providers` (od `develop` a7bf7a8). Zrodlo:
-`review-1-duplikacje.md`, zakres D1, D2, D6, D9, D13, D19. Bez sieci.
+[`review-1-duplikacje.md`](review-1-duplikacje.md), zakres D1, D2, D6, D9, D13, D19. Bez sieci.
 
 Bramki: suita offline 2216 -> **2227 passed** (16 `live` odznaczonych),
 `ruff check` + `ruff format --check` czyste, mypy **32 bledy — lista bez
@@ -179,8 +179,8 @@ Wycinek PL pod tymi mutacjami nie pada, bo ma jeszcze wlasna kopie.
 - **BDOT10k ZIP przez plik zamiast `BytesIO`** (propozycja review) —
   zmiana zuzycia pamieci, nie deduplikacja; hak `save=` to umozliwia.
 - `storage.py:407` `rename` (rozjazd pkt 3) — `download/*`.
-- Historyczne wzmianki `_download_with_retry` w `docs/DECISIONS.md`
-  (ADR z 2026-02/03) i `docs/PROGRESS.md` — zapis historii, bez zmian.
+- Historyczne wzmianki `_download_with_retry` w [`docs/DECISIONS.md`](../../DECISIONS.md)
+  (ADR z 2026-02/03) i [`docs/PROGRESS.md`](../../PROGRESS.md) — zapis historii, bez zmian.
 
 ## Bilans linii (`git diff --stat a7bf7a8..6f5c868`)
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-09-28, repo `develop` @ `81e71cb` (clean tree, nothing tracked modified by this audit)
 - **Auditor:** pre-flight agent (opus), single reader of the whole plan (3196 lines) + spec
-  `docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`
+  [`docs/research/2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md`](../2026-08-28-uklad-data-target-crs-pl/2026-08-30-code-review-max.md)
 - **Method (evidence, not reading):**
   1. Every file:line / symbol / helper / fixture the plan names was checked against live code (see "Anchors verified" at the end).
   2. **Full simulation**: a scratch copy of `kartograf/` + `tests/` + `pyproject.toml`
@@ -26,12 +26,12 @@ Counts: **BLOCKING 2 · IMPORTANT 5 · MINOR 14**.
 |---|---|---|---|---|
 | 1 | 8 | `CLAUDE.md` | 1: `--force` sentence L297-298; 8: module tree L90-92 (`cutout.py` line) | OK, disjoint hunks |
 | 1 | 9 | `CLAUDE.md` `--target-crs` PL bullet | 1: L297-298; 9: "`EPSG:2180` = sam crop" L294 | OK |
-| 1 | 10 | `CLAUDE.md`, `docs/DECISIONS.md` | 1: L297-298 + ADR-027 L1036-1038/L1046-1048; 10: "failed arkusz = kod 1" L294 + new paragraph appended after ADR-027 Konsekwencje | OK (10 appends after the text 1 rewrote) |
+| 1 | 10 | `CLAUDE.md`, [`docs/DECISIONS.md`](../../DECISIONS.md) | 1: L297-298 + [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) L1036-1038/L1046-1048; 10: "failed arkusz = kod 1" L294 + new paragraph appended after ADR-027 Konsekwencje | OK (10 appends after the text 1 rewrote) |
 | 1 | 15 | `CLAUDE.md` | 15: L112-115 (data layout) | OK |
-| 1 | 17 | `CLAUDE.md`, `DECISIONS.md` | 17 greps for strings 1 removes (`odswiez albo nic` ...) | OK — today the grep hits exactly the 4 lines 1 rewrites (verified) |
+| 1 | 17 | `CLAUDE.md`, [`DECISIONS.md`](../../DECISIONS.md) | 17 greps for strings 1 removes (`odswiez albo nic` ...) | OK — today the grep hits exactly the 4 lines 1 rewrites (verified) |
 | 9 | 10 | `CLAUDE.md` L294 (same sentence) | both rewrite substrings of one sentence | OK if applied on current text (both give substrings, not whole lines) |
 | 8 | 9, 10, 15, 17 | `CLAUDE.md` | tree / bullet / layout / review | OK — but "Mapa plikow" says CLAUDE.md only in 1, 17 → **P-13** |
-| 10 | 17 | `DECISIONS.md` ADR-027 | 10 addendum R5; 17 second addendum | OK |
+| 10 | 17 | [`DECISIONS.md`](../../DECISIONS.md) [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) | 10 addendum R5; 17 second addendum | OK |
 | 2 | 3 | `transport/mosaic.py`, `tests/test_transport_mosaic.py` | 2: sequential metadata loop + `merge(paths)`; 3 adds `transforms` + `snap_to_source_grid`; test imports `os, sys` (2) + `logging` (3) | OK (simulated RED/GREEN) |
 | 3 | 4 | `mosaic.py` metadata loop | 3's `_snap_outward(bounds, paths, transforms)` consumes `transforms`; 4 rewrites the loop to `metas` without saying to keep/derive `transforms` | **P-20** (MINOR) |
 | 2 | 4 | fd tests | 2: headroom 64; 4: headroom 160 | 160 masks mutation 4 → **P-05** |
@@ -66,7 +66,7 @@ Counts: **BLOCKING 2 · IMPORTANT 5 · MINOR 14**.
 | 15 | 16 | `FileStorage._subdir` / `_resolved_subdir` | 15 reads `self._subdir`, 16 changes where the template comes from (`laz` → registry, same string) | OK |
 | 14 | 7, 8 | `SourceDescriptor.resolve_subdir` | manager passes provider vcrs; `prepare_pl_cutout` validates vcrs first | OK |
 | 14 | 15, 16 | `resolve_subdir` | 15 removes the CLI LAZ call; 16 does not call it | OK |
-| all | all | `docs/CHANGELOG.md` 0.7.0 `### Added/Changed/Fixed/Tests` | sections exist (L154/L298/L423/L542) | OK |
+| all | all | [`docs/CHANGELOG.md`](../../CHANGELOG.md) 0.7.0 `### Added/Changed/Fixed/Tests` | sections exist (L154/L298/L423/L542) | OK |
 
 ---
 
@@ -75,11 +75,11 @@ Counts: **BLOCKING 2 · IMPORTANT 5 · MINOR 14**.
 | Zad. | Verdict | Notes (simulated) |
 |---|---|---|
 | 0 | done (HEAD `81e71cb`) | Expected line "`1787 passed` (+ deselected `live`)" is inaccurate: default `pytest tests/ -q` does **not** deselect `live` (no `addopts -m`), 1787 includes 8 network tests; offline = 1779 → **P-16** |
-| 1 | OK | Old texts match CLAUDE.md L297-298 and DECISIONS.md L1036-1038 / L1046-1048 byte-for-byte; new texts true vs code (CZ deletes: `dmr.py:557-558`, `client.py:186`); Step 5 grep today returns exactly those 4 lines |
+| 1 | OK | Old texts match CLAUDE.md L297-298 and [DECISIONS.md](../../DECISIONS.md) L1036-1038 / L1046-1048 byte-for-byte; new texts true vs code (CZ deletes: `dmr.py:557-558`, `client.py:186`); Step 5 grep today returns exactly those 4 lines |
 | 2 | OK | RED = `Too many open files` (t065.tif), GREEN; ExitStack mutation FAILs; CZ tests green |
 | 3 | OK (ruff) | RED `TypeError`, GREEN; mutations 1-4 all FAIL as claimed; code has 3 × `zip()` without `strict=` (B905 enabled) → **P-11** |
 | 4 | **Broken** | Specified CRS check makes its own `test_assign_crs_merges_sources_with_and_without_prj` FAIL → **P-01**; mutation 4 survives at headroom 160 → **P-05**; mutation 5 fails at write, not at the `driver` assertion → **P-17**; `metas` vs `transforms` → **P-20** |
-| 5 | OK (claims) | RED (6 missing) / GREEN; sanity condition holds for all 6 (310-427 points each); mutation FAILs; no existing test breaks (full run with the change: 1779 pass). Fix adds 10 sheets of which 4 do **not** intersect the bbox → Step 4 rule and CHANGELOG wording → **P-08**, **P-15** |
+| 5 | OK (claims) | RED (6 missing) / GREEN; sanity condition holds for all 6 (310-427 points each); mutation FAILs; no existing test breaks (full run with the change: 1779 pass). Fix adds 10 sheets of which 4 do **not** intersect the bbox → Step 4 rule and [CHANGELOG](../../CHANGELOG.md) wording → **P-08**, **P-15** |
 | 6 | OK (claim) | RED/GREEN; full suite green; mutation (1) claims "test managera FAIL" — false → **P-10** |
 | 7 | **Mutation dead** | RED/GREEN; mutation (1) FAILs 3 tests; (2) (lazy/generator) FAILs 5; **(3) survives** (all 9 tests pass) → **P-06** |
 | 8 | **1 broken test** | cutout.py extracted verbatim imports and works; full suite: 1 failure `test_without_target_crs_behaviour_unchanged` → **P-04**; after fixing it, 33/33 cutout tests green; all 4 mutations FAIL as claimed; mypy: no new errors; re-pointing instructions imprecise → **P-12** |
@@ -316,7 +316,7 @@ fail for legitimate envelope over-selection. In the cutout flow, over-selected s
 can appear in `missing_sheets`/`Warning:` although they lie outside the user's area.
 
 **Correction:** L873: "nowy arkusz musi przecinac obwiednie WGS84 bboxa; arkusze poza bboxem w 2180 to znana nadmiarowa
-selekcja obwiedni (zmierzone: +4 dla bboxa z testu)"; mention over-selection in the CHANGELOG entry (L880-886).
+selekcja obwiedni (zmierzone: +4 dla bboxa z testu)"; mention over-selection in the [CHANGELOG](../../CHANGELOG.md) entry (L880-886).
 
 ### P-09 — MINOR — Zad. 15: mutation (1) attribution
 
@@ -353,8 +353,8 @@ it: `cuzk/client.py:283`, `parser_2000.py:186`); combine the two `with` in Zad. 
 
 ### P-13 — MINOR — "Mapa plikow" is incomplete
 
-L82 lists `CLAUDE.md`/`DECISIONS.md` for tasks 1, 17 only; CLAUDE.md is also edited by 8, 9, 10, 15 and DECISIONS.md by 10.
-L94 says "reszta w 17", but README.md is edited in 8 and ARCHITECTURE.md in 15. Update the map.
+L82 lists `CLAUDE.md`/[`DECISIONS.md`](../../DECISIONS.md) for tasks 1, 17 only; CLAUDE.md is also edited by 8, 9, 10, 15 and DECISIONS.md by 10.
+L94 says "reszta w 17", but README.md is edited in 8 and [ARCHITECTURE.md](../../ARCHITECTURE.md) in 15. Update the map.
 
 ### P-14 — MINOR — Zad. 10 leaves Zad. 8's `run_pl_cutout` docstring false
 
@@ -369,7 +369,7 @@ own 4-corner `parser_2000._transform_bbox_to_wgs84` (L690-707; for a 2180 bbox t
 envelope) — not fixed (for the plan's bbox no PL-2000 sheet is missed, checked by dense sampling, but the pattern is the
 same); EPSG:4326 bboxes are unaffected. Also the docstring (L834-836) says the CM point gives the extrema "na obu
 krawedziach poziomych" — the bottom-edge minimum lies at the corners (the extra point is harmless). **Correction:**
-restrict the CHANGELOG wording to PL-1992 selection from EPSG:2180 and add `parser_2000` to the backlog list in
+restrict the [CHANGELOG](../../CHANGELOG.md) wording to PL-1992 selection from EPSG:2180 and add `parser_2000` to the backlog list in
 "Zakonczenie" pt 2.
 
 ### P-16 — MINOR — the default test command is not offline

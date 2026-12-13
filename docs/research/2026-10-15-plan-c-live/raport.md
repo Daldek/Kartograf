@@ -50,7 +50,7 @@ uslug sa publiczne):
 | 9 | EGiB `GetCapabilities`; `hits` `ms:dzialki` i `ms:budynki`; `DescribeFeatureType` x 2; strony `dzialki` `STARTINDEX` 0/1000/2000/3000 i `budynki` 0/1000/2000 (1,9-4,4 s na strone) | `cadastre/pl_egib/bbox/565000_243000_567000_245000.gpkg: nowa wersja 2026-10-15_14c95c95` |
 
 Kazde polecenie: kod 0, jedna linia statusu na stdout. BBOX zapytan WFS
-GUGiK ma kolejnosc N,E (`axis_order="yx"`), zgodnie z ADR-042 D4.
+GUGiK ma kolejnosc N,E (`axis_order="yx"`), zgodnie z [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D4.
 
 Zawartosc GPKG (odczyt `pyogrio.read_info`, GDAL 3.12.4, pyogrio 0.13.0):
 
@@ -96,7 +96,7 @@ potwierdza tresc (sha256 dowiazania = sha256 sidecara wersji,
   (16,9 s); magazyn bez nowej wersji.
 - Polecenie 6 z `--force`: `GetCapabilities`, `hits`, `DescribeFeatureType`,
   1 strona; `bez zmian 2026-10-15` - GPKG zlozony ponownie ze swiezej
-  odpowiedzi ma te same bajty (sha256 `d8fd43e62742...`; ADR-042 D5,
+  odpowiedzi ma te same bajty (sha256 `d8fd43e62742...`; [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D5,
   ta sama wersja GDAL).
 
 ## 5. Sidecary wersji
@@ -124,7 +124,7 @@ Sidecar sciezki standardowej = kopia sidecara wersji z `extra.link =
 `stat -c %h` na tym udziale cifs nie jest wiarygodny: kolejne odczyty
 tego samego pliku dawaly `1`, `1`, `2` w odstepach 2 s, a `stat -c %i`
 daje rozne numery dla dowiazan tego samego pliku (i-wezly klienta, nie
-serwera; patrz tez `docs/research/2026-10-15-project-e2e/raport.md`
+serwera; patrz tez [`docs/research/2026-10-15-project-e2e/raport.md`](../2026-10-15-project-e2e/raport.md)
 sekcja 4). Dowod z serwera: `smbinfo fileallinfo <plik>` (`Index Number`
 = identyfikator pliku na serwerze, `Number of Links`):
 
@@ -136,7 +136,7 @@ sekcja 4). Dowod z serwera: `smbinfo fileallinfo <plik>` (`Index Number`
 Rocznik 2023 powiatu 1261 (SHP) jest bajt w bajt rocznikiem 2022 (sha256
 `6c64b1d33782...`, 46 762 581 B): zapis 2023 trafil do slotu pokrewnego
 2022 (`FileSlot.related_roots`), wiec 2023 to hardlink do danych 2022 -
-46,8 MB zajete raz (ADR-042 D7, kryterium akceptacji 3).
+46,8 MB zajete raz ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D7, kryterium akceptacji 3).
 
 ## 7. Dodatkowo
 
@@ -183,7 +183,7 @@ Rocznik 2023 powiatu 1261 (SHP) jest bajt w bajt rocznikiem 2022 (sha256
 cyfry> (paczka powiatu), --bbox/--sheet/--geometry (paczki powiatow
 obszaru), --bbox/--sheet/--geometry (obiekty obszaru)` - ta sama flaga
 z dwoma znaczeniami, a pierwsze nieprawdziwe: obszar EGiB zawsze idzie do
-uslugi WFS (kanal `feature_bbox` ma pierwszenstwo, ADR-042 D2). Poprawka
+uslugi WFS (kanal `feature_bbox` ma pierwszenstwo, [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D2). Poprawka
 `download/collections.py::_available` (podpowiedz wymienia kanal, ktory
 `_channel_for` wybiera dla obszaru) z testem regresji
 `tests/test_collections.py::test_selection_hint_names_what_an_area_downloads`

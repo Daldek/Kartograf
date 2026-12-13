@@ -115,7 +115,7 @@ plik byl juz zacommitowany w `3a3e863`). Po przywroceniu:
   przez wszystkie pozostale testy w niej.
 - `tests/test_download_manager.py` — `TestDownloadManagerStorageFromDescriptor.test_provider_with_empty_vertical_crs_raises`
   (dokladnie wg brief, bez zmian).
-- `docs/CHANGELOG.md` — wpis w `### Fixed` sekcji `[0.7.0] - Unreleased`,
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — wpis w `### Fixed` sekcji `[0.7.0] - Unreleased`,
   wstawiony zaraz po istniejacym wpisie "review max, zn. 10" (ten sam wzorzec
   co pozostale wpisy "review max" w tym pliku), tresc dokladnie wg Step 6
   briefu.

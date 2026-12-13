@@ -1,6 +1,6 @@
 # Etap 1 — fundament CZ + DMR (CUZK): plan implementacji
 
-**Status: WYKONANY** — wszystkie 21 zadań zrealizowane; zmergowany do develop 2026-08-12 (ff do d5a1ac7). Errata (2026-08-18): implementacja `server_crs`/sidecar `server:EPSG:*`/asercja E2E `transform.horizontal == "server:EPSG:2180"` z tego planu została następnie zastąpiona lokalną przypiętą operacją (ADR-024).
+**Status: WYKONANY** — wszystkie 21 zadań zrealizowane; zmergowany do develop 2026-08-12 (ff do d5a1ac7). Errata (2026-08-18): implementacja `server_crs`/sidecar `server:EPSG:*`/asercja E2E `transform.horizontal == "server:EPSG:2180"` z tego planu została następnie zastąpiona lokalną przypiętą operacją ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -10,8 +10,8 @@
 
 **Stack:** Python 3.12+, requests, pyproj (TransformerGroup/allow_ballpark=False), rasterio, numpy, sqlite3 (MetadataCache), pytest + unittest.mock.
 
-**Spec:** `docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md` (zaakceptowany 2026-08-11).
-**Research:** `docs/research/2026-08-10-czechy-dmr-zabaged.md` (endpointy zweryfikowane na żywo).
+**Spec:** [`docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md`](../specs/2026-08-11-etap1-cz-fundament-dmr-design.md) (zaakceptowany 2026-08-11).
+**Research:** [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../../research/2026-08-10-czechy-dmr-zabaged.md) (endpointy zweryfikowane na żywo).
 
 ## Ograniczenia globalne (obowiązują każde zadanie)
 
@@ -25,7 +25,7 @@
 - Jakość końcowa: `ruff check`, `ruff format --check`, `mypy` (zero nowych błędów względem baseline ~33), pokrycie ≥ 80%.
 - Komendy: `.venv/bin/python -m pytest ...`, `.venv/bin/python -m ruff ...`, `.venv/bin/python -m mypy kartograf/`.
 - Timeout CUZK: 60 s (jak Land Cover). Retry/backoff: `transport/http.py` (3 próby).
-- CHANGELOG aktualizowany na bieżąco w zadaniach oznaczonych „+ CHANGELOG".
+- [CHANGELOG](../../CHANGELOG.md) aktualizowany na bieżąco w zadaniach oznaczonych „+ CHANGELOG".
 
 ## Rozstrzygnięcia z konsultacji 2026-08-11 (wiążące, doprecyzowują spec)
 
@@ -108,7 +108,7 @@ Spec sekcja 12 — weryfikacja niedomkniętych faktów PRZED kodowaniem. Wynik: 
 - Create: `tests/fixtures/cuzk/klady_sm5_bbox.json`
 - Create: `tests/fixtures/cuzk/klady_tm33_bbox.json`
 - Create: `tests/fixtures/cuzk/klady_layer24_meta.json`, `tests/fixtures/cuzk/klady_layer26_meta.json`
-- Create: `docs/research/2026-08-11-etap1-rekonesans.md`
+- Create: [`docs/research/2026-08-11-etap1-rekonesans.md`](../../research/2026-08-11-etap1-rekonesans.md)
 
 **Interfaces:**
 - Produces: fixtury JSON (kształt odpowiedzi warstw 24/26 — źródło prawdy dla Zad. 10), notatka z ustaleniami (nodata w exportImage, dmr4g, openzu HTTP, semantyka pyproj 8357→5621 — źródło prawdy dla Zad. 9 i 12).
@@ -199,7 +199,7 @@ Oczekiwane: operacja „Baltic 1957 height to EVRF2007 height (1)", accuracy 0.1
 
 - [ ] **Krok 8: Notatka + commit**
 
-Spisz ustalenia (każdy krok: co potwierdzone / co odbiega od researchu) do `docs/research/2026-08-11-etap1-rekonesans.md`. Fixtury bez modyfikacji (bajty odpowiedzi 1:1).
+Spisz ustalenia (każdy krok: co potwierdzone / co odbiega od researchu) do [`docs/research/2026-08-11-etap1-rekonesans.md`](../../research/2026-08-11-etap1-rekonesans.md). Fixtury bez modyfikacji (bajty odpowiedzi 1:1).
 
 ```bash
 git add tests/fixtures/cuzk/ docs/research/2026-08-11-etap1-rekonesans.md
@@ -304,9 +304,9 @@ W `sources/sidecar.py`: import `resolve_vertical_crs` zamiast `vertical_crs_code
 Run: `.venv/bin/python -m pytest tests/ -q`
 Oczekiwane: PASS (sidecary PL nadal piszą 9651 — `test_download_manager.py::TestSidecarWritten` i `test_cli.py::test_laz_writes_sidecar_next_to_tile` zielone bez zmian).
 
-- [ ] **Krok 5: CHANGELOG + commit**
+- [ ] **Krok 5: [CHANGELOG](../../CHANGELOG.md) + commit**
 
-Do `docs/CHANGELOG.md` (sekcja 0.7.0, podsekcja BREAKING):
+Do [`docs/CHANGELOG.md`](../../CHANGELOG.md) (sekcja 0.7.0, podsekcja BREAKING):
 
 ```markdown
 - **BREAKING:** `vertical_crs_code("EVRF2007")` zwraca teraz `EPSG:5621`
@@ -2970,9 +2970,9 @@ Uwaga z rekonesansu: jeśli exportImage na `dmr4g` NIE działa (Zad. 1 krok 4) �
 
 - [ ] **Krok 4: Uruchom** — `.venv/bin/python -m pytest tests/test_cuzk_dmr.py -q` → PASS; pełna suita → PASS.
 
-- [ ] **Krok 5: CHANGELOG + commit**
+- [ ] **Krok 5: [CHANGELOG](../../CHANGELOG.md) + commit**
 
-Do `docs/CHANGELOG.md` (0.7.0, Added): `CuzkDmrProvider + create_dmr_provider — DMR 5G/4G (CUZK), godla TM33/SM5, bbox przez exportImage, opcjonalna transformacja Bpv->EVRF2007`.
+Do [`docs/CHANGELOG.md`](../../CHANGELOG.md) (0.7.0, Added): `CuzkDmrProvider + create_dmr_provider — DMR 5G/4G (CUZK), godla TM33/SM5, bbox przez exportImage, opcjonalna transformacja Bpv->EVRF2007`.
 
 ```bash
 git add kartograf/providers/cuzk/ tests/test_cuzk_dmr.py docs/CHANGELOG.md
@@ -4192,9 +4192,9 @@ Asercje tych testów pozostają bez zmian.
 
 - [ ] **Krok 4: Uruchom pełną suitę** — PASS (istniejące `TestCmdDownloadBBox`/`TestDownloadBBoxSystem` zielone bez modyfikacji — mockują `DownloadManager` i `find_sheets_for_bbox`, a ich bboxy 2180 leżą w głębi PL; nowy kwarg `sidecar_extra` nie psuje `Mock`ów; 4 testy geometrii zaktualizowane jak wyżej).
 
-- [ ] **Krok 5: CHANGELOG + commit**
+- [ ] **Krok 5: [CHANGELOG](../../CHANGELOG.md) + commit**
 
-Do `docs/CHANGELOG.md` (0.7.0, Added): `--country {pl,cz,auto} z auto-podzialem bboxa transgranicznego; extra.parent_request w sidecarach trybu bbox/geometry (grupowanie plikow jednego zadania)`.
+Do [`docs/CHANGELOG.md`](../../CHANGELOG.md) (0.7.0, Added): `--country {pl,cz,auto} z auto-podzialem bboxa transgranicznego; extra.parent_request w sidecarach trybu bbox/geometry (grupowanie plikow jednego zadania)`.
 
 ```bash
 git add kartograf/cli/download_cmd.py tests/test_cli.py docs/CHANGELOG.md
@@ -4291,7 +4291,7 @@ git add -A && git commit -m "chore: poprawki ruff/mypy po etapie 1 (bez zmian za
 
 ### Zadanie 20: E2E na żywych danych (macierz akceptacyjna, spec sekcja 11.3-11.4)
 
-Wymaga sieci. Wyniki (ścieżki, rozmiary, fragmenty sidecarów) zapisz do `docs/research/2026-08-11-etap1-e2e.md`. Katalog roboczy: `/tmp/kartograf-e2e-etap1` (poza repo).
+Wymaga sieci. Wyniki (ścieżki, rozmiary, fragmenty sidecarów) zapisz do [`docs/research/2026-08-11-etap1-e2e.md`](../../research/2026-08-11-etap1-e2e.md). Katalog roboczy: `/tmp/kartograf-e2e-etap1` (poza repo).
 
 - [ ] **Krok 1: Godło TM33**
 
@@ -4409,19 +4409,19 @@ git commit -m "docs(research): wyniki E2E etapu 1 na zywych danych CUZK + regres
 ### Zadanie 21: Dokumentacja — ADR-023, CHANGELOG, CLAUDE.md, SCOPE.md, PROGRESS.md
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (nowy wpis ADR-023 wg szablonu `ADR-XXX` z l.399)
-- Modify: `docs/CHANGELOG.md` (finalizacja sekcji 0.7.0)
-- Modify: `CLAUDE.md`, `docs/SCOPE.md`, `docs/PROGRESS.md`
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) (nowy wpis [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) wg szablonu `ADR-XXX` z l.399)
+- Modify: [`docs/CHANGELOG.md`](../../CHANGELOG.md) (finalizacja sekcji 0.7.0)
+- Modify: `CLAUDE.md`, [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PROGRESS.md`](../../PROGRESS.md)
 
-- [ ] **Krok 1: ADR-023** — tytuł: „Silnik CUZK, polityka układów CZ i EVRF2007→5621 (etap 1)". Treść musi pokrywać (po jednym akapicie): (a) `CuzkClient` jako pierwszy silnik sterowany deskryptorem (`AccessChannel.endpoint`), ekstrakcja do `transport/` odroczona do drugiego konsumenta (DE/SK); (b) przepływ CZ omija `DownloadManager` (precedens LAZ; godło CZ = zawsze jeden plik); (c) TM33 w trybie godłowym w EPSG:3045, asymetria trybu bbox PL/CZ (arkusze vs wycinek serwerowy); (d) decyzja EVRF2007=EPSG:5621 globalnie + mapa rodzina→realizacja (BREAKING ograniczony do `vertical_crs_code`); (e) `Bpv`=EPSG:8357 (Baltic 1957, nie 1977), pionowa 8357→5621 przypiętą operacją 0,1 m, KRON86 nieosiągalny (siatki niepubliczne); (f) rozstrzygnięcia z konsultacji 2026-08-11: `parent_request` zawsze w trybie bbox/geometry (klucz grupowania bbox+crs, scenariusz dwuetapowego dociągania), `--target-crs` w trybie godłowym = ValidationError, polimorficzne `PinnedTransform.transform`; (g) sentinele `None` dla `--resolution`/`--vertical-crs`/`--system` rozwiązywane per kraj.
+- [ ] **Krok 1: [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)** — tytuł: „Silnik CUZK, polityka układów CZ i EVRF2007→5621 (etap 1)". Treść musi pokrywać (po jednym akapicie): (a) `CuzkClient` jako pierwszy silnik sterowany deskryptorem (`AccessChannel.endpoint`), ekstrakcja do `transport/` odroczona do drugiego konsumenta (DE/SK); (b) przepływ CZ omija `DownloadManager` (precedens LAZ; godło CZ = zawsze jeden plik); (c) TM33 w trybie godłowym w EPSG:3045, asymetria trybu bbox PL/CZ (arkusze vs wycinek serwerowy); (d) decyzja EVRF2007=EPSG:5621 globalnie + mapa rodzina→realizacja (BREAKING ograniczony do `vertical_crs_code`); (e) `Bpv`=EPSG:8357 (Baltic 1957, nie 1977), pionowa 8357→5621 przypiętą operacją 0,1 m, KRON86 nieosiągalny (siatki niepubliczne); (f) rozstrzygnięcia z konsultacji 2026-08-11: `parent_request` zawsze w trybie bbox/geometry (klucz grupowania bbox+crs, scenariusz dwuetapowego dociągania), `--target-crs` w trybie godłowym = ValidationError, polimorficzne `PinnedTransform.transform`; (g) sentinele `None` dla `--resolution`/`--vertical-crs`/`--system` rozwiązywane per kraj.
 
-- [ ] **Krok 2: CHANGELOG 0.7.0** — uporządkuj sekcję: BREAKING (`vertical_crs_code` — wpis z Zad. 2, z tabelką starego/nowego mapowania), Added (CZ: providery, parsery, CLI, `sheet_cache`, `parent_request`, `capability=`/`nodata=`, `sidecar_extra`, `endpoint`), Changed (sentinele CLI, polimorficzne `transform`, probe pod polityką sieci, sidecary PL w trybie bbox/geometry dostają `extra.parent_request`).
+- [ ] **Krok 2: [CHANGELOG](../../CHANGELOG.md) 0.7.0** — uporządkuj sekcję: BREAKING (`vertical_crs_code` — wpis z Zad. 2, z tabelką starego/nowego mapowania), Added (CZ: providery, parsery, CLI, `sheet_cache`, `parent_request`, `capability=`/`nodata=`, `sidecar_extra`, `endpoint`), Changed (sentinele CLI, polimorficzne `transform`, probe pod polityką sieci, sidecary PL w trybie bbox/geometry dostają `extra.parent_request`).
 
 - [ ] **Krok 3: CLAUDE.md** — (a) sekcja „Struktura modulow": dodaj `core/parser_tm33.py`, `providers/cuzk/` (4 pliki z jednolinijkowymi opisami), zaktualizuj opisy `descriptor.py` (+endpoint), `registry.py` (+CZ, +resolve_vertical_crs), `metadata.py` (+sheet_cache); (b) sekcja „Komendy": dodaj przykłady `kartograf download 302_5550 --country cz`, `kartograf download CTES96 --resolution 5m`, `kartograf download --bbox ... --country auto`, `--target-crs EPSG:2180`, `--vertical-crs Bpv|EVRF2007`; (c) sekcja „Ograniczenia": dopisz limity CZ (exportImage 15000×4100 px → kafelkowanie; SM5 tylko 5m; KRON86 nieosiągalny dla CZ; asymetria bbox PL/CZ).
 
-- [ ] **Krok 4: SCOPE.md** — dopisz zakres CZ (DMR 5G/4G — co jest; DMP/Orto/LAZ CZ i ZABAGED — etapy 2-3) ORAZ zaległe z etapu 0: aktualne drzewo modułów (skopiuj strukturę z sekcji „Struktura plików" tego planu + istniejące moduły z CLAUDE.md).
+- [ ] **Krok 4: [SCOPE.md](../../SCOPE.md)** — dopisz zakres CZ (DMR 5G/4G — co jest; DMP/Orto/LAZ CZ i ZABAGED — etapy 2-3) ORAZ zaległe z etapu 0: aktualne drzewo modułów (skopiuj strukturę z sekcji „Struktura plików" tego planu + istniejące moduły z CLAUDE.md).
 
-- [ ] **Krok 5: PROGRESS.md** — sekcja „Ostatnia sesja": etap 1 zaimplementowany (lista zadań planu), macierz E2E z Zad. 20, następne kroki (etap 2: DMP/Orto/LAZ CZ; obserwacja WCS EVRF2007 GUGiK).
+- [ ] **Krok 5: [PROGRESS.md](../../PROGRESS.md)** — sekcja „Ostatnia sesja": etap 1 zaimplementowany (lista zadań planu), macierz E2E z Zad. 20, następne kroki (etap 2: DMP/Orto/LAZ CZ; obserwacja WCS EVRF2007 GUGiK).
 
 - [ ] **Krok 6: Commit**
 
@@ -4445,7 +4445,7 @@ git commit -m "docs: ADR-023 (silnik CUZK, uklady CZ, EVRF2007->5621), CHANGELOG
 | 3e. `--vertical-crs EVRF2007` → sidecar 5621 + opis operacji; KRON86 → błąd z remedium | Zad. 20 krok 5 |
 | 4. Zachowanie PL niezmienione (próbka regresyjna) | Zad. 16 (testy dispatch), Zad. 20 krok 6 |
 | 5. Deskryptory CZ kompletne + test spójności deskryptor↔provider | Zad. 3, Zad. 12 (`TestDescriptorProviderConsistency`) |
-| 6. Dokumentacja (ADR, CHANGELOG BREAKING, CLAUDE.md, SCOPE.md z drzewem, PROGRESS) | Zad. 2/12/17 (CHANGELOG na bieżąco), Zad. 21 |
+| 6. Dokumentacja (ADR, [CHANGELOG](../../CHANGELOG.md) BREAKING, CLAUDE.md, [SCOPE.md](../../SCOPE.md) z drzewem, [PROGRESS](../../PROGRESS.md)) | Zad. 2/12/17 (CHANGELOG na bieżąco), Zad. 21 |
 
 ## Kolejność i zależności
 

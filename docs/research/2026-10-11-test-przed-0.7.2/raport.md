@@ -5,7 +5,7 @@ w kodzie. CLI uruchamiane z korzenia repo (cache metadanych lokalnie), dane
 w `<katalog-danych>/kartograf/e2e/2026-10-11-test-przed-0.7.2/` z jawnym
 `--output`, osobny katalog na scenariusz. Skrypty jednorazowe poza repo.
 Host GUGiK niestabilny jak przy strojeniu ASC (raport
-`docs/research/2026-10-11-nmpt-asc-tuning/raport.md`): zerwania polaczen
+[`docs/research/2026-10-11-nmpt-asc-tuning/raport.md`](../2026-10-11-nmpt-asc-tuning/raport.md)): zerwania polaczen
 przechodzily w ponowieniach `download_to`.
 
 ## Brama offline
@@ -64,4 +64,4 @@ podpowiedz wariantu, wycinki NMT/NMPT z WCS z maska PRG i bledy przed
 siecia, `Info:` d1 i d2, LAZ z flagami roku, orto `--year`, godla spoza
 ASCII, BDOT10k z PRG, `check_year_range`, `download_pl_cutout(product=)`
 z `DeprecationWarning`, kawalki ASC NMPT) dzialaja na zywo zgodnie
-z `docs/CHANGELOG.md` [0.7.2]. `develop` nie wymaga zmian przed wydaniem.
+z [`docs/CHANGELOG.md`](../../CHANGELOG.md) [0.7.2]. `develop` nie wymaga zmian przed wydaniem.

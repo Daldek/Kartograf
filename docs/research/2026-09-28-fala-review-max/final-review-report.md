@@ -37,7 +37,7 @@ uruchomione osobno. Hydrograf czytany wylacznie do odczytu (grep + 3 pliki).
   identyczna ze stara (patrz C); 74 testy CZ zielone.
 - **Zero shimow.** `_prepare_pl_cutout`, `_build_pl_cutout`, `_finalize_pl_cutout`,
   `_PlCutout`, `_laz_uklad`, `_PL_*` zniknely z kodu i testow (grep czysty poza
-  nazwa historyczna w ADR-027 i datowanym PROGRESS).
+  nazwa historyczna w [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) i datowanym [PROGRESS](../../PROGRESS.md)).
 - **Testy w wiekszosci bronia zachowania, nie mockow**: siatka arkuszy na
   syntetycznych arkuszach z narozami `k + 0,5` (fakt 1), rampa 5514 bit w bit
   z niezaleznym `warp_to_grid`, realny `.prj` Hydrografu (P-01/P-21), obie
@@ -68,7 +68,7 @@ Dlaczego to wazne: `run_pl_cutout` ma WLASNY skrot `if not force and
 target_path.exists(): return skipped` (`cutout.py:554`). Gdy CLI przestanie
 przekazywac `force`, jego wlasny skrot (`:990`) przepuszcza `--force`, a biblioteka
 zwraca `skipped=True` i CLI drukuje `Downloaded to <stary plik>` — dokladnie
-scenariusz, ktory CHANGELOG nakazuje uzytkownikom po tej fali ("wycinki zbudowane
+scenariusz, ktory [CHANGELOG](../../CHANGELOG.md) nakazuje uzytkownikom po tej fali ("wycinki zbudowane
 wczesniej przebuduj z `--force`"). Zmierzone mutacja M1 (sekcja Mutacje): rc=0,
 `download_sheets` niewolane, plik 17 B nietkniety, 312 testow PASS.  
 Naprawa: jeden test CLI w `TestDownloadPlBboxCutout` — istniejacy plik wyniku
@@ -123,7 +123,7 @@ zaostrzyc do kontroli pozytywnej.
   wylacznie wydajnosciowa (4x wolniej). Naprawa: asercja z I-1.
 - **m-2.** `download/cutout.py:125` — `_bbox_to_2180` porownuje `bbox.crs in
   _CZ_CRS` doslownie; wywolanie biblioteczne z `"epsg:5514"` idzie po cichu
-  niepinowanym transformerem (obejscie ADR-024 w NOWYM publicznym API), podczas gdy
+  niepinowanym transformerem (obejscie [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) w NOWYM publicznym API), podczas gdy
   CLI (`wkid()`) jest na to odporne. 1 linia: `bbox.crs.upper()` albo `wkid()`.
   (ledger Zad. 8)
 - **m-3.** `download/cutout.py:494` — `estimate_pl_cutout_bytes` sprawdza cache po
@@ -152,7 +152,7 @@ zaostrzyc do kontroli pozytywnej.
 - **m-8.** `CLAUDE.md:130,133`, `README.md:355,358` — komendy testowe bez
   `-m "not live"` odpalaja 8 testow sieciowych (P-16 ustalil bramke offline;
   CLAUDE.md steruje kazda przyszla sesja). (ledger Zad. 17)
-- **m-9.** `docs/ARCHITECTURE.md` (4.3) — trzy nieprecyzje z ledgera Zad. 17
+- **m-9.** [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (4.3) — trzy nieprecyzje z ledgera Zad. 17
   potwierdzone na kodzie: (a) "zamienia KAZDY wyjatek przygotowania, selekcji ...
   na kod 1" — `prepare` lapie tylko `TransformError`/`ValidationError`, `select`
   tylko `ValidationError` (`download_cmd.py:985-989, 1003-1005`), reszta idzie do
@@ -163,9 +163,9 @@ zaostrzyc do kontroli pozytywnej.
   calkowitego (ulamkowy: 79 799).
 - **m-10.** `download/cutout.py:175,126` — tor PL importuje generyczny
   `bbox_to_crs` z `providers/cuzk/dmr.py` (zaleznosc `download -> providers.cuzk`,
-  graf w ARCHITECTURE 2 tego nie pokazuje: "download -> providers" jest prawda,
+  graf w [ARCHITECTURE 2](../../ARCHITECTURE.md#2-layers-and-module-dependencies) tego nie pokazuje: "download -> providers" jest prawda,
   ale to ZAMROZONY modul CZ). Przeniesienie `bbox_to_crs` do `transform/` = etap 2
-  (dotyka CZ), teraz tylko zdanie w ARCHITECTURE.
+  (dotyka CZ), teraz tylko zdanie w [ARCHITECTURE](../../ARCHITECTURE.md).
 - **m-11.** `download/manager.py:512,582` + CLI — kazdy arkusz bez danych daje
   linie `No data for <godlo>: ...` (WARNING przez lastResort na stderr) obok
   zbiorczego `Warning:` CLI; na wybrzezu to dziesiatki linii. Kosmetyczne;
@@ -202,7 +202,7 @@ kolejnosc podklas) w obu galeziach; "unexpected exception" w puli -> `failed`
 bez `no_coverage` -> w wycinku fatalne (kierunek bezpieczny). Wynik: definicja
 "wszystkie warstwy odpowiedzialy" znaczy "HTTP 2xx z dowolnym body" — **I-2**.
 Druga znana luka (fallback URL innego arkusza tego samego ukladu -> dziura bez
-wpisu w `missing_sheets`) jest udokumentowana w ARCHITECTURE 4.3 krok 4 i w
+wpisu w `missing_sheets`) jest udokumentowana w [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 4 i w
 checkliscie live — zostaje tam (patrz Declined).
 
 **C. Wspolny `mosaic_and_crop` a tor CZ.** Sprawdzone diffem starej i nowej
@@ -221,7 +221,7 @@ CLAUDE.md — drzewo modulow (`cutout.py`, `NoCoverageError`, `download_sheets`,
 snap/VRT), `LazTile.uklad` jako wyjatek reguly `pl_1992/pl_2000`, caly punkt
 `--target-crs` (API, R5, siatka, VRT, PL-2000 = blad, dysk, `Info:` >= 1 GiB,
 brak sumy i zapasu dla `--geometry`+2180, `os.replace`, tor CZ kasuje);
-ARCHITECTURE — graf importow (cutout importuje `transform.crs` przy imporcie,
+[ARCHITECTURE](../../ARCHITECTURE.md) — graf importow (cutout importuje `transform.crs` przy imporcie,
 `transport`/`raster` leniwie; CLI z `transform` bierze tylko `TransformError`),
 3.1 `{uklad}`, 3.2 (`request` = `bbox_target`, `extra.missing_sheets`), 3.3 pkt 3,
 4.3 kroki 1-8 (walidacje i kolejnosc skrotu/kontroli providera, `WARP_MARGIN_PX
@@ -230,12 +230,12 @@ ARCHITECTURE — graf importow (cutout importuje `transform.crs` przy imporcie,
 z remisem "pierwsze" (`Counter.most_common` stabilny), `<NoDataValue>` = zrodlo,
 `tiled=False`, sortowanie, leniwe zrodla, kompresja/BIGTIFF/512 tylko przy
 warpie, `estimated_bytes` z `bbox_target`, 5,5 B, probe do istniejacego
-katalogu, `prune_empty_dirs` w obu torach), 4.7 LAZ; CHANGELOG — Added/Changed/
+katalogu, `prune_empty_dirs` w obu torach), 4.7 LAZ; [CHANGELOG](../../CHANGELOG.md) — Added/Changed/
 Fixed (w tym `--force` z tanszym wariantem, "brak pokrycia niepewny", `parent_
 request.bbox_crs` = uklad pliku, `resolve_subdir('')`), Tests 1854/92,9 %;
-ADR-027 (korekta `--force`, R-01 w obu trybach, uzupelnienia R5/R1/R3);
+[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (korekta `--force`, R-01 w obu trybach, uzupelnienia R5/R1/R3);
 README (sygnatura i przyklad `download_pl_cutout`, `result.missing_sheets`,
-wiersz `extra.missing_sheets`, kto pisze sidecary, 1854+8); SCOPE (2.10 eksporty
+wiersz `extra.missing_sheets`, kto pisze sidecary, 1854+8); [SCOPE](../../SCOPE.md) (2.10 eksporty
 = `__all__`, 3.2 R5, 3.1 etap 2). Rozjazdy: wylacznie nieprecyzje m-8/m-9 (zadna
 nie opisuje odwrotnosci kodu); grep starych nazw w docs czysty.
 
@@ -243,13 +243,13 @@ nie opisuje odwrotnosci kodu); grep starych nazw w docs czysty.
 providers/cuzk kartograf/transform/raster.py` -> pusty. Shimy: grep
 `_prepare_pl_cutout|_build_pl_cutout|_finalize_pl_cutout|_PlCutout|_laz_uklad|
 _PL_NODATA|_PL_PIXEL|_RESOLUTION_SUBDIRS|_PRODUCT_SUBDIRS` w `kartograf/`,
-`tests/` = 0 trafien (docs: tylko nazwa historyczna w ADR-027 i datowany
-PROGRESS). Semantyka: zapis atomowy bez kasowania poprzedniego wyniku
+`tests/` = 0 trafien (docs: tylko nazwa historyczna w [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) i datowany
+[PROGRESS](../../PROGRESS.md)). Semantyka: zapis atomowy bez kasowania poprzedniego wyniku
 (`build_pl_cutout` + `warp_to_grid`, test `test_failed_build_keeps_previous_
 result`), `--country auto` czesciowy sukces (test pogranicza), kod 1 bez
 tracebacku (`except Exception` + bariera `main()`), tryby bez `--target-crs`
 nietkniete (`_download_godlo_list` bez zmian, `test_without_target_crs_
-behaviour_unchanged`). CHANGELOG: wpis "przebuduj z `--force`" obecny
+behaviour_unchanged`). [CHANGELOG](../../CHANGELOG.md): wpis "przebuduj z `--force`" obecny
 (`docs/CHANGELOG.md:614-620`) — a I-1 pokazuje, ze sam mechanizm `--force` w CLI
 nie ma straznika.
 
@@ -297,10 +297,10 @@ Format: `<zadanie>: <skrot> -> NAPRAW TERAZ | ZOSTAW (backlog) | JUZ NIEAKTUALNE
 - Task 6: docstring `GugikProvider.download()` bez `NoCoverageError` -> NAPRAW TERAZ — publiczne API, R5 sie na tym opiera, 1 linia (m-7).
 - Task 7: docstring `DownloadManager` "`last_result` set only by `download_hierarchy`" -> NAPRAW TERAZ — falszywe od Zad. 7 w 3 miejscach (`manager.py:122-126, 299-302, 374-377`), publiczne API (m-6).
 - Task 7: `download_sheets` parsuje kazdy lisc dwa razy -> ZOSTAW (backlog) — nieszkodliwe.
-- Task 8: `_CZ_CRS` porownuje stringi doslownie -> NAPRAW TERAZ — 1 linia zamyka ciche obejscie ADR-024 w nowym publicznym API (m-2).
+- Task 8: `_CZ_CRS` porownuje stringi doslownie -> NAPRAW TERAZ — 1 linia zamyka ciche obejscie [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) w nowym publicznym API (m-2).
 - Task 8: duplikacja walidacji `download_pl_cutout` vs `prepare_pl_cutout` (plan-mandated) -> ZOSTAW (backlog) — celowe fail-fast przed fabryka providera.
 - Task 8: `run_pl_cutout` nie waliduje wstrzyknietej `storage` -> ZOSTAW (backlog) — CLI buduje ja z tego samego providera; biblioteka: kandydat razem z m-5.
-- Task 9: CHANGELOG bez kwalifikatora "(tryb bbox i suma R-01)" -> JUZ NIEAKTUALNE — wpisany w Zad. 17 (`CHANGELOG.md:330`).
+- Task 9: [CHANGELOG](../../CHANGELOG.md) bez kwalifikatora "(tryb bbox i suma R-01)" -> JUZ NIEAKTUALNE — wpisany w Zad. 17 (`CHANGELOG.md:330`).
 - Task 9: komunikat `ValidationError` PL-2000 wspomina flagi CLI -> ZOSTAW (backlog) — remedium jest uzyteczne dla obu odbiorcow.
 - Task 9: kolejnosc "odrzut PL-2000 przed mkdir" bez testu -> ZOSTAW (backlog) — skutek (brak pustego `bbox/`) broni `prune_empty_dirs` + `test_failed_build_leaves_no_empty_bbox_dir`.
 - Task 10: podwojne linie stderr (per arkusz WARNING + zbiorczy `Warning:`) -> ZOSTAW (backlog) — proponowany ruling: zaakceptowac; tryby listy arkuszy potrzebuja linii per arkusz (m-11).
@@ -315,13 +315,13 @@ Format: `<zadanie>: <skrot> -> NAPRAW TERAZ | ZOSTAW (backlog) | JUZ NIEAKTUALNE
 - Task 13: `prune_empty_dirs` w dwoch galeziach `except` (`_cz_download_bbox`) -> ZOSTAW (backlog) — plan-mandated, trywialne, galezie roznia sie obsluga.
 - Task 16: galaz passthrough rozdzielczosci w `FileStorage._subdir` nieosiagalna -> ZOSTAW (backlog) — sprzed fali, martwy kod bez skutku.
 - Task 17: `pytest tests/` w CLAUDE.md/README odpala 8 testow live -> NAPRAW TERAZ — CLAUDE.md steruje kazda sesja; 4 linie (m-8).
-- Task 17 (controller, Zakonczenie): PROGRESS (E2E, checklista (f)-(j), liczby 1854/92,9 %, nieaktualne :720-721) -> NAPRAW TERAZ — to zamkniecie fali wg planu.
-- Task 17: ARCHITECTURE.md:596-598 cytat E2E (e) nic nie dowodzi -> NAPRAW TERAZ — zamienic na `test_failed_build_keeps_previous_result` (m-9b).
-- Task 17: ARCHITECTURE.md:458/:473/:400 rodziny wyjatkow, "KAZDY wyjatek" -> NAPRAW TERAZ — jedno-dwa slowa, "docs lie" to najczestszy blad projektu (m-9a).
-- Task 17: ARCHITECTURE.md:283/:556 "< 0,5 px" -> "do 0,5 px"; :543 80 601 vs 79 799 -> NAPRAW TERAZ — liczby (m-9c).
+- Task 17 (controller, Zakonczenie): [PROGRESS](../../PROGRESS.md) (E2E, checklista (f)-(j), liczby 1854/92,9 %, nieaktualne :720-721) -> NAPRAW TERAZ — to zamkniecie fali wg planu.
+- Task 17: [ARCHITECTURE.md](../../ARCHITECTURE.md):596-598 cytat E2E (e) nic nie dowodzi -> NAPRAW TERAZ — zamienic na `test_failed_build_keeps_previous_result` (m-9b).
+- Task 17: [ARCHITECTURE.md](../../ARCHITECTURE.md):458/:473/:400 rodziny wyjatkow, "KAZDY wyjatek" -> NAPRAW TERAZ — jedno-dwa slowa, "docs lie" to najczestszy blad projektu (m-9a).
+- Task 17: [ARCHITECTURE.md](../../ARCHITECTURE.md):283/:556 "< 0,5 px" -> "do 0,5 px"; :543 80 601 vs 79 799 -> NAPRAW TERAZ — liczby (m-9c).
 - Task 17 (note, backlog): skala resamplingu GDAL `XSCALE/YSCALE` -> ZOSTAW (backlog) — etap 2, dotyczy tez zamrozonego CZ.
 - Task 17 (note): E2E przez prepare/select/run, bo `download_pl_cutout` nie ma `provider=` -> ZOSTAW (backlog) — m-5 (addytywny parametr) w nastepnej fali API.
-- Task 8/10 (note for Zad. 17: stare nazwy w ARCHITECTURE/DECISIONS, stale zdania ARCHITECTURE:386/SCOPE:339) -> JUZ NIEAKTUALNE — wykonane w Zad. 17 (grep czysty).
+- Task 8/10 (note for Zad. 17: stare nazwy w ARCHITECTURE/DECISIONS, stale zdania [ARCHITECTURE](../../ARCHITECTURE.md):386/SCOPE:339) -> JUZ NIEAKTUALNE — wykonane w Zad. 17 (grep czysty).
 - Task 10 (note, checklista live: fallback URL innego arkusza; czysta pusta odpowiedz GetFeatureInfo) -> ZOSTAW (checklista live) — druga pozycja to warunek wstepny I-2 (zapisac body + `Content-Type`).
 
 **NAPRAW TERAZ: 9 pozycji** (Task 6, Task 7, Task 8 `_CZ_CRS`, Task 10 DEFERRED-LOAD-BEARING, Task 17 x5).
@@ -361,7 +361,7 @@ etykieta WKT zamiast `EPSG:<kod>` w `_geometry_envelope`
 - Fallback "pierwszy znaleziony URL" w `_get_opendata_url:554-563` dla arkusza
   tego samego ukladu: plik pod cudzym godlem laduje w swoim miejscu, obszar
   zadanego arkusza = nodata bez wpisu w `missing_sheets` — zachowanie sprzed fali,
-  jawnie opisane w ARCHITECTURE 4.3 krok 4 i w checkliscie live (ledger Zad. 10).
+  jawnie opisane w [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) krok 4 i w checkliscie live (ledger Zad. 10).
 - `bbox_to_crs` (generyczny pinned transform bboxa) zyje w zamrozonym
   `providers/cuzk/dmr.py` i jest importowany przez tor PL — sprzed fali; ruch
   = etap 2 (m-10 tylko jako zdanie w docs).
@@ -393,8 +393,8 @@ etykieta WKT zamiast `EPSG:<kod>` w `_geometry_envelope`
    (straz negatywna w `_get_opendata_url` + test `ServiceExceptionReport` z 200),
    oraz 9 pozycji NAPRAW TERAZ z triazu (docstringi `manager.py`/`gugik.py`,
    `_CZ_CRS` przez `upper()`/`wkid()`, `-m "not live"` w CLAUDE.md/README, trzy
-   nieprecyzje ARCHITECTURE, PROGRESS). Kazda z dowodem mutacyjnym.
-2. **Checklista live** (PROGRESS pkt 12): dopisac do (j) "bbox nad morzem"
+   nieprecyzje [ARCHITECTURE](../../ARCHITECTURE.md), [PROGRESS](../../PROGRESS.md)). Kazda z dowodem mutacyjnym.
+2. **Checklista live** ([PROGRESS](../../PROGRESS.md) pkt 12): dopisac do (j) "bbox nad morzem"
    zapis realnego body i `Content-Type` pustej odpowiedzi GetFeatureInfo oraz
    arkusza po stronie czeskiej — to dane wejsciowe do ewentualnej kontroli
    pozytywnej w I-2; (f) siatka 1 m — jesli fazy kampanii sie roznia, m-4

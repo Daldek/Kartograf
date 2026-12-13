@@ -23,7 +23,7 @@ sa duplikacja i dostaja NIE ROBIC.
 | 1 | Obwiednie bboxa miedzy CRS (D5) | **10** (4 narozniki x6, 6 pkt x1, probki krawedzi x1, `transform_bounds` x2) | **TAK — to blad, nie kosmetyka**: `find_sheets_for_bbox(system="2000")` z bboxa WGS84 gubi cale wiersze arkuszy (82/3200 przypadkow), wycinek PL z bboxa WGS84 traci do 479 m na poludniu; `get_bbox` buduje transformer przy kazdym wywolaniu (1454 ms vs 4 ms / 200 wywolan) | **ROBIC teraz** (kroki K1-K4 bez konfliktow; K6 po zwolnieniu `download/*`, `cli/download_cmd.py`) |
 | 2 | Rejestr systemow godel (O3) + martwy `Sm5Sheet` + wzorce CZ (D12) | `parser_factory`: 0 wywolan w produkcji; `Sm5Sheet`: produkuje go tylko `parser_factory`; wzorzec SM5 x2, TM33 x2 | TAK, ale bez skutku w CLI: `strip()` w 2 z 5 miejsc (exp1) | **ROBIC teraz** (K5; BREAKING: `Sm5Sheet` znika z `kartograf.providers.cuzk`) |
 | 3 | Parsowanie `--bbox "x,y,x,y"` (D4) | 5 kopii (3 identyczne co do znaku) | TAK: podpowiedz na stdout w 3 z 5, brak w CZ, `ValueError` w LAZ; **zadna** kopia nie sprawdza `min<max` ani skonczonosci: `--bbox 10,10,5,5` daje 1 arkusz-smiec, `--bbox nan,1,2,3` konczy sie `Error: ValueError: cannot convert float NaN to integer`; galaz CZ `bbox is None` nieosiagalna z CLI | **ROBIC** (K7: landcover/soilgrids + helper bez konfliktu teraz; `download_cmd.py` po innych agentach) |
-| 4 | Klasy parserow godel (`SheetParser`/`Parser2000`/`ParserTM33`) | 3 klasy, delegacja wg ADR-017 | NIE (rozne domeny) | **NIE ROBIC** (scalanie klas); jedynie `strip()` z pkt 2 |
+| 4 | Klasy parserow godel (`SheetParser`/`Parser2000`/`ParserTM33`) | 3 klasy, delegacja wg [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) | NIE (rozne domeny) | **NIE ROBIC** (scalanie klas); jedynie `strip()` z pkt 2 |
 | 5 | Auto-detekcja kraju/systemu z godla w CLI | 1 sciezka (`detect_system`) wolana w 5 miejscach | NIE | **NIE ROBIC** |
 | 6 | `parse_skorowidz_records`, `parse_pl_uklad` (D3) | po 1 + 1-liniowy adapter `_horizontal_crs` | NIE (D3 ujednolicone 2026-10-06) | **NIE ROBIC** (adapter mozna wchlonac przy okazji) |
 | 7 | WFS LAZ (GML), `read_asc_nodata`, SHP/GPKG | po 1 implementacji; nodata TIFF czytane w 2 miejscach (`_read_tif_nodata`, `dmr.py:463`) | NIE | **NIE ROBIC** (nodata: opcjonalny K8 po zwolnieniu `sidecar.py`/`download_cmd.py`) |
@@ -47,7 +47,7 @@ na koncu.
 | 5 | `core/parser_2000.py:728` `_transform_bbox_to_zone_crs` | 4326 -> strefa | 4 narozniki | nowy |
 | 6 | `core/geometry.py:417` `_transform_bbox` | dowolny -> dowolny | 4 narozniki | nowy (takze **per obiekt** w `_read_shp_bboxes:234` / `_read_gpkg_bboxes:402`) |
 | 7 | `download/cutout.py:617` `_sheet_frame_2180` | 4326 -> 2180 | kopia (1) | `functools.cache` (N9) |
-| 8 | `providers/cuzk/dmr.py:489` `bbox_to_crs` | dowolny -> dowolny | 9 probek na krawedz, operacja przypieta (ADR-024) | cache w providerze / nowy w wersji modulowej |
+| 8 | `providers/cuzk/dmr.py:489` `bbox_to_crs` | dowolny -> dowolny | 9 probek na krawedz, operacja przypieta ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) | cache w providerze / nowy w wersji modulowej |
 | 9 | `providers/corine.py:870,891` `_transform_bbox_to_epsg3857/_wgs84` | 2180 -> 3857/4326 | `transform_bounds(densify_pts=21)` | nowy |
 | 10 | `providers/soilgrids.py:275` `_transform_bbox_to_wgs84` | 2180 -> 4326 | `transform_bounds(densify_pts=21)` — kopia (9) co do znaku | nowy |
 
@@ -137,7 +137,7 @@ gesta obwiednia; `SheetParser("N-34").get_bbox("EPSG:2180")`: dS = +468 m
 
 **(e) Domyslny vs przypiety transformer 2180 -> 5514 (Cieszyn)**: 0,00 m na
 wszystkich krawedziach (`exp3` E) — potwierdza review-1: pyproj wybiera te
-sama operacje; przypiecie jest polityka (ADR-024), nie korekta liczbowa.
+sama operacje; przypiecie jest polityka ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)), nie korekta liczbowa.
 
 **(f) `_CZ_CRS` vs `_CZ_CRS_WKIDS`** (`exp4_czcrs.py`): 3 z 8 etykiet
 rozstrzygane odwrotnie (`"5514"`, `"EPSG:5514 "`, `"ESRI:5514"`). Z CLI
@@ -149,7 +149,7 @@ nieosiagalne (`--bbox-crs` ma `choices` z osmiu etykiet `EPSG:`,
 
 Nowy modul-lisc **`kartograf/core/bbox.py`** (zaleznosci: `pyproj`, `numpy`,
 `kartograf.exceptions`; `core` nie moze importowac `transform/` wg
-ARCHITECTURE "core -> nic wewnetrznego przy imporcie", wiec operacja
+[ARCHITECTURE](../../ARCHITECTURE.md) "core -> nic wewnetrznego przy imporcie", wiec operacja
 przypieta wchodzi przez duck typing):
 
 ```python
@@ -234,10 +234,10 @@ Konsumenci po zmianie:
   liczby z 9 probek, zaktualizowac liczby — nie przywracac 9.
 - Publiczne API: `find_sheets_for_bbox`/`find_sheets_2000_for_bbox` zwracaja
   WIECEJ (poprawnych) arkuszy dla bboxow WGS84 przez poludnik osiowy strefy —
-  dla Hydrografa to naprawa, wpis `fix` w CHANGELOG. `BBox` bez zmian.
+  dla Hydrografa to naprawa, wpis `fix` w [CHANGELOG](../../CHANGELOG.md). `BBox` bez zmian.
 - Watki: `lru_cache` + `Transformer` sa bezpieczne od pyproj 3.1 (cutout juz
   na tym polega, N9); w repo pyproj 3.7.2.
-- ADR-024/ADR-027 pozostaja w mocy: funkcja nie wybiera operacji — dostaje
+- [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)/[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) pozostaja w mocy: funkcja nie wybiera operacji — dostaje
   ja (`transformer=`); polityka przypinania zostaje tam, gdzie jest.
 
 ### 1.5 Rekomendacja
@@ -334,7 +334,7 @@ kodzie juz przyznaja, ze `None` jest niemozliwe.
 
 ### 2.3 Ryzyko
 
-- BREAKING (CHANGELOG): `kartograf.providers.cuzk.Sm5Sheet` znika;
+- BREAKING ([CHANGELOG](../../CHANGELOG.md)): `kartograf.providers.cuzk.Sm5Sheet` znika;
   `parser_registry.register_system`/`SheetSystem.parser_factory` znikaja.
   `kartograf/__init__.py` nietkniete (`ParserTM33` zostaje eksportem).
   Hydrograf/Hydrolog: brak importow z `providers.cuzk` ani `parser_registry`
@@ -445,7 +445,7 @@ Walidacja `min <= max` i skonczonosci na poziomie biblioteki
 - Publiczne API: `find_sheets_for_bbox` zglasza `ValidationError` dla bboxa
   odwroconego/NaN — typ wyjatku juz udokumentowany w jego docstringu; dla
   Hydrografa odwrocony bbox byl bledem danych, ktory dotad przechodzil
-  cicho. Wpis w CHANGELOG. Bbox-punkt (`min == max`) nadal dozwolony.
+  cicho. Wpis w [CHANGELOG](../../CHANGELOG.md). Bbox-punkt (`min == max`) nadal dozwolony.
 - Konflikty: `cli/download_cmd.py` (3 z 5 kopii + martwa galaz) — zajety.
   `cli/_parser.py`, `landcover_cmd.py`, `soilgrids_cmd.py` — wolne.
 
@@ -459,7 +459,7 @@ agentach).
 
 ## 4. Klasy parserow godel — NIE ROBIC (scalanie)
 
-`SheetParser` (PL-1992, 1208 linii) deleguje do `Parser2000` (ADR-017,
+`SheetParser` (PL-1992, 1208 linii) deleguje do `Parser2000` ([ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection),
 composition), `ParserTM33` (93 linie) to czysta siatka. Trzy rozne domeny:
 litery/pasy/slupy i podzialy 2x2/3x3; metryczna siatka strefowa z podzialami
 2x2 i 5x5; kafle 2 km po narozniku SW. Wspolny interfejs (`godlo`,
@@ -491,7 +491,7 @@ TM33 (sidecar `capability`/`horizontal_crs`) — to odczyt z tego samego
 rejestru, nie kopia logiki. `dmr.download:222` waliduje kraj godla po
 stronie biblioteki (celowa redundancja: API biblioteki musi odrzucic godlo
 PL bez CLI). `kartograf parse` (`parse_cmd.py:158`) zna tylko `SheetParser`
-(godla CZ -> `ParseError`) — to luka zakresu (SCOPE), nie duplikacja. Jedyna
+(godla CZ -> `ParseError`) — to luka zakresu ([SCOPE](../../SCOPE.md)), nie duplikacja. Jedyna
 poprawka to `strip()` z sekcji 2.
 
 ---
@@ -556,7 +556,7 @@ po `git pull`/rebase.
 
 - Pliki: nowy `kartograf/core/bbox.py`; `kartograf/core/sheet_parser.py`
   (definicja `BBox` zastapiona `from kartograf.core.bbox import BBox`);
-  `CLAUDE.md` + `docs/ARCHITECTURE.md` (drzewo modulow: `core/bbox.py`).
+  `CLAUDE.md` + [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (drzewo modulow: `core/bbox.py`).
 - Ksztalt: sekcja 1.3 (`BBox`, `_transformer` z `lru_cache`, `validate_bbox`,
   `transform_bbox(bbox, target_crs, *, transformer=None)`, `is_czech_crs`).
   `transform_bbox` dla `transformer=None` uzywa `transform_bounds(...,
@@ -592,7 +592,7 @@ po `git pull`/rebase.
 - Testy: `test_sheet_parser.py` (144) — spodziewane poprawki tylko w
   asercjach dla arkuszy grubych przez 19E; nowy test wydajnosci "jeden
   `from_crs` na 200 `get_bbox`".
-- CHANGELOG: `fix(core)` — obwiednia `get_bbox` arkuszy przez 19E, walidacja
+- [CHANGELOG](../../CHANGELOG.md): `fix(core)` — obwiednia `get_bbox` arkuszy przez 19E, walidacja
   bboxa w `find_sheets_for_bbox` (BREAKING-light: `ValidationError` zamiast
   smieci).
 
@@ -606,7 +606,7 @@ po `git pull`/rebase.
   system="2000")` zawiera `"6.135.17"`, `"6.135.18"`, `"6.135.19"` (16
   arkuszy); mutacja (przywrocenie 4 naroznikow w `_transform_bbox_to_zone_crs`)
   daje 8 i oblewa. `validate_bbox` na wejsciu `find_sheets_2000_for_bbox`.
-- CHANGELOG: `fix(parser_2000)` — bbox WGS84 przez poludnik osiowy strefy
+- [CHANGELOG](../../CHANGELOG.md): `fix(parser_2000)` — bbox WGS84 przez poludnik osiowy strefy
   gubil wiersz arkuszy.
 
 ### K4 [WOLNY] `core/geometry.py`: czytniki SHP/GPKG przez `transform_bbox`
@@ -630,7 +630,7 @@ po `git pull`/rebase.
   (`_SM5_RE` -> `CZ_SM5_PATTERN`, `sm5_sheet` ze `strip()`, usuniecie
   `Sm5Sheet`), `providers/cuzk/__init__.py` (eksport), `providers/cuzk/dmr.py:222-227`
   (bez `system is None`), `docs/ARCHITECTURE.md:118-124,841-843`,
-  `docs/SCOPE.md:484`, `CLAUDE.md` (struktura), `docs/CHANGELOG.md` (BREAKING:
+  `docs/SCOPE.md:484`, `CLAUDE.md` (struktura), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (BREAKING:
   `Sm5Sheet`, `register_system`, `parser_factory`).
 - Testy: `test_parser_registry.py` — usunac `:23-29` (duplikat
   `register_system`) i 4 testy `parser_factory`; dodac `detect_system(" CTES96").id
@@ -661,7 +661,7 @@ po `git pull`/rebase.
   EPSG:4326 --target-crs EPSG:2180` daje nazwe pliku z `min_y` ~ 236968
   (mutacja: 4 narozniki -> 237447). `test_cli.py` 33 wystapien `EPSG:4326` —
   przejrzec po uruchomieniu.
-- CHANGELOG: `fix(download)` — wycinek PL z bboxa WGS84 przez 19E tracil pas
+- [CHANGELOG](../../CHANGELOG.md): `fix(download)` — wycinek PL z bboxa WGS84 przez 19E tracil pas
   na poludniu; `refactor` — jedna obwiednia.
 
 ### K7a [WOLNY] `parse_bbox_arg` + landcover/soilgrids
@@ -695,7 +695,7 @@ po `git pull`/rebase.
 ### K9 [KONFLIKT: cli/download_cmd.py posrednio — po K7b] Fasada `commands.py`
 
 - Usunac re-eksport `_create_provider_and_storage`, `_resolve_laz_bbox`;
-  przepiac importy w `tests/` na `kartograf.cli.download_cmd`. CHANGELOG
+  przepiac importy w `tests/` na `kartograf.cli.download_cmd`. [CHANGELOG](../../CHANGELOG.md)
   (BREAKING dla importow z fasady — tylko testy).
 
 ### Czego NIE robic (zeby implementer nie poszedl za daleko)

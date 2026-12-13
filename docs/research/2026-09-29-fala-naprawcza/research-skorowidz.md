@@ -2,7 +2,7 @@
 
 Data: 2026-09-29. Faza: wylacznie research przyczyn i projekt naprawy (zero edycji
 w `kartograf/`, `tests/`, `docs/` poza tym plikiem; zero zapytan sieciowych).
-Decyzje wiazace: `decisions.md` (D4, D5, D6 dotycza tego klastra wprost).
+Decyzje wiazace: [`decisions.md`](decisions.md) (D4, D5, D6 dotycza tego klastra wprost).
 
 Metoda: kod HEAD (`git status` czysty, `develop`), backlog `docs/PROGRESS.md:1033-1231`,
 raporty L1/L2/L3/L5 i probki surowe `docs/research/2026-09-29-live-e2e-i-audyt-docs/gfi/`
@@ -14,7 +14,7 @@ karmionym surowymi body (sekcja 2).
 
 Uzgodnienie z klastrem orto-laz (`ResearchOrtoLaz2`, K5): wspolny modul
 `kartograf/providers/pl/skorowidz.py`, ktorego WLASCICIELEM jest ten klaster; orto
-tylko go konsumuje (sekcja 3.1 — nazwy identyczne w `research-orto-laz.md`).
+tylko go konsumuje (sekcja 3.1 — nazwy identyczne w [`research-orto-laz.md`](research-orto-laz.md)).
 
 ---
 
@@ -135,7 +135,7 @@ Hipoteza backlogu potwierdzona w calosci.
   (`:530-547`, asercja `"all 3 layer queries failed"`, `call_count == 3` — po zmianie
   pierwsza warstwa po 3 probach konczy), `test_ogc_exception_report_on_all_layers_is_service_failure`
   (`:574-603`, `call_count == 3`, `"L3" in message`). Semantyka "brak pokrycia niepewny"
-  znika z kodu i z ADR-020/ADR-027 (R5) — zastepuje ja "kazda porazka warstwy = blad".
+  znika z kodu i z [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities)/[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (R5) — zastepuje ja "kazda porazka warstwy = blad".
 - `tests/test_download_manager.py::TestSidecarWritten`: nowy test — provider-atrapa z
   `source_info()` zwracajacym dict -> `extra.source` w JSON; `Mock(spec=GugikProvider)`
   (zwraca `Mock`) -> brak klucza `source`.
@@ -249,7 +249,7 @@ keep-alive: 72/72 zapytan bez bledu w minutach, w ktorych CLI mialo 0-30 % zerwa
   koniec `requests.Session()` w `:300`, `:541`, `:900`). Uzasadnienie: `requests.Session`
   nie jest oficjalnie thread-safe (mutowalny cookie jar/naglowki; pule urllib3 sa),
   a `DownloadManager` dzieli JEDEN provider miedzy `max_workers` watkow
-  (`manager.py:492-529`, ADR-018) — sesja per watek daje keep-alive (4 polaczenia
+  (`manager.py:492-529`, [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads)) — sesja per watek daje keep-alive (4 polaczenia
   zamiast N arkuszy x (warstwy + plik)) bez wspoldzielenia stanu. Wycinek L3 Hel:
   25 arkuszy x do 4 warstw + 11 plikow = ~110 polaczen -> 2 (workers 2).
 - GetFeatureInfo: `get_with_retry(..., retries=3)`; raport OGC w odpowiedzi = blad bez
@@ -270,7 +270,7 @@ GetCapabilities (pada dzisiejsze zalozenie testow `test_wms_layer_validation.py:
 
 **Przyczyna (potwierdzona).** `gugik_nmpt.py:82-87` `"EVRF2007": ["SkorowidzeNMPT2025",
 "SkorowidzeNMPT2024", "SkorowidzeNMPT2023", "SkorowidzeNMPT2022iStarsze"]` wobec
-GetCapabilities `2026, 2025, 2024, 2023iStarsze` (fakt 7). Mechanizm ADR-020
+GetCapabilities `2026, 2025, 2024, 2023iStarsze` (fakt 7). Mechanizm [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities)
 `gugik.py:338-396`: `_get_validated_layers` porownuje zbiory (`:377`) i przy
 rozbieznosci ostrzega (`:378-383`, kazde pobranie NMPT) i uzywa odkrytych; przy
 `RequestException/ValueError/ParseError` GetCapabilities (`:390-396`) — `logger.warning`
@@ -310,7 +310,7 @@ x3 -> `DownloadError` (a `_get_opendata_url` nie wykonuje zadnego GetFeatureInfo
 `[ConnectionError, xml]` -> lista OK; filtr wzorca odrzuca `ZasiegiNMT2025`; NMPT
 wzorzec nie przyjmuje `SkorowidzeNMT2025`; lock: 4 watki -> 1 wywolanie `_fetch_wms_layers`.
 `tests/test_gugik_nmpt.py:127-131, :153-158` (iteruja `WMS_LAYERS`) — usunac.
-Dokumentacja: ADR-020 errata ("fallback na zaszyte warstwy usuniety; zaden zaszyty
+Dokumentacja: [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) errata ("fallback na zaszyte warstwy usuniety; zaden zaszyty
 rocznik w kodzie").
 
 ### 2.5 H1 — regex pomija `.ASC`
@@ -530,7 +530,7 @@ naraz), bo D2/R5 i tak zamieniaja porazke w kod 1.
 - Godla PL-2000 1:10000 (`5.167.25`; lista `--system 2000` bez `--scale`) beda po D4
   zwykle `NoCoverageError` (fakt 8: GUGiK publikuje PL-2000 jako moduly 1:5000/1:2000/
   1:1000) — to jest poprawne, ale zauwazalne (L1 C4: 4 pliki -> 0 plikow i kod 1 po D2);
-  podpowiedz `--scale 1:2000` w komunikacie + CHANGELOG (BREAKING zachowania).
+  podpowiedz `--scale 1:2000` w komunikacie + [CHANGELOG](../../CHANGELOG.md) (BREAKING zachowania).
   Rozwijanie godla PL-2000 do potomkow z rekordami skorowidza = etap 2 (poza fala).
 - Wiecej twardych bledow przy chwiejnym GUGiK (zerwana warstwa = `DownloadError` po
   3 probach zamiast cichej degradacji) — zamierzone (D5); ponowienia + keep-alive
@@ -562,7 +562,7 @@ Pliki `kartograf/` dotkniete przez ten klaster (kolizje z innymi klastrami oznac
 - `kartograf/cli/download_cmd.py` — `_create_provider_and_storage(cache=)` (`:60-98`), cykl zycia `MetadataCache` na galezi PL (`cmd_download` `:619+`); KOLIZJA z klastrem CLI (S2/S3 w tym samym pliku: `_download_godlo_list`, `_dispatch_area`) — rozlaczne funkcje, jeden integrator.
 - `kartograf/providers/pl/__init__.py` — bez zmian sygnatury (`cache=` juz jest).
 - Testy: `tests/conftest.py` (stub warstw, `render_gfi_body`), NOWE `tests/test_skorowidz.py` + `tests/fixtures/gugik_skorowidz/`, `tests/test_gugik_provider.py`, `tests/test_gugik_nmpt.py`, `tests/test_wms_layer_validation.py`, `tests/test_metadata_cache.py`, `tests/test_download_manager.py`, `tests/test_pl_cutout.py`, `tests/test_transport_http.py`, `tests/test_cli.py` (cache wiring).
-- Dokumentacja: `docs/ARCHITECTURE.md` 4.2/4.3 (`:396-410`, `:604-625`), `docs/DECISIONS.md` errata ADR-019 (`:376-382`), ADR-020 (`:399`, `:405-419`), ADR-027 R5 ("brak pokrycia niepewny" znika), nowy ADR "wybor rekordu skorowidza + extra.source", `docs/CHANGELOG.md`, `CLAUDE.md` (sekcje o K3/K4/S1/S4/N1/N6, `download_pl_cutout`), `docs/PROGRESS.md` (tabela bledow), `docs/SCOPE.md` (PL-2000 1:10000).
+- Dokumentacja: [`docs/ARCHITECTURE.md` 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout)/4.3 (`:396-410`, `:604-625`), [`docs/DECISIONS.md`](../../DECISIONS.md) errata [ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache) (`:376-382`), [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities) (`:399`, `:405-419`), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) R5 ("brak pokrycia niepewny" znika), nowy ADR "wybor rekordu skorowidza + extra.source", [`docs/CHANGELOG.md`](../../CHANGELOG.md), `CLAUDE.md` (sekcje o K3/K4/S1/S4/N1/N6, `download_pl_cutout`), [`docs/PROGRESS.md`](../../PROGRESS.md) (tabela bledow), [`docs/SCOPE.md`](../../SCOPE.md) (PL-2000 1:10000).
 
 Zmiana kontraktu publicznego: TAK — (1) `NoCoverageError` zamiast cichego pliku
 PL-1992/0,5 m/potomka; (2) `DownloadError` zamiast cichej degradacji kampanii;

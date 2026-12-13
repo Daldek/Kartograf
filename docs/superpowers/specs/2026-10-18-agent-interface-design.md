@@ -3,22 +3,22 @@
 **Data:** 2026-10-18
 **Status:** zaakceptowana przez koordynatora 2026-10-18: zakres (pozycje 1-8 sekcji 0),
 decyzje szczegolowe D1-D21 (sekcja 4) i rozstrzygniecia O1-O9 (sekcja 16); wdrozenie wg
-planu `docs/superpowers/plans/2026-10-18-agent-interface.md` (zadania T0-T9, sekcja 13)
+planu [`docs/superpowers/plans/2026-10-18-agent-interface.md`](../plans/2026-10-18-agent-interface.md) (zadania T0-T9, sekcja 13)
 **Galaz:** `feat/agent-interface` (z `feat/archiwista-store-api`; zawiera poprawki
 przegladu API odczytu magazynu, merge `b721c22`)
 **Wersja docelowa:** 0.8.0 (wydanie jeszcze nietagowane: zmiany lamiace API
 i CLI dozwolone, wszystko w jednym wydaniu; sekcja 11)
-**Warunek wstepny:** API odczytu magazynu (ADR-045, po przegladzie z merge `b721c22`),
-grupy komend CLI (ADR-039, ADR-044), manifest projektu (ADR-040), raport dostepnosci
-(ADR-041) i `Notice` (ADR-037) sa juz w 0.8.0-dev na galezi bazowej
+**Warunek wstepny:** API odczytu magazynu ([ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista), po przegladzie z merge `b721c22`),
+grupy komend CLI ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-044](../../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)), manifest projektu ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)), raport dostepnosci
+([ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)) i `Notice` ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)) sa juz w 0.8.0-dev na galezi bazowej
 **Dokumenty zrodlowe:**
 - decyzje koordynatora 2026-10-18 (pozycje 1-8 sekcji 0; poza zakresem:
-  archiwizacja dziennika `docs/PROGRESS.md`, `AGENTS.md`, szacunek rozmiaru
+  archiwizacja dziennika [`docs/PROGRESS.md`](../../PROGRESS.md), `AGENTS.md`, szacunek rozmiaru
   pobrania - KH, anulowanie - KC)
-- ADR-037 (CLI tylko tlumaczy; Z1-Z7), ADR-039 (grupy komend), ADR-040
-  (manifest, `project/commands.py::COMMANDS`), ADR-041 (`kartograf-availability/1`),
-  ADR-044 (funkcje poziomu komend, raporty), ADR-045 (odczyt magazynu),
-  ADR-031 i `docs/DEVELOPMENT_STANDARDS.md` 9.4 (jezyk), 11.1 (wyjatki)
+- [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency) (CLI tylko tlumaczy; Z1-Z7), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (grupy komend), [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)
+  (manifest, `project/commands.py::COMMANDS`), [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (`kartograf-availability/1`),
+  [ADR-044](../../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (funkcje poziomu komend, raporty), [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista) (odczyt magazynu),
+  [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) i `docs/DEVELOPMENT_STANDARDS.md` 9.4 (jezyk), 11.1 (wyjatki)
 - Archiwista `docs/SPEC.md` 12.2 (KB-1..KB-7), 5.6 (protokol zadan w tle:
   `progress`/`notice`/`result`/`error`), 7.3 (narzedzia asystenta), 9 (API HTTP)
   - tylko odczyt, nazwy z tej specyfikacji sa ostateczne (sekcja 8.6)
@@ -42,7 +42,7 @@ grupy komend CLI (ADR-039, ADR-044), manifest projektu (ADR-040), raport dostepn
 | 8 | `CLAUDE.md` | regula dla agentow z innych repozytoriow + wskazanie `scripts/gate.sh` i `llms.txt` | 10.4 |
 
 Poza zakresem tej specyfikacji (decyzja koordynatora): archiwizacja dziennika
-`docs/PROGRESS.md` (struktury PROGRESS nie ruszamy), `AGENTS.md` (nie tworzyc),
+[`docs/PROGRESS.md`](../../PROGRESS.md) (struktury PROGRESS nie ruszamy), `AGENTS.md` (nie tworzyc),
 KH (szacunek rozmiaru pobrania), KC (anulowanie i jednolity `on_progress`),
 KB-6 (`command_for_file`) i KB-7 (`find_admin_units`), transport HTTP serwera MCP
 (tylko stdio), strumieniowy postep na stderr w trybie CLI `--json`.
@@ -61,7 +61,7 @@ Kryterium (kontroluja je testy z sekcji 12, kryteria numerowane w sekcji 14):
 - to samo zadanie przez CLI `--json`, API (`to_dict()`) i MCP daje ten sam
   dokument: te same klucze, wartosci i kolejnosc kluczy. Roznia sie tylko pola
   zalezne od chwili wykonania (`checked_at`, etykieta wersji `downloaded`) i
-  sciezki magazynu - jak w kryterium ADR-037; testy zgodnosci zamrazaja zegar;
+  sciezki magazynu - jak w kryterium [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency); testy zgodnosci zamrazaja zegar;
 - katalog (`get_catalog()` = `kartograf catalog --json` = narzedzie MCP
   `get_catalog`) opisuje kazda komende CLI i kazdy jej parametr; jego zgodnosc
   z argparse, z sygnaturami funkcji API i z `COMMANDS` projektu jest
@@ -95,7 +95,7 @@ Kryterium (kontroluja je testy z sekcji 12, kryteria numerowane w sekcji 14):
   `remedy`); bez `code` i `hint`; informacje dla wywolujacego maja tylko czesc
   klas (`DownloadError.sheet`/`status_code`, `NoCoverageError.hints`,
   `YearRangeError.sheets`/`hints`, `InvalidSidecarError.path`).
-- Odczyt magazynu (ADR-045, stan po przegladzie `b721c22`): `list_segments`,
+- Odczyt magazynu ([ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista), stan po przegladzie `b721c22`): `list_segments`,
   `iter_store`, `read_sidecar`, `describe_segment`, `file_footprint`, `link_target` i
   typy `Sidecar`, `StoreEntry`, `SegmentInfo` (`Sidecar` i `StoreEntry` niehashowalne:
   pola `dict`). Brak albo niedostepny `output_dir` to `OSError` (nie pusty magazyn);
@@ -186,7 +186,7 @@ bezwzgledna, `bbox` zawsze z `bbox_crs` (domyslne `EPSG:2180` zostaje tylko flag
 CLI `--bbox-crs`; w API `BBox.crs` jest obowiazkowe).
 
 **A9. Jezyk.** Klucze, nazwy schematow, kody bledow, nazwy narzedzi i wartosci
-wyliczen - angielskie, `snake_case` (ADR-031). Teksty dla czlowieka (`message`,
+wyliczen - angielskie, `snake_case` ([ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)). Teksty dla czlowieka (`message`,
 `hint`, `text` komunikatu, opisy katalogu i narzedzi) - po polsku, ASCII (Z5).
 
 **A10. Powtarzalnosc.** Kolejnosc kluczy i elementow tablic jest stala (kolejnosc
@@ -217,7 +217,7 @@ pol dataclass, kolejnosc wyniku biblioteki); przy zamrozonym zegarze
 | D18 | `llms.txt` w korzeniu repo (llmstxt.org), tekst po polsku, linki bezwzgledne do GitHub (`main`), zgodnosc polecen z katalogiem sprawdza test | linki wzgledne: nie dzialaja poza repozytorium; kopia opisu CLI: dubel katalogu |
 | D19 | `scripts/gate.sh`: ruff check, ruff format --check, mypy, pytest `-m "not live"`; Python z `.venv` repozytorium albo glownego checkoutu (worktree) | `make`/`nox`: nowa zaleznosc; skrypt w Pythonie: potrzebuje Pythona do znalezienia Pythona |
 | D20 | `kartograf/__main__.py` (`python -m kartograf`) wola `kartograf.cli.commands.main` | tylko skrypt `kartograf`: agent w srodowisku bez `PATH` skryptow (worktree, `uvx`) nie uruchomi CLI z kodu worktree |
-| D21 | `OSError` (brak, uprawnienia, odlaczony udzial; kontrakt odczytu magazynu ADR-045 mowi o `OSError`, nie o pustym magazynie) = kod bledu `io_error`, kod wyjscia 1; budowany przez `error_report` obok `interrupted` i `internal_error`, bez nowej klasy w hierarchii `KartografError` | `internal_error` dla `OSError`: model dostaje "blad programu" za literowke w `output_dir`; klasa `StoreError(KartografError)` opakowujaca `OSError`: `OSError` leci tez z zapisu pobran, cache i projektu, wiec kazde miejsce wymagaloby opakowania; `ValidationError(option="output_dir")` tylko w nowych funkcjach: gubi odlaczony udzial (zawsze `invalid_input`, kod 2) |
+| D21 | `OSError` (brak, uprawnienia, odlaczony udzial; kontrakt odczytu magazynu [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista) mowi o `OSError`, nie o pustym magazynie) = kod bledu `io_error`, kod wyjscia 1; budowany przez `error_report` obok `interrupted` i `internal_error`, bez nowej klasy w hierarchii `KartografError` | `internal_error` dla `OSError`: model dostaje "blad programu" za literowke w `output_dir`; klasa `StoreError(KartografError)` opakowujaca `OSError`: `OSError` leci tez z zapisu pobran, cache i projektu, wiec kazde miejsce wymagaloby opakowania; `ValidationError(option="output_dir")` tylko w nowych funkcjach: gubi odlaczony udzial (zawsze `invalid_input`, kod 2) |
 | D22 | Budzet kontekstu agenta (decyzja koordynatora): `tools/list` <= 30 000 znakow (bylo 65 883), `get_catalog()` i `kartograf catalog --json` bez argumentow <= 8 000 (bylo 47 807 i 62 389). Opisy narzedzi i argumentow pisane dla wywolania (tabela `_BRIEF` w `tools.py`: kilka slow, bez flag CLI i bez powtarzania `enum`), wspolne znaczenia argumentow (obszar, sciezki, `update`, `plan`) raz w `instructions` serwera, dlugi opis (tekst `--help`) w `get_catalog(command=)`; narzedzie bez `title`; `$ref` nie jest uzywane; przeglad katalogu zapisywany jako rekord na linie (9.4, 8.1) | `$defs`/`$ref` dla powtarzanych struktur (`bbox`, `bbox_crs`, obszar): klienty nie rozwiazuja `$ref` jednolicie (Claude Code anthropics/claude-code#18260: parametr z `$ref` trafia do serwera jako napis; Codex openai/codex#3152, #13746: model widzi napis zamiast schematu) - ryzyko wiekszego kosztu niz zysk (ok. 4-6 tys. znakow); opisy z katalogu (tekst `--help`): 35 tys. znakow samych opisow parametrow; `title` obok `description`: 1,6 tys. znakow dubla pierwszego zdania; zawezanie rodzin narzedzi zamiast skracania (`--tools`): zostaje jako dodatkowe, nie zastepuje skracania |
 
 ## 5. Serializacja i dokumenty JSON
@@ -447,7 +447,7 @@ nowe pole `notices` (komunikaty emitowane w trakcie sprawdzenia; `()` domyslnie;
 
 #### 5.4.3 `kartograf-availability/1` - raport dostepnosci (`elevation availability`)
 
-Typ `AvailabilityReport` (ADR-041; USAGE 2, ARCHITECTURE 4.9). Bez zmian poza
+Typ `AvailabilityReport` ([ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report); [USAGE 2](../../USAGE.md#2-python-library), [ARCHITECTURE 4.9](../../ARCHITECTURE.md#49-availability-report-elevation-availability-adr-041)). Bez zmian poza
 (a) `schema` pierwszym kluczem, (b) wspolnym koderem (`to_json()` wola
 `Document.to_json`; tekst identyczny z dzisiejszym poza kolejnoscia klucza
 `schema`). Klucze: `schema`, `request` (`product`, `country`, `sheet` albo `bbox`
@@ -596,7 +596,7 @@ logika dzis w `cli/landcover_cmd.py` i `cli/soil_cmd.py` (provider przez
 
 Typy istnieja (`Project`, `ProjectReport`, `ProjectCheck`), dostaja `Document`.
 Sciezki plikow pinow sa bezwzgledne (hak `__json__`, 5.1); `tasks[].options` to
-postac manifestu (ADR-040): `bbox` jako 4 liczby + `bbox_crs`, sciezki jak zapisane,
+postac manifestu ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)): `bbox` jako 4 liczby + `bbox_crs`, sciezki jak zapisane,
 wartosc per kraj jako napis albo `{"pl", "cz"}`, listy jako tablice, bez `null`/`false`.
 
 `kartograf-project-state/1` (`Project`; `init_project`, `add_project_task`,
@@ -683,7 +683,7 @@ usuwa). Cache to `<cwd>/.kartograf_cache.db` (Z6).
 
 Nowe typy opakowuja istniejace obiekty odczytu w dokumenty (A1: serializacja w
 bibliotece; strumieniowe `list_segments`, `iter_store`, `read_sidecar` bez zmian).
-Kontrakt odczytu po przegladzie (ADR-045, ARCHITECTURE 3.3.1) zostaje: bledne argumenty
+Kontrakt odczytu po przegladzie ([ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista), [ARCHITECTURE 3.3.1](../../ARCHITECTURE.md#331-public-store-read-access-adr-045-v080)) zostaje: bledne argumenty
 to `ValidationError` (z `option`, 6.1), brak albo niedostepny `output_dir` to `OSError`
 (`io_error`, 6.2), brak albo nieczytelny sidecar to `InvalidSidecarError`:
 
@@ -806,7 +806,7 @@ zostaje: informacje dla wywolujacego sa atrybutami, nigdy wyciagnietymi z tekstu
 | `InvalidSidecarError` | `invalid_sidecar` | 1 | sidecar `kartograf-meta/1` nie istnieje, jest nieczytelny, nie jest obiektem JSON albo ma inny schemat (`read_sidecar`, `read_store_sidecar`; brak pola `schema` przyjmowany tylko w ksztalcie `emit_sidecar`); skan `iter_store` go nie zglasza (wpis `problem`) | `DEFAULT_HINT` (`details.path`) |
 | `TransformError` | `transform_failed` | 1 | blad przeliczenia wspolrzednych (np. wynik nieskonczony) | - |
 | `TransformUnavailableError` (`TransformError`) | `transform_unavailable` | 1 | brak bezpiecznej operacji dla pary ukladow | `remedy` |
-| `OSError` (`FileNotFoundError`, `PermissionError`...) | `io_error` | 1 | katalog albo plik niedostepny: brak, uprawnienia, brak miejsca, odlaczony udzial; m.in. `describe_store` i `list_store_entries` na nieistniejacym `output_dir` (kontrakt ADR-045: brak magazynu to `OSError`, nie pusty magazyn) | `Sprawdz sciezke i uprawnienia: <exc.filename>` |
+| `OSError` (`FileNotFoundError`, `PermissionError`...) | `io_error` | 1 | katalog albo plik niedostepny: brak, uprawnienia, brak miejsca, odlaczony udzial; m.in. `describe_store` i `list_store_entries` na nieistniejacym `output_dir` (kontrakt [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista): brak magazynu to `OSError`, nie pusty magazyn) | `Sprawdz sciezke i uprawnienia: <exc.filename>` |
 | `KeyboardInterrupt` (CLI, serwer) | `interrupted` | 130 | Ctrl-C / SIGINT | - |
 | kazdy inny `Exception` poza `OSError` (`KeyError`, `ValueError` niezmiennika, `RuntimeError`, `TypeError`) | `internal_error` | 1 | blad programu | `Zglos blad z komenda i wersja; KARTOGRAF_DEBUG=1 pokazuje traceback` |
 
@@ -871,7 +871,7 @@ je po `schema`; `ok` jest rozstrzygajace tylko w dokumentach wyniku.
 
 ### 6.5 Jedna tabela kodow wyjscia
 
-Trafia do `docs/USAGE.md` (razem z tabela 6.2) i do katalogu (`exit_codes`):
+Trafia do [`docs/USAGE.md`](../../USAGE.md) (razem z tabela 6.2) i do katalogu (`exit_codes`):
 
 | Kod | Nazwa | Znaczenie | Stdout w trybie `--json` |
 |---|---|---|---|
@@ -1380,7 +1380,7 @@ def check_command(command: str, options: Mapping[str, object], *, output_dir: st
                   on_notice: Callable[[Notice], None] | None = None) -> UpdatePlan
 ```
 
-- `options` we wszystkich funkcjach to **postac JSON opcji zadania** (ADR-040:
+- `options` we wszystkich funkcjach to **postac JSON opcji zadania** ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions):
   `bbox` jako 4 liczby + `bbox_crs`, sciezki jako napisy, wartosc per kraj jako napis
   albo `{"pl", "cz"}`, listy jako tablice, bez `null`/`false`); konwerter do
   argumentow biblioteki to istniejace `options_from_json` (przechodzi z
@@ -1491,7 +1491,7 @@ Adnotacje (`ToolAnnotations`, wylacznie wskazowki): `RO` = `read_only_hint`, `D`
 `destructive_hint`, `I` = `idempotent_hint`, `OW` = `open_world_hint`. Wyliczane z
 `kind`/`effects`/`idempotent`/`destructive` komendy; **`destructive_hint=false`
 ustawiane jawnie dla narzedzi zapisujacych** (domyslna wartosc protokolu to `true`):
-magazyn jest niezmienny, nic nie jest nadpisywane (ADR-036). Narzedzie nie ma `title`:
+magazyn jest niezmienny, nic nie jest nadpisywane ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)). Narzedzie nie ma `title`:
 pierwsze zdanie `description` to `summary` komendy (D22).
 
 | Rodzina | Narzedzie | Komenda katalogu | Funkcja (przez) | Dokument | Adnotacje |
@@ -1853,30 +1853,30 @@ Zmiany:
    - zmiany wylacznie na galezi odchodzacej od `develop` (`feat/<temat>`,
      `fix/<temat>`); nigdy na `develop` ani `main`;
    - bez merge do `develop`/`main`, bez push do nich i bez tagow;
-   - bez wpisow wydania (nowy naglowek `## [x.y.z] - data` w `docs/CHANGELOG.md`,
+   - bez wpisow wydania (nowy naglowek `## [x.y.z] - data` w [`docs/CHANGELOG.md`](../../CHANGELOG.md),
      zmiana `__version__`, tag) bez zgody uzytkownika; zmiane opisuje sie w sekcji
      nadchodzacego wydania (`## [Unreleased]`, gdy ostatnie wydanie jest otagowane)
      i w commicie;
    - **przed tagiem obowiazkowy przeglad**: `git log develop..<galaz>`, przeglad diffu
      przez uzytkownika, `scripts/gate.sh` zielony; tag dopiero po jawnej zgodzie;
    - interfejs maszynowy: `llms.txt`, `kartograf catalog --json`, `--json` w kazdej
-     komendzie, serwer `kartograf-mcp` (docs/USAGE.md, sekcja "Interfejs dla agentow");
+     komendzie, serwer `kartograf-mcp` ([docs/USAGE.md](../../USAGE.md), sekcja "Interfejs dla agentow");
    - nie tworzyc `AGENTS.md`.
-3. "Mapa dokumentacji": wiersze o `llms.txt` i interfejsie dla agentow (USAGE, ADR-046,
+3. "Mapa dokumentacji": wiersze o `llms.txt` i interfejsie dla agentow ([USAGE](../../USAGE.md), [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server),
    ta specyfikacja) oraz o `scripts/gate.sh`.
 
 ### 10.5 Pozostala dokumentacja do aktualizacji
 
 | Plik | Zmiana |
 |---|---|
-| `docs/DECISIONS.md` (CRLF) | ADR-046; relacje po obu stronach w ADR-037, ADR-039, ADR-040 i ADR-045 (status i indeks) |
-| `docs/USAGE.md` | nowa sekcja "Interfejs dla agentow": `--json` per komenda (tabela 7.2), **jedna tabela kodow wyjscia i bledow** (6.2, 6.5), katalog, serwer MCP i konfiguracja klientow, `llms.txt`; poprawka opisu `--json` raportu dostepnosci (`schema` pierwszym kluczem, `notices` bez echa na stderr) |
-| `docs/ARCHITECTURE.md` | sekcja 2: graf (`serialization`, `error_report`, `sheet_info`, `source_info`, `cache_info`, `store_documents`, `catalog`, `commands`, `mcp_server`; krawedzie `cli -> catalog`, `project -> catalog`, `mcp_server -> catalog, commands, kartograf`; `catalog -> sources, download, landcover, hydrology`), drzewo modulow, nowa 3.6 "Dokumenty JSON `kartograf-*/1`" (lista schematow), nowa 4.11 "Interfejs dla agentow"; reguly Z1 (3) i rejestr komend |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF) | [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server); relacje po obu stronach w [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions) i [ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista) (status i indeks) |
+| [`docs/USAGE.md`](../../USAGE.md) | nowa sekcja "Interfejs dla agentow": `--json` per komenda (tabela 7.2), **jedna tabela kodow wyjscia i bledow** (6.2, 6.5), katalog, serwer MCP i konfiguracja klientow, `llms.txt`; poprawka opisu `--json` raportu dostepnosci (`schema` pierwszym kluczem, `notices` bez echa na stderr) |
+| [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) | sekcja 2: graf (`serialization`, `error_report`, `sheet_info`, `source_info`, `cache_info`, `store_documents`, `catalog`, `commands`, `mcp_server`; krawedzie `cli -> catalog`, `project -> catalog`, `mcp_server -> catalog, commands, kartograf`; `catalog -> sources, download, landcover, hydrology`), drzewo modulow, nowa 3.6 "Dokumenty JSON `kartograf-*/1`" (lista schematow), nowa 4.11 "Interfejs dla agentow"; reguly Z1 (3) i rejestr komend |
 | `docs/DEVELOPMENT_STANDARDS.md` | 7.3: Z8 (CLI i MCP drukuja `to_json()`/`to_dict()`), Z9 (nowa komenda = deklaracja w `catalog/commands/`, nie flagi w `cli/`), Z10 (wyjatek ma `code`/`exit_code`, walidator ustawia `option`), Z11 (schematy `/1` addytywne; nowy dokument = `Document` + test kluczy); 6.3: `scripts/gate.sh`; 11.1: kody bledow; 17.2: przepis na nowa komende przez katalog |
-| `docs/SCOPE.md`, `docs/PRD.md` | interfejs dla agentow w zakresie 0.8.0; poza zakresem: HTTP MCP, KC, KH |
-| `README.md` | sekcja "Dla agentow AI" (kilka zdan, linki do `llms.txt`, USAGE, serwera MCP) |
-| `docs/CHANGELOG.md` | wpis `[0.8.0]` wg sekcji 11 |
-| `docs/PROGRESS.md` | wpis konca sesji wg STANDARDS 15 (struktury PROGRESS nie ruszac) |
+| [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md) | interfejs dla agentow w zakresie 0.8.0; poza zakresem: HTTP MCP, KC, KH |
+| `README.md` | sekcja "Dla agentow AI" (kilka zdan, linki do `llms.txt`, [USAGE](../../USAGE.md), serwera MCP) |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md) | wpis `[0.8.0]` wg sekcji 11 |
+| [`docs/PROGRESS.md`](../../PROGRESS.md) | wpis konca sesji wg STANDARDS 15 (struktury PROGRESS nie ruszac) |
 | `CLAUDE.md` | 10.4 |
 
 ## 11. Zmiany lamiace, migracja i wplyw na konsumentow
@@ -1895,7 +1895,7 @@ Zmiany:
 | 8 | `TaskDownload.__call__` (`project/commands.py`) dostaje `plan`; `TaskCommand.options` pochodzi z katalogu (kolejnosc kluczy opcji nowych manifestow: `country` zaraz po `product`) | kod rozszerzajacy `COMMANDS` | dodac deklaracje katalogu (STANDARDS 17.2 po zmianie) |
 | 9 | `python -m kartograf`; skrypt `kartograf-mcp`; extra `mcp`; `dev` zawiera `mcp` | srodowiska deweloperskie | `pip install -e ".[dev]"` |
 
-Planowany wpis `[0.8.0]` (`docs/CHANGELOG.md`): w "Dodane" - `--json` w kazdej komendzie i
+Planowany wpis `[0.8.0]` ([`docs/CHANGELOG.md`](../../CHANGELOG.md)): w "Dodane" - `--json` w kazdej komendzie i
 dokumenty `kartograf-*/1`, katalog komend (`kartograf catalog`, `get_catalog`),
 warstwa komend KB-2..KB-5, kody bledow z `hint`, serwer MCP (`kartograf[mcp]`),
 `py.typed`, `llms.txt`, `scripts/gate.sh`, `python -m kartograf`; w "Zmiany lamiace
@@ -1907,7 +1907,7 @@ warstwa komend KB-2..KB-5, kody bledow z `hint`, serwer MCP (`kartograf[mcp]`),
   `SheetParser`, `BBox`, `find_sheets_for_bbox`, `DownloadManager`, `GugikProvider`,
   `MetadataCache`, `Bdot10kProvider` bez zmian; `except ValidationError`/`ParseError`
   nadal lapie bledy (nowe atrybuty addytywne); zmiana kodu wyjscia i `--json` go nie
-  dotykaja. Migracja 0.7.x -> 0.8.0 jest osobnym tematem (CHANGELOG [0.8.0]).
+  dotykaja. Migracja 0.7.x -> 0.8.0 jest osobnym tematem ([CHANGELOG](../../CHANGELOG.md) [0.8.0]).
 - **Archiwista** (uzywa tylko nazw z `__all__`: `iter_store`, `read_sidecar`,
   `file_footprint`, `open_project`, `get_project_status`...): `Notice` bez zmian
   (`level`, `code`, `text` - protokol zadan 5.6 i SSE 9.3 pozostaja poprawne); KB-1..KB-5
@@ -1956,10 +1956,10 @@ kazdej grupy przed/po; wheel z `py.typed` (10.1); przebieg `scripts/gate.sh` w w
 | T5 | CLI na katalogu: `create_parser()` z `cliparser`, usuniecie `cli/groups/*` i `*_task_arguments`, handlery z `--json` (dokument albo tekst), `main()` z blednym dokumentem i kodami, komenda `catalog`; `project/commands.py` z opcjami z katalogu i `plan`; `commands.py` (KB-2..KB-5); wpiecie `example_for` w `error_report` (skladnik (b) hintu); testy 12.3, 12.5, 12.6, 12.10-12.11 | T1-T4 | fala 2 (jeden wlasciciel) |
 | T6 | `catalog/tools.py` + `mcp_server.py` + testy 12.7-12.8; `mcp` w venv deweloperskim i w `dev` | T4, T5 | fala 3 (z T7) |
 | T7 | `llms.txt` + test 12.9 (po T5: polecenia musza byc prawdziwe) | T5 | fala 3 (z T6) |
-| T8 | dokumentacja 10.5 (USAGE, ARCHITECTURE, STANDARDS, SCOPE, PRD, README, CLAUDE.md), ADR-046 (jest), CHANGELOG, PROGRESS | T5-T7 | fala 4 |
+| T8 | dokumentacja 10.5 ([USAGE](../../USAGE.md), [ARCHITECTURE](../../ARCHITECTURE.md), STANDARDS, [SCOPE](../../SCOPE.md), [PRD](../../PRD.md), README, CLAUDE.md), [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (jest), [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md) | T5-T7 | fala 4 |
 | T9 | brama pelna (`scripts/gate.sh`), smoke: `kartograf catalog --json`, `--json` kazdej grupy, `kartograf-mcp` przez stdio (lista narzedzi, `parse_sheet`, `elevation_availability` na zywo w katalogu danych poza repo i poza /tmp), wheel z `py.typed` | wszystko | fala 5 |
 
-Wykonanie (plan wdrozenia `docs/superpowers/plans/2026-10-18-agent-interface.md`, sekcja
+Wykonanie (plan wdrozenia [`docs/superpowers/plans/2026-10-18-agent-interface.md`](../plans/2026-10-18-agent-interface.md#organizacja-wykonania-tory-i-fale), sekcja
 "Organizacja wykonania"): fala 1 to dwa tory rownolegle w osobnych worktree z rozlacznymi
 zbiorami plikow - Tor A (T0-T3: biblioteka, serializacja, wyjatki, raporty) i Tor B
 (T4a-T4d: katalog i deklaracje) - z kontraktem K1 (sygnatury `Document`,
@@ -1976,7 +1976,7 @@ T7 rownolegle, T8, T9.
 3. Dla scenariuszy 12.3: CLI `--json` == API `to_dict()` (po normalizacji katalogow
    magazynow, przy zamrozonym zegarze); raport dostepnosci bajtowo == `to_json()`.
 4. Kazdy wyjatek `KartografError` pakietu ma stabilny `code`, kody sa unikalne; tabela 6.2
-   i 6.5 jest jedyna w dokumentacji (USAGE) i jest rowna katalogowi (`errors`, `exit_codes`).
+   i 6.5 jest jedyna w dokumentacji ([USAGE](../../USAGE.md)) i jest rowna katalogowi (`errors`, `exit_codes`).
 5. Bledy wejscia z walidatorow wspolnych niosa `option` (i `allowed`, gdy znane);
    w trybie `--json` blad to `kartograf-error/1` z `hint` zawierajacym dozwolone wartosci
    i przyklad komendy (scenariusze 12.4).
@@ -1996,7 +1996,7 @@ T7 rownolegle, T8, T9.
     != 0 przy bledzie) w repozytorium; `CLAUDE.md` zawiera regule dla agentow z innych
     repozytoriow i wskazuje oba; brak `AGENTS.md`.
 11. Brama pelna zielona: `scripts/gate.sh` (ruff, ruff format, mypy, pytest offline);
-    dokumentacja z 10.5 i CHANGELOG `[0.8.0]` zaktualizowane.
+    dokumentacja z 10.5 i [CHANGELOG](../../CHANGELOG.md) `[0.8.0]` zaktualizowane.
 12. Smoke na zywo (poza repo i poza /tmp): `kartograf elevation availability ... --json`,
     `kartograf-mcp` przez stdio z `elevation_availability` i `parse_sheet`.
 
@@ -2023,18 +2023,18 @@ z nimi zgodna (kolumna "Skutek").
 | # | Kwestia | Rozstrzygniecie | Skutek w specyfikacji |
 |---|---|---|---|
 | O1 | Klucz tekstu komunikatu w JSON: brief mowi `message`, kod, Archiwista (SPEC 5.6, 7.9, SSE 9.3) i `kartograf-availability/1` maja `text` | `text` (zgodnie z rekomendacja); blad ma `message` | D3, 5.3 |
-| O2 | Kod wyjscia dla bledow wejscia | 2 dla `ValidationError`/`ParseError`/`UsageError`; wpis BREAKING w CHANGELOG `[0.8.0]` | D4, 6.5, 11.1 poz. 1 |
+| O2 | Kod wyjscia dla bledow wejscia | 2 dla `ValidationError`/`ParseError`/`UsageError`; wpis BREAKING w [CHANGELOG](../../CHANGELOG.md) `[0.8.0]` | D4, 6.5, 11.1 poz. 1 |
 | O3 | `is_error` w MCP dla `ok: false` | tak: `is_error` = kod wyjscia CLI != 0 | D13, 9.5 |
 | O4 | Granularnosc narzedzi MCP | narzedzie na komende katalogu, ale bez 12 blizniakow `_check_updates`: jedno narzedzie `check_updates` z parametrami `tool` (`enum` nazw narzedzi danych) i `arguments` (obiekt walidowany schematem wskazanego narzedzia danych przez `validate_command`); adnotacje RO, OW; dokument `kartograf-plan/1`; razem 29 narzedzi (mniej narzedzi = mniej kontekstu i lepszy wybor narzedzia przez agenta); pole katalogu `CommandInfo.check_tool` usuniete (zbedne), w katalogu zostaje `supports_check: bool` | D12, 8.1, 9.3-9.6, 9.9, 12.7-12.8, 14.9, 15 |
 | O5 | Zakres KB-2..KB-5 w 0.8.0 | w zakresie: `parse_command`, `validate_command`, `format_command`, `run_command`, `check_command` | D10, 8.6, 8.7 |
 | O6 | Parser CLI z deklaracji (D7) kosztem przepisania 14 plikow `cli/groups` | tak; migracja grup z porownaniem zrzutu `--help` i parsowania przed i po (zrzut poza repo) | D7, 8.2, 13 |
 | O7 | Instalacja `mcp>=2.3.0,<3` w `.venv` (i w `dev`) | zgoda: instalacja w `.venv` glownego checkoutu (addytywnie) i wpis w extra `dev` | 9.2, 15 |
 | O8 | Cache serwera MCP | jak w 9.2: domyslnie plik w katalogu cache uzytkownika, `--allow-dir` opcjonalne | 9.2 |
-| O9 | Status ADR-046 | `Przyjeta` | ADR-046 |
+| O9 | Status [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) | `Przyjeta` | ADR-046 |
 
 ### 16.1 Uzgodnienia ze zmianami na galezi bazowej (przeglad API odczytu magazynu, merge `b721c22`)
 
-Sprawdzenie specyfikacji wzgledem kodu galezi po poprawkach przegladu (ADR-045; commity
+Sprawdzenie specyfikacji wzgledem kodu galezi po poprawkach przegladu ([ADR-045](../../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista); commity
 `4739b3b`, `f91014b`):
 
 | Zmiana w kodzie i dokumentacji galezi bazowej | Poprawka w specyfikacji |
@@ -2047,7 +2047,7 @@ Sprawdzenie specyfikacji wzgledem kodu galezi po poprawkach przegladu (ADR-045; 
 
 ### 16.2 Zmiany strukturalne wynikajace z planu wdrozenia
 
-Plan (`docs/superpowers/plans/2026-10-18-agent-interface.md`) rozdziela prace na dwa rownolegle
+Plan ([`docs/superpowers/plans/2026-10-18-agent-interface.md`](../plans/2026-10-18-agent-interface.md)) rozdziela prace na dwa rownolegle
 tory o rozlacznych zbiorach plikow; to wymusilo cztery korekty tej specyfikacji (tresc wyzej jest
 juz zgodna z nimi):
 

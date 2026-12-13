@@ -61,7 +61,7 @@ Porownanie z E2E-B C15 (B3 wracal do 2024): naprawa E14 dziala.
 Sidecar .../7.125.11.19.asc: godlo 7.125.11.19 wskazuje EPSG:2178, ale wspolrzedne pliku (x = 567976) sa w EPSG:2180 — zapisano uklad pliku
 Warning: 1 arkuszy GUGiK opublikowano w innym ukladzie niz wskazuje godlo: 7.125.11.19 (godlo: EPSG:2178, plik: EPSG:2180) — sidecar opisuje uklad pliku (horizontal_crs); deklaracja rekordu w extra.source.uklad
 ```
-Plik: `xllcenter 567975.95 cellsize 0.9993671653521061` (naglowek ASC = EPSG:2180). Sidecar: `horizontal_crs EPSG:2180`, `vertical_crs EPSG:9651`, `extra.source.uklad "PL-2000:S7"`, URL `77912_1384976`, `aktualnosc 2023-03-17`. Sciezka `nmt/pl_2000_1m_evrf2007/7/125/11/19/` (uklad z godla, ADR-026).
+Plik: `xllcenter 567975.95 cellsize 0.9993671653521061` (naglowek ASC = EPSG:2180). Sidecar: `horizontal_crs EPSG:2180`, `vertical_crs EPSG:9651`, `extra.source.uklad "PL-2000:S7"`, URL `77912_1384976`, `aktualnosc 2023-03-17`. Sciezka `nmt/pl_2000_1m_evrf2007/7/125/11/19/` (uklad z godla, [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)).
 
 ### F9-8 (`F/out/f98/`)
 TERYT 0661 (HEAD: 200, Content-Length 5 103 713; inne sprawdzone: 0262 5,9 MB, 0463 13,8 MB). `landcover download --source bdot10k --teryt 0661 --format SHP`, rc 0, 2,4 s. Pliki: `bdot10k_teryt_0661.zip` (5 103 713 B, naglowek `b'PK\x03\x04'`) i `bdot10k_teryt_0661.zip.meta.json` (`dataset pl.gugik.bdot10k`, EPSG:2180, `request {"teryt":"0661"}`).
@@ -79,4 +79,4 @@ TERYT 0661 (HEAD: 200, Content-Length 5 103 713; inne sprawdzone: 0262 5,9 MB, 0
 - **O2.** `MetadataCache.__del__` (`kartograf/cache/metadata.py:440`) przy zamknieciu interpretera w skrypcie `python -I` drukuje `ImportError: sys.meta_path is None, Python is likely shutting down` (po `close()`); kosmetyczne.
 - **O3.** Sidecar BDOT10k SHP nie zapisuje formatu (`request` = tylko `teryt`, `extra` = `{}`); przy ponownym uruchomieniu tej samej komendy wypisuje `Downloaded to` w 2,3 s (zdaje sie pobierac ponownie, bez `Skipped`) — nie badane dalej.
 - **O4.** Dla wycinka z niepelnymi arkuszami (639000,472800,...) sidecar nie ma `all_nodata` (poprawnie, 100 % waznych), ale komunikat stdout o all_nodata w F9-3 jest wypisywany dwukrotnie (linia `Wycinek ... jest w calosci nodata` na stdout oraz `Warning:` na stderr, o troche innej tresci) — dubel informacyjny.
-- **O5.** Wycinek F9-3 pochodzi z arkusza uciętego (255x422 px): starsza kampania ma dane (E2E-B C14-b); reguly wyboru ADR-028 nie zmieniono (decyzja uzytkownika), widocznosc E13 dziala.
+- **O5.** Wycinek F9-3 pochodzi z arkusza uciętego (255x422 px): starsza kampania ma dane (E2E-B C14-b); reguly wyboru [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) nie zmieniono (decyzja uzytkownika), widocznosc E13 dziala.

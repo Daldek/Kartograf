@@ -3,19 +3,19 @@
 **Data:** 2026-10-11
 **Status:** ZATWIERDZONY przez uzytkownika 2026-10-11; decyzje w sekcji 0;
 pomiary M1-M3 wykonane 2026-10-11
-(`docs/research/2026-10-11-wcs-cutouts/raport.md`).
+([`docs/research/2026-10-11-wcs-cutouts/raport.md`](../../research/2026-10-11-wcs-cutouts/raport.md)).
 **Wersja docelowa:** 0.7.2 (galaz `feat/wcs-cutouts` z `develop`)
 **Dokumenty zrodlowe:**
-- backlog `docs/PROGRESS.md` "Do 0.7.2" pozycja (a) i "NMPT `download_bbox`
+- backlog [`docs/PROGRESS.md`](../../PROGRESS.md) "Do 0.7.2" pozycja (a) i "NMPT `download_bbox`
   zwraca RGB uint8" (decyzje 2026-10-09 i 2026-10-10)
-- pomiar `docs/research/2026-10-10-wcs-limits/raport.md` (KRON86: limity,
+- pomiar [`docs/research/2026-10-10-wcs-limits/raport.md`](../../research/2026-10-10-wcs-limits/raport.md) (KRON86: limity,
   siatka, brak nodata, kompozycja lotow, NMPT RGB)
 - sonda na zywo 2026-10-11 (sekcja 1.3) i pomiar
-  `docs/research/2026-10-11-wcs-cutouts/raport.md` (siatki arkuszy 1 m
+  [`docs/research/2026-10-11-wcs-cutouts/raport.md`](../../research/2026-10-11-wcs-cutouts/raport.md) (siatki arkuszy 1 m
   i 0,5 m, WCS vs arkusze bit w bit, ASC, maska PRG)
-- ADR-024 (bez serwerowej reprojekcji tresci, operacje pinned), ADR-027
-  (wycinek PL z arkuszy — czesciowo odwracany), ADR-030 errata 1 i 5,
-  ADR-032 P6 (wycinki bez flag roku), ADR-034 (`transport/chunks.py`)
+- [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (bez serwerowej reprojekcji tresci, operacje pinned), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)
+  (wycinek PL z arkuszy — czesciowo odwracany), [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 1 i 5,
+  [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) P6 (wycinki bez flag roku), [ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) (`transport/chunks.py`)
 
 ---
 
@@ -23,8 +23,8 @@ pomiary M1-M3 wykonane 2026-10-11
 
 | # | Decyzja | Sekcja |
 |---|---|---|
-| W-U1 | **Zrodlo wycinka PL = WCS GUGiK**, nie mozaika arkuszy OpenData (odwraca ADR-027 w CLI; nowy ADR-035). (2026-10-09) | 2, 4 |
-| W-U2 | **Wycinki bez flag roku i kampanii** (jak dzis, ADR-032 P6); **wycinki 5 m znikaja** (WCS ma tylko 1 m NMT); **ponowienia obowiazkowe** (host niestabilny). (2026-10-09) | 3.4, 4.6 |
+| W-U1 | **Zrodlo wycinka PL = WCS GUGiK**, nie mozaika arkuszy OpenData (odwraca [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) w CLI; nowy [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)). (2026-10-09) | 2, 4 |
+| W-U2 | **Wycinki bez flag roku i kampanii** (jak dzis, [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) P6); **wycinki 5 m znikaja** (WCS ma tylko 1 m NMT); **ponowienia obowiazkowe** (host niestabilny). (2026-10-09) | 3.4, 4.6 |
 | W-U3 | **Data pobrania w nazwie pliku wycinka.** (2026-10-09) | 4.4 |
 | W-U4 | **Naprawa NMPT `download_bbox` (RGB uint8 -> wysokosci) razem z (a)**; obsluga odpowiedzi multipart `image/x-aaigrid` powstaje raz. (2026-10-10) | 5 |
 | W-U5 | **Nodata = maska ladu PL z PRG:** `A00_Granice_panstwa` minus `W02_Morze_terytorialne_RP` minus `W03_Morskie_wody_wewnetrzne`; poza maska -9999, wewnatrz wartosci serwera bez zmian (takze 0,0). (2026-10-11) | 6 |
@@ -47,7 +47,7 @@ pomiary M1-M3 wykonane 2026-10-11
 | Sidecar | `write_pl_cutout_sidecar`: `capability="sheet_files"`, `nodata=-9999`, `extra.{parent_request, missing_sheets, sheet_sources, off_grid_sheets, all_nodata, unverified_sheets}` | `download/cutout.py:508-569` |
 | WCS NMT | `GugikProvider.WCS_ENDPOINTS`: KRON86 `DigitalTerrainModelFormatTIFF` / `DTM_PL-KRON86-NH_TIFF` (float32, dziala); EVRF2007 `DigitalTerrainModelFormatTIFFEVRF2007` / `DTM_PL-EVRF2007-NH_TIFF` (404 — taki endpoint nie istnieje); `WITHDRAWN_WCS_VERTICAL_CRS = ("EVRF2007",)` | `providers/pl/gugik.py:98-139` |
 | WCS NMPT | `DigitalSurfaceModel` / `DSM_PL-<v>-NH`, `image/tiff` = RGB uint8 (blad), `WCS_GRID = None` | `providers/pl/gugik_nmpt.py:51-97` |
-| Kawalki | `GugikWcsMixin._download_wcs`: przy `WCS_GRID` `align_bbox` -> `plan_chunks` (`WCS_CHUNK_LIMITS` 16 Mpx) -> `fetch_chunks`; kazdy kawalek `download_to(retries=MAX_RETRIES, validate=reject_error_document("WCS"))` | `providers/pl/wcs.py` (ADR-034) |
+| Kawalki | `GugikWcsMixin._download_wcs`: przy `WCS_GRID` `align_bbox` -> `plan_chunks` (`WCS_CHUNK_LIMITS` 16 Mpx) -> `fetch_chunks`; kazdy kawalek `download_to(retries=MAX_RETRIES, validate=reject_error_document("WCS"))` | `providers/pl/wcs.py` ([ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)) |
 | Rejestr | `pl.gugik.nmt_1m` kanal WCS `bbox_raster` tylko EPSG:9650 (KRON86) z notatka o 404; `pl.gugik.nmpt` tylko `sheet_files` | `sources/registry.py:77-148` |
 | PRG | `providers/pl/prg.py`: WFS `AdministrativeBoundaries`, warstwa powiatow, `download_to` z ponowieniami, walidacja `FeatureCollection` | — |
 
@@ -55,7 +55,7 @@ pomiary M1-M3 wykonane 2026-10-11
 
 - Brak nodata; poza pokryciem, na morzu i w brakujacych arkuszach **0,0**;
   0,0 wystepuje tez w danych waznych (Leba: 4233 px lustra wody) (pkt 3, 8).
-- WCS = kompozycja lotow serwera, nie najnowszy lot ADR-028 (Zulawy: 7-14 cm
+- WCS = kompozycja lotow serwera, nie najnowszy lot [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (Zulawy: 7-14 cm
   roznicy; Terespol: 1,1 mln px waznych w arkuszu = 0,0 w WCS) (pkt 8).
   Uzupelnienie 2026-10-11 (raport 2026-10-11 pkt 4): WCS pokazuje
   najnowszy lot obszaru i nie dokleja starszych; `M-33-57-C-b-4-2`: 0,0
@@ -117,8 +117,8 @@ pomiary M1-M3 wykonane 2026-10-11
 
 Wycinek PL `--bbox`/`--geometry` + `--target-crs` (NMT 1 m i NMPT, oba
 uklady wysokosci) to jedno pobranie z WCS GUGiK na siatce zrodla
-(kawalki ADR-034), maska ladu PL (nodata -9999), lokalny crop (EPSG:2180)
-albo pinned warp (EPSG:5514/3045, ADR-024/027 bez zmian), sidecar
+(kawalki [ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)), maska ladu PL (nodata -9999), lokalny crop (EPSG:2180)
+albo pinned warp (EPSG:5514/3045, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)/027 bez zmian), sidecar
 opisujacy zrodlo WCS. Biblioteka: `download_pl_cutout` ten sam tor;
 `download_bbox` NMT EVRF2007 i NMPT zwraca wysokosci float32.
 
@@ -164,7 +164,7 @@ opisujacy zrodlo WCS. Biblioteka: `download_pl_cutout` ten sam tor;
   arkuszy 1 m: `GridSpec(step=1.0, origin_x=0.5, origin_y=0.5)` dla NMT
   i NMPT (`WCS_GRID` NMPT: dzis `None` -> ta siatka). Zakres wyrownany NA
   ZEWNATRZ (`align_bbox`, < 1 px na strone) przed podzialem na kawalki;
-  kawalki na tej samej siatce (ADR-034).
+  kawalki na tej samej siatce ([ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)).
 - Skutek: wycinek EPSG:2180 jest porownywalny z arkuszem 1 m piksel
   w piksel (ten sam lot = te same wartosci, raport pkt 3); nad lotem
   0,5 m wynik to dokladna decymacja arkusza 0,5 m (piksel o srodku na
@@ -257,9 +257,9 @@ run_pl_wcs_cutout(cutout, provider=, parent_request=, today=)
   komunikatu; czesc CZ pod `--country auto` zachowuje dzisiejsza obsluge
   `--force`.
 - `--country auto --target-crs`: czesc PL torem WCS, CZ bez zmian (dwa
-  wycinki, wspolny `extra.parent_request`, ADR-027).
+  wycinki, wspolny `extra.parent_request`, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)).
 - Kod wyjscia: blad WCS/PRG = 1 (pod `auto` przy sukcesie CZ: 0
-  + `Warning:`, ADR-023 pkt 4-5, bez zmian).
+  + `Warning:`, [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5, bez zmian).
 
 ### 4.4 Nazwa pliku i ponowne uruchomienie
 
@@ -303,13 +303,13 @@ run_pl_wcs_cutout(cutout, provider=, parent_request=, today=)
 - `GugikProvider.download_bbox(format="GTiff")` dla EVRF2007 i
   `GugikNmptProvider.download_bbox(format="GTiff")`: wynik = GeoTIFF float32
   z wysokosciami (pobrany jako AAIGrid, przepisany do GTiff z EPSG:2180),
-  na siatce arkuszy 1 m (3.2) i kawalkowany jak NMT KRON86 (ADR-034).
+  na siatce arkuszy 1 m (3.2) i kawalkowany jak NMT KRON86 ([ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)).
   `nodata` brak (jak dzis dla KRON86 — maska ladu tylko w wycinku; zmiana
   semantyki `download_bbox` poza zakresem).
 - NMPT `download_bbox`: rozdzielczosc 1 m (`SCALEFACTOR=0.5`), zgodna
   z arkuszami NMPT 1 m i z deskryptorem `pl.gugik.nmpt` (dotad 0,5 m RGB).
 - `format="PNG"/"JPEG"` bez zmian (podglad).
-- CHANGELOG `### Naprawione`: NMPT `download_bbox` zwracal RGB uint8;
+- [CHANGELOG](../../CHANGELOG.md) `### Naprawione`: NMPT `download_bbox` zwracal RGB uint8;
   `### Zmienione`: NMT EVRF2007 `download_bbox` dziala (dotad
   `ValidationError` o 404).
 
@@ -367,34 +367,34 @@ run_pl_wcs_cutout(cutout, provider=, parent_request=, today=)
 
 ### 6.3 Kompozycja lotow
 
-Wycinek WCS nie jest odpowiednikiem `--campaigns newest` ADR-028: WCS
+Wycinek WCS nie jest odpowiednikiem `--campaigns newest` [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource): WCS
 pokazuje najnowszy lot obszaru bez doklejania starszych (pas lotu 2023
 za granica w `M-33-57-C-b-4-2`), a w Zulawach ma inny lot niz arkusze
 "2017 i starsze" (raport 2026-10-10 pkt 8); Kartograf na arkuszach
 wybiera najnowszy lot DOKLADNIE 1 m (pomija loty 0,5 m), WCS pokazuje lot
-0,5 m zdecymowany do 1 m (raport 2026-10-11 pkt 3). ADR-035 i USAGE
+0,5 m zdecymowany do 1 m (raport 2026-10-11 pkt 3). [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) i [USAGE](../../USAGE.md)
 opisuja to wprost; sidecar `extra.source.composition = "server"`.
 Uzytkownik potrzebujacy lotu ADR-028 pobiera arkusze (bez `--target-crs`)
 albo API arkuszowe.
 
 ## 7. Dokumentacja i decyzje
 
-- **ADR-035** (CRLF): wycinek PL z WCS; zastepuje ADR-027 w czesci
+- **[ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)** (CRLF): wycinek PL z WCS; zastepuje [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) w czesci
   "zrodlo = arkusze" dla CLI i `download_pl_cutout`; status ADR-027:
   "czesciowo zastapiona przez ADR-035 (zrodlo wycinka); API arkuszowe do
   0.8.0". Opcje: arkusze (dzis), WCS bez maski, WCS + 0,0 jako nodata,
   WCS + maska PRG (przyjete). Siatka arkuszy 1 m (W-U9), tylko 1 m
   (W-U10), 0,0 na ladzie zostaje (W-U11); fakty z obu raportow WCS.
-- ARCHITECTURE 4.3 (przepisany), 4.2 (`download_bbox` NMPT/EVRF2007,
+- [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) (przepisany), 4.2 (`download_bbox` NMPT/EVRF2007,
   AAIGrid), 3.1 (rejestr), 3.2 (pola sidecara), 2 (`transport/aaigrid.py`);
-  USAGE (wycinki, data w nazwie, kompozycja serwera, maska, NMPT);
-  SCOPE 2 (ograniczenia: 1 m, bez roku, kompozycja serwera); PRD 3.11;
-  `--help` `--target-crs`; CHANGELOG `[0.7.2]` (`Dodane`: NMPT
+  [USAGE](../../USAGE.md) (wycinki, data w nazwie, kompozycja serwera, maska, NMPT);
+  [SCOPE 2](../../SCOPE.md#2-scope---version-080) (ograniczenia: 1 m, bez roku, kompozycja serwera); [PRD 3.11](../../PRD.md#311-feature-gugik-campaigns-adr-030);
+  `--help` `--target-crs`; [CHANGELOG](../../CHANGELOG.md) `[0.7.2]` (`Dodane`: NMPT
   `--target-crs`, `run_pl_wcs_cutout`, `product=`; `Zmienione`: zrodlo
   wycinka, nazwa z data, brak skip, 5 m `Error:`, `DeprecationWarning`
   parametrow arkuszowych — kazdy z "Co zrobic"; `Naprawione`: NMPT
   `download_bbox`, wpis EVRF2007).
-- PROGRESS: backlog "Do 0.8.0" — usuniecie API arkuszowego wycinka
+- [PROGRESS](../../PROGRESS.md): backlog "Do 0.8.0" — usuniecie API arkuszowego wycinka
   i parametrow arkuszowych `mosaic_and_crop`, parametrow bez wplywu
   `download_pl_cutout`.
 
@@ -423,7 +423,7 @@ albo API arkuszowe.
 
 ## 9. Pomiary
 
-Wykonane 2026-10-11 (`docs/research/2026-10-11-wcs-cutouts/raport.md`):
+Wykonane 2026-10-11 ([`docs/research/2026-10-11-wcs-cutouts/raport.md`](../../research/2026-10-11-wcs-cutouts/raport.md)):
 siatki arkuszy 1 m i 0,5 m, WCS vs arkusze bit w bit (NMT/NMPT,
 KRON86/EVRF2007), NMPT `SCALEFACTOR`, ASC (rozmiar, czas, pierwszy bajt,
 zawieszenia), PRG (`BBOX`, punkty kontrolne wybrzeza), `M-33-57-C-b-4-2`

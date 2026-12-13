@@ -2,8 +2,8 @@
 
 **Date:** 2026-10-31
 **Status:** Accepted (the author approved option B of the Nogat plan and its recommended answers
-D1 to D7 on 2026-10-31); supersedes ADR-040; partly supersedes ADR-051 (decision 1: `check` of
-`exit_code_of`; decision 3: the units of `download_project` and of the project checks) and ADR-052
+D1 to D7 on 2026-10-31); supersedes [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions); partly supersedes [ADR-051](0051-result-envelope-and-outcome-exit-codes.md) (decision 1: `check` of
+`exit_code_of`; decision 3: the units of `download_project` and of the project checks) and [ADR-052](0052-command-catalog-documents-and-mcp-server.md)
 (decision 9: the family `project`, the hidden project tools and the paths nested in `project add`;
 erratum 3)
 **Standard:** Nogat 1.0: HUB-5.2, DEV-17.4, DEV-19.18, REL-5.3, REL-5.4, ECO-020; plan
@@ -67,8 +67,8 @@ sidecar, the read API and `kartograf.testing` (without project builders) are unc
 step 5; until then Archiwista keeps its pin of Kartograf. Reproducing a project with Kartograf's CLI
 alone is no longer possible: Archiwista's export writes the command lines (`polecenia.sh`) and its
 restore runs them. The MCP server offers no tool that writes without a check, so `hidden_tools` is empty
-in every mode; the rule stays for a future command of that kind. `docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`
-(the spec of ADR-040) is superseded with it.
+in every mode; the rule stays for a future command of that kind. [`docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`](../superpowers/specs/2026-10-15-manifest-projektu-design.md)
+(the spec of [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)) is superseded with it.
 
 ## KB-6: command of a stored file
 
@@ -95,7 +95,7 @@ would need.
 
 1. **Pinned versions.** Every option that chooses a version is set where the command has one:
    the product, resolution, height system (`vertical_crs` from the sidecar's EPSG code through
-   the variant registry, ADR-041), archive or contours format and CUZK model from `dataset`; a PL
+   the variant registry, [ADR-041](../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)), archive or contours format and CUZK model from `dataset`; a PL
    sheet campaign gets `year` = `extra.source.acquisition_year` (the year the index filter
    reads) and a PL LAZ tile `year` = `extra.year`, both with `all_campaigns`, because the year
    alone selects only the newest flight of that year (the fixture store has two flights of 2025
@@ -117,7 +117,7 @@ would need.
    request without a selection; any family whose sidecar lacks a field the call needs
    (`details.field`, e.g. `extra.source.acquisition_year`). A field of a wrong form is
    `InvalidSidecarError` (`data_error`, `details.field`; its `path` is optional now, the
-   `Sidecar` carries none). The reason is registered in `error_report.ERROR_CODES` (USAGE 8.3).
+   `Sidecar` carries none). The reason is registered in `error_report.ERROR_CODES` ([USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes)).
 
 **Consequences:** Archiwista marks a pin whose call is refused as not checkable and not
 restorable with the reason (plan decision D5 a); a later sidecar field that records the inputs of

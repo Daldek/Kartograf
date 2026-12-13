@@ -1,6 +1,6 @@
 # Proby danych - log dowodow (2026-10-13)
 
-Wygenerowane skryptem z przebiegu inwentaryzacji (`docs/research/2026-10-13-katalog-produktow/raport.md`).
+Wygenerowane skryptem z przebiegu inwentaryzacji ([`docs/research/2026-10-13-katalog-produktow/raport.md`](raport.md)).
 Pliki leza poza repo w `<katalog-probek>/probki/<id>/` (katalog danych wg STANDARDS 6.4; sciezki nie zapisuje sie w repo).
 Pelny log JSON (naglowki HTTP, proby): `<katalog-probek>/catalogs/probki_log.json`.
 

@@ -5,14 +5,14 @@
 przenosiny providers/pl bez shimow)
 **Wersja docelowa:** 0.7.0 (develop)
 **Dokumenty zrodlowe:**
-- `docs/research/2026-08-10-czechy-dmr-zabaged.md` (CUZK)
-- `docs/research/2026-08-10-niemcy-dgm-atkis.md` (BKG + landy)
-- `docs/research/2026-08-10-slowacja-dmr-zbgis.md` (UGKK/GKU)
+- [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../../research/2026-08-10-czechy-dmr-zabaged.md) (CUZK)
+- [`docs/research/2026-08-10-niemcy-dgm-atkis.md`](../../research/2026-08-10-niemcy-dgm-atkis.md) (BKG + landy)
+- [`docs/research/2026-08-10-slowacja-dmr-zbgis.md`](../../research/2026-08-10-slowacja-dmr-zbgis.md) (UGKK/GKU)
 
 **Errata (2026-08-18):**
 1. Zasada #7 ("reprojekcja pozioma po stronie serwera preferowana"; takze nota
    "preferowac reprojekcje serwerowa CUZK" w tabeli `KNOWN_PATHS`) zostala
-   ODWROCONA przez ADR-024: serwer CUZK gubi transformacje datum S-JTSK->ETRS89
+   ODWROCONA przez [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native): serwer CUZK gubi transformacje datum S-JTSK->ETRS89
    (przesuniecie tresci 135 m przy `imageSR=2180`) — reprojekcja rastrow CZ jest
    wylacznie lokalna, przypieta operacja (`rasterio.warp`).
 2. Mapowanie `vertical_crs_code("EVRF2007")` zmienione w etapie 1 z EPSG:9651 na
@@ -22,9 +22,9 @@ przenosiny providers/pl bez shimow)
    a przy parametrze `noData=-9999` serwer wypelnia -9999 (zera tylko bez
    parametru).
 4. (2026-08-22) Przyklad transform.horizontal = "server:EPSG:2180" w sekcji 6.3
-   jest nieaktualny - od ADR-024 pole niesie "pinned: <opis operacji>
+   jest nieaktualny - od [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) pole niesie "pinned: <opis operacji>
    (<dokladnosc> m)" i pojawia sie przy KAZDEJ reprojekcji lokalnej (BREAKING,
-   patrz CHANGELOG 0.7.0).
+   patrz [CHANGELOG](../../CHANGELOG.md) 0.7.0).
 
 ---
 
@@ -142,7 +142,7 @@ zakaz `where=`, retry na HTML).
    `providers/pl/` **bez shimow** + fabryka domyslnego providera
 8. `FileStorage`: opcjonalny `subdir` sterowany deskryptorem (logika PL bez zmian)
 9. Podzial `cli/commands.py` (1600 linii) na moduly + fasada zgodnosci
-10. Dokumentacja: nowy ADR, CHANGELOG, CLAUDE.md (struktura modulow), PROGRESS
+10. Dokumentacja: nowy ADR, [CHANGELOG](../../CHANGELOG.md), CLAUDE.md (struktura modulow), [PROGRESS](../../PROGRESS.md)
 
 **Nie wchodzi (jawnie poza zakresem):**
 - zadne nowe zrodlo danych (CZ = etap 1)
@@ -528,7 +528,7 @@ Zasady zgodnosci:
     — **dziala bez zmian**; to jest zalecana, stabilna powierzchnia importu
   - `from kartograf.providers.gugik import ...` → **ImportError**; migracja
     to jednoliniowa zmiana na `kartograf.providers.pl.gugik`
-  - wpis **BREAKING** w CHANGELOG z tabelka sciezek starych → nowych
+  - wpis **BREAKING** w [CHANGELOG](../../CHANGELOG.md) z tabelka sciezek starych → nowych
 - **Caly kod wewnetrzny** (manager, CLI, `__init__.py`, testy) przechodzi na
   sciezki kanoniczne `providers.pl.*`.
 - Aliasy metod z 6.7 (`download_by_teryt` itd.) **pozostaja** — to inna
@@ -658,7 +658,7 @@ pokrycie nie spada ponizej 80%.
 | Ryzyko | Mitygacja |
 |---|---|
 | Przenosiny modulow lamia patch-targety testow | patch-targety sa stalymi w testach (1 linia/plik); pelna lista grepem; commit przenosin osobny i weryfikowany pelnym pytest |
-| Hydrograf/Hydrolog importuja gleboka sciezke providers | wpis BREAKING w CHANGELOG z tabelka starych → nowych sciezek; publiczne API `from kartograf import ...` bez zmian; migracja jednoliniowa |
+| Hydrograf/Hydrolog importuja gleboka sciezke providers | wpis BREAKING w [CHANGELOG](../../CHANGELOG.md) z tabelka starych → nowych sciezek; publiczne API `from kartograf import ...` bez zmian; migracja jednoliniowa |
 | Fasada CLI pominie helper uzywany w testach | grep `from kartograf.cli.commands import` + `kartograf.cli.commands.` w tests/ przed podzialem |
 | Sidecar psuje test asertujacy zawartosc katalogu | grep `iterdir\|listdir\|glob` w tests/ przy plikach wynikowych; korekta oczekiwan (dozwolona lista) |
 | Zbyt ambitna unifikacja ABC zmienia kontrakt | podzial abstract/konkret przepisany ze stanu obecnego; nowe metody tylko konkretne wrappery |
@@ -674,9 +674,9 @@ pokrycie nie spada ponizej 80%.
 4. Wszystkie kontrakty z sekcji 10 potwierdzone testami.
 5. Deskryptory PL kompletne; test spojnosci deskryptor↔provider zielony.
 6. Dokumentacja zaktualizowana: nowy ADR (deskryptory + rejestry + polityka
-   transformacji + sidecar; kontekst = research 3 krajow), CHANGELOG (0.7.0-dev,
+   transformacji + sidecar; kontekst = research 3 krajow), [CHANGELOG](../../CHANGELOG.md) (0.7.0-dev,
    w tym wpis **BREAKING** o sciezkach importow providerow z tabelka migracji),
-   CLAUDE.md (struktura modulow), PROGRESS.md.
+   CLAUDE.md (struktura modulow), [PROGRESS.md](../../PROGRESS.md).
 
 ## 13. Decyzje doprecyzowane wzgledem zatwierdzonego podsumowania
 

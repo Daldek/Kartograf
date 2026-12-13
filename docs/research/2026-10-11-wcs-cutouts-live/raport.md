@@ -2,12 +2,12 @@
 
 **Data:** 2026-10-11
 **Galaz:** `feat/wcs-cutouts` (plan
-`docs/superpowers/plans/2026-10-11-wcs-cutouts.md`, Task 8)
+[`docs/superpowers/plans/2026-10-11-wcs-cutouts.md`](../../superpowers/plans/2026-10-11-wcs-cutouts.md), Task 8)
 **Srodowisko:** CLI `.venv/bin/kartograf` z korzenia repo i jednorazowe
 skrypty `requests` + `rasterio` + `numpy` z `.venv`; dane, skrypty i logi
 poza repo (katalog wskazany przez uzytkownika, ponizej `<out>`). Referencje
 arkuszowe: arkusze pobrane w pomiarze
-`docs/research/2026-10-11-wcs-cutouts/raport.md` (1 m CLI, 0,5 m z URL-i
+[`docs/research/2026-10-11-wcs-cutouts/raport.md`](../2026-10-11-wcs-cutouts/raport.md) (1 m CLI, 0,5 m z URL-i
 skorowidza). Porownanie: rownosc wartosci float32 na pikselach waznych
 w obu rastrach.
 

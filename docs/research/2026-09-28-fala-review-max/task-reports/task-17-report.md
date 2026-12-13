@@ -8,13 +8,13 @@ BASE `6e49687` -> HEAD `84bd0a8`:
 |---|---|
 | `84bd0a8` | docs: synchronizacja po fali review max — wycinek PL (siatka arkuszy, R5, API biblioteki) |
 
-Zero zmian w kodzie produkcyjnym i testach (`git show --stat HEAD`: wylacznie CLAUDE.md, README.md, docs/ARCHITECTURE.md, docs/CHANGELOG.md, docs/DECISIONS.md, docs/SCOPE.md). PROGRESS.md i ledger — nietkniete (liczby nizej sa dla kontrolera).
+Zero zmian w kodzie produkcyjnym i testach (`git show --stat HEAD`: wylacznie CLAUDE.md, README.md, [docs/ARCHITECTURE.md](../../../ARCHITECTURE.md), [docs/CHANGELOG.md](../../../CHANGELOG.md), [docs/DECISIONS.md](../../../DECISIONS.md), [docs/SCOPE.md](../../../SCOPE.md)). [PROGRESS.md](../../../PROGRESS.md) i ledger — nietkniete (liczby nizej sa dla kontrolera).
 
 ## Co zrobiono
 
 ### Step 1 — `docs/ARCHITECTURE.md`
 - **4.3 przepisana w calosci** (8 krokow + "Nieudana budowa a poprzedni wynik" + `--geometry` + wylaczenia + wynik): API biblioteki (`download_pl_cutout`; kroki `prepare_pl_cutout` -> `select_pl_cutout_sheets` -> `run_pl_cutout`, typy wyniku), CLI jako nakladka (`_download_pl_cutout`, kazdy wyjatek = kod 1); (1) fail-fast (walidacje, pinned, skrot "plik istnieje" — CLI/`download_pl_cutout` przed selekcja, `run_pl_cutout` na wejsciu — i kontrola zgodnosci providera PRZED skrotem); (2) zapas zrodla `WARP_MARGIN_PX = 4`; (3) selekcja z +1 px (bbox i suma R-01), **`--geometry` + `EPSG:2180` bez zapasu 1 px** (ruling kontrolera, mozliwa skrajna kolumna/wiersz nodata), R-01 bez zmian z uzasadnieniem R2; (4) arkusze jako cache, R5 (NoCoverageError -> nodata + `missing_sheets`; logi: zbiorczy INFO w `run_pl_cutout` + per arkusz WARNING `No data for ...` z `DownloadManager`; CLI `Warning:` do 10 godel), inne porazki = `DownloadError`, zaden arkusz = `ValidationError`; znana luka fallbacku URL innego arkusza (checklista live); (5) mozaika: `_reject_pl2000_sheets`, siatka wiekszosci + ostrzezenie, VRT EPSG:2180/Float32 z `<NoDataValue>` = nodata ZRODLA, `tiled=False` domyslnie przy owijaniu, sortowanie, leniwe otwieranie; (6) crop 1:1 dla 2180 / `warp_to_grid` bez zmian; (7) kompresja pliku posredniego (kafle 512 tylko tam), kontrola dysku (dolne oszacowanie), `Info:` >= 1 GiB; (8) sidecar z biblioteki. Liczby: fakty planu, raport review max, pomiary E2E z tego zadania.
-- Poza 4.3 (wszystko sprawdzone na kodzie): data dokumentu; sekcja 1 (sidecar wycinka pisze biblioteka); **sekcja 2 — graf importow zmierzony na nowo AST** (`download -> transform, transport` wylacznie w `cutout.py`; CLI nie importuje juz `transport`, z `transform` bierze tylko `TransformError`) — stare zdanie "download NIE importuje transport ani transform ... mozaika i warp zyja w CLI" bylo falszywe; drzewo modulow (`cutout.py`, `NoCoverageError`, `mosaic.py`, `download_sheets`); 3.1 (wiersz wycinka); 3.2 (`extra.missing_sheets`, rekord sklada `write_pl_cutout_sidecar`, `request` = `bbox_target`); 3.3 pkt 3 (nazwa = zadanie, nie dokladny zasieg rastra); indeks ADR (ADR-003, ADR-027).
+- Poza 4.3 (wszystko sprawdzone na kodzie): data dokumentu; sekcja 1 (sidecar wycinka pisze biblioteka); **sekcja 2 — graf importow zmierzony na nowo AST** (`download -> transform, transport` wylacznie w `cutout.py`; CLI nie importuje juz `transport`, z `transform` bierze tylko `TransformError`) — stare zdanie "download NIE importuje transport ani transform ... mozaika i warp zyja w CLI" bylo falszywe; drzewo modulow (`cutout.py`, `NoCoverageError`, `mosaic.py`, `download_sheets`); 3.1 (wiersz wycinka); 3.2 (`extra.missing_sheets`, rekord sklada `write_pl_cutout_sidecar`, `request` = `bbox_target`); 3.3 pkt 3 (nazwa = zadanie, nie dokladny zasieg rastra); indeks ADR ([ADR-003](../../../DECISIONS.md#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths), [ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)).
 
 ### Step 2 — ADR-027 (`docs/DECISIONS.md`)
 Drugie uzupelnienie "2026-09-28 (R1, R3, fakty 5-8 ...)": siatka arkuszy (2180 + crop mozaiki przy warpie, zapas 1 px, E2E 0/80 601, przebudowa `--force`), normalizacja VRT (fakty 5-6), glosny blad PL-2000 (fakt 7, etap 2), selekcja przy 19°E (fakt 8), API biblioteki (R3, odrzut niezgodnego providera), R-01 bez zmian (R2), scalanie PL+CZ = etap 2 (R6), rozmiar (zn. 9). W Decyzji — odsylacze przy zdaniach nieaktualnych ("sam crop", "kazdy failed arkusz", "Sidecar pisze CLI"), `_PL_WARP_MARGIN_PX` -> `WARP_MARGIN_PX` (`download/cutout.py`, stara nazwa jako historyczna), Status z dopiskiem o uzupelnieniach.
@@ -22,20 +22,20 @@ Drugie uzupelnienie "2026-09-28 (R1, R3, fakty 5-8 ...)": siatka arkuszy (2180 +
 ### Step 3 — CLAUDE.md, README.md, SCOPE.md (+ CHANGELOG)
 - CLAUDE.md: drzewo (NoCoverageError, mosaic snap/VRT, cutout R5, manager download_sheets), wskazowka EVRF2007 z bboxa (`--target-crs` / `download_pl_cutout`), punkt `--target-crs` PL (API biblioteki, VRT/mieszany cache, kontrola dysku + `Info:`, brak zapasu 1 px dla `--geometry`+2180, odsylacz do 4.3).
 - README: przyklad `result.missing_sheets`, wskazowka `download_pl_cutout()` przy WCS, wiersz `extra.missing_sheets` w tabeli sidecara, kto pisze sidecary, funkcjonalnosc "Wycinek bbox", drzewo, liczby testow.
-- SCOPE (3.8 -> 3.10; naglowek byl nieaktualny wzgledem stopki 3.9): 2.1 (API, siatka, R5), 2.10 (eksporty wycinka + `NoCoverageError`), 3.1 FUTURE (R6, wycinek z arkuszy PL-2000), 3.2 (l.339: R5 zamiast "failed arkusz = kod 1"), 4.1 drzewo, 6.2 liczby, historia.
-- CHANGELOG: `### Changed` — kwalifikator "(tryb bbox i suma R-01)" + zdanie o braku zapasu dla `--geometry`+2180; `### Added` — brakujacy wpis `mosaic_and_crop(snap_to_source_grid=, assign_crs=, dtype=)` (spojnosc sekcji: bylo tylko `dst_kwds=`); wpis `--target-crs` — "sam crop na siatce arkuszy"; `### Tests` — nowy stan + historia + E2E.
+- [SCOPE](../../../SCOPE.md) (3.8 -> 3.10; naglowek byl nieaktualny wzgledem stopki 3.9): 2.1 (API, siatka, R5), 2.10 (eksporty wycinka + `NoCoverageError`), 3.1 FUTURE (R6, wycinek z arkuszy PL-2000), 3.2 (l.339: R5 zamiast "failed arkusz = kod 1"), 4.1 drzewo, 6.2 liczby, historia.
+- [CHANGELOG](../../../CHANGELOG.md): `### Changed` — kwalifikator "(tryb bbox i suma R-01)" + zdanie o braku zapasu dla `--geometry`+2180; `### Added` — brakujacy wpis `mosaic_and_crop(snap_to_source_grid=, assign_crs=, dtype=)` (spojnosc sekcji: bylo tylko `dst_kwds=`); wpis `--target-crs` — "sam crop na siatce arkuszy"; `### Tests` — nowy stan + historia + E2E.
 
 **Grep z briefu (Step 3) — pozostale trafienia, kazde uzasadnione:**
 | Trafienie | Uzasadnienie |
 |---|---|
-| DECISIONS.md:1023 `EPSG:2180 = sam crop` | tekst Decyzji 2026-08-28 z dopiskiem "od 2026-09-28 crop na siatce arkuszy — drugie uzupelnienie nizej" |
-| DECISIONS.md:1025 `kazdy failed arkusz` | j.w., dopisek "zmienione 2026-09-28 ... uzupelnienie R5 nizej" |
-| DECISIONS.md:1040 `_PL_WARP_MARGIN_PX` | tylko jako nazwa historyczna ("do 2026-09-28 stala CLI") obok aktualnej `WARP_MARGIN_PX` |
-| DECISIONS.md:1071 `kazdy failed arkusz` | cytat w uzupelnieniu R5 ("Zastepuje ...") — poprawny |
-| PROGRESS.md:100, 122, 136 | datowana sekcja sesji 2026-08-28 (rekord historyczny); PROGRESS aktualizuje kontroler na koniec fali — nietkniete |
-| CHANGELOG `sam crop` (Added) | prawda (bez warpa); dopisane "na siatce arkuszy" |
+| [DECISIONS.md](../../../DECISIONS.md):1023 `EPSG:2180 = sam crop` | tekst Decyzji 2026-08-28 z dopiskiem "od 2026-09-28 crop na siatce arkuszy — drugie uzupelnienie nizej" |
+| [DECISIONS.md](../../../DECISIONS.md):1025 `kazdy failed arkusz` | j.w., dopisek "zmienione 2026-09-28 ... uzupelnienie R5 nizej" |
+| [DECISIONS.md](../../../DECISIONS.md):1040 `_PL_WARP_MARGIN_PX` | tylko jako nazwa historyczna ("do 2026-09-28 stala CLI") obok aktualnej `WARP_MARGIN_PX` |
+| [DECISIONS.md](../../../DECISIONS.md):1071 `kazdy failed arkusz` | cytat w uzupelnieniu R5 ("Zastepuje ...") — poprawny |
+| [PROGRESS.md](../../../PROGRESS.md):100, 122, 136 | datowana sekcja sesji 2026-08-28 (rekord historyczny); PROGRESS aktualizuje kontroler na koniec fali — nietkniete |
+| [CHANGELOG](../../../CHANGELOG.md) `sam crop` (Added) | prawda (bez warpa); dopisane "na siatce arkuszy" |
 | CLAUDE.md `sam crop` | zmienione na "crop bez warpa na siatce arkuszy" |
-`_laz_uklad`, `_prepare_pl_cutout`, `_build_pl_cutout`, `_finalize_pl_cutout`, `odswiez albo nic` — zero trafien w CLAUDE/README/SCOPE/ARCHITECTURE/DECISIONS/CHANGELOG/PRD po zmianach. PRD.md przejrzany — nic o wycinku.
+`_laz_uklad`, `_prepare_pl_cutout`, `_build_pl_cutout`, `_finalize_pl_cutout`, `odswiez albo nic` — zero trafien w CLAUDE/README/SCOPE/ARCHITECTURE/DECISIONS/CHANGELOG/PRD po zmianach. [PRD.md](../../../PRD.md) przejrzany — nic o wycinku.
 
 ## Weryfikacja twierdzen na zywym kodzie (regula 5)
 - Graf importow: skrypt AST (scratchpad `imports.py`) — krawedzie miedzypakietowe top-level vs leniwe; `grep` potwierdza: CLI importuje z `transform` tylko `TransformError`, z `transport` nic; `manager.py`/`storage.py` bez `transform`/`transport`.
@@ -61,7 +61,7 @@ Uklad: provider testowy `CacheCopyProvider` (`vertical_crs=EVRF2007`, `resolutio
 | **f) kompresja pliku posredniego** (mozaika b, 439 x 271 px, `dst_kwds` jak `build_pl_cutout`) | 476 280 B -> 224 395 B (**2,12x**), piksele identyczne; ASC tych 2 arkuszy: 6,005 B/wartosc |
 | oszacowanie dysku | a_int: estymacja 2 624 598 B <= faktycznie 2 852 056 B (arkusze + wynik) — dolne oszacowanie trzyma (a_frac: 2 622 998 <= 2 848 848) |
 
-**Liczby do PROGRESS (propozycja jednej linii):** E2E offline 2026-09-28 (realne arkusze 5 m, cache Hydrografu, provider kopiujacy, zero patchy): 2180 — faza 2,5, 0/80 601 i 0/79 799 rozbieznych, nodata 0, mieszany `.prj` = bez `.prj`; 5514 — bit w bit = mozaika+warp_to_grid, vs niezalezny warp GDAL srednio 2,7 mm / maks. 0,15 m poza szwem (z XSCALE=YSCALE=1: 0,03 mm / 3,2 mm); brak arkusza -> missing_sheets + 33 775 px nodata wylacznie w jego miejscu; reuse cache 0 wywolan; porazka z force zostawia poprzedni wynik; kompresja posredniego 2,12x.
+**Liczby do [PROGRESS](../../../PROGRESS.md) (propozycja jednej linii):** E2E offline 2026-09-28 (realne arkusze 5 m, cache Hydrografu, provider kopiujacy, zero patchy): 2180 — faza 2,5, 0/80 601 i 0/79 799 rozbieznych, nodata 0, mieszany `.prj` = bez `.prj`; 5514 — bit w bit = mozaika+warp_to_grid, vs niezalezny warp GDAL srednio 2,7 mm / maks. 0,15 m poza szwem (z XSCALE=YSCALE=1: 0,03 mm / 3,2 mm); brak arkusza -> missing_sheets + 33 775 px nodata wylacznie w jego miejscu; reuse cache 0 wywolan; porazka z force zostawia poprzedni wynik; kompresja posredniego 2,12x.
 
 ### Dowody, ze E2E ma zeby (mutacje PO commicie, przywracane `git checkout -- kartograf/download/cutout.py`, `git status` czysty po kazdej)
 | # | Mutacja | Wynik E2E |
@@ -82,20 +82,20 @@ Required test coverage of 60.0% reached. Total coverage: 92.87%
 .venv/bin/python -m ruff format --check kartograf/ tests/ -> 87 files already formatted
 mypy kartograf/ -> Found 32 errors in 9 files; grep error: | sed | sort > mypy-after.txt; diff mypy-baseline.txt mypy-after.txt -> pusty (32 = 32)
 ```
-CHANGELOG `### Tests`: "1854 testy offline, pokrycie 92,9%" (+ historia 1779 -> 1854, +75).
+[CHANGELOG](../../../CHANGELOG.md) `### Tests`: "1854 testy offline, pokrycie 92,9%" (+ historia 1779 -> 1854, +75).
 
 ## Odstepstwa / decyzje
 1. `download_pl_cutout` nie byl uruchamiany wprost (buduje providera GUGiK — siec); E2E przez trzy kroki, ktore sklada (brief dopuszczal "`download_pl_cutout` / `prepare` + `select` + `run`").
 2. Scenariusz c) na naturalnej krawedzi cache (`N-34-139-A-d-4-4` naprawde nie ma w cache Hydrografu), nie na sztucznie "ukrytym" arkuszu; a) i b) w obszarze `N-34-139-A-c-4-*` jak w briefie.
-3. Dodatkowe scenariusze d)-f) i diagnostyka b) — poza minimum briefu; dostarczaja liczb dla twierdzen w ARCHITECTURE 4.3 (reuse cache, "poprzedni wynik przezywa", kompresja).
-4. ARCHITECTURE poprawiona takze poza 4.3 (sekcje 1-3, 6) — twierdzenia tam byly falszywe po R3 (graf importow, kto pisze sidecar); SCOPE: naglowek 3.8 -> 3.10 (byl rozjechany ze stopka 3.9).
+3. Dodatkowe scenariusze d)-f) i diagnostyka b) — poza minimum briefu; dostarczaja liczb dla twierdzen w [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) (reuse cache, "poprzedni wynik przezywa", kompresja).
+4. [ARCHITECTURE](../../../ARCHITECTURE.md) poprawiona takze poza 4.3 (sekcje 1-3, 6) — twierdzenia tam byly falszywe po R3 (graf importow, kto pisze sidecar); [SCOPE](../../../SCOPE.md): naglowek 3.8 -> 3.10 (byl rozjechany ze stopka 3.9).
 5. W nowym tekscie tylko ASCII bez diakrytykow (README/SCOPE maja diakrytyki w starych zdaniach — tych slow nie ruszalem; `git diff | grep` diakrytykow w dodanych liniach = wylacznie niezmienione slowa edytowanych linii). Znaki `—` i `°` jak w calej istniejacej dokumentacji.
 
 ## Watpliwosci (do decyzji kontrolera)
-1. **Skala resamplingu GDAL w warpie (zamrozony `warp_to_grid`, tak samo `_warp_to_grid` CZ).** GDAL liczy `XSCALE`/`YSCALE` per kawalek z proporcji okien celu i zrodla; przy obroconym ukladzie docelowym wartosc zalezy od zasiegu zrodla, wiec piksele wycinka moga minimalnie zalezec od zasiegu mozaiki (zmierzone: mozaika vs pojedyncze arkusze — srednio 2,7 mm, lokalnie do 0,15 m na stromym terenie przy 5 m; z `XSCALE=YSCALE=1` < 3,2 mm). To nie regresja tej fali (warp zamrozony — Global Constraints), ani przesuniecie geometrii. Opisane w ARCHITECTURE 4.3 jako "kandydat na etap 2" — jesli kontroler woli inne sformulowanie/backlog, to jedno zdanie. Do rozwazenia: `XSCALE=1, YSCALE=1` w obu warpach (zmiana wynikow — test porownawczy + checklista live).
-2. **Zasieg rastra warpa != `bbox_target`** (E/S krawedz do < 0,5 px; E2E 1,61 m / 0,76 m przy 5 m). Stara ARCHITECTURE 4.3 twierdzila "bounds == bbox_target" (pomiar 186 x 94 px byl przypadkiem szczegolnym). Poprawione w docs (4.3 krok 6, 3.3 pkt 3); kod bez zmian (siatka calkowita od naroznika NW, jak CZ).
+1. **Skala resamplingu GDAL w warpie (zamrozony `warp_to_grid`, tak samo `_warp_to_grid` CZ).** GDAL liczy `XSCALE`/`YSCALE` per kawalek z proporcji okien celu i zrodla; przy obroconym ukladzie docelowym wartosc zalezy od zasiegu zrodla, wiec piksele wycinka moga minimalnie zalezec od zasiegu mozaiki (zmierzone: mozaika vs pojedyncze arkusze — srednio 2,7 mm, lokalnie do 0,15 m na stromym terenie przy 5 m; z `XSCALE=YSCALE=1` < 3,2 mm). To nie regresja tej fali (warp zamrozony — Global Constraints), ani przesuniecie geometrii. Opisane w [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) jako "kandydat na etap 2" — jesli kontroler woli inne sformulowanie/backlog, to jedno zdanie. Do rozwazenia: `XSCALE=1, YSCALE=1` w obu warpach (zmiana wynikow — test porownawczy + checklista live).
+2. **Zasieg rastra warpa != `bbox_target`** (E/S krawedz do < 0,5 px; E2E 1,61 m / 0,76 m przy 5 m). Stara [ARCHITECTURE 4.3](../../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) twierdzila "bounds == bbox_target" (pomiar 186 x 94 px byl przypadkiem szczegolnym). Poprawione w docs (4.3 krok 6, 3.3 pkt 3); kod bez zmian (siatka calkowita od naroznika NW, jak CZ).
 3. Podwojne komunikaty dla braku danych w CLI (per arkusz `No data for ...` WARNING z managera przez lastResort + zbiorczy `Warning:` CLI) — minor odlozony z Zad. 10; opisany w docs zgodnie z kodem.
-4. Poza zakresem, nie zmieniane: CLAUDE.md/README zalecaja `pytest tests/` (bez `-m "not live"` odpala 8 testow sieciowych — P-16); README tabela sidecara "nodata odczytana z pliku" (dla wycinka PL stala -9999.0 — opisane w ARCHITECTURE 3.2).
+4. Poza zakresem, nie zmieniane: CLAUDE.md/README zalecaja `pytest tests/` (bez `-m "not live"` odpala 8 testow sieciowych — P-16); README tabela sidecara "nodata odczytana z pliku" (dla wycinka PL stala -9999.0 — opisane w [ARCHITECTURE 3.2](../../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1)).
 
 ## Pliki
 - `<workspace>/Kartograf/docs/ARCHITECTURE.md`

@@ -6,16 +6,16 @@ wlasny i wdrozenie w tej samej sesji; ksztalt pol zatwierdza uzytkownik przy
 przegladzie diffu galezi
 **Galaz:** `feat/availability-sheet-details` (z `develop`, `c9a070d4`)
 **Wersja docelowa:** 0.8.0 (wydanie nietagowane; zmiana addytywna schematu
-`kartograf-availability/1`, USAGE 9: w obrebie `/1` tylko nowe klucze)
-**Warunek wstepny:** raport dostepnosci (ADR-041, plany A i B), dokumenty JSON
-(ADR-046)
+`kartograf-availability/1`, [USAGE 9](../../USAGE.md#9-settings-and-directories): w obrebie `/1` tylko nowe klucze)
+**Warunek wstepny:** raport dostepnosci ([ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report), plany A i B), dokumenty JSON
+([ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server))
 **Dokumenty zrodlowe:**
 - Archiwista `docs/SPEC.md` 6.4 (etykiety pokrycia: "pelne", "pelne · N
   kampanie", "czesciowe · 58%") i 12.4 (KD-1, KD-2) - tylko odczyt
 - Archiwista `mockup/tools/build_fixtures.py` (pola proponowane: `full_m2`,
   `sheet_records`, `campaigns_selected`) - tylko odczyt
-- ADR-028 (kolejnosc rekordow arkusza), ADR-029 (wybor kafli LAZ), ADR-033
-  (`--full-sheet`), ADR-041 (raport dostepnosci)
+- [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (kolejnosc rekordow arkusza), [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) (wybor kafli LAZ), [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)
+  (`--full-sheet`), [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (raport dostepnosci)
 
 ---
 
@@ -87,19 +87,19 @@ class AvailabilityRecord:
     url: str                   # plik rekordu (identyfikuje rekord jednoznacznie)
 ```
 
-- NMT/NMPT: najnowszy rekord arkusza w kombinacji w kolejnosci ADR-028
+- NMT/NMPT: najnowszy rekord arkusza w kombinacji w kolejnosci [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)
   (`akt_data`, `dt_pzgik`, `url`; `select_sheet_record`) - plik sciezki
   standardowej; gdy ten rekord nie jest `TAK`, a arkusz ma rekord `TAK`
-  (podpowiedz ma wtedy `--full-sheet`, ADR-033), takze najnowszy rekord
+  (podpowiedz ma wtedy `--full-sheet`, [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)), takze najnowszy rekord
   `TAK` (plik `full_sheet/`). Ta sama regula co `_needs_full_sheet`.
-- LAZ: kafle kombinacji, ktore zostawia `select_newest_cover` (ADR-029)
+- LAZ: kafle kombinacji, ktore zostawia `select_newest_cover` ([ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library))
   na obszarze zadania - ta sama funkcja co pobieranie (kafel niepelny nie
   pokrywa, wiec obok niego zostaje kafel pelny tego samego arkusza).
   Ograniczenia: polecenie pobrania LAZ nie ma ukladu arkuszy, wiec `--year`
   wybiera najnowsze kafle obu ukladow naraz, a kombinacja ma jeden uklad;
   dla roku z kaflami PL-1992 i PL-2000 `sheet_records` moze sie roznic od
   tego, co polecenie zapisze (Krakow 2023: podpowiedz kombinacji PL-2000
-  pobiera kafle PL-1992). Opisane w docstringu pola i USAGE (przeglad
+  pobiera kafle PL-1992). Opisane w docstringu pola i [USAGE](../../USAGE.md) (przeglad
   uzytkownika 2026-10-19). Rok, ktory nie pokrywa kafli obszaru, pobranie LAZ
   odrzuca juz dzis (konflikt zakresu lat, `year_range_error`) - wtedy
   `sheet_records` to kafle, ktore wybralaby selekcja.

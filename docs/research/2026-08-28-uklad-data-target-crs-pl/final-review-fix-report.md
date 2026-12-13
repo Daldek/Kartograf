@@ -20,16 +20,16 @@ Commity (5, w kolejnosci):
 
 | Poz. | Status | Dowod |
 |---|---|---|
-| **N-01** | NAPRAWIONE | `kartograf/cli/download_cmd.py:1980-1993` — przy `cutout.pinned is not None` godla to `sorted(set(godel geometrii) \| set(find_sheets_for_bbox(cutout.bbox_source_2180, target_scale, system=args.system)))`. Nowy test `tests/test_pl_cutout.py::TestGeometryCutout::test_geometry_target_5514_covers_whole_envelope` przed naprawa padal z `ramka nodata: 8756 z 17484 pikseli`, po naprawie zielony. Pkt 2: asercje `sent.min_x < ... / sent.max_x > ...` w `test_target_5514_sidecar_has_pinned_transform`. Pkt 3: `assert find.call_args.args[0] is _BBOX_2180` w `test_without_target_crs_behaviour_unchanged`. Pkt 5: `docs/ARCHITECTURE.md` sekcja 4.3, akapit "W trybie `--geometry` ... **Swiadomy koszt:** ...". Mutacje A/B/C nizej. |
-| **N-02** | NAPRAWIONE | `docs/ARCHITECTURE.md` sekcja 4.3 pkt 2 — "i siatka wyniku"/"i siatke" skreslone; wpisany fakt: "Siatki wyniku zapas NIE dotyczy: `warp_to_grid` liczy `width`/`height`/`dst_transform` wylacznie z `bbox_target` ... (zmierzone: 186 x 94 px, `bounds == bbox_target`)". Pomiar zweryfikowany: `transform/raster.py:95-97` liczy z `bbox`, a raster z testu geometry ma `shape=(94, 186)`. |
+| **N-01** | NAPRAWIONE | `kartograf/cli/download_cmd.py:1980-1993` — przy `cutout.pinned is not None` godla to `sorted(set(godel geometrii) \| set(find_sheets_for_bbox(cutout.bbox_source_2180, target_scale, system=args.system)))`. Nowy test `tests/test_pl_cutout.py::TestGeometryCutout::test_geometry_target_5514_covers_whole_envelope` przed naprawa padal z `ramka nodata: 8756 z 17484 pikseli`, po naprawie zielony. Pkt 2: asercje `sent.min_x < ... / sent.max_x > ...` w `test_target_5514_sidecar_has_pinned_transform`. Pkt 3: `assert find.call_args.args[0] is _BBOX_2180` w `test_without_target_crs_behaviour_unchanged`. Pkt 5: [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14), akapit "W trybie `--geometry` ... **Swiadomy koszt:** ...". Mutacje A/B/C nizej. |
+| **N-02** | NAPRAWIONE | [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) pkt 2 — "i siatka wyniku"/"i siatke" skreslone; wpisany fakt: "Siatki wyniku zapas NIE dotyczy: `warp_to_grid` liczy `width`/`height`/`dst_transform` wylacznie z `bbox_target` ... (zmierzone: 186 x 94 px, `bounds == bbox_target`)". Pomiar zweryfikowany: `transform/raster.py:95-97` liczy z `bbox`, a raster z testu geometry ma `shape=(94, 186)`. |
 | **N-03** | NAPRAWIONE | `kartograf/download/manager.py:202-210` — pion segmentu bierze sie z providera. Nowy test `tests/test_download_manager.py::TestDownloadManagerStorageFromDescriptor::test_default_storage_follows_provider_vertical_crs` (pada przed naprawa: `'nmt/pl_{uklad}_1m_evrf2007' == 'nmt/pl_{uklad}_1m_kron86'`). Drugi, blizniaczy do `test_manager_without_descriptor_key_falls_back_to_resolution`: `test_manager_without_descriptor_key_keeps_kron86_in_segment`. Mutacje D/E nizej. |
 | **N-04** | NAPRAWIONE | `kartograf/download/storage.py:145-149` — `if self._vertical_crs:` (wybor uzasadniony nizej). Nowy test `tests/test_storage.py::TestFileStorageSegments::test_empty_vcrs_raises_instead_of_dangling_segment` (przed naprawa: `DID NOT RAISE`). Mutacja F nizej. |
 | **N-05** | NAPRAWIONE | `kartograf/transform/crs.py:142-156` — dwa `KnownPath`. **Dokladnosci zmierzone samodzielnie** (nie przepisane): `EPSG:2180 -> EPSG:5514` = **0.5**, `EPSG:2180 -> EPSG:3045` = **0.0** (komenda i wynik nizej). Test `tests/test_transform_crs.py::TestKnownPaths::test_pl_cutout_pairs_documented_with_measured_accuracy` wiaze tabele z rzeczywistoscia (przed naprawa: `KeyError: ('EPSG:2180', 'EPSG:5514')`). Mutacje G/H nizej. |
 | **N-06** | NAPRAWIONE | Jeden test `tests/test_pl_cutout.py::TestDownloadPlBboxCutout::test_5m_kron86_grid_dataset_vertical_and_segment` z asercjami `ds.res == (5.0, 5.0)`, `dataset == "pl.gugik.nmt_5m"`, `vertical_crs == "EPSG:9651"`, segment `pl_1992_5m_evrf2007`. Zabija WSZYSTKIE cztery mutacje z briefu (N, O, P, Q) plus piata (R, klucz segmentu w `_prepare_pl_cutout`). |
 | **N-07** | NAPRAWIONE | Trzy testy: `tests/test_transform_raster.py::TestWarpToGrid::test_failed_warp_writes_only_to_temp_file` (stan W CHWILI awarii: cel nie istnieje, tmp istnieje), `...::test_failed_warp_removes_stale_destination`, oraz `tests/test_pl_cutout.py::TestBuildPlCutout::test_failed_build_keeps_previous_result`. Mutacje I/J/K/T nizej. |
-| **N-08** | NAPRAWIONE | `target_path.unlink(missing_ok=True)` usuniete z `_build_pl_cutout` (zostala sama klauzula `finally: tmp.unlink(...)`) — `kartograf/cli/download_cmd.py:1086-1090`. Blizniacze `unlink` w `transform/raster.py:132-134` ZOSTAWIONE zgodnie z rulingiem; analiza roznicy nizej. Semantyka opisana od nowa w `docs/ARCHITECTURE.md` sekcja 4.3 ("Nieudana budowa a poprzedni wynik") i w `docs/CHANGELOG.md`. |
+| **N-08** | NAPRAWIONE | `target_path.unlink(missing_ok=True)` usuniete z `_build_pl_cutout` (zostala sama klauzula `finally: tmp.unlink(...)`) — `kartograf/cli/download_cmd.py:1086-1090`. Blizniacze `unlink` w `transform/raster.py:132-134` ZOSTAWIONE zgodnie z rulingiem; analiza roznicy nizej. Semantyka opisana od nowa w [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14) ("Nieudana budowa a poprzedni wynik") i w [`docs/CHANGELOG.md`](../../CHANGELOG.md). |
 | **N-09** | NAPRAWIONE | `kartograf/cli/download_cmd.py:1171` — `except Exception as e:  # noqa: BLE001` z zachowanym komunikatem `Error: {e}`. Test `tests/test_pl_cutout.py::TestDownloadPlBboxCutout::test_unexpected_raster_error_returns_1` (przed naprawa: `RasterioIOError` wychodzil z `_download_pl_bbox`). Mutacja U nizej. |
-| **N-10** | NAPRAWIONE (5/5) | 1. `docs/ARCHITECTURE.md` sekcja 4.3, akapit "Wylaczenia" — godlo odrzuca `cmd_download` (PL, `download_cmd.py:652-658`) / `_cmd_download_cz` (`:1803-1808`), nie `_resolve_pl_sentinels`. 2. `kartograf/cli/_parser.py:69-77` — opis przeszedl ADR-027 (zweryfikowane w `kartograf download --help`). 3. `CLAUDE.md:116-118` i `docs/SCOPE.md:272-274` — "KAZDE `--bbox`/`--geometry` CZ". 4. `docs/ARCHITECTURE.md:51-59` + `kartograf/transform/crs.py:88-96` — axisswap niezaleznie dla zrodla i celu, z wlasnym pomiarem. 5. `kartograf/download/storage.py:41-43, 76-89, 129, 398-402` i `kartograf/download/manager.py:130`. |
+| **N-10** | NAPRAWIONE (5/5) | 1. [`docs/ARCHITECTURE.md` sekcja 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14), akapit "Wylaczenia" — godlo odrzuca `cmd_download` (PL, `download_cmd.py:652-658`) / `_cmd_download_cz` (`:1803-1808`), nie `_resolve_pl_sentinels`. 2. `kartograf/cli/_parser.py:69-77` — opis przeszedl [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (zweryfikowane w `kartograf download --help`). 3. `CLAUDE.md:116-118` i `docs/SCOPE.md:272-274` — "KAZDE `--bbox`/`--geometry` CZ". 4. `docs/ARCHITECTURE.md:51-59` + `kartograf/transform/crs.py:88-96` — axisswap niezaleznie dla zrodla i celu, z wlasnym pomiarem. 5. `kartograf/download/storage.py:41-43, 76-89, 129, 398-402` i `kartograf/download/manager.py:130`. |
 | **N-11** | NAPRAWIONE (3/3) | `resampling`: asercja w `test_operation_is_forced` (`tests/test_transform_raster.py:129-132`). `_same_crs`: nowy `test_lowercase_crs_is_the_same_pair` (wolanie z `epsg:2180`/`epsg:5514`). `probe_point`: nowy `tests/test_pl_cutout.py::TestPreparePlCutout::test_probe_point_is_center_of_request` (asercja `policy.probe_point == (530100.0, 382050.0)` + `min_accuracy_m`/`allow_network_grids`). Mutacje L/M/S nizej. |
 
 **Zamkniete: 11 z 11.** Zadna pozycja nie okazala sie niemozliwa ani szkodliwa.
@@ -149,7 +149,7 @@ i dopiero ten przebieg jest w tabeli.
    obu par sprawdza i obecnosc wpisu (`KeyError` = brak), i zgodnosc
    `expected_accuracy_m` z dokladnoscia, ktora NAPRAWDE wybiera polityka.
    Sama obecnosc wpisu nie wychwycilaby regresji doboru operacji, a to jest
-   jedyny cel, dla ktorego `KNOWN_PATHS` istnieje (ARCHITECTURE sekcja 5
+   jedyny cel, dla ktorego `KNOWN_PATHS` istnieje ([ARCHITECTURE sekcja 5](../../ARCHITECTURE.md#5-how-to-add-a-new-source-or-a-new-country)
    pkt 6). Koszt: test jest wrazliwy na zmiane wersji PROJ — ale to jest
    dokladnie ta regresja, ktora ma sygnalizowac.
 
@@ -161,7 +161,7 @@ i dopiero ten przebieg jest w tabeli.
    zostawia cel nietkniety, a nie polzapisany. Jedyna roznica funkcjonalna
    wobec toru PL jest wiec taka, ze `warp_to_grid` swiadomie kasuje STARY,
    poprawny wynik. Zgodnie z rulingiem ZOSTAWIAM ten kod (lustro
-   `providers/cuzk/dmr.py::_warp_to_grid`, ADR-024, nie ruszamy przed
+   `providers/cuzk/dmr.py::_warp_to_grid`, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native), nie ruszamy przed
    wydaniem) i przypilnowalem go testem `test_failed_warp_removes_stale_
    destination`, zeby przyszla unifikacja byla swiadoma zmiana, a nie cichy
    dryf. Do backlogu: ujednolicic PL i CZ po wydaniu 0.7.0.
@@ -178,7 +178,7 @@ i dopiero ten przebieg jest w tabeli.
 7. **Zakres tekstowy szerszy o dwa miejsca.** (a) `kartograf/transform/crs.py`
    docstring `gdal_operation` powtarzal doslownie blad z N-10.4 ("Dla celu
    northing-first") — poprawilem razem z dokumentem, bo zostawienie kopii
-   bledu w kodzie mijaloby sie z celem pozycji. (b) `docs/CHANGELOG.md`:
+   bledu w kodzie mijaloby sie z celem pozycji. (b) [`docs/CHANGELOG.md`](../../CHANGELOG.md):
    wpis 0.7.0 obiecywal semantyke "odswiez albo nic" usunieta w N-08 oraz
    opisywal `--geometry` sprzed N-01; poprawilem takze wpisy o pustym
    `vertical_crs` i o pionie segmentu. Bez tego wydanie wyszloby z CHANGELOG-iem
@@ -190,7 +190,7 @@ i dopiero ten przebieg jest w tabeli.
    `landcover/` nietkniety, `nodata = -9999.0` na sztywno zostaje,
    `_prepare_pl_cutout` dalej sklada sciezke z pominieciem `FileStorage`,
    guard R-12 dalej robi `raise`, duplikacja `warp_to_grid` wzgledem CZ
-   zostaje, ADR-005 bez zmian, drobiazgi z triazu nietkniete.
+   zostaje, [ADR-005](../../DECISIONS.md#adr-005-nmt-directory-structure-split-by-resolution) bez zmian, drobiazgi z triazu nietkniete.
 
 ---
 
@@ -208,7 +208,7 @@ i dopiero ten przebieg jest w tabeli.
    przerywa zadanie zamiast konczyc je kodem 1. `finally` w `_build_pl_cutout`
    nadal sprzata plik tymczasowy takze przy `KeyboardInterrupt`.
 
-3. **`docs/PROGRESS.md` nie byl aktualizowany** — brief go nie wymienia,
+3. **[`docs/PROGRESS.md`](../../PROGRESS.md) nie byl aktualizowany** — brief go nie wymienia,
    a jest to plik prowadzony na poziomie sesji, nie fali naprawczej.
 
 4. **Sidecar wycinka a segment przy `--vertical-crs KRON86 --resolution 5m`.**
@@ -265,4 +265,4 @@ licznika, ale kazda ma wlasny dowod mutacyjny.)
   stal sie zbedny po N-09 i zostal usuniety (ruff to potwierdza).
 - Komentarze i docstringi po polsku bez diakrytykow tam, gdzie plik juz taki
   jest; `download/storage.py` i `download/manager.py` uzupelnione po angielsku
-  zgodnie z jezykiem pliku; `docs/SCOPE.md` z diakrytykami, jak reszta pliku.
+  zgodnie z jezykiem pliku; [`docs/SCOPE.md`](../../SCOPE.md) z diakrytykami, jak reszta pliku.

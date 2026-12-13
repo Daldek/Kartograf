@@ -3,13 +3,13 @@
 **Date:** 2026-12-08
 **Status:** Accepted (step K of Nogat's plan `docs/plans/2026-12-08-obserwator-national-services.md`, approved by
 the author on 2026-12-08: „chyba ze bedzie ostry konflikt z licencja”; developed on the branch
-`feat/state-borders`, released in 0.12.0); amends ADR-042 (D2: `--whole-country` of countries without areas; the unit package kinds
+`feat/state-borders`, released in 0.12.0); amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds
 `gml` and `geojson`)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
 `transport/http.py`), DEV §20 (the registers' lines come with step N of the plan)
 
 **Context:** Obserwator checks that each station lies in its country and draws the countries as its map's
-background from the official state borders it packages with `scripts/build_borders.py` (its ADR-018) out of the
+background from the official state borders it packages with `scripts/build_borders.py` (its [ADR-018](../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads)) out of the
 national files Kartograf downloads: PRG for Poland, RUIAN for Czechia. Its next minor adds Sweden, Finland, Estonia,
 Lithuania, Latvia, Denmark and Slovakia, so Kartograf has to download the official territory of each from its
 national register, as it does PRG's and RUIAN's (`boundaries download --product admin --whole-country`). Kartograf's

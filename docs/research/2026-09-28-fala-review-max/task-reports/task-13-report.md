@@ -26,7 +26,7 @@ Start: develop @ `b3477f4`. Commit: `d4632ab` "fix(download): porazka wycinka ni
    `FileStorage` z `kartograf.download.storage` (ten modul byl juz importowany
    na poziomie pliku — spojne ze stylem `cutout.py`: importy "core" na gorze,
    ciezsze/CZ-specyficzne lokalnie w funkcjach).
-4. `docs/CHANGELOG.md` — bullet w `### Fixed` sekcji `[0.7.0] - Unreleased`
+4. [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — bullet w `### Fixed` sekcji `[0.7.0] - Unreleased`
    (na koncu sekcji, przed `### Tests`, wzorem poprzednich zadan fali).
 
 ## RED (przed implementacja)
@@ -74,7 +74,7 @@ Dodatkowo (spoza gate'u, dla pewnosci ze tor CZ nietkniety):
 → 111 passed. Zaden plik pod `kartograf/providers/cuzk/` ani
 `kartograf/transform/raster.py` nie zmienil sie (`git diff HEAD~1 HEAD
 --name-only` — 7 plikow: storage.py, download_cmd.py, cutout.py, 3x test,
-CHANGELOG).
+[CHANGELOG](../../../CHANGELOG.md)).
 
 ## Dowody mutacyjne (PO commicie `d4632ab`, przywracane `git checkout --`)
 
@@ -126,7 +126,7 @@ pusty, `git status --short` pusty — drzewo robocze identyczne z commitem
 - `tests/test_storage.py` — `TestPruneEmptyDirs` (3 testy)
 - `tests/test_cli.py` — `test_bbox_download_error_returns_1` (+1 assert)
 - `tests/test_pl_cutout.py` — `TestMissingSheets::test_failed_build_leaves_no_empty_bbox_dir` (nowy test)
-- `docs/CHANGELOG.md` — bullet w `### Fixed`
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — bullet w `### Fixed`
 
 ## Samoocena i watpliwosci
 

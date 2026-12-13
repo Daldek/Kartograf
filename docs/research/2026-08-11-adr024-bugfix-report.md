@@ -2,12 +2,12 @@
 
 Galaz `feature/etap1-cz-dmr`, 2026-08-11. Commity: `3c2cf44` (kod), `155c2b9` (docs).
 Zgloszenie: `seam-report.md` (analiza szwu PL/CZ na Olzie)
-(kopia: docs/research/2026-08-11-adr024-seam-report.md).
+(kopia: [docs/research/2026-08-11-adr024-seam-report.md](2026-08-11-adr024-seam-report.md)).
 
 > **Errata (2026-08-22):** (a) liczba 1,25 m dotyczy wylacznie kafli kolo
 > Cieszyna - pomiar na 302_5550 dal 4,92 m; blad serwerowej sciezki 3045 byl
-> zmienny przestrzennie (docs/research/2026-08-11-adr024-verify-report.md
-> sekcja 2, ADR-024 "Korekta liczby"); (b) Zastrzezenie 1 ("fix nie
+> zmienny przestrzennie ([docs/research/2026-08-11-adr024-verify-report.md](2026-08-11-adr024-verify-report.md)
+> sekcja 2, [ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) "Korekta liczby"); (b) Zastrzezenie 1 ("fix nie
 > zweryfikowany na zywo") zostalo zamkniete - verify-report, punkty 1 i 4
 > macierzy E2E: PASS (ADR-024 "Zywa weryfikacja fixu").
 
@@ -193,10 +193,10 @@ czysty, `mypy` 33 bledy = baseline. Wszystko offline.
 | `tests/test_cuzk_dmr.py` | `+TestHorizontalReprojection`, emulator serwera, aktualizacja testow zastanych |
 | `tests/test_transform_crs.py` | `+TestGdalOperation` |
 | `tests/test_cli.py` | mock providera dostal `horizontal_transform`; asercje sidecarow |
-| `docs/DECISIONS.md` | **ADR-024** + ADR-023 pkt 1 oznaczony jako zastapiony |
-| `docs/CHANGELOG.md` | Breaking (format `transform.horizontal`), Fixed (135 m / 1,25 m), Changed |
-| `docs/research/2026-08-11-etap1-e2e.md` | adnotacja o luce E2E i nowym zachowaniu |
-| `docs/PROGRESS.md`, `docs/SCOPE.md`, `CLAUDE.md` | sekcja "Fix po etapie 1", liczby, "serwerowa" → "lokalna" |
+| [`docs/DECISIONS.md`](../DECISIONS.md) | **[ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)** + [ADR-023](../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 1 oznaczony jako zastapiony |
+| [`docs/CHANGELOG.md`](../CHANGELOG.md) | Breaking (format `transform.horizontal`), Fixed (135 m / 1,25 m), Changed |
+| [`docs/research/2026-08-11-etap1-e2e.md`](2026-08-11-etap1-e2e.md) | adnotacja o luce E2E i nowym zachowaniu |
+| [`docs/PROGRESS.md`](../PROGRESS.md), [`docs/SCOPE.md`](../SCOPE.md), `CLAUDE.md` | sekcja "Fix po etapie 1", liczby, "serwerowa" → "lokalna" |
 
 ---
 
@@ -245,7 +245,7 @@ suite CZ — **45 testow zielonych, zero faili**. Test tresci z definicji tego n
 zlapie: bez wymuszenia GDAL wybiera wlasna operacje, ktora trafia ~1,0 m od
 wzorca pyproj, czyli wewnatrz tolerancji 1 px (2 m). `TestGdalOperation`
 sprawdzalo tylko postac stringa, nigdy jego uzycia. Jedyna gwarancja
-ADR-024(b) byla bezbronna.
+[ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)(b) byla bezbronna.
 
 **Naprawa:** `test_warp_forces_the_pinned_operation`, parametryzowany na obie
 sciezki (`bbox` → 2180, `godlo` TM33 → 3045). Patch `wraps=real_reproject`
@@ -292,7 +292,7 @@ naprawa bledu — prosze o jawna instrukcje.
    `main()`: kod 1, komunikat z para ukladow, `"Remedium:"`, brak
    `"Traceback"`, zero plikow na dysku. **Zweryfikowany jako skuteczny**:
    po usunieciu `except TransformError` z `_run_cz` test failuje.
-2. **Blad w ADR-024(f).** Zdanie "przerywa w konstruktorze providera" bylo
+2. **Blad w [ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)(f).** Zdanie "przerywa w konstruktorze providera" bylo
    prawdziwe tylko dla `--target-crs`. Rozpisalem punkt na dwa przypadki
    (cel znany przy konstrukcji vs. cel wynikajacy z godla → operacja
    budowana w `_export_raster`, przed pierwszym HTTP, wyjatek lapany
@@ -304,10 +304,10 @@ naprawa bledu — prosze o jawna instrukcje.
 | # | miejsce | zmiana |
 |---|---|---|
 | a | `cli/_parser.py` (`--help` komendy + `--target-crs`) | "wycinek serwerowy" → "wycinek (exportImage w ukladzie natywnym EPSG:5514)"; "Reprojekcja serwerowa wyniku" → "Reprojekcja wyniku, wykonywana lokalnie przypieta operacja". Zweryfikowane na zywym `kartograf download --help` |
-| b | `transform/crs.py` KNOWN_PATHS 5514→2180 | "preferowac reprojekcje serwerowa CUZK" → "reprojekcja tresci LOKALNA — serwerowej CUZK nie uzywamy, gubi datum shift (ADR-024)" |
+| b | `transform/crs.py` KNOWN_PATHS 5514→2180 | "preferowac reprojekcje serwerowa CUZK" → "reprojekcja tresci LOKALNA — serwerowej CUZK nie uzywamy, gubi datum shift ([ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native))" |
 | c | `dmr.py::download()`, `download_cmd.py` (`_cz_download_bbox`, `_cmd_download_cz`) | docstringi opisuja stan po fixie: kafel TM33 = siatka 3045 + zadanie natywne + lokalny warp; SM5 bez warpu; "wycinek serwerowy" → "wycinek `exportImage`" |
 | d | `dmr.py` komentarz `_ENVELOPE_POLICY`/`_LONLAT_POLICY` | usuniete nieaktualne uzasadnienie "bbox zadania i tak reprojektuje serwer"; wpisane realne sprzezenie: obwiednia ma tylko POKRYC cel, a rozjazd ≤ 2 m miesci sie w `_WARP_MARGIN_PX` — **ze zdaniem, co trzeba zrobic, gdyby ktos zmniejszyl ten zapas** |
-| e | ADR-024 "Konsekwencje" | "zasieg i rozmiar identyczne jak dotad" → rozmiar w pikselach identyczny, zasieg przyklejony do wielokrotnosci `pixel_size` (`round()` na liczbie pikseli), roznica od zadania **≤ ½ piksela** na krawedzi |
+| e | [ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) "Konsekwencje" | "zasieg i rozmiar identyczne jak dotad" → rozmiar w pikselach identyczny, zasieg przyklejony do wielokrotnosci `pixel_size` (`round()` na liczbie pikseli), roznica od zadania **≤ ½ piksela** na krawedzi |
 
 Nietkniete zgodnie z instrukcja: minory 9 (galaz src-swap/southing), 10 (filtr
 logu), 11 (datowane migawki spec/plan).

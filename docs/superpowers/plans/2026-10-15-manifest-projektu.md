@@ -6,7 +6,7 @@
 
 **Goal:** Grupa `kartograf project` i publiczne API projektu wg specu:
 plik `kartograf-project.json` (`kartograf-project/1`) z zadaniami (komendy
-danych grup ADR-039 z opcjami) i przypietymi wersjami plikow (SHA-256);
+danych grup [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) z opcjami) i przypietymi wersjami plikow (SHA-256);
 komendy `init`, `add`, `remove`, `download` (z `--check-updates`,
 `--upgrade`, `--force`), `status`, `verify`; odtwarzanie danych tylko przy
 identycznych sumach; bez SQLite i bez blokad zakresow bajtow.
@@ -17,17 +17,17 @@ pobranie, `check_*`, walidacja bez sieci, opcje JSON <-> argumenty
 biblioteki, adaptery rodzin wyniku), `manifest.py` (odczyt i scisla
 walidacja, zapis atomowy, blokada `mkdir`, scalanie per zadanie),
 `operations.py` (osiem funkcji API). CLI: `kartograf/cli/groups/project.py`
-(rejestracja grupy, ADR-039 D2) i `kartograf/cli/project_cmd.py`
+(rejestracja grupy, [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) D2) i `kartograf/cli/project_cmd.py`
 (tlumaczenie i wydruk); komendy danych grup dostaja `_task` - to samo
 tlumaczenie flag, ktorego uzywa `_handler`. W bibliotece danych: walidacja
 bez sieci wydzielona z prologow `download`/`check` oraz krotki produktow
 i zrodel grup przeniesione z CLI do biblioteki.
 
-**Spec:** `docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`
-(decyzje M1-M12, sekcje 3-7); ADR-040. Kontrakty: ADR-036 (magazyn), ADR-037
-(CLI = API), ADR-039 (grupy).
+**Spec:** [`docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`](../specs/2026-10-15-manifest-projektu-design.md)
+(decyzje M1-M12, sekcje 3-7); [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions). Kontrakty: [ADR-036](../../DECISIONS.md#adr-036-versioned-store) (magazyn), [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)
+(CLI = API), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (grupy).
 
-**Galaz:** `feat/project-manifest` z aktualnego `develop` (grupy ADR-039
+**Galaz:** `feat/project-manifest` z aktualnego `develop` (grupy [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)
 scalone w `2cf825f`). Integracja do `develop` - koordynator.
 
 ---
@@ -44,7 +44,7 @@ scalone w `2cf825f`). Integracja do `develop` - koordynator.
   (brak pliku wzorcow = zatrzymaj sie i zapytaj). Angielskie identyfikatory
   i docstringi; teksty `Notice` i wyjatkow po polsku ASCII (Z5);
   `ValidationError` dla wejscia i manifestu, `DownloadError` dla zrodla
-  (STANDARDS 11); CRLF w `docs/DECISIONS.md`.
+  (STANDARDS 11); CRLF w [`docs/DECISIONS.md`](../../DECISIONS.md).
 - Testy zachowania, nie okablowania: prawdziwy magazyn w `tmp_path`
   budowany prawdziwymi funkcjami biblioteki z fake'ami providerow
   z istniejacych testow (lista nizej). `tests/conftest.py::_block_network`
@@ -55,7 +55,7 @@ scalone w `2cf825f`). Integracja do `develop` - koordynator.
 - Zadnej bazy SQLite w katalogu projektu ani w magazynie: operacje
   projektu domyslnie `cache=False` (spec M12).
 - Format sidecara `kartograf-meta/1`, plan `kartograf-plan/1` i zachowanie
-  magazynu (ADR-036) bez zmian.
+  magazynu ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)) bez zmian.
 - Dane live wylacznie poza repo i `/tmp` (`<katalog-danych>`), z jawnym
   `--output` przy `project init`; sciezki danych nie trafiaja do repo.
 
@@ -237,7 +237,7 @@ pomocniczy jak `tests/parity.py`), nie kopiuj ich miedzy plikami testow.
 | `kartograf/cli/_args.py` | `add_update_flags` z opcjonalnym `plan_help` (Task 8) |
 | `kartograf/cli/groups/project.py`, `kartograf/cli/project_cmd.py` | NOWE (Task 8) |
 | `tests/project_fixtures.py`, `tests/test_project_commands.py`, `tests/test_project_manifest.py`, `tests/test_project_api.py`, `tests/test_project_download.py`, `tests/test_project_check.py`, `tests/test_project_cli.py` | NOWE |
-| `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `README.md`, `docs/DEVELOPMENT_STANDARDS.md`, `docs/CHANGELOG.md`, `docs/PROGRESS.md`, `docs/SCOPE.md` | Task 9 |
+| [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), `README.md`, `docs/DEVELOPMENT_STANDARDS.md`, [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/SCOPE.md`](../../SCOPE.md) | Task 9 |
 
 ---
 
@@ -549,7 +549,7 @@ def register(subparsers: argparse._SubParsersAction) -> None
   z `ns.command` i `getattr(ns, f"{ns.command}_command")`, kontrola
   `output`/trybow (spec 4.5), wywolanie `add_project_task`. Pozostale
   komendy: jedna funkcja API kazda, wydruk wg specu 4.2 (slownictwo
-  USAGE 4.3), kody wyjscia wg specu 4.8-4.11, pasek postepu
+  [USAGE 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force)), kody wyjscia wg specu 4.8-4.11, pasek postepu
   `create_progress_callback` dla `download` bez `-q`.
 - [x] **Step 5: Smoke** - z korzenia worktree: `python -m
   kartograf.cli.commands project --help`, `... project add --help`,
@@ -560,28 +560,28 @@ def register(subparsers: argparse._SubParsersAction) -> None
 
 ### Task 9: Dokumentacja
 
-**Files:** `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `README.md`,
-`docs/DEVELOPMENT_STANDARDS.md`, `docs/CHANGELOG.md`, `docs/PROGRESS.md`,
-`docs/SCOPE.md`
+**Files:** [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), `README.md`,
+`docs/DEVELOPMENT_STANDARDS.md`, [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md),
+[`docs/SCOPE.md`](../../SCOPE.md)
 
-- [x] ARCHITECTURE: sekcja 2 (pakiet `kartograf/project/`, zaleznosci:
+- [x] [ARCHITECTURE](../../ARCHITECTURE.md): sekcja 2 (pakiet `kartograf/project/`, zaleznosci:
   `project` -> `download`, `landcover`, `hydrology`; CLI -> `project`),
   nowa 3.5 "Manifest projektu `kartograf-project/1`" (format, sciezki,
   zapis, scalanie - streszczenie specu 3 i 4.12), sekcja 5 (nowa grupa
   danych: pozycja w `kartograf/project/commands.py` + `_task` + test).
-- [x] USAGE: nowa sekcja "Projekt" (spis tresci): przyklady ze specu 4.2,
+- [x] [USAGE](../../USAGE.md): nowa sekcja "Projekt" (spis tresci): przyklady ze specu 4.2,
   tabela przenoszenia (spec 3.2), zalecenie jawnego wariantu (`--year`)
   dla odtwarzalnosci (spec 4.6), relacja z `availability` (spec 4.10),
   biblioteka (`init_project`, `add_project_task`, `download_project`,
   `check_project`, `verify_project`).
-- [x] README: krotki przyklad projektu i link do USAGE.
+- [x] README: krotki przyklad projektu i link do [USAGE](../../USAGE.md).
 - [x] DEVELOPMENT_STANDARDS 17: punkt listy kontrolnej nowej grupy/komendy
   danych - pozycja tabeli projektu, `_task`, test zadania projektu.
-- [x] CHANGELOG `[0.8.0] - Unreleased`, "Dodane": grupa `kartograf
+- [x] [CHANGELOG](../../CHANGELOG.md) `[0.8.0] - Unreleased`, "Dodane": grupa `kartograf
   project` i API projektu (bez "Co zrobic" - zmiana nielamiaca);
   "Zmienione": listy produktow grup w bibliotece (wewnetrzne).
-- [x] SCOPE 3.3 wiersz 2: stan "zrobione (0.8.0)" po E2E (Task 10);
-  PROGRESS aktualizuje koordynator po scaleniu galezi (decyzja z ctx).
+- [x] [SCOPE 3.3](../../SCOPE.md#33-roadmap-to-v100) wiersz 2: stan "zrobione (0.8.0)" po E2E (Task 10);
+  [PROGRESS](../../PROGRESS.md) aktualizuje koordynator po scaleniu galezi (decyzja z ctx).
 - [x] Commit - `docs: manifest projektu w ARCHITECTURE, USAGE, README i CHANGELOG`
 
 ---
@@ -601,7 +601,7 @@ def register(subparsers: argparse._SubParsersAction) -> None
   `none`; brak pobran - rozmiar magazynu bez zmian); kopia magazynu
   `rsync -aH`, nowy `output_dir`, `verify`; projekt z pustym magazynem:
   `download` -> `restored`. CLMS bez credentials pomijamy.
-- [x] Raport `docs/research/2026-10-15-project-e2e/raport.md` (polecenia
+- [x] Raport [`docs/research/2026-10-15-project-e2e/raport.md`](../../research/2026-10-15-project-e2e/raport.md) (polecenia
   z `<katalog-danych>`, statusy, liczby plikow, ograniczenia sygnalow);
   commit - `docs(research): E2E manifestu projektu na zywo`.
 
@@ -623,7 +623,7 @@ def register(subparsers: argparse._SubParsersAction) -> None
   projektu. Gdy ten plan scala sie po planie C - te kroki naleza do Task 2
   i 8 tego planu; gdy wczesniej - do planu C/D/E (spec 5).
 - **Konflikty plikow:** `kartograf/__init__.py` (`__all__`),
-  `kartograf/notices.py`, `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md` -
+  `kartograf/notices.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) -
   dopisywanie w swoich miejscach, bez przestawiania cudzych wpisow.
 
 ## Kryteria zamkniecia
@@ -631,4 +631,4 @@ def register(subparsers: argparse._SubParsersAction) -> None
 - Kryteria akceptacji specu 6 (1-11) pokryte testami z Task 1-8 i smoke
   z Task 10; brama zielona.
 - E2E na zywo wykonane i opisane (spec 7), bez danych w repo i `/tmp`.
-- Dokumentacja (Task 9) zaktualizowana, `docs/DECISIONS.md` z CRLF.
+- Dokumentacja (Task 9) zaktualizowana, [`docs/DECISIONS.md`](../../DECISIONS.md) z CRLF.

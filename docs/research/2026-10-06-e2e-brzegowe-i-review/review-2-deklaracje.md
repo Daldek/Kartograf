@@ -1,9 +1,9 @@
 # Review-2: deklarowane vs faktyczne dzialanie (develop ead24c2, przed 0.7.0)
 
 **Data:** 2026-10-06
-**Zakres:** CLAUDE.md (sekcja "Ograniczenia"), docs/ARCHITECTURE.md,
-docs/DECISIONS.md (ADR-023..028), docs/CHANGELOG.md [0.7.0], README.md,
-docs/SCOPE.md 3.2, docstringi API eksportowanego w `kartograf/__init__.py`,
+**Zakres:** CLAUDE.md (sekcja "Ograniczenia"), [docs/ARCHITECTURE.md](../../ARCHITECTURE.md),
+[docs/DECISIONS.md](../../DECISIONS.md) ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)..028), [docs/CHANGELOG.md](../../CHANGELOG.md) [0.7.0], README.md,
+[docs/SCOPE.md 3.2](../../SCOPE.md#32-technical-limitations), docstringi API eksportowanego w `kartograf/__init__.py`,
 teksty `--help` (`kartograf/cli/_parser.py`), komentarze w kodzie.
 **Metoda:** dla kazdej sprawdzalnej deklaracji — sciezka wykonania
 (plik:linia) i, gdzie sie dalo, eksperyment offline (`.venv/bin/python -I`,
@@ -27,7 +27,7 @@ i zgodnych (sekcja na koncu).
 - **Deklaracja:** README.md "Land Cover ... Formaty - GeoPackage, Shapefile";
   `kartograf/cli/_parser.py:267-273` `--format {GPKG,SHP}` "Output format for
   BDOT10k"; `Bdot10kProvider.get_supported_formats()` (`bdot10k.py:877`)
-  zwraca `["GPKG", "SHP"]`; ARCHITECTURE.md 4.8 "`<provider>_teryt_<teryt>.gpkg`".
+  zwraca `["GPKG", "SHP"]`; [ARCHITECTURE.md 4.8](../../ARCHITECTURE.md#48-land-cover-and-soils-bdot10k-bdoo-corine-zabaged-data50-data250-soilgrids) "`<provider>_teryt_<teryt>.gpkg`".
 - **Faktycznie:** `LandCoverManager._generate_output_path`
   (`landcover/manager.py:1194-1213`) ZAWSZE nadaje rozszerzenie `.gpkg`,
   niezaleznie od `format`. `Bdot10kProvider.download_by_admin_unit`
@@ -55,8 +55,8 @@ i zgodnych (sekcja na koncu).
   arkusza daje `Warning:` i kod 0, gdy pobrano >= 1 plik. Kod 1 tylko gdy
   WSZYSTKIE arkusze sa bez danych, przy twardej awarii albo dla pojedynczego
   arkusza. Tak tez mowia CLAUDE.md ("Lista arkuszy PL ... >= 1 plik i tylko
-  braki pokrycia -> kod 0"), ARCHITECTURE 4.2, ADR-027 (uzupelnienie
-  2026-09-30) i CHANGELOG.
+  braki pokrycia -> kod 0"), [ARCHITECTURE 4.2](../../ARCHITECTURE.md#42-pl-bbox--geometry-without---cutout), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (uzupelnienie
+  2026-09-30) i [CHANGELOG](../../CHANGELOG.md).
 - **Dowod:** `exp_misc.py`: `1 ok + 1 no_coverage -> rc=0 stderr: Warning:
   GUGiK nie ma danych dla 1 z 2 arkuszy (B) — pominiete ...`;
   `0 ok + 2 no_coverage -> rc=1`; `1 ok + 1 hard failure -> rc=1`.
@@ -67,7 +67,7 @@ i zgodnych (sekcja na koncu).
 ### N3 (SREDNIA) — GetCapabilities skorowidza GUGiK ma timeout 10 s, nie 30/60 s
 
 - **Deklaracja:** CLAUDE.md "Timeouty domyslne: 30 s dla NMT/NMPT (GUGiK)
-  ...; 60 s dla Ortofoto"; SCOPE.md 3.2 identycznie. ARCHITECTURE 4.1:
+  ...; 60 s dla Ortofoto"; [SCOPE.md 3.2](../../SCOPE.md#32-technical-limitations) identycznie. [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto):
   awaria warstwy = `DownloadError` "bez cichego zejscia".
 - **Faktycznie:** `SkorowidzLayersMixin._fetch_wms_layers(self, wms_endpoint,
   timeout: int = 10)` (`providers/pl/skorowidz.py:377`), wolane z `_layers()`
@@ -85,9 +85,9 @@ i zgodnych (sekcja na koncu).
 
 ### N4 (SREDNIA) — "3 proby" w ARCHITECTURE/ADR-028/CLAUDE.md sa bezwarunkowe, a od ca4d004 4xx konczy od razu
 
-- **Deklaracja:** ARCHITECTURE.md 4.1 "Zapytania i pobrania maja 3 proby
+- **Deklaracja:** [ARCHITECTURE.md 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto) "Zapytania i pobrania maja 3 proby
   z backoffem"; 4.3 krok 4 "awaria ktorejkolwiek pytanej warstwy daje
-  `DownloadError` (retry 3 razy)"; ADR-028 "awaria dowolnej odpytywanej
+  `DownloadError` (retry 3 razy)"; [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) "awaria dowolnej odpytywanej
   warstwy po 3 probach = `DownloadError`"; CLAUDE.md "Skorowidz GUGiK ...
   Odpowiedz transportowa ma trzy proby z backoffem"; `download_pl_cutout`
   docstring (`download/cutout.py:884-886`) "zerwane zapytanie warstwy
@@ -96,28 +96,28 @@ i zgodnych (sekcja na koncu).
   429 i 5xx sa ponawiane; inne 4xx (403/404 z WMS, 404 pliku OpenData)
   koncza przy pierwszej probie (`get_with_retry` `http.py:100-106`,
   `_download_with_retry` w `gugik.py/gugik_orto.py/gugik_laz.py/bdot10k.py`).
-  Commit ca4d004 zaktualizowal tylko `ARCHITECTURE.md:159` i CHANGELOG;
+  Commit ca4d004 zaktualizowal tylko `ARCHITECTURE.md:159` i [CHANGELOG](../../CHANGELOG.md);
   pozostale zdania zostaly w brzmieniu "3 proby".
 - **Dowod:** `exp_retry.py`: `get_with_retry 404 -> proby=1`,
   `503 -> proby=3 sleep=[1, 2]`, `429 Retry-After=7 -> sleep=[7.0, 7.0]`;
   `GugikProvider._download_with_retry 404 -> proby=1`, `500 -> proby=3`.
 - **Kierunek:** DOKUMENT — "do 3 prob (siec, 429, 5xx; inne 4xx bez
-  ponowien)" w ARCHITECTURE 4.1/4.3, errata ADR-028, CLAUDE.md i docstring
-  `download_pl_cutout`. Polityka kodu jest zamierzona (CHANGELOG).
+  ponowien)" w [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto)/4.3, errata [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), CLAUDE.md i docstring
+  `download_pl_cutout`. Polityka kodu jest zamierzona ([CHANGELOG](../../CHANGELOG.md)).
 
 ### N5 (SREDNIA) — dwa zapytania GUGiK/CUZK nie maja zadnych ponowien
 
 - **Deklaracja:** CLAUDE.md/SCOPE "Max 3 proby retry (nie konfigurowalne)";
-  CHANGELOG [0.7.0] "Pobieranie GUGiK (NMT/NMPT/orto/LAZ/BDOT10k) oraz
+  [CHANGELOG](../../CHANGELOG.md) [0.7.0] "Pobieranie GUGiK (NMT/NMPT/orto/LAZ/BDOT10k) oraz
   wspolny transport (`get_with_retry`, `download_to` — skorowidz, WFS LAZ,
-  CUZK) ponawia tylko bledy sieci, HTTP 429 i 5xx"; ARCHITECTURE 4.1
+  CUZK) ponawia tylko bledy sieci, HTTP 429 i 5xx"; [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto)
   "Zapytania i pobrania maja 3 proby".
 - **Faktycznie:**
   1. `CuzkClient.query` (`providers/cuzk/client.py:80-84`) — jedno
      `session.get`, kazdy `RequestException` od razu `DownloadError`.
      Uzywa go `SheetIndex` (`providers/cuzk/sheets.py:95,115,127`): godlo
      SM5 (`CTES96`), indeks arkuszy. `exportImage`/`fetch_file` ida przez
-     `download_to` (3 proby) — CHANGELOG mowi o "CUZK" ogolnie.
+     `download_to` (3 proby) — [CHANGELOG](../../CHANGELOG.md) mowi o "CUZK" ogolnie.
   2. `Bdot10kProvider._get_teryt_for_point` (`providers/pl/bdot10k.py:339,
      367-397`) — jedno `session.get` GetFeatureInfo (ULDK/WMS Powiaty),
      `RequestException` -> `DownloadError`. To pierwszy krok BDOT10k przez
@@ -132,7 +132,7 @@ i zgodnych (sekcja na koncu).
 
 ### N6 (SREDNIA) — LAZ: porazka kafli to `Warning:` + kod 1 i tylko 5 pierwszych kafli
 
-- **Deklaracja:** konwencja komunikatow: ARCHITECTURE 4.6 / ADR-023 pkt 4
+- **Deklaracja:** konwencja komunikatow: [ARCHITECTURE 4.6](../../ARCHITECTURE.md#46-dispatch-per-country---country-auto) / [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4
   ("porazka ... daje kod 0 i `Warning:`; kod 1 ... "), `_finish_pl_sheets`
   (`download_cmd.py:1070-1074`: twarda awaria -> `Error:` "z PELNA lista");
   CLAUDE.md "kazda twarda awaria pobrania -> kod 1 z pelna lista porazek".
@@ -147,32 +147,32 @@ i zgodnych (sekcja na koncu).
 - **Dowod:** sciezka wykonania (kod wyzej); brak deklaracji w dokumentach =
   luka, nie sprzecznosc literalna.
 - **Kierunek:** KOD (`Error:` + pelna lista, jak w `_finish_pl_sheets`)
-  i jedno zdanie w ARCHITECTURE 4.7 / CLAUDE.md o kodzie wyjscia LAZ.
+  i jedno zdanie w [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz) / CLAUDE.md o kodzie wyjscia LAZ.
 
 ### N7 (SREDNIA) — nieudana przebudowa CZ KASUJE poprzedni wynik; ARCHITECTURE nazywa to "zbedne"
 
-- **Deklaracja:** ARCHITECTURE.md "Nieudana budowa a poprzedni wynik":
+- **Deklaracja:** [ARCHITECTURE.md](../../ARCHITECTURE.md) "Nieudana budowa a poprzedni wynik":
   "Wlasne `except BaseException: dst.unlink(...)` ma dalej wylacznie tor CZ
   (`providers/cuzk/dmr.py::_warp_to_grid`) — tam jest ono rownie zbedne
   (zapis idzie przez plik tymczasowy)"; docstring `_warp_to_grid`
   (`dmr.py:517-518`) "Zapis jest atomowy: plik docelowy powstaje dopiero
-  z gotowej kopii tymczasowej". ADR-027 (Konsekwencje) mowi natomiast
+  z gotowej kopii tymczasowej". [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (Konsekwencje) mowi natomiast
   wprost: "tor CZ jest tu wyjatkiem i przy awarii kasuje plik docelowy".
 - **Faktycznie:** `dmr.py:556-559` — `os.replace(tmp, dst)` w `try`,
   a w `except BaseException: dst_path.unlink(missing_ok=True)`. Przy
   `--force` (albo po recznym usunieciu tylko sidecara) nieudany warp
   (siec przy `exportImage` jest wczesniej, ale blad GDAL/dysku juz nie)
   usuwa POPRZEDNI, poprawny plik `bbox/<coords>.tif` lub kafel TM33.
-  `unlink` nie jest "zbedny" — jest szkodliwy; ADR-027 opisuje to
-  poprawnie, ARCHITECTURE i docstring bagatelizuja.
+  `unlink` nie jest "zbedny" — jest szkodliwy; [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) opisuje to
+  poprawnie, [ARCHITECTURE](../../ARCHITECTURE.md) i docstring bagatelizuja.
 - **Dowod:** `exp_cz_warp.py`: istniejacy `bbox_result.tif`, zrodlo
   nieczytelne -> `RasterioIOError`; "poprzedni plik docelowy istnieje po
   nieudanym warpie CZ: False".
 - **Kierunek:** KOD (usunac `dst_path.unlink` — zapis i tak jest przez tmp
   + `os.replace`, wiec gwarancja "stary plik przezywa awarie" bylaby wspolna
   dla PL i CZ; `--help --force` juz ja obiecuje, tylko z dopiskiem "PL")
-  albo DOKUMENT (ARCHITECTURE: "tam kasuje poprzedni wynik — wyjatek
-  ADR-027"). Tor CZ po D1 nie jest juz zamrozony (ADR-024 errata 2 pkt 5).
+  albo DOKUMENT ([ARCHITECTURE](../../ARCHITECTURE.md): "tam kasuje poprzedni wynik — wyjatek
+  [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)"). Tor CZ po D1 nie jest juz zamrozony ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) errata 2 pkt 5).
 
 ### N8 (SREDNIA) — `landcover download` z blednym `--property`/`--year`/`--depth`/`--stat` konczy sie "Error: ValueError: ..." z podpowiedzia KARTOGRAF_DEBUG
 
@@ -198,7 +198,7 @@ i zgodnych (sekcja na koncu).
 
 ### N9 (NISKA) — CORINE/SoilGrids ponawiaja 404 trzykrotnie (6 s) i nie niosa `status_code`
 
-- **Deklaracja:** CHANGELOG [0.7.0] (nowa polityka) jest jawnie zawezony do
+- **Deklaracja:** [CHANGELOG](../../CHANGELOG.md) [0.7.0] (nowa polityka) jest jawnie zawezony do
   GUGiK + wspolnego transportu, wiec to nie sprzecznosc; CLAUDE.md "Max 3
   proby retry" pozostaje prawdziwe. Mylace jest tylko to, ze
   `DownloadError.status_code` ("kod HTTP ostatniej proby") istnieje w
@@ -214,14 +214,14 @@ i zgodnych (sekcja na koncu).
 
 ### N10 (NISKA) — "120 s dla CORINE przez TERYT" to timeout martwej sciezki
 
-- **Deklaracja:** CLAUDE.md i SCOPE.md 3.2: "120 s dla BDOT10k (wszystkie
+- **Deklaracja:** CLAUDE.md i [SCOPE.md 3.2](../../SCOPE.md#32-technical-limitations): "120 s dla BDOT10k (wszystkie
   tryby), CORINE przez TERYT oraz SoilGrids przez bbox i HSG".
 - **Faktycznie:** `CorineProvider.download_by_teryt` (`corine.py:730-746`)
   zawsze rzuca `NotImplementedError` (CLI: `Error: CORINE Land Cover does
   not support TERYT downloads`, kod 1 — `exp_cli.py`). Domyslne `timeout=120`
   istnieje w sygnaturze, ale nigdy nie jest uzyte.
 - **Kierunek:** DOKUMENT — usunac "CORINE przez TERYT" z listy timeoutow
-  (SoilGrids przez TERYT jest juz w SCOPE opisany jako NotImplementedError).
+  (SoilGrids przez TERYT jest juz w [SCOPE](../../SCOPE.md) opisany jako NotImplementedError).
 
 ### N11 (NISKA) — `Bdot10kProvider.DEFAULT_TIMEOUT = 60` jest martwa stala
 
@@ -245,7 +245,7 @@ i zgodnych (sekcja na koncu).
 
 ### N13 (NISKA) — ARCHITECTURE 2: "CLI nie importuje juz `transport` wcale"
 
-- **Deklaracja:** ARCHITECTURE.md sekcja 2 (graf "ZMIERZONY na drzewie
+- **Deklaracja:** [ARCHITECTURE.md sekcja 2](../../ARCHITECTURE.md#2-layers-and-module-dependencies) (graf "ZMIERZONY na drzewie
   importow": `cli ──> download, landcover, hydrology, providers, sources,
   transform, core, cache`) i uwaga "CLI od 2026-09-28 nie importuje juz
   `transport` wcale".
@@ -258,8 +258,8 @@ i zgodnych (sekcja na koncu).
 
 ### N14 (NISKA) — nazwy plikow landcover "`.gpkg`" dla CORINE/SoilGrids
 
-- **Deklaracja:** ARCHITECTURE 4.8 "`<provider>_teryt_<teryt>.gpkg`,
-  `<provider>_bbox_...gpkg` albo `<provider>_godlo_<godlo>.gpkg`"; CHANGELOG
+- **Deklaracja:** [ARCHITECTURE 4.8](../../ARCHITECTURE.md#48-land-cover-and-soils-bdot10k-bdoo-corine-zabaged-data50-data250-soilgrids) "`<provider>_teryt_<teryt>.gpkg`,
+  `<provider>_bbox_...gpkg` albo `<provider>_godlo_<godlo>.gpkg`"; [CHANGELOG](../../CHANGELOG.md)
   "jest `corine_land_cover_godlo_N-34-130-D.gpkg`".
 - **Faktycznie:** `_generate_output_path` daje `.gpkg`, ale provider
   podmienia rozszerzenie: CORINE `with_suffix(".png")` (WMS, `corine.py:422`)
@@ -272,13 +272,13 @@ i zgodnych (sekcja na koncu).
 
 ### N15 (NISKA) — ADR-023 (f).1: `extra.parent_request` "zawsze w trybie --bbox/--geometry"
 
-- **Deklaracja:** DECISIONS.md ADR-023 (f) pkt 1: "`extra.parent_request`
+- **Deklaracja:** [DECISIONS.md](../../DECISIONS.md) [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (f) pkt 1: "`extra.parent_request`
   jest zapisywany **zawsze** w trybie `--bbox`/`--geometry` (auto I jawny
   `--country`)".
 - **Faktycznie:** tor LAZ (`_write_laz_sidecar`, `download_cmd.py:1478-1508`)
-  nie zapisuje `parent_request` w zadnym trybie. ARCHITECTURE 3.4 i README
+  nie zapisuje `parent_request` w zadnym trybie. [ARCHITECTURE 3.4](../../ARCHITECTURE.md#34-extraparent_request) i README
   (tabela sidecara) juz to przyznaja ("poza torem LAZ"), ADR nie ma erraty.
-- **Kierunek:** DOKUMENT — errata w ADR-023 (jak pkt 7), albo KOD
+- **Kierunek:** DOKUMENT — errata w [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (jak pkt 7), albo KOD
   (dopisac `parent_request` w `_write_laz_sidecar` — `_build_parent_request`
   jest gotowe), co domknie klucz grupowania dla Hydrografu.
 
@@ -341,10 +341,10 @@ sciezka nie dotknela sieci):
 - `--country auto` domyslne; `--workers` 4 w CLI, `DownloadManager(
   max_workers=1)` w bibliotece; `--vertical-crs`/`--resolution`/`--system`
   jako sentinele `None` rozwiazywane per kraj (PL: 1m/EVRF2007/1992, CZ:
-  2m/Bpv) — ADR-023 (g).
+  2m/Bpv) — [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (g).
 
 Storage i sidecar (`exp_storage_cache.py`):
-- Sciezki zgodne z tabela ARCHITECTURE 3.3 dla NMT 1m/5m, KRON86/EVRF2007,
+- Sciezki zgodne z tabela [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout) dla NMT 1m/5m, KRON86/EVRF2007,
   PL-1992/PL-2000, NMPT, orto (bez `{vcrs}`), LAZ (`uklad=` jawne vs
   z formatu godla), CZ dmr5g/dmr4g; `vertical_crs=None` -> `ValidationError`
   z nazwa wymiaru.
@@ -355,7 +355,7 @@ Storage i sidecar (`exp_storage_cache.py`):
   pominiety arkusz dopisuje `extra.parent_requests` bez zmiany
   `parent_request` (N4).
 - `vertical_crs_code`: EVRF2007 -> 5621, EVRF2007-PL -> 9651, KRON86 ->
-  9650, Bpv -> 8357 (tabela CHANGELOG).
+  9650, Bpv -> 8357 (tabela [CHANGELOG](../../CHANGELOG.md)).
 
 Cache:
 - `record_cache`/`teryt_cache` TTL 7 dni, `sheet_cache` 30 dni (trafienie
@@ -374,10 +374,10 @@ Pozostale:
   w `_query_layer`; `cache=` w `GugikLazProvider` opisany jako placeholder.
 - `AuthProxyClient.is_available()` na non-macOS bez `CLMS_CREDENTIALS`
   zwraca False bez podprocesu (`auth/client.py:256-258`).
-- HSG: `sandy_loam=B`, `clay_loam=C`, `silty_clay_loam=C` (ADR-025);
+- HSG: `sandy_loam=B`, `clay_loam=C`, `silty_clay_loam=C` ([ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit));
   CUZK `MAX_EXPORT_WIDTH/HEIGHT/PIXELS` = 15000/4100/4 000 000;
   `SUPPORTED_TARGET_CRS` = (2180, 5514, 3045) wspolne dla CLI `choices`;
-  `WARP_MARGIN_PX=4`; obwiednie PL/CZ jak w ADR-023 pkt 4.
+  `WARP_MARGIN_PX=4`; obwiednie PL/CZ jak w [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4.
 - Wycinek PL (`download/cutout.py`): fail-fast przed siecia
   (`prepare_pl_cutout`), skip bez sieci z `missing_sheets/off_grid_sheets`
   z sidecara, `_require_matching_provider` przed pobraniem, kontrola dysku
@@ -400,8 +400,8 @@ Pozostale:
 | NISKA | 9 | N9–N17 |
 
 Top 5 do decyzji przed 0.7.0: **N1** (SHP = ZIP pod `.gpkg`, kod),
-**N7** (CZ `--force` kasuje poprzedni wynik przy awarii; ADR-027 vs
-ARCHITECTURE, decyzja kod/dokument), **N3** (GetCapabilities 10 s
+**N7** (CZ `--force` kasuje poprzedni wynik przy awarii; [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) vs
+[ARCHITECTURE](../../ARCHITECTURE.md), decyzja kod/dokument), **N3** (GetCapabilities 10 s
 niedokumentowane, kod), **N5** (brak ponowien w `CuzkClient.query`
 i TERYT BDOT10k, kod), **N4** (bezwarunkowe "3 proby" w czterech
 dokumentach po ca4d004, dokument). N2 (README "kod 1" na pograniczu) to

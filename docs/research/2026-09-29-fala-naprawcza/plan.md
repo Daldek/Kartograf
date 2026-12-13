@@ -1,7 +1,7 @@
 # Plan fali naprawczej 2026-09-29 (K1-K6, S1-S5, N1-N9, H1)
 
-Decyzje: `decisions.md` (D1-D12 + rozstrzygniecia koordynatora). Projekty naprawy:
-`research-skorowidz.md`, `research-orto-laz.md`, `research-cz.md`, `research-cli.md`.
+Decyzje: [`decisions.md`](decisions.md) (D1-D12 + rozstrzygniecia koordynatora). Projekty naprawy:
+[`research-skorowidz.md`](research-skorowidz.md), [`research-orto-laz.md`](research-orto-laz.md), [`research-cz.md`](research-cz.md), [`research-cli.md`](research-cli.md).
 Galaz: `develop`. Commity Conventional Commits, male, per pakiet. Testy offline
 (`-m "not live"`), ruff check + format, mypy = baseline 32 (lista identyczna).
 
@@ -26,7 +26,7 @@ Galaz: `develop`. Commity Conventional Commits, male, per pakiet. Testy offline
 ### Fala C (sekwencyjnie)
 1. Brama: pelna suita offline, ruff check + format, mypy vs baseline; naprawa regresji (koordynator lub jeden agent).
 2. Review calej fali (`reviewer`, dowody mutacyjne per blad: test failing-before na HEAD sprzed fali — `git stash`/`git worktree` — passing-after).
-3. Dokumentacja: CHANGELOG (Fixed/Breaking), README "Znane problemy" (usunac naprawione), CLAUDE.md (Ograniczenia, `--country auto`, K1-K6/S/N noty), ARCHITECTURE (3.2 `extra`, 4.2/4.3, sekcja CZ, 5), SCOPE, PRD, DECISIONS (errata ADR-020, ADR-021, ADR-023 pkt 7, ADR-024 errata 2 — tresc w `research-cz.md` sekcja 5, ADR-027 addendum D3/D8/R5-lista, NOWY ADR "wybor rekordu skorowidza + extra.source"), PROGRESS (tabela bledow -> naprawione, backlog checkboxy).
+3. Dokumentacja: [CHANGELOG](../../CHANGELOG.md) (Fixed/Breaking), README "Znane problemy" (usunac naprawione), CLAUDE.md (Ograniczenia, `--country auto`, K1-K6/S/N noty), [ARCHITECTURE](../../ARCHITECTURE.md) (3.2 `extra`, 4.2/4.3, sekcja CZ, 5), [SCOPE](../../SCOPE.md), [PRD](../../PRD.md), [DECISIONS](../../DECISIONS.md) (errata [ADR-020](../../DECISIONS.md#adr-020-validating-wms-layers-via-getcapabilities), [ADR-021](../../DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based), [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 7, [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) errata 2 — tresc w [`research-cz.md` sekcja 5](research-cz.md#5-errata-adr-024-d1--proponowana-tresc), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) addendum D3/D8/R5-lista, NOWY ADR "wybor rekordu skorowidza + extra.source"), [PROGRESS](../../PROGRESS.md) (tabela bledow -> naprawione, backlog checkboxy).
 4. Testy na zywo (tylko na polecenie uzytkownika; niska rownoleglosc): K1 Spytkowice `536400,235100,536600,235300` -> `M-34-76-A-a-1-1-3`; K2/K6 L4 (S-STYK Karkonosze CZ vs GUGiK <= ~0,4 m; 10 x 10 km 2 m przechodzi; piksel 2,000 m); K4 Szczecin 1 m / Warszawa `2023iStarsze`; K5 orto RGB; S2 Hel/Leba lista; S5 Krakow 5 m 2180 -> `GridMismatchError`, 5514 -> W1.
 
 ## Kontrakty wspolne (obowiazuja wszystkich)

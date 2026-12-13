@@ -23,14 +23,14 @@ Nowy provider `CuzkLazProvider` (`kartograf/providers/cuzk/laz.py`) i tor
 wersji jak arkusz SM5). `check_availability` (plan A) dostaje galaz CZ:
 indeks `KladyMapovychListu` + `HEAD` plikow (rozmiar, `Last-Modified`).
 
-**Spec:** `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../specs/2026-10-13-katalog-produktow-design.md)
 (K1, K3, K6, K8; 4.3; 6 plan B; 7); pomiary
-`docs/research/2026-10-15-plan-a-b/raport.md` sekcja 3 oraz
-`docs/research/2026-10-13-katalog-produktow/probki.md` (wiersze
+[`docs/research/2026-10-15-plan-a-b/raport.md` sekcja 3](../../research/2026-10-15-plan-a-b/raport.md#3-cuzk-cz) oraz
+[`docs/research/2026-10-13-katalog-produktow/probki.md`](../../research/2026-10-13-katalog-produktow/probki.md) (wiersze
 `cz.cuzk.atom.DMP*`, `DMR*`, `cz.cuzk.img.*`).
 
 **Wersja docelowa:** 0.8.0. **ADR:** bez nowego numeru - sekcja
-"Uzupelnienie: warianty CZ (plan B)" w ADR-041 (rejestr i raport sa jedna
+"Uzupelnienie: warianty CZ (plan B)" w [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (rejestr i raport sa jedna
 decyzja; numery 042+ naleza do planow C-E).
 
 **Warunek wstepny:** plan A scalony do `develop` (rejestr
@@ -84,7 +84,7 @@ zmiana nazwy symbolu = zatrzymaj sie i opisz roznice koordynatorowi).
    "foundation of stage 2: LAZ/Orto") - dzis nieuzywane w torze pobierania.
 9. **Backlog A5-7:** `GugikLazProvider.download(url, ...)` lamie LSP
    wzgledem `BaseProvider.download(godlo, ...)` - zmiana na `download_tile`
-   "razem z etapem 2 (LAZ CZ)" (`docs/PROGRESS.md`, backlog po audycie 0.7.0).
+   "razem z etapem 2 (LAZ CZ)" ([`docs/PROGRESS.md`](../../PROGRESS.md), backlog po audycie 0.7.0).
 10. **Plan aktualizacji:** `kartograf/download/plan.py:27-29` `Track` nie
     ma toru LAZ CZ - nowy `"cz_laz"`.
 
@@ -93,11 +93,11 @@ zmiana nazwy symbolu = zatrzymaj sie i opisz roznice koordynatorowi).
 Jak w planie A (Python z `.venv` z korzenia worktree, TDD, testy offline z
 fixtur prawdziwych odpowiedzi, brama przed kazdym commitem, Conventional
 Commits po polsku autor `Daldek <git@debever.pl>` bez `Co-Authored-By`, CRLF
-w `docs/DECISIONS.md`, dane na zywo tylko w `<katalog-danych>` z jawnym
+w [`docs/DECISIONS.md`](../../DECISIONS.md), dane na zywo tylko w `<katalog-danych>` z jawnym
 `--output`, bez wartosci domyslnych wplywajacych na dane, CLI tylko
 tlumaczy). Dodatkowo:
 
-- ADR-024: tresc CZ reprojektowana wylacznie lokalnie przypieta operacja;
+- [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native): tresc CZ reprojektowana wylacznie lokalnie przypieta operacja;
   plik natywny (SM5 5514/Bpv, TM33 3045/EVRF2007) bez reprojekcji.
 - Chmury punktow nie sa transformowane (ani poziomo, ani pionowo): uklad
   pliku LAZ = uklad publikacji CUZK.
@@ -272,7 +272,7 @@ tlumaczy). Dodatkowo:
     i godlo; lokalna wersja z warpu (sygnal `none`, bez `extra.http`) zostaje
     w trybie domyslnym (`Info:` "lokalna wersja niesprawdzona"); `--force`
     pobiera plik CUZK jako nowa wersje (inna tresc) i przepina dowiazanie.
-    CHANGELOG "Co zrobic": odswiez kafle TM33 DMR 4G EVRF2007 `--force`.
+    [CHANGELOG](../../CHANGELOG.md) "Co zrobic": odswiez kafle TM33 DMR 4G EVRF2007 `--force`.
 
 ## Review Focus
 
@@ -315,7 +315,7 @@ tlumaczy). Dodatkowo:
 | `kartograf/__init__.py` | eksporty z decyzji 11 |
 | `tests/fixtures/cuzk/real_2026_10_1x/` (NOWE) | odpowiedzi `HEAD`, `KladyMapovychListu`, male ZIP-y (Task 1) |
 | `tests/test_cuzk_raster.py` (z `test_cuzk_dmr.py`), `tests/test_cuzk_laz.py`, `tests/test_cz_laz.py` (NOWE), `tests/test_cz_sheets.py`, `tests/test_cz_cutout.py`, `tests/test_availability.py`, `tests/test_parity.py`, `tests/test_cli.py`, `tests/test_gugik_laz.py`, `tests/test_laz_download.py`, `tests/test_sources_registry.py` | Task 2-7 |
-| `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/SCOPE.md`, `docs/PRD.md` | Task 8 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md) | Task 8 |
 
 ## Fakty o obecnym kodzie (zweryfikowane 2026-10-15 na `2e2a419`, przed planem A)
 
@@ -382,7 +382,7 @@ tlumaczy). Dodatkowo:
 ### Task 2: Warianty CZ w rejestrze i wybor kanalu
 
 **Files:** `kartograf/sources/{variants,registry}.py`, `tests/test_variants.py`,
-`tests/test_sources_registry.py`, `docs/DECISIONS.md` (uzupelnienie ADR-041).
+`tests/test_sources_registry.py`, [`docs/DECISIONS.md`](../../DECISIONS.md) (uzupelnienie [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)).
 
 - [ ] **Step 1: Test RED:** `test_cz_registry_matches_publication`
   (zbior `(product, label|model, vertical_crs, system, transport)` wariantow
@@ -394,7 +394,7 @@ tlumaczy). Dodatkowo:
 - [ ] **Step 2: Implementacja** wg decyzji 1 i 4 (`ProductVariant.model`,
   `channel_for`, `channel_signal(key, transport, horizontal_crs=None)` - bez
   `horizontal_crs` dziala tylko, gdy kanal jest jeden).
-- [ ] **Step 3: ADR-041 - sekcja "Uzupelnienie: warianty CZ (plan B,
+- [ ] **Step 3: [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) - sekcja "Uzupelnienie: warianty CZ (plan B,
   <data>)"** (CRLF): modele CZ i trasy (decyzja 2), natywny EVRF2007
   plikow ETRS89, `--model` dla LAZ CZ, raport CZ bez lat (HEAD, nie ATOM),
   odrzucone (fallback `dmp`, ATOM, nowa flaga `--sheet-system` dla LAZ,
@@ -536,29 +536,29 @@ Sprawdz `git ls-tree develop kartograf/project/commands.py`.
 
 ### Task 8: Dokumentacja
 
-- [ ] **ADR-041:** sekcja uzupelnienia (Task 2) z wynikami E2E.
-- [ ] **CHANGELOG `[0.8.0] - Unreleased`:** Dodane - DMP OK, DMP 1G, LAZ CZ,
+- [ ] **[ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report):** sekcja uzupelnienia (Task 2) z wynikami E2E.
+- [ ] **[CHANGELOG](../../CHANGELOG.md) `[0.8.0] - Unreleased`:** Dodane - DMP OK, DMP 1G, LAZ CZ,
   natywne kafle TM33, raport CZ/auto; Zmienione (BREAKING) z "Co zrobic" -
   decyzje 11 i 12 (`CuzkRasterProvider`, `create_cz_raster_provider`,
   `product` w torach CZ, `download_tile`, kafle TM33 DMR 4G EVRF2007 `--force`).
-- [ ] **USAGE:** 1.4 (CZ: tabela produktow i tras z decyzji 2, przyklady DMP
+- [ ] **[USAGE](../../USAGE.md):** 1.4 (CZ: tabela produktow i tras z decyzji 2, przyklady DMP
   OK SM5/TM33, DMP 1G wycinek, LAZ CZ arkusz/obszar, `--model`), 1.7 (raport
   CZ i `auto`), 2 (biblioteka: `download_cz_laz`, `product` w `download_cz_sheet`),
   4.3 (tor `cz_laz` w planie aktualizacji).
-- [ ] **ARCHITECTURE:** 2 (moduly `providers/cuzk/raster.py`, `laz.py`,
+- [ ] **[ARCHITECTURE](../../ARCHITECTURE.md):** 2 (moduly `providers/cuzk/raster.py`, `laz.py`,
   `download/cz_laz.py`), 3.3 (segmenty `nmpt/cz_dmpok_*`, `nmpt/cz_dmp1g_*`,
   `laz/cz_<model>_*`; regula 1 - CZ nadal bez ukladu poziomego w segmencie,
   bo model + uklad wysokosci wyznaczaja plik), 4.4-4.6 (trasy, `auto` LAZ),
   4.7 (LAZ CZ), 4.9 (raport CZ).
-- [ ] **SCOPE:** 2.2 (CZ: produkty), 3.1 (etap 2: DMP/LAZ zrobione; ortofoto
+- [ ] **[SCOPE](../../SCOPE.md):** 2.2 (CZ: produkty), 3.1 (etap 2: DMP/LAZ zrobione; ortofoto
   i ZABAGED - plan D), 3.3 (podprojekt 3: plan B).
-- [ ] **PRD:** 3.9 (CZ), 5 (Public API).
+- [ ] **[PRD](../../PRD.md):** 3.9 (CZ), 5 (Public API).
 - [ ] **Commit** - `docs: plan B - CZ (DMP OK, DMP 1G, TM33, LAZ, raport)`
 
 ### Task 9: Brama i E2E na zywo
 
 Dane: `<katalog-danych>/kartograf/e2e/2026-10-16-plan-b/` (jawne `--output`).
-Raport: `docs/research/2026-10-16-plan-b-e2e/raport.md`.
+Raport: [`docs/research/2026-10-16-plan-b-e2e/raport.md`](../../research/2026-10-16-plan-b-e2e/raport.md).
 
 - [ ] **Brama** (liczby do raportu).
 - [ ] **E2E-1 DMP OK SM5:** `elevation download --product nmpt --sheet CTES96
@@ -592,5 +592,5 @@ Raport: `docs/research/2026-10-16-plan-b-e2e/raport.md`.
   LAZ 1:1 z ZIP, bez transformacji.
 - Raport CZ i `auto` bez pobran plikow; 404 odroznione od awarii.
 - `CZ_ONLY_NMT` i komunikaty "etapie 2" usuniete; A5-7 zamkniete.
-- Brama zielona; E2E opisane; ADR-041 (uzupelnienie), CHANGELOG, USAGE,
-  ARCHITECTURE, SCOPE, PRD zaktualizowane.
+- Brama zielona; E2E opisane; [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (uzupelnienie), [CHANGELOG](../../CHANGELOG.md), [USAGE](../../USAGE.md),
+  [ARCHITECTURE](../../ARCHITECTURE.md), [SCOPE](../../SCOPE.md), [PRD](../../PRD.md) zaktualizowane.

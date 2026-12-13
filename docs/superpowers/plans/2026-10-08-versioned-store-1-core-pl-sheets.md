@@ -8,7 +8,7 @@
 
 **Architecture:** Nowy modul `kartograf/download/versions.py` (tozsamosc, zapis, lista wersji, sprzatanie). `download/links.py` zostaje mechanizmem dowiazan (standardowe i `full_sheet/`), wylacznie hardlink, klucz wersji zamiast klucza kampanii. `DownloadManager` zastepuje `skip_existing` parametrem `update`; kampania GUGiK = wersja z etykieta `<aktualnosc>_<id>`. Nowy modul `kartograf/download/updates.py` (plan aktualizacji). CLI: `--check-updates` / `--upgrade` / `--force` (grupa wykluczajaca) i `--plan`.
 
-**Spec:** `docs/superpowers/specs/2026-10-08-versioned-store-design.md` — ZAAKCEPTOWANY 2026-10-11 (D1-D24). Numeracja decyzji (Dn) w tym planie odnosi sie do specu.
+**Spec:** [`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](../specs/2026-10-08-versioned-store-design.md) — ZAAKCEPTOWANY 2026-10-11 (D1-D24). Numeracja decyzji (Dn) w tym planie odnosi sie do specu.
 
 **Poza planem 1/3 (osobne plany po wykonaniu tego):**
 - plan 2/3: inwentaryzacja sygnalow (spec sekcja 8) dla zrodel spoza arkuszy PL, LAZ, CZ (`--sheet` i `bbox/`), wycinki PL z WCS `bbox/` (D15), nadpisanie starych plikow LAZ/CZ (D24), `DownloadManager.download_bbox`, `extra.http` i sygnal `http`;
@@ -25,8 +25,8 @@ Galaz `feat/versioned-store` trafia do `develop` dopiero po planie 3/3.
 - Commity: Conventional Commits z opisem po polsku; docstringi i komentarze po angielsku; dokumentacja po polsku. Autor `Daldek <git@debever.pl>`. **Bez stopki `Co-Authored-By`.**
 - Kazdy commit wylacznie przez straznik wzorcow:
   `! git diff --cached -U0 | grep '^+' | grep -qiEf "$HOME/.config/kartograf/forbidden-patterns.txt" && git commit -m "..."` — trafienie przerywa commit. Brak pliku wzorcow = zatrzymaj sie i zapytaj. Tresci wzorcow nie wpisuj do repo ani komunikatu.
-- Nowe identyfikatory (kod, API, sidecar, plan aktualizacji) wylacznie po angielsku (ADR-031). Komunikaty CLI po polsku bez znakow diakrytycznych w kodzie.
-- `docs/DECISIONS.md` ma konce linii CRLF — po edycji sprawdz, ze kazda linia konczy sie `\r\n`.
+- Nowe identyfikatory (kod, API, sidecar, plan aktualizacji) wylacznie po angielsku ([ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)). Komunikaty CLI po polsku bez znakow diakrytycznych w kodzie.
+- [`docs/DECISIONS.md`](../../DECISIONS.md) ma konce linii CRLF — po edycji sprawdz, ze kazda linia konczy sie `\r\n`.
 - Dane testow na zywo tylko poza repo i poza `/tmp`, z jawnym `--output`; katalog wskazuje uzytkownik; sciezki nie zapisuj w repo.
 - Stale: `VERSIONS_DIR = "versions"`, `INCOMING_DIR = ".incoming"`, `STALE_AFTER_S = 24 * 3600`, `PLAN_SCHEMA = "kartograf-plan/1"`.
 - Tryby: `UpdateMode = Literal["check", "upgrade", "force"]`; brak trybu = `None` (domyslny).
@@ -75,7 +75,7 @@ Galaz `feat/versioned-store` trafia do `develop` dopiero po planie 3/3.
 | `kartograf/download/updates.py` (NOWY) | `PlanItem`, `UpdatePlan` (`kartograf-plan/1`), `check_updates`, `upgrade`, `UpgradeReport` |
 | `kartograf/cli/_parser.py`, `kartograf/cli/download_cmd.py` | flagi, mapowanie na `update`, linie statusu, liczniki, raport `check`, `--plan`, `Info:` o `kampanie/`, tymczasowe odrzucenie torow 2/3 i 3/3 |
 | `kartograf/__init__.py` | eksporty `VersionRef`, `UpdatePlan`, `PlanItem`, `UpgradeReport`, `check_updates`, `upgrade` |
-| `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md`, `docs/PROGRESS.md` | ADR-036, BREAKING, opis ukladu i trybow dla arkuszy PL |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PROGRESS.md`](../../PROGRESS.md) | [ADR-036](../../DECISIONS.md#adr-036-versioned-store), BREAKING, opis ukladu i trybow dla arkuszy PL |
 
 Fakty o obecnym kodzie (zweryfikowane 2026-10-12 na `feat/versioned-store` po rebase na `develop` `255c5fe`):
 - `DownloadManager.__init__(output_dir, provider, *, storage=None, max_workers=1, sidecar_extra=None, all_campaigns=False, min_year=None, max_year=None, full_sheet=False)` — `kartograf/download/manager.py:358-453`; `download_sheet(sheet, skip_existing: bool = True, ...)` 591-672, `download_hierarchy(sheet, target_scale, skip_existing=True, ...)` 674-753, `download_sheets(sheets, skip_existing=True, ...)` 784-822; wewnetrznie `_fetch_sheet` (824), `_fetch_sheet_plain` (846), `_fetch_campaigns` (872-1131), `_download_single_sheet_task` (1247), `_download_many` (1350), I-1 `_local_newest` (1212-1245), pomiar pokrycia `_add_range_flights` (1133-1202, `update_sidecar_extra` w 1186 i 1201), `_note_link_reuse` (1204-1210), `_write_sidecar` (1537), `_write_campaign_sidecar` (1578-1623), `_note_reuse` (1625-1667); faza `check_year_range` 500-589. `SheetFetch` 198-252 (`link` 246), `DownloadResult` 88-178 (`copied` 149).
@@ -581,7 +581,7 @@ Helpery do dopisania w `tests/test_manager_campaigns.py`: `FakeCampaignProvider.
 
   - `all_campaigns=True`: brakujace lokalnie kampanie z zakresu sa pobierane w trybie domyslnym (decyzja 3); `full_sheet=True`: brakujacy najnowszy pelny lot w zakresie = pobranie.
   - `force` = `MetadataCache(db_path, refresh=True)` w CLI (Task 7, `_pl_metadata_cache(args)` przy `--force`) i pobranie wszystkich wybranych kampanii; weryfikacja rekordu (B4, pion) dziala we wszystkich trybach.
-  - Rocznik lokalnej wersji: `extra.campaign.date[:4]` (zgodnie z ADR-032 pkt 1, `aktualnoscRok` jest w `extra.source`, gdy obecny).
+  - Rocznik lokalnej wersji: `extra.campaign.date[:4]` (zgodnie z [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 1, `aktualnoscRok` jest w `extra.source`, gdy obecny).
 
 - [ ] **Step 1: Testy (`tests/test_manager_update_modes.py`)** — parametryzowane po komorkach tabeli, z `FakeCampaignProvider` i `_transport_error` z `tests/test_manager_campaigns.py`; co najmniej:
   `test_default_existing_local_no_download`, `test_default_newer_record_reports_newer_without_download`, `test_upgrade_downloads_newer_and_relinks`, `test_force_same_content_unchanged`, `test_default_index_down_all_strategy_uses_local`, `test_upgrade_index_down_is_sheet_failure`, `test_range_index_down_all_local_uses_local`, `test_range_index_down_one_missing_fails_task` (zero wywolan `download_record`), `test_check_mode_rejected_in_download_methods`, `test_full_sheet_missing_full_flight_downloaded_by_default`.
@@ -663,13 +663,13 @@ Helpery do dopisania w `tests/test_manager_campaigns.py`: `FakeCampaignProvider.
 ### Task 8: Dokumentacja, ADR-036, CHANGELOG
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md` (3.2, 3.3 reguly 6-7, 4.1), `docs/USAGE.md`, `docs/SCOPE.md` (2.11, 2.12), `docs/PROGRESS.md`
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (3.2, 3.3 reguly 6-7, 4.1), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md) (2.11, 2.12), [`docs/PROGRESS.md`](../../PROGRESS.md)
 
-- [ ] **Step 1: ADR-036 "Magazyn wersjonowany"** — Kontekst/Opcje/Decyzja = D1-D24 w skrocie z odsylaczem do specu; Konsekwencje: zakres planu 1/3 i plany 2/3, 3/3. Wiersz indeksu; erraty/statusy wg spec sekcja 9 (ADR-030 uklad `kampanie/`, automatyczne `newest`, errata 4 kopia; ADR-033 F-U5; ADR-032 pkt 2 i 4; ADR-035 W-U3/W-U8 — to ostatnie oznacz "realizacja w planie 2/3"; ADR-026 land cover — "realizacja w planie 3/3"). Sprawdz CRLF:
+- [ ] **Step 1: [ADR-036](../../DECISIONS.md#adr-036-versioned-store) "Magazyn wersjonowany"** — Kontekst/Opcje/Decyzja = D1-D24 w skrocie z odsylaczem do specu; Konsekwencje: zakres planu 1/3 i plany 2/3, 3/3. Wiersz indeksu; erraty/statusy wg spec sekcja 9 ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) uklad `kampanie/`, automatyczne `newest`, errata 4 kopia; [ADR-033](../../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) F-U5; [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 2 i 4; [ADR-035](../../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) W-U3/W-U8 — to ostatnie oznacz "realizacja w planie 2/3"; [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) land cover — "realizacja w planie 3/3"). Sprawdz CRLF:
   `.venv/bin/python -c "b=open('docs/DECISIONS.md','rb').read().split(b'\n'); print([i for i,l in enumerate(b[:-1],1) if not l.endswith(b'\r')][:5])"` -> `[]`.
-- [ ] **Step 2: CHANGELOG `[0.8.0] - Unreleased` / `Zmiany lamiace (BREAKING)`** (styl wpisow 0.7.2, kazdy z "Co zrobic"): `kampanie/` -> `versions/<hierarchia>/<etykieta>_<sha8>/` (bez migracji, ponowne pobranie); domyslnie lokalna wersja zamiast automatycznego pobrania nowszej kampanii (`--upgrade`); nowe znaczenie `--force`; `skip_existing` -> `update=`; hardlinki wymagane (koniec kopii; FS bez hardlinkow = blad); `extra.parent_requests` usuniete; `SheetFetch.link`, `DownloadResult.copied` usuniete; `FileStorage.get_campaign_path` usuniete, `list_files(campaigns=)` -> `list_files(versions=)` (popraw zdanie "parametr `FileStorage.list_files(campaigns: bool)` rowniez zostaje" we wpisie `--all-campaigns`); pola `status`/`version`/`newer`. `Dodane`: `--check-updates`, `--upgrade`, `--plan`, `check_updates`, `upgrade`, `UpdatePlan`, `VersionRef`, `extra.version`, `relabeled`.
+- [ ] **Step 2: [CHANGELOG](../../CHANGELOG.md) `[0.8.0] - Unreleased` / `Zmiany lamiace (BREAKING)`** (styl wpisow 0.7.2, kazdy z "Co zrobic"): `kampanie/` -> `versions/<hierarchia>/<etykieta>_<sha8>/` (bez migracji, ponowne pobranie); domyslnie lokalna wersja zamiast automatycznego pobrania nowszej kampanii (`--upgrade`); nowe znaczenie `--force`; `skip_existing` -> `update=`; hardlinki wymagane (koniec kopii; FS bez hardlinkow = blad); `extra.parent_requests` usuniete; `SheetFetch.link`, `DownloadResult.copied` usuniete; `FileStorage.get_campaign_path` usuniete, `list_files(campaigns=)` -> `list_files(versions=)` (popraw zdanie "parametr `FileStorage.list_files(campaigns: bool)` rowniez zostaje" we wpisie `--all-campaigns`); pola `status`/`version`/`newer`. `Dodane`: `--check-updates`, `--upgrade`, `--plan`, `check_updates`, `upgrade`, `UpdatePlan`, `VersionRef`, `extra.version`, `relabeled`.
 - [ ] **Step 3: ARCHITECTURE/USAGE/SCOPE** — uklad `versions/` dla arkuszy PL, tryby, plan aktualizacji, wymaganie hardlinkow, `rsync -aH`, kompresja systemu plikow (spec 9); usun opisy `kampanie/`, kopii i `parent_requests` dla arkuszy PL.
-- [ ] **Step 4: PROGRESS** — sesja, stan planu 1/3, nastepny krok (plan 2/3).
+- [ ] **Step 4: [PROGRESS](../../PROGRESS.md)** — sesja, stan planu 1/3, nastepny krok (plan 2/3).
 - [ ] **Step 5: Commit** — `docs: magazyn wersjonowany dla arkuszy PL (ADR-036, CHANGELOG, uklad versions/)`
 
 ---

@@ -1,11 +1,11 @@
 # Weryfikacja specu magazynu wersjonowanego przed planem 3/3 (2026-10-12)
 
 **Zakres:** sekcje 3.3, 3.4, 4.1-4.5, 5 i 8 specu
-`docs/superpowers/specs/2026-10-08-versioned-store-design.md` wobec kodu
+[`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](../../superpowers/specs/2026-10-08-versioned-store-design.md) wobec kodu
 galezi `feat/versioned-store` (`369e7cf`) dla land cover (BDOT10k, CORINE,
 SoilGrids) i HSG, plus zapytania na zywo o metadane wydan (bez pobierania
 danych, bez `CLMS_CREDENTIALS`). Uzupelnia inwentaryzacje
-`docs/research/2026-10-12-signal-inventory/raport.md`.
+[`docs/research/2026-10-12-signal-inventory/raport.md`](../2026-10-12-signal-inventory/raport.md).
 
 ## 1. CORINE — metadane wydania w publicznym katalogu CLMS
 
@@ -105,7 +105,7 @@ niewykrywalna bez `--force` (ograniczenie spec 4.1, jak przy `index`).
   tylko `content_length` daje `relabeled` zamiast `unchanged`
   (`same_http_signal` = `None`, `versions.py:405-420`) — tory `none` musza
   przekazywac `signal=None`.
-- Segmenty ADR-026: wartosci lowercase (`docs/ARCHITECTURE.md` 3.3, regula 1);
+- Segmenty [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors): wartosci lowercase ([`docs/ARCHITECTURE.md` 3.3](../../ARCHITECTURE.md#33-canonical-data-layout), regula 1);
   przyklad specu 3.4 `pl_bdot10k_gpkg_PTWP-SWRS` ja lamie.
 
 ## 4. Wplyw na spec

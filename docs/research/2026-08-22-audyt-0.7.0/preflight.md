@@ -29,8 +29,8 @@ pytest 9.0.2, `ruff check` czysty, `mypy kartograf/` = **Found 33 errors in 10 f
 | 8 | 19 | 8 usuwa `test_get_bbox_for_teryt_returns_bbox` (21. test z siecia) -> 19 oczekuje **20** FAILED | TAK (8 < 19) | brak | bez zmian |
 | 19 | 21 | `pyproject.toml`: 19 dodaje marker `real_wms_layers`, 21 zmienia `[project]`/`[tool.setuptools]` | TAK | rozne sekcje | bez zmian |
 | 20 | 22-24 | 20 kasuje `get_clms_credentials`/`save_credentials_to_keychain`; docs nie moga ich wymieniac | TAK (20 < 22-24) | zad. 23 krok 1 ma jawny nakaz usuniecia odwolan | bez zmian |
-| 6 / 17 / 25 | - | `docs/DECISIONS.md`: 6 dodaje ADR-025 (przed szablonem ADR-XXX, l. 762); 17 dopisuje addendum ADR-023 pkt 5 + zdanie do pkt 4; 25 podmienia ilustracje w pkt 4 (l. 575) | TAK (6 < 17 < 25) | 17 i 25 edytuja TEN SAM akapit (pkt 4); plan jawnie rozdziela zakresy (l. 964) | zostawic, ale w zad. 25 dopisac "nie ruszac zdania dodanego w zad. 17" |
-| 22 | 1-21 | CHANGELOG konsumuje komunikaty commitow 1-21 (`git log ff145a9..HEAD`) | TAK | brak | bez zmian |
+| 6 / 17 / 25 | - | [`docs/DECISIONS.md`](../../DECISIONS.md): 6 dodaje [ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) (przed szablonem ADR-XXX, l. 762); 17 dopisuje addendum [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 5 + zdanie do pkt 4; 25 podmienia ilustracje w pkt 4 (l. 575) | TAK (6 < 17 < 25) | 17 i 25 edytuja TEN SAM akapit (pkt 4); plan jawnie rozdziela zakresy (l. 964) | zostawic, ale w zad. 25 dopisac "nie ruszac zdania dodanego w zad. 17" |
+| 22 | 1-21 | [CHANGELOG](../../CHANGELOG.md) konsumuje komunikaty commitow 1-21 (`git log ff145a9..HEAD`) | TAK | brak | bez zmian |
 | 22 / 23 / 26 | - | liczba testow i pokrycie wpisywane niezaleznie w trzech zadaniach | TAK, ale | 22 (krok 1), 23 (l. 287 README), 26 (krok 2) moga wpisac trzy rozne liczby | wskazac JEDEN przebieg zrodlowy (po zad. 21) i przepisywac go doslownie |
 | 19 | 1-18 | blokada sieci w conftest powstaje dopiero w 19, a testy dodaja zadania 1-18 | ryzyko | Global Constraint (g) mowi "mockowac jak dotychczas"; blad wyjdzie dopiero w kroku 1 zad. 19 | rozwazyc przesuniecie samej fixtury `_block_network` przed zad. 2 (patrz P-13) |
 | 8 | 20 | po zad. 8 `LandCoverProvider.validate_teryt` traci jedynego produkcyjnego konsumenta (`soilgrids.py:414`), na ktorym V5 oparl korekte "nie usuwac" | TAK | zad. 20 nie ma `validate_teryt` na liscie - brak realnego konfliktu | odnotowac w raporcie zad. 20, ze inwentarz V5 sie zdezaktualizowal |
@@ -44,7 +44,7 @@ Legenda: "linie" = czy odwolania `plik:linia` istnieja (sprawdzone grepem);
 
 | Zad. | Testy zgodne z kodem (nazwy/sygnatury/`match=`) | Linie/symbole | Global Constraints + rulingi | Scope commita | Czerwien (dowod) |
 |---|---|---|---|---|---|
-| 1 | tak, poza jednym wyrazeniem asercji (P-6); `match="mozaik"` zgodne z proponowanym komunikatem ("kafli mozaiki") | OK: `_tile_grid` 248, `export_image` 117-185, `mosaic.py` 19-64; `test_tiling_above_limits_mosaics` l. 404 (bbox 0,0,16,16 = 8x8 px - jak w planie), brak asercji o kolejnosci `requested` | (d) ADR-024 nietkniety; rasterio 1.5.0 ma `dst_path`+`dst_kwds`, przy `dst_path` profil z 1. zrodla i `out_profile["nodata"]=nodata` - "bit-w-bit" wiarygodne | `fix(cuzk)`, `perf(transport)` - `perf` jest typem z 2.2, `transport` scope OK | TAK: dzis `_tile_grid` kotwiczy w SW (`bbox.min_y + row_off*px`), a `merge(bounds=)` w NW; krok 9 czerwony, bo `merge()` wolane bez `dst_path` (mosaic.py:44-48) |
+| 1 | tak, poza jednym wyrazeniem asercji (P-6); `match="mozaik"` zgodne z proponowanym komunikatem ("kafli mozaiki") | OK: `_tile_grid` 248, `export_image` 117-185, `mosaic.py` 19-64; `test_tiling_above_limits_mosaics` l. 404 (bbox 0,0,16,16 = 8x8 px - jak w planie), brak asercji o kolejnosci `requested` | (d) [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) nietkniety; rasterio 1.5.0 ma `dst_path`+`dst_kwds`, przy `dst_path` profil z 1. zrodla i `out_profile["nodata"]=nodata` - "bit-w-bit" wiarygodne | `fix(cuzk)`, `perf(transport)` - `perf` jest typem z 2.2, `transport` scope OK | TAK: dzis `_tile_grid` kotwiczy w SW (`bbox.min_y + row_off*px`), a `merge(bounds=)` w NW; krok 9 czerwony, bo `merge()` wolane bez `dst_path` (mosaic.py:44-48) |
 | 2 | tak; 3 wskazane asercje potwierdzone: `test_get_parent_from_200k_section_b` (N-34-37 -> dzis "N-34-B"), `children[35]=="N-34-36"` (A), `children[0]=="N-34-109"` (D) | OK: 375, 441; `_apply_200k_subdivision` (740) potwierdza, ze wiersz 0 = polnoc | OK | `fix(parser)` OK | TAK: zweryfikowane numerycznie - nowa formula daje 144/144 dzieci wewnatrz bboxa rodzica i zmienia rodzica dla **72** arkuszy (dokladnie jak w planie) |
 | 3 | tak; `match="geotransformacj"` uzgodnione z polskim komunikatem; wzor `_mock_transformer/_mock_group` jest w `tests/test_transform_crs.py`, nie w `test_cuzk_dmr.py` (trzeba go przeniesc/zaimportowac) | OK: `_pinned` 344, `horizontal_transform` 183, `_bbox_to_crs` 353, `_shift_in_place` 391, `bbox_to_crs` 516/530, polityki 64-80; `probe_point` jest polem `TransformPolicy` (crs.py:49), probe implementowany (crs.py:187-201) | OK; `_VERTICAL_POLICY` bez probe zgodnie z decyzja 3; docstring `crs.py` jest po POLSKU, a plan podaje zdanie po angielsku ("jezyk pliku - sprawdzic") | `fix(cuzk)` OK | TAK: `grep probe_point kartograf/` = tylko definicja w `crs.py`; przy dwoch mockach 0,051 vs 0,5 i `_HORIZONTAL_POLICY.min_accuracy_m=1.0` dzis wygrywa 0,051 |
 | 4 | tak; `MetadataCache(db_path=...)`, `set_url/get_url(godlo, resolution, vertical_crs, product)`, `set_sheet(system, godlo, payload)` zgodne z kodem | OK: `get_url` 125 (cialo 151-175), `get_teryt` 220, `get_sheet` 287, `stats` 341; zagniezdzony `with self._write_lock` w `get_url` na l. 166 (ostrzezenie o nierekurencyjnym Locku trafne) | OK | `fix(cache)` OK | prawdopodobnie TAK (V2: 8 watkow x 2000 -> 9339 zlych); plan ma zapasowy wariant "zwiekszyc iteracje" |
@@ -67,8 +67,8 @@ Legenda: "linie" = czy odwolania `plik:linia` istnieja (sprawdzone grepem);
 | 21 | test parsuje TOML, nie wymaga setuptools | OK: pyproject 7-8/15/43-44 - ale `version = "0.6.1"` (P-8) | ruling (wersja/authors) respektowany | `chore(build)` - scope `build` spoza listy (j) | TAK: `dynamic` nie istnieje, `include` nie istnieje |
 | 22 | n/d | OK i BARDZO dokladne: `[0.7.0]` 8-264, duplikaty `### Added` 188/232, `### Fixed` 209, `### Tests` 240/252, `gugik_laz.py` na 190, `nmt_2000_1m` na 342, `requirements.txt` na 579, link porownania na 833 | (e) ASCII OK | `docs(changelog)` - scope spoza (j) | n/d |
 | 23 | n/d | OK: README 49 (`--bbox 419000,...`), 89-91, 186-190, 287; CLAUDE.md ma sekcje "Ograniczenia" | (e) README z diakrytykami - plan to respektuje | `docs(readme)` OK | n/d |
-| 24 | n/d | OK: PRD 91/117/123/154/183, SCOPE 55 i 118 ("9 warstw WMS"), `kartograf.__all__` = **31** (zgodnie z planem); `TransformError`/`TransformUnavailableError` NIE sa w `__all__` (plan przewiduje sprawdzenie) | OK | `docs(scope)` - scope spoza (j) | n/d |
-| 25 | n/d | OK: wszystkie 7 plikow istnieje; ADR-023 pkt 4 z fraza "okolic Krakowa/Rzeszowa" na l. 575; `bugfix-report.md` l. 4 = "Zgloszenie: `seam-report.md`..." | OK | `docs(research)` - scope spoza (j) | n/d |
+| 24 | n/d | OK: [PRD](../../PRD.md) 91/117/123/154/183, [SCOPE](../../SCOPE.md) 55 i 118 ("9 warstw WMS"), `kartograf.__all__` = **31** (zgodnie z planem); `TransformError`/`TransformUnavailableError` NIE sa w `__all__` (plan przewiduje sprawdzenie) | OK | `docs(scope)` - scope spoza (j) | n/d |
+| 25 | n/d | OK: wszystkie 7 plikow istnieje; [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4 z fraza "okolic Krakowa/Rzeszowa" na l. 575; `bugfix-report.md` l. 4 = "Zgloszenie: `seam-report.md`..." | OK | `docs(research)` - scope spoza (j) | n/d |
 | 26 | n/d | OK: DEVELOPMENT_STANDARDS 10.1 (~472-482), 13.4 (~654-664); backlog zgodny z rulingiem "odlozone" | OK | `docs(progress)` - scope spoza (j) | n/d |
 
 ---
@@ -101,7 +101,7 @@ Scope creep (zmiany, ktorych zaden raport nie uzasadnia):
 | zad. 17: `--resolution 1m` na liscie flag "tylko-PL" | ruling N6-2 wymienia `--system`, `--vertical-crs KRON86`, `--product != nmt`; `--resolution 1m` dodaje plan (Decyzja 14) | uzasadnione i jawnie odnotowane; skutek scisle lepszy niz dzisiejszy exit 1 - **akceptowalne** |
 | zad. 1 krok 9-11: `merge(dst_path=)` | A3-4 (TAK) - dokladnie ten zakres | OK |
 | zad. 6: `float64` + `_normalize_pct` | A4-8 + A4-15 (RuntimeWarning) | OK, A4-15 to "przy okazji" tej samej linii |
-| zad. 13: `is_wcs_available()` zawezone do KRON86 | nie wynika wprost z A1-4 (raport mowi o deskryptorze i `download_bbox`) | drobne rozszerzenie, ale logicznie spojne; zmienia 1 istniejacy test - **akceptowalne**, warto dopisac do CHANGELOG |
+| zad. 13: `is_wcs_available()` zawezone do KRON86 | nie wynika wprost z A1-4 (raport mowi o deskryptorze i `download_bbox`) | drobne rozszerzenie, ale logicznie spojne; zmienia 1 istniejacy test - **akceptowalne**, warto dopisac do [CHANGELOG](../../CHANGELOG.md) |
 | zad. 21: usuniecie `requirements*.txt` | ruling zad. 21 | OK |
 | zad. 22: wpis A6-16 (`--bbox-crs` +5514/+3045) | Minor "przy okazji" | OK |
 
@@ -135,7 +135,7 @@ Scope creep (zmiany, ktorych zaden raport nie uzasadnia):
 | kod (1-21) -> docs (22-26) | OK | OK | 22 wymaga `git log ff145a9..HEAD` - wykonalne dopiero po 21 |
 | martwy kod (20) -> docs (22-24) | 20 < 22 | OK | docs nie moga wymieniac `get_clms_credentials`/`save_credentials_to_keychain`/`DLR_YEARS` |
 | blokada sieci (19) vs testy dodane w 1-18 | **plan: 19 po 18** | ryzyko | testy z zadan 1-18 nie sa weryfikowane pod katem sieci az do zad. 19; krok 1 zad. 19 ("dokladnie 20 FAILED") moze pokazac wiecej pozycji - plan ma na to procedure, ale koszt to powrot do zadania zamknietego. Alternatywa: wydzielic sama fixture `_block_network` do mini-zadania przed zad. 2 (P-13) |
-| ADR-023 (17) vs ilustracja ADR-023 (25) | 17 < 25 | OK | ten sam akapit pkt 4 - zad. 25 nie moze skasowac zdania z zad. 17 |
+| [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (17) vs ilustracja ADR-023 (25) | 17 < 25 | OK | ten sam akapit pkt 4 - zad. 25 nie moze skasowac zdania z zad. 17 |
 | markery pytest (19) vs `[project]` (21) | 19 < 21 | OK | rozne sekcje `pyproject.toml` |
 
 ---
@@ -179,7 +179,7 @@ Scope creep (zmiany, ktorych zaden raport nie uzasadnia):
    `codes = np.where(total > 0, np.select(...), TEXTURE_CLASSES["loam"])` (albo zwrocic
    `TEXTURE_CLASSES["loam"]` dla `~valid`) i skasowac blednie uzasadniajace zdanie.
 
-4. **P-4 - Zadania 6, 22 (ADR-025, CHANGELOG) - ISTOTNY.** Liczby skutku korekty USDA
+4. **P-4 - Zadania 6, 22 ([ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit), [CHANGELOG](../../CHANGELOG.md)) - ISTOTNY.** Liczby skutku korekty USDA
    ("~3,4% symplexu ... 136 pkt B->A, 35 pkt B->C, 5 pkt C->D", l. 466 i l. 1050) pochodza z
    `A4-verify.md:136-140` i opisuja porownanie z funkcja SKALARNA. Produkt
    (`calculate_hsg_by_bbox`) uzywa funkcji TABLICOWEJ, dla ktorej przeliczylem symplex co 1%:

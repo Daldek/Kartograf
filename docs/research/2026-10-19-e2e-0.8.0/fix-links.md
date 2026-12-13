@@ -15,7 +15,7 @@ mypy (`kartograf/ tests/`), pytest offline: **7170 passed, 18 deselected**.
 | e2e-A P2-1: sciezka standardowa i `full_sheet/` cofaja sie na starszy lot na cifs bez `serverino` | **naprawione** (na zywo przed/po) |
 | e2e-E P2-1: `link_target()` zwraca `None` dla prawidlowych dowiazan tuz po odczycie | **naprawione** (na zywo przed/po) |
 | e2e-E P2-1 skutek uboczny: zbedny zapis sidecara dowiazania (i podmiana dowiazania) przy `lokalna wersja` po odczycie | **naprawione** (na zywo, PL i CZ, przed/po) |
-| e2e-A D5 / e2e-E "Uwagi do dokumentacji": USAGE 4/7, ARCHITECTURE 3.3.1 nie opisuja skutku | **dokumentacja zaktualizowana** |
+| e2e-A D5 / e2e-E "Uwagi do dokumentacji": [USAGE 4](../../USAGE.md#4-gugik-campaigns)/7, [ARCHITECTURE 3.3.1](../../ARCHITECTURE.md#331-public-store-read-access-adr-045-v080) nie opisuja skutku | **dokumentacja zaktualizowana** |
 
 Nie zostala podjeta zadna decyzja produktowa "na zgadywanke"; dwie opcje do decyzji sa na koncu.
 
@@ -48,7 +48,7 @@ Udzial `<scratch-dir>` jest cifs bez `serverino` (`vers=3.1.1,cache=strict,actim
   `refresh`) i **wtedy nic nie zapisuje** - wyjatki: (a) `lone` (niezalezna kopia, np. po `rsync -a` bez
   `-H`) jest zamieniana w hardlink TEJ SAMEJ wersji (`changed=True`; nigdy innej, wiec nie cofa), (b) sidecar
   bedacy symlinkiem jest przepisywany jak dotad. Przepiecie na `target` bez zmian.
-- Usuniete `_same_content_hardlink` (jedyne odwolania: docs, PROGRESS - historyczne).
+- Usuniete `_same_content_hardlink` (jedyne odwolania: docs, [PROGRESS](../../PROGRESS.md) - historyczne).
 - Wyniki na dysku lokalnym (`samefile` True): identyczne jak przedtem (ta sama sciezka, zero dodatkowych odczytow).
   Roznica na ext4 tylko dla niezaleznej kopii: `linked_version`/`link_target` zwraca teraz wersje, ktorej tresc
   plik ma (wczesniej `None`); `ensure_link` nadal zamienia kopie w hardlink (test `..._restored_as_hardlink`),
@@ -113,12 +113,12 @@ Kod "przed" = develop 4050b978 (domyslny import venv / `git archive` w /tmp), "p
 
 ## Dokumentacja
 
-- USAGE 4 ("Wymagane hardlinki", "Kopiowanie `data/`") i USAGE 7 (koszt potwierdzania; dodane: tak samo
+- [USAGE 4](../../USAGE.md#4-gugik-campaigns) ("Wymagane hardlinki", "Kopiowanie `data/`") i [USAGE 7](../../USAGE.md#7-known-issues-and-limitations) (koszt potwierdzania; dodane: tak samo
   `link_target`; liczba dowiazan zmienia sie po kazdym odczycie, takze samego sprawdzenia).
-- ARCHITECTURE 3.3 regula 6 (kontrola dowiazania; `links._same_content`, `_hold`, `_Held.lone`) i 3.3.1 (`link_target`).
+- [ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout) regula 6 (kontrola dowiazania; `links._same_content`, `_hold`, `_Held.lone`) i 3.3.1 (`link_target`).
 - Docstringi `links.py` (modul, `_hold`, `_same_content`, `linked_version`, `ensure_link`) i `store.py::link_target`.
-- Nie ruszone (poza zakresem lub cudze): CHANGELOG, PROGRESS, DECISIONS, `llms.txt`/katalog (brak wzmianek o SMB/hardlinkach),
-  USAGE 2 `link_target` (akapit sasiaduje z poprawkami FixStoreProject; pozostaje prawdziwy).
+- Nie ruszone (poza zakresem lub cudze): [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md), [DECISIONS](../../DECISIONS.md), `llms.txt`/katalog (brak wzmianek o SMB/hardlinkach),
+  [USAGE 2](../../USAGE.md#2-python-library) `link_target` (akapit sasiaduje z poprawkami FixStoreProject; pozostaje prawdziwy).
 
 ## Proponowany wpis CHANGELOG (Naprawione, styl [0.8.0], ASCII)
 
@@ -158,7 +158,7 @@ tresc, nie ta sama i-wezel.
    (oba pliki otwarte < 2,5 s wczesniej => znow `None`; Archiwista czytajaca wersje i dowiazania w jednej petli
    moze to trafic). Rekomendacja: zostawic A. Do decyzji, jesli Archiwista liczy "oszczednosc miejsca" po `link_target`.
 2. **Siatka bezpieczenstwa "tresc = znana lokalna wersja" bez uzytecznego sidecara dowiazania** (np. nieudany zapis
-   sidecara po przepieciu, ADR-030 errata 10 M-8; sidecar skasowany recznie): dalej "sciezka nieznana" -> relink na
+   sidecara po przepieciu, [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 10 M-8; sidecar skasowany recznie): dalej "sciezka nieznana" -> relink na
    wybrana wersje, wiec po `--max-year` starszym niz wersja trzymana przez dowiazanie MOZE sie cofnac (udokumentowany
    projekt M-8, poza reprodukcja e2e). Wymaga zapisu tresc-scan (pelny odczyt linku + `list_versions` + sha) i zmiany
    zdania "sidecar = JEDYNE zrodlo celu" w module/ADR-030. Nie wdrozone: wymaga decyzji; rekomendacja: nie teraz.

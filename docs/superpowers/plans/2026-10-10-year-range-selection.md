@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Wdrozyc w 0.7.2 spec
-`docs/superpowers/specs/2026-10-09-year-range-selection-design.md`
+[`docs/superpowers/specs/2026-10-09-year-range-selection-design.md`](../specs/2026-10-09-year-range-selection-design.md)
 (decyzje U1-U13): `--year` dla NMT/NMPT/orto/LAZ, nowa flaga `--max-year`,
 zatrzymanie zadania przy konflikcie roku przed pobraniem (lista lat
 i podpowiedz), wszystkie loty z przedzialu z gorna granica, pomiar
@@ -25,7 +25,7 @@ sprawdzania w `DownloadManager` wola provider RAZ na arkusz bez granic
 `pytest` (offline; `conftest` blokuje gniazda i podstawia
 GetCapabilities).
 
-**Spec:** `docs/superpowers/specs/2026-10-09-year-range-selection-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-09-year-range-selection-design.md`](../specs/2026-10-09-year-range-selection-design.md)
 (stan 2026-10-10 z korektami przy planie, sekcja "Korekty specu" nizej).
 
 ## Global Constraints
@@ -44,9 +44,9 @@ GetCapabilities).
 - Commity: Conventional Commits z opisem po polsku, autor
   `Daldek <git@debever.pl>`, BEZ stopki `Co-Authored-By` (`CLAUDE.md`).
   Docstringi i komentarze po angielsku; dokumentacja po polsku bez
-  diakrytykow (poza `USAGE.md`, ktory ma diakrytyki); komunikaty CLI
+  diakrytykow (poza [`USAGE.md`](../../USAGE.md), ktory ma diakrytyki); komunikaty CLI
   polskie bez diakrytykow.
-- Kazde zadanie zmieniajace zachowanie dopisuje wpis do `docs/CHANGELOG.md`,
+- Kazde zadanie zmieniajace zachowanie dopisuje wpis do [`docs/CHANGELOG.md`](../../CHANGELOG.md),
   sekcja `## [0.7.2] - Unreleased` (`### Dodane` / `### Zmienione` z "Co
   zrobic"); tresci wpisow: spec 11.1-11.2. Zadania wylacznie z testami
   albo refaktorem — bez wpisu.
@@ -103,8 +103,8 @@ GetCapabilities).
 | `kartograf/download/links.py` | dopisanie pol do sidecara sciezki standardowej | 4 |
 | `kartograf/providers/pl/gugik_laz.py`, `kartograf/download/laz.py` | przedzial LAZ, referencja P8, sidecar | 5 |
 | `kartograf/cli/_parser.py`, `kartograf/cli/download_cmd.py` | flagi, walidacja, straze, `Info:` 6.3 | 6 |
-| `docs/DECISIONS.md` (CRLF), `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/SCOPE.md` | ADR-032, erraty, opis | 7 |
-| `docs/CHANGELOG.md`, `docs/PROGRESS.md` | wpisy | 1-8 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/USAGE.md`](../../USAGE.md), [`docs/SCOPE.md`](../../SCOPE.md) | [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict), erraty, opis | 7 |
+| [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md) | wpisy | 1-8 |
 | `tests/test_campaigns.py`, `tests/test_provider_campaigns.py`, `tests/test_skorowidz.py`, `tests/test_metadata_cache.py`, `tests/test_manager_campaigns.py`, `tests/test_laz_campaigns.py`, `tests/test_real_gugik_responses.py`, `tests/test_cli.py`, `tests/test_pl_cutout.py` | testy | 1-6 |
 
 ---
@@ -266,7 +266,7 @@ spec 5: -1: 2019, 2023, 2025; -2 i -4: 2019, 2022, 2023, 2024, 2025,
 - [ ] **Step 4: Wolajacy** — `validate_campaign_args(campaigns, min_year,
   None)` w czterech miejscach (bez zmiany zachowania w tym zadaniu).
 
-- [ ] **Step 5: Brama i commit** (bez CHANGELOG)
+- [ ] **Step 5: Brama i commit** (bez [CHANGELOG](../../CHANGELOG.md))
 
 `refactor(campaigns): logika przedzialu lat i YearRangeError`
 
@@ -288,7 +288,7 @@ spec 5: -1: 2019, 2023, 2025; -2 i -4: 2019, 2022, 2023, 2024, 2025,
 
 - [ ] **Step 1: `_resolve_all(parser, timeout, query)`** — bez parametru
   `min_year`: zawsze wszystkie warstwy; wpis `campaigns_cache`
-  z `scanned_from` innym niz `None` = chybienie (jak wpis sprzed ADR-031);
+  z `scanned_from` innym niz `None` = chybienie (jak wpis sprzed [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100));
   zapis bez klucza `scanned_from`. Docstring: P5.
 
 - [ ] **Step 2: `resolve_campaigns`**
@@ -313,7 +313,7 @@ def resolve_campaigns(
   `NoCoverageError` jak dzis, z `query.no_coverage`); `kept` = rekordy
   z `in_year_range(record_year(r), ...)`; `kept` puste ->
   `year_range_error({godlo: lata}, ..., total=1)`; `newest` ->
-  `[kept[0]]` (lista jest malejaca po kluczu ADR-028, wiec `kept[0]` to
+  `[kept[0]]` (lista jest malejaca po kluczu [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), wiec `kept[0]` to
   najnowszy w przedziale, a dla `[L, inf)` najnowszy w ogole); `all` ->
   `kept`.
 
@@ -354,7 +354,7 @@ Nowe (spec 10.1, wiersze "provider"):
   `campaigns=None, max_year=2025` -> lista dwoch.
 - `test_newest_with_min_year_matches_newest_without_range`: dla
   -1..-4 c14 `resolve_campaigns(g, min_year=2019)[0].url ==
-  resolve_campaigns(g)[0].url` (ta sama regula ADR-028 z listy i z
+  resolve_campaigns(g)[0].url` (ta sama regula [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) z listy i z
   `_resolve_record`).
 - `test_resolve_campaigns_year_2024_c14_conflict_lists_years`: -1 ->
   `YearRangeError.sheets == {G: (2019, 2023, 2025)}`.
@@ -372,7 +372,7 @@ Nowe (spec 10.1, wiersze "provider"):
 
 `tests/test_metadata_cache.py:1109`: `_CAMP_PAYLOAD = {"sources": [{"url": "u"}]}`.
 
-- [ ] **Step 5: CHANGELOG** (`### Zmienione`): pozycje spec 11.2
+- [ ] **Step 5: [CHANGELOG](../../CHANGELOG.md)** (`### Zmienione`): pozycje spec 11.2
   o `--campaigns all --min-year` (pelna lista, wpisy ze skanu
   czesciowego odpytywane ponownie) i biblioteczne
   `resolve_campaigns(campaigns="newest", max_year=...)` = `ValidationError`.
@@ -504,7 +504,7 @@ Nowe (spec 10.1, wiersze "manager"):
 
 `tests/test_pl_cutout.py:2501`: stub z `max_year=None`.
 
-- [ ] **Step 6: CHANGELOG** (`### Dodane`: biblioteka
+- [ ] **Step 6: [CHANGELOG](../../CHANGELOG.md)** (`### Dodane`: biblioteka
   `DownloadManager(max_year=)`, `check_year_range`, `YearRangeError`;
   `### Zmienione`: `--min-year` zatrzymuje zadanie zamiast pomijac
   arkusz; `download_sheets`/`download_hierarchy` z granica rzucaja przed
@@ -590,7 +590,7 @@ udzial `-9999` w danych):
 - `test_manager_min_year_alone_no_measurement`: `newest` z `min_year`
   -> brak `extra.flights`.
 
-- [ ] **Step 5: CHANGELOG** (`### Dodane`: pokrycie lotu, pola
+- [ ] **Step 5: [CHANGELOG](../../CHANGELOG.md)** (`### Dodane`: pokrycie lotu, pola
   sidecara — spec 11.1).
 
 - [ ] **Step 6: Brama i commit**
@@ -678,7 +678,7 @@ obszaru `W2_BBOX`; warstwa 2024 istnieje i jest pusta.
 - `test_laz_range_without_service_year` (T23): `min_year=2010,
   max_year=2017` na EVRF2007 -> `DownloadError`, bez GetFeature.
 
-- [ ] **Step 4: CHANGELOG** (`### Zmienione`: LAZ `--year`/`--min-year`
+- [ ] **Step 4: [CHANGELOG](../../CHANGELOG.md)** (`### Zmienione`: LAZ `--year`/`--min-year`
   — spec 11.2; `### Dodane`: `max_year`, pola sidecara LAZ).
 
 - [ ] **Step 5: Brama i commit**
@@ -768,7 +768,7 @@ kod 0), `test_cli_year_passed_to_manager_for_nmt_nmpt_orto`
 `DownloadManager`), `test_cli_min_year_alone_keeps_newest`
 (`campaigns == "newest"`), `test_cli_laz_year_mapped_to_range`.
 
-- [ ] **Step 7: CHANGELOG** (`### Dodane`: `--max-year`, `--year` dla
+- [ ] **Step 7: [CHANGELOG](../../CHANGELOG.md)** (`### Dodane`: `--max-year`, `--year` dla
   NMT/NMPT/orto; `### Zmienione`: `--year`/`--max-year` = wszystkie
   kampanie z przedzialu, jawne `newest` = `Error:`, `--year`/`--max-year`
   z `--target-crs` = `Error:` — spec 11.1-11.2).
@@ -782,23 +782,23 @@ kod 0), `test_cli_year_passed_to_manager_for_nmt_nmpt_orto`
 ### Task 7: Dokumentacja i ADR-032
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (CRLF — zachowac; sprawdz `file
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF — zachowac; sprawdz `file
   docs/DECISIONS.md` przed i po)
-- Modify: `docs/ARCHITECTURE.md` (3.2 pola sidecara; 4.1 kampanie
+- Modify: [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (3.2 pola sidecara; 4.1 kampanie
   i przedzial; 4.3 wycinek; 4.6 `--country auto`; 4.7 LAZ)
-- Modify: `docs/USAGE.md` (1.1 — usunac zapowiedz "w 0.7.2", przyklady
+- Modify: [`docs/USAGE.md`](../../USAGE.md) (1.1 — usunac zapowiedz "w 0.7.2", przyklady
   `--year`/`--min-year`/`--max-year`; 4 kampanie)
-- Modify: `docs/SCOPE.md` 2 (ograniczenia: CZ bez roku, wycinki bez roku)
+- Modify: [`docs/SCOPE.md` 2](../../SCOPE.md#2-scope---version-080) (ograniczenia: CZ bez roku, wycinki bez roku)
 
-- [ ] **Step 1: ADR-032** "Wybor roku danych: przedzial lat, zatrzymanie
+- [ ] **Step 1: [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)** "Wybor roku danych: przedzial lat, zatrzymanie
   przy konflikcie" — tresc: spec sekcje 2-3, 5-9 (decyzje U1-U13, P1-P10,
   korekty z tego planu); indeks na poczatku pliku.
-- [ ] **Step 2: Erraty** — ADR-030 (f) (stop zamiast pominiecia,
+- [ ] **Step 2: Erraty** — [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (f) (stop zamiast pominiecia,
   `--max-year`), (g)/[Q5] (skan czesciowy usuniety), (h)
   (`campaigns_cache` dla `newest` z przedzialem), (i) (nowe pola),
-  (j)/[Q2] (odrzucenie rozszerzone na `--year`/`--max-year`); ADR-029
+  (j)/[Q2] (odrzucenie rozszerzone na `--year`/`--max-year`); [ADR-029](../../DECISIONS.md#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library)
   errata (`--year` == przedzial, referencja pokrycia P8).
-- [ ] **Step 3: ARCHITECTURE, USAGE, SCOPE** wg listy wyzej; `kartograf
+- [ ] **Step 3: [ARCHITECTURE](../../ARCHITECTURE.md), [USAGE](../../USAGE.md), [SCOPE](../../SCOPE.md)** wg listy wyzej; `kartograf
   download --help` zgodny z opisem USAGE (porownac recznie).
 - [ ] **Step 4: Brama i commit**
 
@@ -814,7 +814,7 @@ kod 0), `test_cli_year_passed_to_manager_for_nmt_nmpt_orto`
   obszar `w3` z czesciowym konfliktem; LAZ — dwie dostawy NIE tego
   samego arkusza w 2025 (Wroclaw); NMT PL-2000 z dwoma lotami w roku.
   Dla kazdej nagranej fixtury test offline z tabeli 10.3. Usluga
-  niedostepna albo brak przypadku w danych = wpis w PROGRESS (co
+  niedostepna albo brak przypadku w danych = wpis w [PROGRESS](../../PROGRESS.md) (co
   sprawdzono, z jakim wynikiem), bez testu syntetycznego w zastepstwie.
 - [ ] **Step 2: Przebieg na zywo** (katalog od uzytkownika, jawne
   `--output`): T1 (`--bbox` c14 `--year 2025`: 10 plikow kampanii,
@@ -824,7 +824,7 @@ kod 0), `test_cli_year_passed_to_manager_for_nmt_nmpt_orto`
   `--year` na arkuszu miejskim. Raport
   `docs/research/2026-10-XX-year-range/raport.md`.
 - [ ] **Step 3: Review galezi** (reviewer), poprawki.
-- [ ] **Step 4: PROGRESS** — backlog "Do 0.7.2" (b) odhaczony; zdania
+- [ ] **Step 4: [PROGRESS](../../PROGRESS.md)** — backlog "Do 0.7.2" (b) odhaczony; zdania
   "Otwarte decyzje przed wydaniem 0.7.2" o wyborze roku zamkniete;
   wpis sesji.
 - [ ] **Step 5: Merge** `--no-ff` `feat/year-range` -> `develop` (po
@@ -858,19 +858,19 @@ Wprowadzone w specu w tym samym commicie co plan:
   `W2_BBOX` (`637200,486900,637500,487100`). Przebieg na zywo `--year
   2022` pobral dwa kafle (`7.173.21.06.1`, `.06.2`); nagranie dla
   `W2_BBOX` (`tests/fixtures/gugik_laz/real_2026_10_10/`) to potwierdza.
-  Kod zgodny z P8; poprawione testy, ADR-032, ARCHITECTURE 4.7 i spec
+  Kod zgodny z P8; poprawione testy, [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict), [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz) i spec
   (T21a, T25). Pomocniki `laz_session` sprawdzaja teraz okno `BBOX`.
 
 ## Model A (2026-10-10, po audycie logiki flag CLI)
 
 Decyzja uzytkownika: flagi roku = filtr dopuszczalnych lat, `--campaigns` =
-liczba lotow (spec sekcja 0, U14-U16; ADR-032 pkt 3). Wdrozenie na tej
+liczba lotow (spec sekcja 0, U14-U16; [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) pkt 3). Wdrozenie na tej
 samej galezi: usuniety sentinel `resolve_campaign_strategy` (domyslne
 `campaigns="newest"` w `DownloadManager`, `resolve_campaigns`, CLI dla
 kazdego produktu), brak bledu `--campaigns newest` z gorna granica,
 `SheetFetch/DownloadResult.link_outside_range` + `Info:` w CLI (U15),
 teksty `--help`, testy T1/T8/T14/T26 managera, providera i CLI, docs
-(USAGE 4.1, ARCHITECTURE 4.1, SCOPE 2.12, CHANGELOG, ADR-030 errata 7).
+([USAGE 4.1](../../USAGE.md#41-choosing-the-data-year---year---min-year---max-year), [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto), [SCOPE 2.12](../../SCOPE.md#212-gugik-campaigns-adr-030---in-scope), [CHANGELOG](../../CHANGELOG.md), [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) errata 7).
 Na zywo: `--year 2025` na C14 = 4 pliki (84183); `--campaigns newest
 --max-year 2022` po pobraniu 2025 = lot 73021 w `kampanie/`, `Info:`
 o dowiazaniu 2025-10-21_84183, kod 0.

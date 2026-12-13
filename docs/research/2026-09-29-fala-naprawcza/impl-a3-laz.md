@@ -1,7 +1,7 @@
 # Implementacja — pakiet A3 LAZ (K1, N7)
 
 Data: 2026-09-29. Galaz `develop`, baza `eb2ea10` (zawiera `make_gugik_session`
-i `get_with_retry` z A1). Projekt: `research-orto-laz.md` sekcje K1 i N7;
+i `get_with_retry` z A1). Projekt: [`research-orto-laz.md`](research-orto-laz.md) sekcje K1 i N7;
 rozstrzygniecia: ponowienia WYLACZNIE przez `get_with_retry` (P9, bez
 `urllib3.Retry`), straz "zwrocone, zadne nie przecina" = `DownloadError`,
 `FALLBACK_YEARS` usuniete. Prace rozpoczal agent `A3Laz` (`history://A3Laz`,
@@ -33,7 +33,7 @@ padl na limicie), dokonczyl `A23Finish`. Zero sieci.
   pobranie"; `ET.ParseError` -> `DownloadError("odpowiedz WFS nieczytelna")`;
   `ows:ExceptionReport` -> `DownloadError` z trescia `ows:ExceptionText`.
   Uzywany przez `_fetch_available_years` i kazda strone `_query_layer`.
-- `FALLBACK_YEARS` USUNIETE z klasy (breaking; CHANGELOG w fali C).
+- `FALLBACK_YEARS` USUNIETE z klasy (breaking; [CHANGELOG](../../CHANGELOG.md) w fali C).
   `_get_available_years`: bez fallbacku, cache pamieciowy tylko dla udanej
   odpowiedzi, pod `threading.Lock` (`_years_lock`) — bez memoizacji porazki
   (P10). `_fetch_available_years` bez typow LIDAR = `DownloadError` (dawniej

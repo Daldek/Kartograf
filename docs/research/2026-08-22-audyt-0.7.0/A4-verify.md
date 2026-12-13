@@ -1,6 +1,6 @@
 # A4 — weryfikacja ustalen (V4)
 
-Zakres: wszystkie ustalenia [Critical] i [Important] z `A4-report.md`
+Zakres: wszystkie ustalenia [Critical] i [Important] z [`A4-report.md`](A4-report.md)
 (A4-1..A4-14). [Minor] (A4-15..A4-20) pominiete zgodnie z VERIFY_FORMAT.
 
 Srodowisko weryfikacji: `fix/release-0.7.0-audit`, `.venv/bin/python` (3.13),
@@ -36,14 +36,14 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
 - Uzasadnienie: mechanizm odtworzony 1:1 — zmienna srodowiskowa jest
   dziedziczona przez podproces, ale **nikt jej nie odczytuje** (ani rodzic,
   ani `CLMSCredentials` w proxy). README.md:190 i CLAUDE.md:26 obiecuja
-  konfiguracje przez env; ADR-002 mowi tylko o Keychain, ale nie wyklucza
+  konfiguracje przez env; [ADR-002](../../DECISIONS.md#adr-002-auth-proxy-for-isolating-clms-credentials) mowi tylko o Keychain, ale nie wyklucza
   env — dokumentacja produktowa jest wprost sprzeczna z kodem, wiec to nie
   jest DESIGN-DECISION, tylko niedokonczona implementacja + falszywe docs.
 - Naprawa przed wydaniem 0.7.0: TAK
 - Zakres naprawy: `kartograf/auth/proxy.py` — w `CLMSCredentials` dodac
   `load_from_env()` czytajace `os.environ["CLMS_CREDENTIALS"]` i wolac je
   przed `load_from_keychain()` w `get_access_token`/`is_available` (sekret
-  zostaje wtedy tylko w podprocesie — zgodnie z ADR-002; NIE zmieniac
+  zostaje wtedy tylko w podprocesie — zgodnie z [ADR-002](../../DECISIONS.md#adr-002-auth-proxy-for-isolating-clms-credentials); NIE zmieniac
   `load_from_keychain`, bo `tests/test_auth_proxy.py:19` pinuje jej zwrot
   `False` poza macOS). Dodatkowo `corine.py:559-561` z `logger.info` na
   `logger.warning` albo jawny `print` w `cli/landcover_cmd.py`. Test:
@@ -103,7 +103,7 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
   3 z 16 wpisow i tak lezy poza wlasnym wojewodztwem.
 - Uzasadnienie: potwierdzone. To nie jest udokumentowane ograniczenie —
   `docs/SCOPE.md:211` i `CLAUDE.md:145` wymieniaja `--teryt` wylacznie przy
-  `bdot10k`, a `SCOPE.md` 3.2 "Ograniczenia techniczne" milczy o TERYT dla
+  `bdot10k`, a [`SCOPE.md` 3.2](../../SCOPE.md#32-technical-limitations) "Ograniczenia techniczne" milczy o TERYT dla
   SoilGrids; docstring metody (`soilgrids.py:438-441`) wprost **klamie**
   ("Finds the bounding box for the given TERYT code using GUGiK WMS"),
   komentarz w kodzie sam sie przyznaje ("For now..."). Sciezka jest w pelni
@@ -121,7 +121,7 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
   `pytest.raises(NotImplementedError)`. Wersja "zaimplementowac realne
   granice powiatow" = L i wykracza poza wydanie. S; ryzyko regresji: niskie
   (zmiana zachowania publicznego API, ale z blednych danych na jawny blad;
-  wymaga wpisu w `docs/CHANGELOG.md` Breaking Changes).
+  wymaga wpisu w [`docs/CHANGELOG.md`](../../CHANGELOG.md) Breaking Changes).
 
 ---
 
@@ -158,7 +158,7 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
   tablicowe (~140-190) trzeba zaktualizowac; dopisac test rownowaznosci
   skalar-vs-wektor na calym symplexie (petla 5151 punktow, <1 s) —
   przypina obie funkcje na stale. M; ryzyko regresji: srednie (zmienia
-  wartosci wyjsciowe dla konsumentow — wymaga wpisu w `docs/CHANGELOG.md`).
+  wartosci wyjsciowe dla konsumentow — wymaga wpisu w [`docs/CHANGELOG.md`](../../CHANGELOG.md)).
 
 ---
 
@@ -298,14 +298,14 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
 - Uzasadnienie: komentarze w samej tablicy ("Can be A/B depending on
   structure", "Can be C/D") pokazuja, ze odstepstwo od klasycznej tabeli
   TR-55 jest **swiadome** — to decyzja projektowa, nie przypadek. Ale nie ma
-  jej w `docs/DECISIONS.md`, a docstring modulu (`hsg.py:9-16`) i sekcja
+  jej w [`docs/DECISIONS.md`](../../DECISIONS.md), a docstring modulu (`hsg.py:9-16`) i sekcja
   README o HSG podaja liste sprzeczna z tablica. Zmiana samej tablicy
   zmienia CN u Hydrologa i wymaga decyzji produktowej, wiec nie nadaje sie
   na wydanie; sprzeczne docs — owszem.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: `kartograf/hydrology/hsg.py:9-16` — usunac sprzeczna liste
   klas z docstringu modulu i zastapic odsylaczem do ADR; nowy wpis w
-  `docs/DECISIONS.md` (ADR-025) opisujacy przyjete mapowanie
+  [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-025](../../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)) opisujacy przyjete mapowanie
   tekstura->HSG i uzasadnienie odstepstwa od TR-55 (`sandy_loam`=B,
   `clay_loam`/`silty_clay_loam`=C); wzmianka w README w sekcji HSG, zeby
   Hydrolog wiedzial, jakie CN dostaje. Test: brak (docs); istniejace
@@ -327,7 +327,7 @@ tests/test_auth_client.py tests/test_auth_proxy.py -q -p no:cacheprovider`
 - Uzasadnienie: mocniej niz w raporcie — nie tylko "zadanie zostalo
   przyjete", ale token **faktycznie wyszedl** w naglowku `Authorization` do
   hosta spoza `land.copernicus.eu`, a `GET /token` oddaje go wprost kazdemu
-  procesowi lokalnemu bez zadnego sekretu. To wywraca teze ADR-002
+  procesowi lokalnemu bez zadnego sekretu. To wywraca teze [ADR-002](../../DECISIONS.md#adr-002-auth-proxy-for-isolating-clms-credentials)
   ("credentials nie opuszczaja procesu proxy") — proxy chroni klucz
   prywatny, ale nie chroni tokena. Osobno potwierdzone: `_cleanup` wisi
   tylko na `atexit` (`client.py:63`) — po `os._exit`/SIGKILL rodzica

@@ -77,7 +77,7 @@ Porownanie z arkuszami OpenData KRON86 1 m tego samego miejsca
 
 - Serwer probkuje do siatki zadania (najblizszy sasiad); bbox spoza
   siatki zrodla daje dane przesuniete wzgledem opisu o ulamek piksela,
-  bez zadnego sladu w odpowiedzi (ten sam rzad bledu, ktory ADR-024
+  bez zadnego sladu w odpowiedzi (ten sam rzad bledu, ktory [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)
   wykluczyl dla serwerowej reprojekcji).
 - Zadanie na calkowitych metrach (480000.0) i na 480000.5 dalo identyczne
   tablice z transformami rozniacymi sie o 0,5 m.
@@ -132,14 +132,14 @@ w x i y.
 | Zakopane (19,95; 49,30) | 0,5 | 0,5 |
 | Suwalki (22,93; 54,10) | 0,5 | 0,5 |
 
-Zgodne z pomiarem arkuszy 1 m (84 arkusze, faza `k + 0,5`, PROGRESS
+Zgodne z pomiarem arkuszy 1 m (84 arkusze, faza `k + 0,5`, [PROGRESS](../../PROGRESS.md)
 2026-09-29) i z pkt 4. Siatka WCS NMT 1 m = krok 1 m, faza 0,5 m.
 
 ## 8. Pogranicze, wybrzeze, depresja — WCS vs arkusze OpenData
 
 Metoda: okno 2 x 2 km na siatce `k + 0,5`; WCS jednym zadaniem; arkusze
 KRON86 1 m tego okna pobrane CLI (`download --bbox ... --country pl
---vertical-crs KRON86`, najnowszy lot wg ADR-028), zlozone `merge`
+--vertical-crs KRON86`, najnowszy lot wg [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)), zlozone `merge`
 z nodata -9999 i porownane piksel w piksel.
 
 | Okno | Arkusze (lot) | Wazne w arkuszach | WCS = arkusz (wazne) | Arkusz nodata -> WCS | Uwagi |
@@ -163,7 +163,7 @@ Wnioski:
   waznych (Leba: 4233 px), wiec 0,0 nie moze sluzyc jako nodata.
 - Tam, gdzie arkusz jest najnowszym lotem i WCS ma ten sam lot, tresc jest
   bit w bit (Cieszyn, Karkonosze, Tatry, Leba, Zulawy 2018).
-- **WCS nie zawsze pokazuje najnowszy lot ADR-028:** Zulawy (arkusze
+- **WCS nie zawsze pokazuje najnowszy lot [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource):** Zulawy (arkusze
   z warstwy "2017 i starsze": caly arkusz inny o 7-14 cm — inny lot)
   i Terespol (WCS bez danych na 1,1 mln px, ktore najnowszy lot arkusza
   ma). Ktory lot sklada serwer, nie wiadomo; WCS jest gotowa kompozycja
@@ -185,5 +185,5 @@ Wnioski:
 3. Kawalki z jednego zadania maja jeden typ i jedna siatke — skladanie
    bez resamplingu jest bit w bit (pkt 5).
 4. Brak nodata (0,0 poza pokryciem i w danych waznych), kompozycja lotow
-   serwera inna niz ADR-028 (pkt 8) oraz NMPT `image/tiff` = RGB uint8
+   serwera inna niz [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (pkt 8) oraz NMPT `image/tiff` = RGB uint8
    (pkt 6) to problemy tresci, nie dzielenia — do rozstrzygniecia w (a).

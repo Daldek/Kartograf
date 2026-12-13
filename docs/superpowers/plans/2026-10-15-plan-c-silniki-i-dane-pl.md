@@ -10,7 +10,7 @@ E; bez wydania posredniego).
 **Goal:** Generyczne silniki kanalow sterowane deskryptorem -
 `unit_package` (paczka ZIP per jednostka TERYT albo kraj z szablonu URL)
 i `feature_bbox` (WFS / ArcGIS REST -> jeden GPKG w ukladzie natywnym) -
-z jednym orkiestratorem kolekcji na magazynie wersji (ADR-036), oraz
+z jednym orkiestratorem kolekcji na magazynie wersji ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)), oraz
 produkty PL: archiwum BDOT10k (`landcover download --source bdot10k
 --year R`), modele 3D budynkow (`models3d`), granice PRG (`boundaries`)
 i EGiB (`cadastre`). Plan D dodaje na tych samych silnikach dane CZ
@@ -27,22 +27,22 @@ kontrola kompletnosci, bledy uslug), `kartograf/transform/gpkg.py`
 z rodzaju wyboru, jednostki (TERYT z PRG dla obszaru), sloty, wersje,
 sidecar, plan `kartograf-plan/1` (tor `collection`), raport
 `CollectionReport`. CLI: nowe moduly grup `cli/groups/{boundaries,cadastre,models3d}.py`
-(ADR-039 D2) i wspolny handler `cli/collection_cmd.py`; `landcover`
-dostaje `--year` dla BDOT10k. Decyzje: ADR-042 (tekst w tym planie,
+([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) D2) i wspolny handler `cli/collection_cmd.py`; `landcover`
+dostaje `--year` dla BDOT10k. Decyzje: [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (tekst w tym planie,
 sekcja "ADR-042").
 
-**Spec:** `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../specs/2026-10-13-katalog-produktow-design.md)
 (K5-K8, sekcje 5, 6 plan C, 7, 8, 9.3); rekonesans
-`docs/research/2026-10-15-plan-c-d/raport.md` (fakty uslug, liczby,
+[`docs/research/2026-10-15-plan-c-d/raport.md`](../../research/2026-10-15-plan-c-d/raport.md) (fakty uslug, liczby,
 pulapki - czytaj przed Task 3 i 4); inwentaryzacja
 `docs/research/2026-10-13-katalog-produktow/{raport,probki,bdot10k-archiwum}.md`;
-manifest `docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`
-sekcja 5 i plan manifestu (Task 2, "Integracja"). Kontrakty: ADR-036
-(magazyn), ADR-037 (CLI = API), ADR-039 (grupy), ADR-040 (manifest),
-ADR-041 (rejestr wariantow, plan A - jesli scalony).
+manifest [`docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`](../specs/2026-10-15-manifest-projektu-design.md)
+sekcja 5 i plan manifestu (Task 2, "Integracja"). Kontrakty: [ADR-036](../../DECISIONS.md#adr-036-versioned-store)
+(magazyn), [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency) (CLI = API), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (grupy), [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions) (manifest),
+[ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (rejestr wariantow, plan A - jesli scalony).
 
 **Galaz:** `feat/plan-c` z aktualnego `develop`. Kolejnosc wdrozen A-B-C-D
-(spec 9.1): kod planow A/B (ADR-041) jest zwykle juz scalony; plan C nie
+(spec 9.1): kod planow A/B ([ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)) jest zwykle juz scalony; plan C nie
 korzysta z rejestru wariantow, ale dzieli pliki `sources/registry.py`,
 `sources/descriptor.py` i `tests/test_sources_registry.py` - konflikty
 rozwiaz na korzysc stanu po A/B. Integracja do `develop` - koordynator.
@@ -64,7 +64,7 @@ rozwiaz na korzysc stanu po A/B. Integracja do `develop` - koordynator.
   `DownloadError` dla zrodla, `NoCoverageError` gdy zrodlo poprawnie
   odpowiada, ale nie ma danych jednostki/obszaru (STANDARDS 11). Zadnego
   `print` w bibliotece - komunikaty przez `Notice`/`NoticeSink`.
-- CLI tylko tlumaczy (ADR-037): moduly `kartograf/cli/` nie importuja
+- CLI tylko tlumaczy ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)): moduly `kartograf/cli/` nie importuja
   `kartograf.providers` ani logiki wyboru
   (`tests/test_cli_translation.py::test_cli_imports_no_data_logic`).
 - Zero wartosci domyslnych wplywajacych na dane (K8): wariant (rok,
@@ -82,7 +82,7 @@ rozwiaz na korzysc stanu po A/B. Integracja do `develop` - koordynator.
 - Dane live wylacznie poza repo i `/tmp`, jawne `--output
   <katalog-danych>`; rzeczywista sciezka nie trafia do repo, testow,
   dokumentow ani commitow. Cache metadanych CLI w korzeniu worktree.
-- `docs/DECISIONS.md` ma CRLF - zachowaj przy edycji (STANDARDS 5.5).
+- [`docs/DECISIONS.md`](../../DECISIONS.md) ma CRLF - zachowaj przy edycji (STANDARDS 5.5).
 
 ## Zweryfikowane punkty zaczepienia (develop `2e2a419`, numery linii orientacyjne)
 
@@ -94,7 +94,7 @@ rozwiaz na korzysc stanu po A/B. Integracja do `develop` - koordynator.
 | `FileSlot`, `VersionedFile`, `use_local`, `store_file`, `fetch_version`, `inspect_version` | `kartograf/download/fetch.py:68-351` | `FileSlot(output_dir, std, versions_base, versions_root, ext)`; `store_file(slot, staged, *, version, write_sidecar, http, signal, coverage=False)`. |
 | `commit_version`, `list_versions`, `VersionRef`, `ContentDigest` | `kartograf/download/versions.py:57-477` | Kandydaci tej samej tresci tylko z `list_versions(root, name)` JEDNEGO slotu (`same = [...]`, ok. l. 412); `relabeled` + `same_as` (etykieta) istnieja. |
 | `bbox_cutout_path`, `bbox_slot` | `kartograf/download/storage.py:672-703` | `bbox/<coords .10g>` w ukladzie wyniku, wersje `versions/bbox/`. |
-| `landcover_segment`, `selection_slot`, `selection_unit` | `kartograf/landcover/store.py:32-92` | Segment `<storage_subdir>_<tokeny>`; `selection_slot` przyjmuje bbox wylacznie w EPSG:2180. Pakiet `download` nie moze importowac `landcover` (ARCHITECTURE 2). |
+| `landcover_segment`, `selection_slot`, `selection_unit` | `kartograf/landcover/store.py:32-92` | Segment `<storage_subdir>_<tokeny>`; `selection_slot` przyjmuje bbox wylacznie w EPSG:2180. Pakiet `download` nie moze importowac `landcover` ([ARCHITECTURE 2](../../ARCHITECTURE.md#2-layers-and-module-dependencies)). |
 | `LandCoverManager.download/check/_check_options`, `_SOURCE_OPTIONS`, `_OPTIONS`, `_REQUIRED` | `kartograf/landcover/manager.py:85-100, 353, 475, 612-668` | `year` dzis tylko CORINE; BDOT10k: `format` domyslnie `GPKG`, `layers`/`keep_raw` tylko GPKG; obszar -> powiaty z PRG, bledy per powiat w `failed`. |
 | `discover_teryts_for_bbox` | `kartograf/providers/pl/prg.py:275` | Powiaty przecinajace bbox (WFS PRG, cache WFS). |
 | `WOJEWODZTWO_NAMES`, `Bdot10kProvider` | `kartograf/providers/pl/bdot10k.py:94-111, 144` | Biezace paczki BDOT10k zostaja w providerze (scalanie GPKG); archiwum idzie silnikiem. |
@@ -111,12 +111,12 @@ rozwiaz na korzysc stanu po A/B. Integracja do `develop` - koordynator.
 ## ADR-042 (tekst do `docs/DECISIONS.md`, Task 1)
 
 Wstaw wpis przed "Szablon nowego ADR" (CRLF), dopisz wiersz indeksu
-i odsylacze w statusach ADR-015, ADR-036, ADR-039, ADR-040 (np. ADR-036:
+i odsylacze w statusach [ADR-015](../../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry), [ADR-036](../../DECISIONS.md#adr-036-versioned-store), [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions) (np. ADR-036:
 "uzupelniona przez ADR-042 (D23 miedzy wydaniami; wycinek orto
 w magazynie - czesciowo zastepuje D27)"). Decyzje D12-D17 dotycza planu
 D; zapisz je teraz (jedna decyzja dla calego podprojektu), a plan D
 tylko weryfikuje zgodnosc i dopisuje errate przy odstepstwie. Tekst
-obowiazujacy: `docs/DECISIONS.md` (kontekst, D1, D3 i D5 poprawione przy
+obowiazujacy: [`docs/DECISIONS.md`](../../DECISIONS.md) (kontekst, D1, D3 i D5 poprawione przy
 implementacji wg pomiarow na zywo 2026-10-15; ponizej ta sama tresc).
 
 ```markdown
@@ -503,7 +503,7 @@ obszar powiatu: --bbox/--geometry"); EGiB `--teryt 12` (paczka woj.
 zakresem specu - blad z podpowiedzia. (2) LoD2 nie pokrywa kraju
 (Szczecin 3262 = 404) - `NoCoverageError` powiatu w `failed`. (3)
 Eksport EGiB zawiera tez warstwe `transakcje` (RCN) i jest odswiezany
-co dobe - opis w USAGE; WFS EGiB to usluga zbiorcza (luki w powiatach
+co dobe - opis w [USAGE](../../USAGE.md); WFS EGiB to usluga zbiorcza (luki w powiatach
 bez integracji, pola `brak_uprawnien`). (4) Uklad pionowy modeli 3D:
 LoD1 2024 = EPSG:9651 (`urn:ogc:def:crs,crs:EPSG::2180,crs:EPSG::9651`),
 LoD2 2017 = PL-KRON86-NH (EPSG:9650); lata 2019/2021/2022 zmierz w
@@ -515,7 +515,7 @@ Task 6 (pierwszy plik GML paczki z obiektami) i wpisz do wariantu.
 
 **Files:**
 - Modify: `kartograf/sources/descriptor.py`, `kartograf/sources/registry.py`,
-  `tests/test_sources_registry.py`, `docs/DECISIONS.md` (CRLF)
+  `tests/test_sources_registry.py`, [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF)
 
 - [x] **Step 1: Testy (RED)** - `tests/test_sources_registry.py`:
   `test_collection_channels_are_typed` (kazdy kanal z `params`:
@@ -541,10 +541,10 @@ Task 6 (pierwszy plik GML paczki z obiektami) i wpisz do wariantu.
   archiwum). `vertical_crs` wariantow 3D: tylko zmierzone (LoD1 2024,
   LoD2 2017); pozostale lata `None` do Task 6 (Step 0 mierzy i uzupelnia,
   test kompletnosci dochodzi tam - brama kazdego Taska zostaje zielona).
-- [x] **Step 3: ADR-042** - tekst z sekcji "ADR-042" do
-  `docs/DECISIONS.md` (CRLF: edytuj narzedziem zachowujacym konce linii
+- [x] **Step 3: [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)** - tekst z sekcji "ADR-042" do
+  [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF: edytuj narzedziem zachowujacym konce linii
   i sprawdz `file docs/DECISIONS.md` -> "with CRLF line terminators"),
-  wiersz indeksu, statusy ADR-015/036/039/040.
+  wiersz indeksu, statusy [ADR-015](../../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry)/036/039/040.
 - [x] **Step 4: Brama i commit** - `feat(sources): parametry kanalow
   unit_package i feature_bbox, deskryptory PRG, EGiB, modeli 3D
   i archiwum BDOT10k (ADR-042)`
@@ -780,8 +780,8 @@ dla PRG i LoD1 2024 = EPSG:9651 sprawdza `tests/test_collections.py`.
   `--check-updates --plan` + `--upgrade --plan`. `_handler` i `_task`
   korzystaja z jednej funkcji tlumaczenia (bez osobnego testu
   okablowania; zgodnosc komend z tabela projektu sprawdza test
-  manifestu, ADR-040).
-- [x] **Step 2: Implementacja** - moduly grup wg ADR-039 (`add_group`,
+  manifestu, [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)).
+- [x] **Step 2: Implementacja** - moduly grup wg [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (`add_group`,
   `add_area_flags`, `add_update_flags`, `add_quiet`,
   `add_list_sources`); flagi tylko swoje: `boundaries` (`--product`,
   `--country`, obszar, `--teryt`, `--whole-country`, `--level`),
@@ -799,7 +799,7 @@ dla PRG i LoD1 2024 = EPSG:9651 sprawdza `tests/test_collections.py`.
   _task=collection_task)`. `landcover download`: `--year` w opisie
   takze dla BDOT10k (archiwum), `--format` choices `GPKG|SHP|GML`
   (walidacja zgodnosci w bibliotece).
-- [x] **Step 3: Projekt (ADR-040, warunkowo)** - jesli
+- [x] **Step 3: Projekt ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions), warunkowo)** - jesli
   `kartograf/project/commands.py` istnieje: dodaj `TaskCommand` dla
   `boundaries download`, `cadastre download`, `models3d download`
   (`validate` = `validate_collection_request`, `download` =
@@ -810,7 +810,7 @@ dla PRG i LoD1 2024 = EPSG:9651 sprawdza `tests/test_collections.py`.
   dla archiwum - jesli zbior opcji jest jawny) i dodaj test jednego
   zadania projektu dla rodziny `CollectionReport` (spec manifestu,
   kryterium 11). Jesli manifest NIE jest scalony: `_task` i tak
-  ustaw (Step 2), a w `docs/PROGRESS.md` (sekcja integracji) dopisz
+  ustaw (Step 2), a w [`docs/PROGRESS.md`](../../PROGRESS.md) (sekcja integracji) dopisz
   liste pozycji do dodania przez galaz manifestu ("kto scala sie
   pozniej, dopisuje pozycje" - spec manifestu sekcja 5).
 - [x] **Step 4: Smoke offline** - `.venv/bin/python -m kartograf.cli.commands
@@ -837,24 +837,24 @@ parytet w `tests/test_parity_collections.py` i (archiwum BDOT10k)
 ### Task 8: Dokumentacja, live E2E i brama koncowa
 
 **Files:**
-- Modify: `docs/ARCHITECTURE.md` (sekcja 2: nowe moduly i krawedzie
+- Modify: [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (sekcja 2: nowe moduly i krawedzie
   `download -> transport/transform` dla kolekcji, `transform -> pyogrio`;
   3.3: regula 9 = D8; nowa sekcja 4.x "Kolekcje: unit_package
   i feature_bbox" z algorytmem D3, osiami D4, GPKG D5, D7; sekcja 5:
-  nowe zrodlo przez parametry kanalu), `docs/USAGE.md` (przyklady CLI
+  nowe zrodlo przez parametry kanalu), [`docs/USAGE.md`](../../USAGE.md) (przyklady CLI
   i API dla kazdego wiersza matrycy, semantyka rocznika archiwum - stan
   z poczatku roku, zmiany TERYT, LoD2 niepelne, EGiB: usluga zbiorcza,
   `brak_uprawnien`, eksport dobowy z `transakcje`; znane problemy:
-  wolne strony WFS), `docs/SCOPE.md` (zakres 0.8.0, 4.2 zaleznosci
-  `pyogrio`, tabela zrodel), `docs/PRD.md` (nowe produkty),
+  wolne strony WFS), [`docs/SCOPE.md`](../../SCOPE.md) (zakres 0.8.0, 4.2 zaleznosci
+  `pyogrio`, tabela zrodel), [`docs/PRD.md`](../../PRD.md) (nowe produkty),
   `docs/DEVELOPMENT_STANDARDS.md` 17 (nowe zrodlo = deskryptor
   z parametrami kanalu), `README.md` (lista produktow i grup),
-  `docs/CHANGELOG.md` `[0.8.0] - Unreleased` (Added: grupy, archiwum
+  [`docs/CHANGELOG.md`](../../CHANGELOG.md) `[0.8.0] - Unreleased` (Added: grupy, archiwum
   BDOT10k, API kolekcji; Changed: nowa zaleznosc `pyogrio`, `landcover
   --format GML` z `--year`; "Co zrobic": `pip install -U kartograf`
-  instaluje `pyogrio`), `docs/PROGRESS.md` (koniec sesji),
-  spec katalogu sekcja 5 - errata osi 5514 (odsylacz do ADR-042 D4),
-  `docs/research/2026-10-15-plan-c-live/raport.md` (NOWY, wyniki E2E).
+  instaluje `pyogrio`), [`docs/PROGRESS.md`](../../PROGRESS.md) (koniec sesji),
+  spec katalogu sekcja 5 - errata osi 5514 (odsylacz do [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D4),
+  [`docs/research/2026-10-15-plan-c-live/raport.md`](../../research/2026-10-15-plan-c-live/raport.md) (NOWY, wyniki E2E).
 
 - [x] **Step 1: Dokumentacja** wg listy wyzej (teksty po polsku, ASCII
   w nowych dokumentach jak w specu katalogu).
@@ -882,7 +882,7 @@ parytet w `tests/test_parity_collections.py` i (archiwum BDOT10k)
   BDOT10k 2024 = `unchanged`. Sprawdz sidecary (`request`,
   `extra.source`, `extra.parent_request`, `extra.version`) i dowiazania
   (`stat -c %h`). PRG `--whole-country` (377 MB) uruchom osobno, swiadomie.
-  Wyniki do `docs/research/2026-10-15-plan-c-live/raport.md` (bez sciezki).
+  Wyniki do [`docs/research/2026-10-15-plan-c-live/raport.md`](../../research/2026-10-15-plan-c-live/raport.md) (bez sciezki).
 - [x] **Step 3: Brama koncowa** - `python -m pytest tests/ -m "not
   live" -q`, `python -m ruff check .`, `python -m ruff format --check .`,
   `python -m mypy kartograf/ tests/`; smoke rzeczywistego CLI i API
@@ -891,7 +891,7 @@ parytet w `tests/test_parity_collections.py` i (archiwum BDOT10k)
   BDOT10k, modele 3D, PRG i EGiB (ADR-042, USAGE, ARCHITECTURE)`
 
 Korekta przy implementacji (2026-10-15): pomiary na zywo zgodne
-z oczekiwaniami (raport `docs/research/2026-10-15-plan-c-live/raport.md`,
+z oczekiwaniami (raport [`docs/research/2026-10-15-plan-c-live/raport.md`](../../research/2026-10-15-plan-c-live/raport.md),
 takze PRG `--whole-country`, obszar dwoch powiatow z `--workers 2`,
 luki LoD2 i bledy wyboru). Jedna poprawka kodu z testem regresji:
 podpowiedz bledu wyboru (`_available`) wymieniala dla EGiB obszar dwa
@@ -900,8 +900,8 @@ z kanalem `feature_bbox` zawsze idzie do uslugi. `models3d download
 --whole-country` konczy sie bledem parsera (kod 2), bo grupa nie ma tej
 flagi (flagi tylko swoje, Task 7); w API `whole_country=True` daje
 `ValidationError` z lista dostepnych wyborow. Dokumentacja: dodatkowo
-ARCHITECTURE 1 i 3.2 (sidecar kolekcji), USAGE 4.3 i 8 (tryby, zadania
-projektu); SCOPE, PRD, README i STANDARDS 17.5 wg listy.
+[ARCHITECTURE 1](../../ARCHITECTURE.md#1-overview-and-design-principles) i 3.2 (sidecar kolekcji), [USAGE 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force) i 8 (tryby, zadania
+projektu); [SCOPE](../../SCOPE.md), [PRD](../../PRD.md), README i STANDARDS 17.5 wg listy.
 
 ## Kryteria akceptacji
 
@@ -916,5 +916,5 @@ projektu); SCOPE, PRD, README i STANDARDS 17.5 wg listy.
    (`relabeled`, jeden i-wezel); kazda wersja ma niezmienny sidecar.
 4. Nowy produkt planu D/E = deskryptor z parametrami kanalu: plan D
    dodaje dane CZ bez nowej implementacji `unit_package`/`feature_bbox`.
-5. Brama zielona, dokumentacja (ADR-042, ARCHITECTURE, USAGE, SCOPE,
-   CHANGELOG) zgodna z kodem, raport live bez rzeczywistej sciezki.
+5. Brama zielona, dokumentacja ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data), [ARCHITECTURE](../../ARCHITECTURE.md), [USAGE](../../USAGE.md), [SCOPE](../../SCOPE.md),
+   [CHANGELOG](../../CHANGELOG.md)) zgodna z kodem, raport live bez rzeczywistej sciezki.

@@ -7,7 +7,7 @@ Zakres (przeczytane w calosci):
 - `kartograf/cache/metadata.py`
 Pomocniczo (czytane fragmentami, dla ustalenia osiagalnosci sciezek): `kartograf/cli/download_cmd.py`,
 `kartograf/landcover/manager.py`, `kartograf/transport/http.py`, `tests/test_metadata_cache.py`,
-`tests/test_cli.py`, `docs/PROGRESS.md`, `README.md`.
+`tests/test_cli.py`, [`docs/PROGRESS.md`](../../PROGRESS.md), `README.md`.
 
 Metoda:
 - pelne czytanie 10 plikow zakresu (`cat`/`awk` z numeracja), grep za osiagalnoscia sciezek
@@ -222,8 +222,8 @@ Nie sprawdzono:
 ### A2-8 [Important] Domyslny endpoint WCS NMT EVRF2007 jest martwy (404 wg wlasnej dokumentacji projektu), a `download_bbox` uzywa go domyslnie; README/SCOPE/CLAUDE.md o tym milcza
 - Plik: `kartograf/providers/pl/gugik.py`:84-85 (`WCS_ENDPOINTS["EVRF2007"]`), 167 (`vertical_crs: str = "EVRF2007"` — domyslne), `kartograf/download/manager.py`:144
 - Twierdzenie: `DownloadManager().download_bbox(...)` w domyslnej konfiguracji buduje URL do endpointu,
-  ktory wedlug `docs/PROGRESS.md` zwraca HTTP 404, wiec konczy sie `DownloadError` po 3 probach i ~6 s
-  uspienia; ograniczenie nie jest wymienione ani w README, ani w `docs/SCOPE.md`, ani w sekcji
+  ktory wedlug [`docs/PROGRESS.md`](../../PROGRESS.md) zwraca HTTP 404, wiec konczy sie `DownloadError` po 3 probach i ~6 s
+  uspienia; ograniczenie nie jest wymienione ani w README, ani w [`docs/SCOPE.md`](../../SCOPE.md), ani w sekcji
   "Ograniczenia" `CLAUDE.md` (ktora wspomina jedynie brak WCS dla 5m).
 - Dowod:
   ```
@@ -236,11 +236,11 @@ Nie sprawdzono:
   (...) Skutek: `download_bbox` NMT 1m dziala dzis tylko z `vertical_crs="KRON86"`.
   ```
 - Weryfikacja: URL zbudowany offline snippetem (`_construct_wcs_url`) — wynik wyzej. Status 404 samego
-  endpointu **nie weryfikowano** (brak gwarancji sieci); zrodlem twierdzenia jest `docs/PROGRESS.md`:170-177,
+  endpointu **nie weryfikowano** (brak gwarancji sieci); zrodlem twierdzenia jest [`docs/PROGRESS.md`](../../PROGRESS.md):170-177,
   potwierdzone niezaleznie w pamieci projektu.
 - Proponowana naprawa: przed wydaniem 0.7.0 albo dodac walidacje endpointu WCS analogiczna do
   `_get_validated_layers` z czytelnym komunikatem "uzyj --vertical-crs KRON86", albo — minimalnie —
-  dopisac ograniczenie do `README.md`, `docs/SCOPE.md` i sekcji "Ograniczenia" w `CLAUDE.md`.
+  dopisac ograniczenie do `README.md`, [`docs/SCOPE.md`](../../SCOPE.md) i sekcji "Ograniczenia" w `CLAUDE.md`.
 - Pewnosc: srednia (kod: wysoka, stan uslugi: z dokumentacji projektu, bez ponownej weryfikacji live)
 
 ### A2-9 [Important] Bledy serwera WMS (5xx) sa raportowane uzytkownikowi jako "brak pokrycia danymi"

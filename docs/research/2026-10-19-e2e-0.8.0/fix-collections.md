@@ -25,7 +25,7 @@ Dane live: `<katalog-danych>/fix-collections/{before,after,before-admin,after-ad
 - `_resolve`: komunikat i `allowed` z krajow deskryptorow produktu (`--whole-country wymaga --country cz (plik krajowy)` dla `network`, `pl albo cz` dla `admin`); `catalog/commands/_collection.py`: ograniczenie `--whole-country` z krajow produktow grupy (hydro: `--country cz`). Test: `tests/test_ux_messages.py::test_whole_country_names_only_the_countries_of_the_product`.
 
 ### D P3-5 (`Info:` 80-95 s dla `names --product world`) - FIXED
-- `sources/registry.py::_prng_source`: `response_note` tylko dla `geographic` (pomiar dotyczyl NazwaGeograficznaRP). Test: asercja w `tests/test_names.py::test_world_bbox_outside_poland_and_national_file` (pada na 4050b978). USAGE 1.10 uzupelnione.
+- `sources/registry.py::_prng_source`: `response_note` tylko dla `geographic` (pomiar dotyczyl NazwaGeograficznaRP). Test: asercja w `tests/test_names.py::test_world_bbox_outside_poland_and_national_file` (pada na 4050b978). [USAGE 1.10](../../USAGE.md#110-geographic-names-and-topographic-maps) uzupelnione.
 
 ### D P3-6 (nieistniejacy TERYT) - FIXED
 - `_resolve`: blad formatu bez zmian; poprawny format z nieistniejacym wojewodztwem: `--teryt 9999: nie ma wojewodztwa o kodzie 99 (dwie pierwsze cyfry kodu powiatu); dostepne: 02 (dolnoslaskie), ... 32 (zachodniopomorskie)`, `option="teryt"`. Testy: `test_ux_messages` (99, 9999, 33 + format 126), wiersz `test_errors.py` zaktualizowany.
@@ -44,13 +44,13 @@ Dane live: `<katalog-danych>/fix-collections/{before,after,before-admin,after-ad
 - `catalog/commands/boundaries.py`: opis `--product special`: 44 rodzaje w wyniku obszaru, obwody spisowe tylko w pliku krajowym (zgodnie z USAGE/README/ARCHITECTURE, 44 warstwy deskryptora).
 
 ### Dokumentacja (e2e-D "Uwagi do dokumentacji")
-1. USAGE 1.9: domyslnie bez `HEAD` (RUIAN plik krajowy, mapa katastralna CZ) - poprawione, spojne z 4.3; rozmiar RUIAN SHP 251 MB.
-2. USAGE 1.8 "2 plikow": juz poprawione w 4050b978 (`2 pliki`) - bez zmian.
+1. [USAGE 1.9](../../USAGE.md#19-cz-data-zabaged-data50-data250-ruian-and-hy-net): domyslnie bez `HEAD` (RUIAN plik krajowy, mapa katastralna CZ) - poprawione, spojne z 4.3; rozmiar RUIAN SHP 251 MB.
+2. [USAGE 1.8](../../USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive) "2 plikow": juz poprawione w 4050b978 (`2 pliki`) - bez zmian.
 3. Rozmiary plikow krajowych: tylko RUIAN SHP (251 MB); adresy SHP bez zmian (pomiar z daty).
-4. ARCHITECTURE 3.2: klucze `request` `ku`, `tile`, `sheet`; katalog `names`: opis `--horizontal-crs` dla obszaru (rowny natywnemu przyjmowany).
+4. [ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1): klucze `request` `ku`, `tile`, `sheet`; katalog `names`: opis `--horizontal-crs` dla obszaru (rowny natywnemu przyjmowany).
 5. `llms.txt`: wszystkie narzedzia MCP grup danych wymienione (148 linii < 150, `tests/test_llms_txt.py` zielony).
-6. USAGE 1.9 nowy akapit "`--country auto` w kolekcjach"; ARCHITECTURE 4.6 pkt 3 i 4.10 (regula, `_jobs`, cache KU, `names_text`); USAGE tabela `Notice`: `auto_partial_success` takze kolekcje; USAGE 1.10: `Info:` PRNG tylko `geographic`.
-- Nie ruszane (zakaz): `docs/CHANGELOG.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`.
+6. [USAGE 1.9](../../USAGE.md#19-cz-data-zabaged-data50-data250-ruian-and-hy-net) nowy akapit "`--country auto` w kolekcjach"; [ARCHITECTURE 4.6](../../ARCHITECTURE.md#46-dispatch-per-country---country-auto) pkt 3 i 4.10 (regula, `_jobs`, cache KU, `names_text`); [USAGE](../../USAGE.md) tabela `Notice`: `auto_partial_success` takze kolekcje; [USAGE 1.10](../../USAGE.md#110-geographic-names-and-topographic-maps): `Info:` PRNG tylko `geographic`.
+- Nie ruszane (zakaz): [`docs/CHANGELOG.md`](../../CHANGELOG.md), [`docs/PROGRESS.md`](../../PROGRESS.md), [`docs/DECISIONS.md`](../../DECISIONS.md).
 
 ## Proponowany wpis CHANGELOG (Polski, ASCII)
 - `--country auto` w kolekcjach (`boundaries`, `cadastre`, `names`, `maps`, `geodesy`): kraj bez jednostek obszaru (np. polski obszar przy granicy bez katastralniho uzemi w RUIAN) albo z nieudanym zapytaniem o jednostki nie przerywa zadania - drugi kraj jest pobierany. Czesciowy sukces konczy sie kodem 0 z `Warning:` `auto_partial_success` (ta sama regula co `elevation` i `imagery`), wpis zostaje w `failed`; `--check-updates` daje `Warning:` `check_failed` i `auto_partial_success`. Kod 1 dla jawnego `--country` i porazki wszystkich krajow.
@@ -58,13 +58,13 @@ Dane live: `<katalog-danych>/fix-collections/{before,after,before-admin,after-ad
 - `Info:` `unit_list` nazywa co najwyzej 10 jednostek (`... i 3874 inne`); mesh z obszarem ponad limit nie drukuje juz linii 120 KB.
 - Komunikaty: nieistniejace wojewodztwo w `--teryt` mowi, ze kodu nie ma, i podaje liste wojewodztw; `--whole-country` bez kraju nazywa kraje produktu (hydro: tylko `--country cz`); `Info:` o 80-95 s tylko dla `names --product geographic`; pomoc `boundaries`: 44 rodzaje granic specjalnych w wyniku obszaru.
 - `hint` w `kartograf-error/1` (CLI i MCP): `Przyklad:` z produktu, kraju i wyboru obszaru wywolania (`error_report(..., given=)`, `example_for(..., given)`); nowe przyklady katalogu (`admin --country auto`, `special`, `geomorphology`, `trees`, `world`).
-- Dokumentacja: USAGE 1.9 (domyslnie bez `HEAD`), ARCHITECTURE 3.2 (`ku`, `tile`, `sheet`), llms.txt (narzedzia MCP grup kolekcji).
+- Dokumentacja: [USAGE 1.9](../../USAGE.md#19-cz-data-zabaged-data50-data250-ruian-and-hy-net) (domyslnie bez `HEAD`), [ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (`ku`, `tile`, `sheet`), llms.txt (narzedzia MCP grup kolekcji).
 
 ## Proponowana errata ADR
-ADR-023 pkt 4-5 / ADR-042: regula czesciowego sukcesu `--country auto` (kod 0 + `Warning:` `auto_partial_success`; kod 1 dla jawnego kraju i porazki wszystkich krajow) obejmuje takze kolekcje (2026-10-19, E2E 0.8.0 D P3-1); kraj, w ktorym obszar nie ma jednostek (RUIAN KU, powiaty PRG, arkusze, kafle) albo zapytanie o nie zawiodlo, jest bledem tego kraju (`UnitFailure` kraju), nie przerwaniem zadania (D P2-1).
+[ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5 / [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data): regula czesciowego sukcesu `--country auto` (kod 0 + `Warning:` `auto_partial_success`; kod 1 dla jawnego kraju i porazki wszystkich krajow) obejmuje takze kolekcje (2026-10-19, E2E 0.8.0 D P3-1); kraj, w ktorym obszar nie ma jednostek (RUIAN KU, powiaty PRG, arkusze, kafle) albo zapytanie o nie zawiodlo, jest bledem tego kraju (`UnitFailure` kraju), nie przerwaniem zadania (D P2-1).
 
 ## Uwagi dla koordynatora
-- Wspolne pliki (mozliwe konflikty merge): `kartograf/cli/commands.py` (FixStderr: ja zmieniam tylko `_fail`/`main` - `given`), `download/collections.py` (FixLandcoverSoil: `within_volume`; FixCancel: blok puli w `run_request` - moje zmiany w innych hunkach), `llms.txt` (FixLandcoverSoil), `docs/USAGE.md` 1.8/1.9/1.10, `docs/ARCHITECTURE.md` 3.2/4.6/4.10, `error_report.py`, `download/data.py` (jedna zmiana: `emit_partial_success`).
+- Wspolne pliki (mozliwe konflikty merge): `kartograf/cli/commands.py` (FixStderr: ja zmieniam tylko `_fail`/`main` - `given`), `download/collections.py` (FixLandcoverSoil: `within_volume`; FixCancel: blok puli w `run_request` - moje zmiany w innych hunkach), `llms.txt` (FixLandcoverSoil), [`docs/USAGE.md` 1.8](../../USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)/1.9/1.10, [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1)/4.6/4.10, `error_report.py`, `download/data.py` (jedna zmiana: `emit_partial_success`).
 - `names_text` jest publiczny w `kartograf.notices` - FixLandcoverSoil ma go uzyc dla BDOT10k (ten sam tekst listy powiatow).
 - Wpadka procesowa: jedna edycja `notices.py` trafila przez sciezke wzgledna do glownego checkoutu (`<repo>`); cofnieta od razu tym samym narzedziem (tag z powrotem 7528, `git status` glownego checkoutu czysty), reszta pracy tylko w worktree.
 - Nie zrobione / poza slice: P3-12 (szacunek czasu EGiB), P2-2 (Ctrl-C, FixCancel), P3-2/8/9.

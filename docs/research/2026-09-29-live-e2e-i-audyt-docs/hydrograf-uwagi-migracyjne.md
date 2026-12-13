@@ -1,6 +1,6 @@
 # Uwagi migracyjne dla Hydrografa — przejscie na Kartograf 0.7.0 (2026-09-29)
 
-**Zrodlo:** audyt D2 (`D2-docs-architektura-report.md`, sekcja 2, pozycje H-01..H-11
+**Zrodlo:** audyt D2 ([`D2-docs-architektura-report.md`, sekcja 2](D2-docs-architektura-report.md#2-hydrograf--dokumentacja-wobec-api-kartografa-po-falach), pozycje H-01..H-11
 i obserwacje S-1/S-2), zweryfikowany ponownie na kodzie Kartografa (`develop`, stan
 po fali dokumentacji 2026-09-29) i na plikach Hydrografa (TYLKO odczyt — repo
 Hydrografu nie zostalo zmienione), plus wyniki testow na zywo 2026-09-29
@@ -113,7 +113,7 @@ Linie wg stanu dysku Hydrografu 2026-09-29.
   + `result.missing_sheets`; kazda inna awaria pobrania = `DownloadError`.
   Z wlasnym providerem/sesja/cache: `prepare_pl_cutout` ->
   `select_pl_cutout_sheets` -> `run_pl_cutout(provider=...)`. Kandydat na krok
-  "VRT mosaic" (wyjatek (b) ADR-057). Znane bledy 0.7.0-dev istotne tu: K3/K4
+  "VRT mosaic" (wyjatek (b) [ADR-057](../../decisions/0057-projects-move-to-archiwista.md)). Znane bledy 0.7.0-dev istotne tu: K3/K4
   (wybor pliku arkusza), S5 (arkusze 5 m o roznych fazach siatki — np. kampania
   2022 pod Krakowem), K2 (cel EPSG:5514).
 
@@ -133,7 +133,7 @@ Linie wg stanu dysku Hydrografu 2026-09-29.
 
 ### B5. ADR-057 i backlog upstreamu (H-07, H-08)
 
-- `docs/DECISIONS.md:1236, 1239-1241, 1248-1249` (ADR-057): publicznym API
+- `docs/DECISIONS.md:1236, 1239-1241, 1248-1249` ([ADR-057](../../decisions/0057-projects-move-to-archiwista.md)): publicznym API
   rastra NMT w 0.7.0 jest `download_pl_cutout` (eksport w `kartograf`, decyzja R3
   Kartografa pod Hydrograf); `mosaic_and_crop` to wewnetrzny krok
   w `kartograf.transport.mosaic`, nie w `kartograf.__all__`.
@@ -148,7 +148,7 @@ Linie wg stanu dysku Hydrografu 2026-09-29.
 
 ## C. Znane bledy Kartografa 0.7.0-dev istotne dla Hydrografa
 
-Pelna lista i status: Kartograf `docs/PROGRESS.md`, "Znane bledy (testy na zywo
+Pelna lista i status: Kartograf [`docs/PROGRESS.md`](../../PROGRESS.md), "Znane bledy (testy na zywo
 2026-09-29)" i Backlog "Do naprawy". Najwazniejsze dla przeplywow Hydrografa:
 
 - **K3** — starsza kampania arkusza po chwilowym bledzie nowszej warstwy

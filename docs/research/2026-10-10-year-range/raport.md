@@ -43,7 +43,7 @@ Nagrane przez prawdziwe providery (zapytania jak w kodzie), bez edycji:
 - Dla `W2_BBOX` usluga zwraca w 2022 dwa kafle (`7.173.21.06.1` i
   `.06.2`). Sam `.06.2` pokrywa ok. 53 % obszaru, oba razem caly — wedlug
   P8 `--year 2022` to pobranie, nie konflikt. Kod dziala poprawnie, bledny
-  byl test T21a i oparte na nim zdania w ADR-032 i ARCHITECTURE 4.7.
+  byl test T21a i oparte na nim zdania w [ADR-032](../../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) i [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz).
 - Naprawa: nagranie dla `W2_BBOX` w `tests/fixtures/gugik_laz/real_2026_10_10/`;
   `laz_session` sprawdza parametr `BBOX` zapytania; T21a przepisany na
   "dwa kafle razem pokrywaja referencje"; poprawione oczekiwania dwoch
@@ -55,7 +55,7 @@ Nagrane przez prawdziwe providery (zapytania jak w kodzie), bez edycji:
   `test_tile_whose_footprint_misses_area_is_skipped_as_outside`) i
   5 testow `TestCliOnRealWfs` w `tests/test_laz_download.py` odtwarzaja
   odpowiedzi okna `W2_AREA` dla innych zapytan (godlo, inne okno, inny
-  CRS) — wpis w backlogu PROGRESS.
+  CRS) — wpis w backlogu [PROGRESS](../../PROGRESS.md).
 
 ## 4. Uwagi dla uzytkownika
 

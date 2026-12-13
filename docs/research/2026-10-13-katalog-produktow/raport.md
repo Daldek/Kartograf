@@ -4,10 +4,10 @@
 (CZ) z klasyfikacja wzgledem Kartografa (obslugiwany / do dodania / poza
 zakresem / do ponownej weryfikacji) i probka danych dla kazdego produktu
 jako dowodem dostepnosci. Wejscie do specu
-`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`.
+[`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../../superpowers/specs/2026-10-13-katalog-produktow-design.md).
 
 **Stan kodu:** `develop`, 0.8.0-dev (`kartograf/sources/registry.py`).
-**Log dowodow:** `probki.md` (ten katalog) - kazda probka z URL-em,
+**Log dowodow:** [`probki.md`](probki.md) (ten katalog) - kazda probka z URL-em,
 rozmiarem, sha256, wynikiem `gdalinfo`/`ogrinfo`/listy ZIP i czasem.
 Pliki probek leza poza repo: `<katalog-probek>/probki/<id>/`
 (STANDARDS 6.4).
@@ -38,7 +38,7 @@ Pliki probek leza poza repo: `<katalog-probek>/probki/<id>/`
   pliku - dlatego ortofotomapy pobrano w calosci (1,1 GB) i zweryfikowano
   `gdalinfo`.
 - Produkty obslugiwane: dodatkowo probka przez CLI Kartografa
-  (`probki.md`, wiersze `(CLI)`): arkusz NMT 1 m i 5 m, wycinek NMPT,
+  ([`probki.md`](probki.md), wiersze `(CLI)`): arkusz NMT 1 m i 5 m, wycinek NMPT,
   kafle LAZ, BDOT10k (powiat 1261, PTWP+SWRS), DMR 4G `CTES96`, wycinek
   DMR 5G.
 - Odpowiedz HTML / wyjatek OGC / pusty plik = porazka (nie probka).
@@ -102,7 +102,7 @@ z katalogu producenta.
 
 ## 3. GUGiK (PL)
 
-Kolumna "Probki" = identyfikatory z `probki.md`. Priorytet dla `do dodania`:
+Kolumna "Probki" = identyfikatory z [`probki.md`](probki.md). Priorytet dla `do dodania`:
 W - wysoki (dane wejsciowe hydrologii/Hydrografa lub luka w obslugiwanym
 produkcie), S - sredni, N - niski.
 
@@ -203,7 +203,7 @@ aktualizacji, nie zbior danych).
    nowe loty sa poza zasiegiem Kartografa.
 2. Brak sposobu, zeby przed pobraniem zobaczyc, co jest dostepne dla
    obszaru (lata, uklady, rozdzielczosci, pokrycie) - prosba uzytkownika
-   2026-10-13 (backlog PROGRESS).
+   2026-10-13 (backlog [PROGRESS](../../PROGRESS.md)).
 3. Nowe produkty dla toolchainu hydrologicznego: PRG (granice), BDOT10k
    archiwalny, modele 3D budynkow, EGiB, pokrycie POLSA (po potwierdzeniu
    licencji); CZ: ZABAGED, DMP OK/DMP 1G, LAZ CZ, RUIAN, siec HY-NET,

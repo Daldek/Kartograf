@@ -5,9 +5,9 @@
 **Data:** 2026-10-15
 
 **Goal:** Wszystkie 24 pozycje planu E (spec 6) sa w 0.8.0 pobieralne z CLI
-i API. Kazda trafia do magazynu wersjonowanego (ADR-036) z sidecarem
+i API. Kazda trafia do magazynu wersjonowanego ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)) z sidecarem
 `kartograf-meta/1` i sygnalem swiezosci kanalu (K6). Kazda ma wpis
-w `list-sources` i test zgodnosci CLI = API (ADR-037). Plan E nie tworzy
+w `list-sources` i test zgodnosci CLI = API ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)). Plan E nie tworzy
 nowych silnikow pobierania. Rozszerza silniki planow C i D tam, gdzie
 produkt tego wymaga (Task E0, E1).
 
@@ -24,20 +24,20 @@ w API kolekcji (E0); (4) protokol OGC API Features w `feature_bbox` (E0);
 (5) selektor `woj` i `https` w `AtomFilesParams` planu D (E1);
 (6) 8-czlonowe godla PL-1992 w `SheetParser` (E1).
 
-**Spec:** `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`
-(K1-K10, sekcje 5, 6, 6.1, 7, 8). Pomiary: `docs/research/2026-10-15-plan-e/raport.md`
+**Spec:** [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../specs/2026-10-13-katalog-produktow-design.md)
+(K1-K10, sekcje 5, 6, 6.1, 7, 8). Pomiary: [`docs/research/2026-10-15-plan-e/raport.md`](../../research/2026-10-15-plan-e/raport.md)
 (stan zrodel 2026-10-15; dalej "raport E"),
 `docs/research/2026-10-13-katalog-produktow/{raport,probki}.md`.
 
-**Wersja docelowa:** 0.8.0. **ADR:** ADR-043 "Plan E: produkty jednostkowe,
-arkuszowe i krajowe na silnikach C/D" (`docs/DECISIONS.md`). Tekst powstal
+**Wersja docelowa:** 0.8.0. **ADR:** [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) "Plan E: produkty jednostkowe,
+arkuszowe i krajowe na silnikach C/D" ([`docs/DECISIONS.md`](../../DECISIONS.md)). Tekst powstal
 w Task E0 (D1-D10); wyniki E2E i ostateczne nazwy symboli E1-E5 dochodza
 w Task EZ jako errata.
 
-**Kod wyjsciowy:** `develop` `d371ae5`. Sa na nim grupy CLI (ADR-039),
-spec i plan manifestu (ADR-040) oraz plany A i B. Plany C i D (ADR-042)
+**Kod wyjsciowy:** `develop` `d371ae5`. Sa na nim grupy CLI ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)),
+spec i plan manifestu ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)) oraz plany A i B. Plany C i D ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data))
 sa w commicie `82cc3f4` na galezi `docs/plans-cd`:
-`docs/superpowers/plans/2026-10-15-plan-c-silniki-i-dane-pl.md`, sekcja
+[`docs/superpowers/plans/2026-10-15-plan-c-silniki-i-dane-pl.md`](2026-10-15-plan-c-silniki-i-dane-pl.md#kontrakt-silnikow-i-orkiestratora), sekcja
 "Kontrakt silnikow i orkiestratora", oraz `...-plan-d-dane-cz.md`, Task 2
 i 5. Plan E korzysta z tych symboli:
 - parametry kanalow w `kartograf/sources/descriptor.py`:
@@ -59,7 +59,7 @@ i 5. Plan E korzysta z tych symboli:
 - CLI: grupy `boundaries`, `cadastre`, `models3d`, `hydro`, handler `kartograf/cli/collection_cmd.py`;
   nowe grupy z `--product` i `--country pl|cz|auto`; `--source` zostaje tylko w `landcover`;
   wybor ukladu pliku krajowego przez `--horizontal-crs` (`horizontal_crs=`);
-- `sheet=` w `download_collection` znaczy obszar arkusza (ADR-039 D4) i dla
+- `sheet=` w `download_collection` znaczy obszar arkusza ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) D4) i dla
   produktow C/D tak zostaje.
 
 Przed Task E0 porownaj ten kontrakt z kodem C/D na `develop`.
@@ -85,9 +85,9 @@ kod E0, nie projekt z 2026-10-15. Roznice wobec pierwszej wersji:
 - `UnitPackageParams.ku_layer` to pelny adres warstwy RUIAN
   (`.../RUIAN/MapServer/7`), nie numer.
 - Capability kanalu kolekcji nie musi byc unikalna: kanaly jednego rodzaju
-  (usluga WFS na siec) dziela ja i deklaruja te same uklady (ADR-043 D6,
+  (usluga WFS na siec) dziela ja i deklaruja te same uklady ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D6,
   test rejestru).
-- Sygnal `index`: etykieta rekordu = wydanie wersji (ADR-043 D4); kanal
+- Sygnal `index`: etykieta rekordu = wydanie wersji ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D4); kanal
   ma `index` wtedy i tylko wtedy, gdy ma `IndexSource` (test rejestru).
 - `DOWNLOAD_SIZE`: `HEAD` przed kazdym plikiem jednostki (takze C/D),
   `Notice` dla pliku ponad 100 MiB w chwili jego pobrania, bez sumy przed
@@ -142,7 +142,7 @@ deskryptory i dwa wybory `--source`.
 
 ## Pytania do uzytkownika
 
-Obie rozstrzygniete przez uzytkownika 2026-10-15 (ADR-043 D10).
+Obie rozstrzygniete przez uzytkownika 2026-10-15 ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D10).
 
 - **P1 - uklad wysokosci NMT 100 m.** ATOM i CSW GUGiK go nie podaja.
   Model pochodzi z NMT LPIS, a GUGiK opisuje NMT z lat 2000-2019 jako
@@ -154,7 +154,7 @@ Obie rozstrzygniete przez uzytkownika 2026-10-15 (ADR-043 D10).
   tylko kroku "Wariant 100 m" w Task E1.
 - **P2 - format VKM mapy katastralnej CZ.** To pilot: feed `KM-KU-VKM` ma
   10 KU, a pliki 2026-10-15 zwracaly 404 (raport E, wiersz 19).
-  **Decyzja:** VKM poza 0.8.0 (wpis w backlogu PROGRESS z dowodem 404).
+  **Decyzja:** VKM poza 0.8.0 (wpis w backlogu [PROGRESS](../../PROGRESS.md) z dowodem 404).
   SHP, DXF, DGN i VFK pokrywaja caly kraj i wchodza.
 
 ## Kolejnosc i zaleznosci
@@ -186,7 +186,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
   w `LandCoverManager` (wzorzec dla Data50/250); flagi wycinka obrazu
   (`--cutout`, `--horizontal-crs`, `--resolution <etykieta K2>`,
   `--coverage`) i wycinek orto w magazynie (wzorzec dla true orto).
-- **Manifest (ADR-040), warunkowo:** jesli `kartograf/project/commands.py`
+- **Manifest ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)), warunkowo:** jesli `kartograf/project/commands.py`
   jest na `develop` (`git ls-tree develop kartograf/project/commands.py`),
   pakiet wykonuje krok "Manifest". Inaczej opisuje go w commicie dla
   koordynatora (spec manifestu, sekcja 5: "kto scala sie pozniej, dopisuje
@@ -206,7 +206,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
   danych nie zapisuj w repo.
 - Identyfikatory i docstringi po angielsku. Komunikaty dla uzytkownika po
   polsku w ASCII (Z5). `ValidationError` przed siecia, `DownloadError` przy
-  awarii zrodla (STANDARDS 11). CLI tylko tlumaczy na API (ADR-037).
+  awarii zrodla (STANDARDS 11). CLI tylko tlumaczy na API ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)).
 - Bez wartosci domyslnych wplywajacych na dane (STANDARDS 11.2). Wymagane sa:
   produkt, wariant (rozdzielczosc, format, skala, uklad arkuszy, siec, uklad
   pliku krajowego, rok tam, gdzie jest wybor), obszar albo jednostka,
@@ -222,13 +222,13 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
 - Brama przed kazdym commitem: `pytest tests/ -m "not live" -q`,
   `ruff check .`, `ruff format --check .`, `mypy kartograf/ tests/`.
   Commity Conventional po polsku, autor `Daldek <git@debever.pl>`, bez
-  `Co-Authored-By`. `docs/DECISIONS.md` - zachowaj CRLF.
+  `Co-Authored-By`. [`docs/DECISIONS.md`](../../DECISIONS.md) - zachowaj CRLF.
 - Testy, ktore przypinaja usuwane zachowanie, usuwaj albo przepisuj na nowa
   intencje. Bez aliasow i podwojnych sciezek.
 
 ## Decyzje implementacyjne
 
-1. **Grupy i wybory CLI** (ADR-039: grupa = typ danych). Nowe grupy maja
+1. **Grupy i wybory CLI** ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type): grupa = typ danych). Nowe grupy maja
    `download` i `list-sources`; `availability` zostaje tylko w `elevation`
    (spec 4: "Inne grupy - tylko gdy pojawi sie potrzeba"). Nazwy produktow
    sa unikalne w obrebie kolekcji, bo `download_collection(product=...)`
@@ -277,7 +277,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
    - `LandCoverManager` przyjmuje zrodla `bdoo`, `data50` i `data250`
      z opcjami w `OPTIONS`/`REQUIRED` (`kartograf/landcover/manager.py:77-115`).
    - Nowe eksporty w `kartograf/__init__.py` nie sa potrzebne.
-3. **Rozszerzenia silnikow C (E0, ADR-043 D1-D9), w slownictwie planu C.**
+3. **Rozszerzenia silnikow C (E0, [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D1-D9), w slownictwie planu C.**
    - `UnitPackageParams.unit` dostaje wartosci:
      - `sheet`: arkusze obszaru z serii PL-1992 o `parts` czlonach
        (`find_sheets_for_bbox`) albo z warstwy `layer` indeksu CUZK
@@ -289,7 +289,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
      - `ku`: katastralni uzemi z RUIAN (`ku_layer` =
        `.../RUIAN/MapServer/7`, pole `kod`).
    - Jednostka `sheet` dziala tylko dla kanalu z `unit="sheet"`. Dla
-     produktow C/D `sheet=` dalej oznacza obszar arkusza (ADR-039 D4).
+     produktow C/D `sheet=` dalej oznacza obszar arkusza ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) D4).
    - `UnitPackageParams` dostaje `themes: tuple[str, ...] = ()`: plik
      krajowy z kilku plikow (PRNG: miejscowosci i obiekty
      fizjograficzne); kazdy temat to osobna jednostka `country/pl-<temat>`.
@@ -325,7 +325,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
      flagi wybierajacej warstwy przy `selection="level"`. Ten sam `code`
      w kilku `FeatureLayer` = jeden wybor z kilku warstw (Bodove pole:
      `horizontal` = warstwy 18 i 20).
-4. **Sygnal `index` w kolekcjach (E0, ADR-043 D4).** Etykieta wersji
+4. **Sygnal `index` w kolekcjach (E0, [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D4).** Etykieta wersji
    jednostki to pola rekordu `IndexSource.label_fields` laczone `_` (D29),
    zapisana jako wydanie (`label_source="edition"`).
    - `check_collection` porownuje etykiete biezacego rekordu z lokalna
@@ -336,7 +336,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
      rekordy; bez niego brany jest najnowszy rekord jednostki.
    - Arkusz bez rekordu jest pomijany i wypisany w `UNIT_LIST`; zaden
      z rekordem = `NoCoverageError`.
-5. **Segmenty `data/`** (ARCHITECTURE 3.3, regula 8: `content_segment`
+5. **Segmenty `data/`** ([ARCHITECTURE 3.3](../../ARCHITECTURE.md#33-canonical-data-layout), regula 8: `content_segment`
    z planu C = prefiks `storage_subdir` + tokeny `[a-z0-9.-]` laczone `_`;
    wariant = inny segment).
 
@@ -385,7 +385,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
    `kartograf/notices.py`) z URL i rozmiarem; liste jednostek podaje
    wczesniej `UNIT_LIST`. Arkusze obrazow `download_data` (true orto
    i orto ukosna ok. 0,3 GB) emituje ten sam kod w E1 (K9).
-7. **Czego plan E swiadomie nie robi** (zapis w ADR-043):
+7. **Czego plan E swiadomie nie robi** (zapis w [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)):
    - Narzedzia transformacji wysokosci z quasi-geoida. Zaden produkt
      Kartografa nie wymaga przejscia z wysokosci elipsoidalnych na normalne:
      dane PL i CZ sa w wysokosciach normalnych, a ETRS89 CZ ma EVRF2007
@@ -473,7 +473,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
 | `kartograf/cli/groups/models3d.py` (z C), `kartograf/cli/groups/geodesy.py` (NOWY) | E5 | mesh, drzewa, grupa `geodesy` |
 | `kartograf/sources/registry.py` | E1-E5 | **plik wspolny**: kazdy pakiet dopisuje jeden ciagly blok deskryptorow z komentarzem `# plan E - Ex`, PL po ostatnim deskryptorze PL, CZ po ostatnim CZ; bez zmian w cudzych blokach; konflikt scalania = oba bloki |
 | `kartograf/project/commands.py`, `tests/test_project_*.py` | E1-E5 (warunkowo) | **plik wspolny**: pozycje i opcje wlasnych komend |
-| `docs/DECISIONS.md` | E0 (ADR-043), EZ (errata z E2E) | ADR-043 |
+| [`docs/DECISIONS.md`](../../DECISIONS.md) | E0 ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)), EZ (errata z E2E) | ADR-043 |
 | `docs/{USAGE,ARCHITECTURE,SCOPE,PRD,CHANGELOG}.md`, `docs/research/2026-10-xx-plan-e-e2e/raport.md` | EZ | dokumentacja i raport E2E |
 | `tests/fixtures/{pl,cz}/<produkt>/real_2026_10_xx/` | pakiet produktu | fixtury z prawdziwych odpowiedzi |
 
@@ -483,7 +483,7 @@ D (atom.py, horizontal_crs, wycinek orto) --+         +--> E2 names, maps       
 
 **Stan:** wykonany 2026-10-16 (galaz `feat/plan-e0-engines`, commit
 `feat(collections): jednostki arkuszy, kafli i KU oraz sygnal index (plan E,
-E0)`; ADR-043). Zaden produkt planu E nie ma jeszcze deskryptora, wiec
+E0)`; [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)). Zaden produkt planu E nie ma jeszcze deskryptora, wiec
 CLI = API end-to-end sprawdzaja dopiero E1-E5; silniki sa sprawdzone
 testami na prawdziwych fixturach i na zywo (`fetch_features` +
 `write_gpkg` na OGC API PRNG: 9 obiektow w CRS84, 190,8 s).
@@ -500,7 +500,7 @@ testami na prawdziwych fixturach i na zywo (`fetch_features` +
   `kartograf/providers/pl/skorowidz_wfs.py` (nazwy lokalne), `kartograf/notices.py`,
   `tests/test_unit_package.py`, `tests/test_feature_bbox.py`,
   `tests/test_gpkg_writer.py`, `tests/test_sources_registry.py` (niezmienniki
-  rejestru), `docs/DECISIONS.md`
+  rejestru), [`docs/DECISIONS.md`](../../DECISIONS.md)
 - Create: `kartograf/transport/index_records.py`, `kartograf/providers/cuzk/ruian.py`,
   `tests/test_index_records.py`, `tests/test_collections_units.py`,
   `tests/test_cuzk_units.py`, fixtury `tests/fixtures/pl/e0/real_2026_10_16/`,
@@ -629,7 +629,7 @@ class IndexSource:               # rekordy z URL dla jednostek "sheet"/"tile"
     `validate_collection_request` do `select_variant` i wyboru kanalu
     `feature_bbox`. Dozwolone wartosci czytane z deskryptora, bez list
     w kodzie (K1).
-- [x] **Step 4: ADR-043** w `docs/DECISIONS.md` (CRLF, wiersz indeksu
+- [x] **Step 4: [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)** w [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF, wiersz indeksu
   i sekcja; D1-D9 kod E0, D10 decyzje produktowe E1-E5):
   - kontekst: 24 produkty E na silnikach C/D;
   - decyzja: nowe grupy `names`, `maps`, `geodesy`; nazwy produktow;
@@ -638,8 +638,8 @@ class IndexSource:               # rekordy z URL dla jednostek "sheet"/"tile"
     decyzji uzytkownika;
   - odrzucone: provider per produkt; WMS jako dane; plik krajowy dla
     obszaru; narzedzie transformacji z quasi-geoida (pkt 7).
-  Relacje: czesciowo zastepuje ADR-042 (D1: unikalna capability),
-  uzupelnia ADR-039, ADR-041 i ADR-042.
+  Relacje: czesciowo zastepuje [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: unikalna capability),
+  uzupelnia [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type), [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) i ADR-042.
 - [x] **Step 5: Testy niezmiennikow rejestru**
   (`tests/test_sources_registry.py`, chronia deskryptory E1-E5): wariant
   bez szablonu URL ma `IndexSource`; tokeny szablonu pochodza z jednostki
@@ -693,7 +693,7 @@ deskryptora); `direction` w `download_data`/`check_data`, CLI
   w segmencie (`orto/pl_1992_true_<res>`) i `--coverage` = `Error:`.
 
 Fakty z nagrania i kodu z krokow 1-2 (korekta planu):
-- Godla 8-czlonowe zamykaja ograniczenie ADR-041: `DownloadManager`
+- Godla 8-czlonowe zamykaja ograniczenie [ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report): `DownloadManager`
   rozwija tylko godla grubsze od `BaseProvider.sheet_scale` (NMT/NMPT/orto
   `1:10000`; true orto ustawi `1:5000`), godlo 8-czlonowe jest arkuszem
   (siatki NMT 1 m 2019 per cwiartka, `--sheet`); `ASCII-NMT 10m` EVRF2007
@@ -901,7 +901,7 @@ download_data(..., format: str | None = None,                          # contour
   - bledy przed siecia (pusty katalog wyniku).
 
   Sprawdz `gdalinfo` (pasma, piksel, EPSG), liste ZIP i sidecary. Wyniki
-  do raportu E2E (EZ). **Wykonane:** `docs/research/2026-10-16-plan-e1-e2e/raport.md`
+  do raportu E2E (EZ). **Wykonane:** [`docs/research/2026-10-16-plan-e1-e2e/raport.md`](../../research/2026-10-16-plan-e1-e2e/raport.md)
   (wszystko kod 0; do wyjasnienia w EZ: plik orto ukosnej `7.125.11.08_N.tif`
   GDAL rozpoznaje jako EPSG:32634, sidecar i godlo - EPSG:2178, bez E17).
 - [x] **Step 9: Brama i commit** - `feat(elevation,imagery): NMT 100 m, warstwice CZ, intensywnosc, true orto i orto ukosna (plan E, E1)`.
@@ -942,7 +942,7 @@ download_data(..., format: str | None = None,                          # contour
     "FGDB"),)`, E0), feedy `atom/GEONAMES-GPKG/GEONAMES-GPKG.xml`
     i `atom/GEONAMES-FGDB/...`, `crs=("EPSG:5514", "EPSG:3045")`,
     `segment_tokens=("gpkg",)` / `("fgdb",)`. URL z data w nazwie pochodzi
-    z feedu. Oba kanaly dziela capability i maja te same uklady (ADR-043 D6).
+    z feedu. Oba kanaly dziela capability i maja te same uklady ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D6).
 - `pl.gugik.bdot10k_maps`, product `topographic`, PL.
   - `UnitPackageParams(unit="sheet")` i `IndexSource(kind="wms_gfi",
     endpoint=mapy/PZGIK/BDOT/WMS/PobieranieArkuszeMapBDOT10k,
@@ -981,7 +981,7 @@ download_data(..., format: str | None = None,                          # contour
     = `Error:`.
   - `test_world_bbox_crs84_only_pl`: `--bbox-crs EPSG:4326` poza Europa
     jest poprawne i nie jest przycinane do zasiegu PL (`--country pl`
-    znaczy tu kraj zrodla, jak w ADR-039); `--country cz` = `Error:`;
+    znaczy tu kraj zrodla, jak w [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)); `--country cz` = `Error:`;
     `--whole-country` daje `pl-swiat.zip`.
   - `test_geonames_rest_layers_to_gpkg`: kazda warstwa obiektowa to tabela
     GPKG; warstwy spoza listy deskryptora nie sa pytane (silnik ich nie
@@ -1004,7 +1004,7 @@ download_data(..., format: str | None = None,                          # contour
     = `Error:` z lista dla kraju.
 - [ ] **Step 3: Implementacja.**
   - Same deskryptory i parametry, silniki z C/D/E0;
-  - grupy `names` i `maps` jako moduly ADR-039 (`add_group`,
+  - grupy `names` i `maps` jako moduly [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (`add_group`,
     `add_list_sources` z wyborem `--product X --country Y`, flagi z
     `kartograf.cli._args`);
   - handler tylko tlumaczy flagi na `download_collection`/
@@ -1136,13 +1136,13 @@ GPKG), D (RUIAN w `boundaries`).
     porownania SHA-256 z raportem E; `Notice` `DOWNLOAD_SIZE`);
   - mapa katastralna: 623164 w 4 formatach i bbox z kilkoma KU;
   - VKM: ponowne sprawdzenie odpowiedzi plikow (dowod do wpisu w backlogu
-    PROGRESS, P2).
+    [PROGRESS](../../PROGRESS.md), P2).
 - [x] **Step 6: Brama i commit** - `feat(boundaries,cadastre): PRG adresy i granice specjalne, geomorfologia CZ, RCN, mapa katastralna CZ (plan E, E3)`.
 
 **Stan 2026-10-16 (E3 wykonane).** Wszystkie produkty E3 sa w kodzie,
-CLI, manifescie i dokumentacji; wyniki live: `docs/research/2026-10-16-plan-e3-e2e/raport.md`.
+CLI, manifescie i dokumentacji; wyniki live: [`docs/research/2026-10-16-plan-e3-e2e/raport.md`](../../research/2026-10-16-plan-e3-e2e/raport.md).
 Odstepstwa od planu: (1) `GranicaObwoduSpisowego` poza wynikiem obszaru
-(44 kolekcje, `FeatureBBoxParams.area_omitted`, ADR-043 errata 1);
+(44 kolekcje, `FeatureBBoxParams.area_omitted`, [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) errata 1);
 (2) komunikat `--teryt 12` dla adresow jest ogolny z lista wyborow;
 (3) komunikat `--ku` podaje tylko `--bbox/--geometry` (kolekcje CZ nie
 przyjmuja `--sheet`); (4) parity dla granic specjalnych to obszar z `Info`;
@@ -1176,7 +1176,7 @@ Ten sam niewielki obszar pobrany na zywo przez `download_collection` zakonczyl
 sie poprawnie: `write_gpkg` dostal lokalna sciezke
 `/tmp/kartograf-features-*/result.gpkg`, gotowy plik zostal przeniesiony
 do magazynu, a warstwa w magazynie ma jeden obiekt. `feature_bbox` juz
-spelnia ADR-042 D5; zmiana kodu ani test regresji nie sa potrzebne.
+spelnia [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D5; zmiana kodu ani test regresji nie sa potrzebne.
 
 ### Task E4: `landcover` - BDOO, Data50, Data250
 
@@ -1258,7 +1258,7 @@ z `feature_bbox`, `--whole-country` i `--horizontal-crs`).
 - [x] **Step 4: Manifest (warunkowo).** `landcover download` bez nowych
   flag (`test_task_options_equal_parser_data_flags` zielony bez zmian);
   test zadania projektu z BDOO (`tests/test_project_e4.py`).
-- [x] **Step 5: Live** (`docs/research/2026-10-16-plan-e4-e2e/raport.md`):
+- [x] **Step 5: Live** ([`docs/research/2026-10-16-plan-e4-e2e/raport.md`](../../research/2026-10-16-plan-e4-e2e/raport.md)):
   - BDOO 12/2023 (11,5 MB), 12/2015 (14,6 MB), 12/2026 i `--layers`,
     obszar 12+24 i arkusz;
   - Data50: bbox i kraj 5514 (516 MB);
@@ -1269,7 +1269,7 @@ z `feature_bbox`, `--whole-country` i `--horizontal-crs`).
 
 **Stan 2026-10-16 (E4 wykonane, galaz `feat/plan-e4`).** BDOO, Data50
 i Data250 sa w kodzie, CLI, manifescie i dokumentacji; wyniki live:
-`docs/research/2026-10-16-plan-e4-e2e/raport.md`. Odstepstwa od planu:
+[`docs/research/2026-10-16-plan-e4-e2e/raport.md`](../../research/2026-10-16-plan-e4-e2e/raport.md). Odstepstwa od planu:
 (1) filtr klas BDOO w silniku paczek (wyzej, Step 3); (2) BDOO na torze
 `landcover_request` zamiast zadan archiwum BDOT10k; (3) nowy kod `Notice`
 `classes_absent`; (4) nowy niezmiennik rejestru: klasy wariantu tylko
@@ -1278,8 +1278,8 @@ krajowego.
 
 ### Task E5: `models3d` i `geodesy` - mesh 3D, drzewa, osnowy PL i CZ, quasi-geoidy
 
-**Stan:** wykonany 2026-10-16 (galaz `feat/plan-e5`; ADR-043 errata 3;
-E2E `docs/research/2026-10-16-plan-e5-e2e/raport.md`). Korekty wzgledem
+**Stan:** wykonany 2026-10-16 (galaz `feat/plan-e5`; [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) errata 3;
+E2E [`docs/research/2026-10-16-plan-e5-e2e/raport.md`](../../research/2026-10-16-plan-e5-e2e/raport.md)). Korekty wzgledem
 tego opisu (kod i uslugi): (1) limit obszaru 100 plikow / 10 GB (decyzja
 2026-10-15) w `collections.run_request` dla kazdej kolekcji, przed
 pierwszym transferem; `--teryt`/`--ku`/`--whole-country` bez limitu;
@@ -1319,7 +1319,7 @@ dodane `test_mesh_city_area_over_the_file_limit`,
     ok. 143 GB); E0 wypisuje je w `UNIT_LIST` i nie ogranicza. Limit
     liczby kafli albo wymog potwierdzenia zmienia produkt: E5 zglasza
     pytanie z rekomendacja zamiast zgadywac;
-  - najnowszy rekord kafla, `--year` jako filtr (D5, ADR-028).
+  - najnowszy rekord kafla, `--year` jako filtr (D5, [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)).
 - `pl.gugik.trees_3d`, product `trees`.
   - `UnitPackageParams(unit="powiat")`, jeden `PackageVariant`
     (`choice` `lod=1`, `year=2023`): szablon
@@ -1339,7 +1339,7 @@ dodane `test_mesh_city_area_over_the_file_limit`,
     nie odpowiada; `choice=(("network", "gravity"),)`, warstwy
     `ms:Fundamentalna_grawimetryczna` i `ms:Bazowa_grawimetryczna`,
     `id_field="nr_punktu"` - obiekty bez `gml:id`); kanaly WFS sieci dziela
-    capability i uklad EPSG:2180 (ADR-043 D6); `magnetic`: kanal WFS
+    capability i uklad EPSG:2180 ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) D6); `magnetic`: kanal WFS
     `OsnowaMagnetyczna` z typami punktow i `ms:izogony`, bez
     `ms:izogony_etykiety`;
   - `archive-1942`, `archive-kronsztadt60`: `UnitPackageParams(unit="sheet")`,
@@ -1406,7 +1406,7 @@ dodane `test_mesh_city_area_over_the_file_limit`,
     1:1; CZ etykieta `2021-02-22` z ATOM; `check` bez `GET`.
 - [x] **Step 3: Implementacja.**
   - Deskryptory i walidacja;
-  - grupa `geodesy` jako modul ADR-039 (`download`, `list-sources`; flagi
+  - grupa `geodesy` jako modul [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) (`download`, `list-sources`; flagi
     obszaru, `--teryt`, `--network`, `--whole-country`, aktualizacji
     i wyniku);
   - `models3d` dostaje produkty `mesh` i `trees`;
@@ -1428,10 +1428,10 @@ dodane `test_mesh_city_area_over_the_file_limit`,
 
 **Zaleznosci:** E1-E5 scalone.
 
-**Files:** `docs/DECISIONS.md` (CRLF), `docs/CHANGELOG.md` (`[0.8.0] - Unreleased`),
-`docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/SCOPE.md`, `docs/PRD.md`,
+**Files:** [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF), [`docs/CHANGELOG.md`](../../CHANGELOG.md) (`[0.8.0] - Unreleased`),
+[`docs/USAGE.md`](../../USAGE.md), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md),
 `docs/research/2026-10-xx-plan-e-e2e/raport.md`, `tests/test_sources_registry.py`.
-`docs/PROGRESS.md` wg polecenia koordynatora.
+[`docs/PROGRESS.md`](../../PROGRESS.md) wg polecenia koordynatora.
 
 - [ ] **Step 1: Test spojnosci rejestru** (`tests/test_sources_registry.py`).
   Kazdy z 24 deskryptorow statusu (`pl.gugik.nmt_100m` takze jako wariant
@@ -1439,18 +1439,18 @@ dodane `test_mesh_city_area_over_the_file_limit`,
   liter i wpis w `list-sources` swojej grupy. Wartosci `--product` w grupach
   kolekcji sa unikalne. Zaden kanal danych nie jest `WMS`.
 - [ ] **Step 2: Dokumentacja:**
-  - USAGE: przyklad kazdego produktu (grupy `names`, `maps`, `geodesy`;
+  - [USAGE](../../USAGE.md): przyklad kazdego produktu (grupy `names`, `maps`, `geodesy`;
     nowe produkty pozostalych grup; `--whole-country` z ostrzezeniem;
     `--direction`; godla 8-czlonowe);
-  - ARCHITECTURE: 2 (moduly), 3.3 (segmenty z sekcji "Decyzje" pkt 5),
+  - [ARCHITECTURE](../../ARCHITECTURE.md): 2 (moduly), 3.3 (segmenty z sekcji "Decyzje" pkt 5),
     4 (jednostki `sheet`/`tile`/`ku`, sygnal `index` w kolekcjach,
     atom `woj`), 5 (nowy produkt = deskryptor + parametry kanalu);
-  - SCOPE: 2.x i 3.3 (plan E wykonany);
-  - PRD: produkty;
-  - CHANGELOG, sekcja Dodane: 24 produkty, grupy `names`, `maps`,
+  - [SCOPE](../../SCOPE.md): 2.x i 3.3 (plan E wykonany);
+  - [PRD](../../PRD.md): produkty;
+  - [CHANGELOG](../../CHANGELOG.md), sekcja Dodane: 24 produkty, grupy `names`, `maps`,
     `geodesy`, `--direction`, `--ku`, `--network`. Zmiana lamiaca tylko
     jesli ktorys pakiet zmienil istniejace zachowanie, z "Co zrobic";
-  - ADR-043: errata z wynikami E2E i ostatecznymi nazwami symboli E1-E5.
+  - [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd): errata z wynikami E2E i ostatecznymi nazwami symboli E1-E5.
 - [ ] **Step 3: E2E calego planu** (`-o <katalog-danych>/kartograf/e2e/<data>-plan-e/`,
   cache metadanych w korzeniu worktree):
   - powtorz scenariusze live E1-E5 na scalonym kodzie;
@@ -1500,5 +1500,5 @@ dodane `test_mesh_city_area_over_the_file_limit`,
   godla 8-czlonowe).
 - Manifest: kazda komenda danych planu E ma `_task` i pozycje w
   `kartograf/project/commands.py`, jesli manifest jest na `develop`.
-- Brama zielona. ADR-043, CHANGELOG, USAGE, ARCHITECTURE, SCOPE i PRD
+- Brama zielona. [ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd), [CHANGELOG](../../CHANGELOG.md), [USAGE](../../USAGE.md), [ARCHITECTURE](../../ARCHITECTURE.md), [SCOPE](../../SCOPE.md) i [PRD](../../PRD.md)
   zaktualizowane; raport E2E w `docs/research/`.

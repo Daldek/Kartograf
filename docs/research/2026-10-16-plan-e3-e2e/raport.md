@@ -48,7 +48,7 @@ Odpytanie każdej kolekcji PRG osobno (strona `items`): 43 z 45 odpowiedzi 200,
 Pierwsza próba obszaru z limitem 60 s, z kolekcją obwodów
 spisowych, zakończyła się `Error:` po trzech próbach. Decyzja koordynatora:
 obwody spisowe poza wynikiem obszaru (44 kolekcje), `Info` `AREA_OMITTED`
-i limit kanału 120 s (ADR-043 errata 1). Obszar trwa 2–4 min; usługa
+i limit kanału 120 s ([ADR-043](../../DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) errata 1). Obszar trwa 2–4 min; usługa
 sporadycznie przekracza czas albo zrywa połączenie, a ponowienie zwykle
 pomaga.
 
@@ -56,12 +56,12 @@ pomaga.
 
 `HEAD https://services.cuzk.gov.cz/vkm/ku/aktualni/<KU>.zip`: 200 dla KU
 737950, 692450 i 619116; 404 dla KU 623164 (stan 2026-10-16). Format VKM
-pozostaje poza 0.8.0 (backlog PROGRESS).
+pozostaje poza 0.8.0 (backlog [PROGRESS](../../PROGRESS.md)).
 
 ## Ryzyka
 
 - Rozpakowanie RCN idzie w lokalnym katalogu tymczasowym; powiat 1261 to
   ok. 1,1 GB, a województwo szacunkowo ok. 1,8 GB (szacunek, nie pomiar).
   Gdy katalog tymczasowy jest w pamięci (tmpfs), wskaż większy (`TMPDIR`).
-- `HY-NET` (sekcja 1.9 USAGE) nie ma analogicznego `Info` o pominiętych
+- `HY-NET` (sekcja 1.9 [USAGE](../../USAGE.md)) nie ma analogicznego `Info` o pominiętych
   skrzyżowaniach; zaplanowane w przeglądzie spójności wydania.

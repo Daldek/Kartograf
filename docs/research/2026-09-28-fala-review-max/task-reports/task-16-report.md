@@ -157,7 +157,7 @@ lapal to poprawnie. Po przywroceniu drzewo robocze identyczne z commitem
 
 - Zmodyfikowane: `kartograf/download/storage.py` (mapy -> klucze deskryptorow,
   `_descriptor_template`, docstringi `resolution`), `tests/test_storage.py`
-  (nowy parametrized test w `TestFileStorageSegments`), `docs/CHANGELOG.md`
+  (nowy parametrized test w `TestFileStorageSegments`), [`docs/CHANGELOG.md`](../../../CHANGELOG.md)
   (`### Changed`, wpis zn. 11; umieszczony w klastrze biezacej fali —
   bezposrednio po wpisie o kompresji pliku posredniego wycinka, przed
   starszymi wpisami audytu 0.7.0).
@@ -165,7 +165,7 @@ lapal to poprawnie. Po przywroceniu drzewo robocze identyczne z commitem
 ## Commit
 
 `6e49687` — `refactor(storage): szablony segmentow FileStorage z rejestru zrodel`
-(3 pliki zmienione: `docs/CHANGELOG.md`, `kartograf/download/storage.py`,
+(3 pliki zmienione: [`docs/CHANGELOG.md`](../../../CHANGELOG.md), `kartograf/download/storage.py`,
 `tests/test_storage.py`).
 
 ## Samoocena i watpliwosci
@@ -178,7 +178,7 @@ lapal to poprawnie. Po przywroceniu drzewo robocze identyczne z commitem
 - Test `tests/test_sources_registry.py::TestDescriptorProviderConsistency`
   NIE byl dotykany (brief: "zostaja — sa teraz tautologiczne, ale
   nieszkodliwe") — zweryfikowane, ze nadal przechodzi (w pelnej suicie).
-- Umiejscowienie wpisu w CHANGELOG w sekcji `### Changed` nie jest w 100%
+- Umiejscowienie wpisu w [CHANGELOG](../../../CHANGELOG.md) w sekcji `### Changed` nie jest w 100%
   jednoznaczne — sekcja miesza wpisy tej fali (zn. 1/R1, zn. 2/R5, decyzja
   kontrolera o kompresji — wszystkie na samej gorze, zaraz po naglowku
   `### Changed`) ze starszymi wpisami audytu 0.7.0 (tagi `(audyt 0.7.0:

@@ -1,7 +1,7 @@
 # Wdrozenie — pakiet B3 orto + sidecar (K5, N8, N5)
 
-Data: 2026-09-29. Galaz `develop`. Projekt: `research-orto-laz.md` sekcja K5,
-`research-cli.md` sekcje 5 (N5) i 6 (N8); rozstrzygniecia `decisions.md` (D4, D5,
+Data: 2026-09-29. Galaz `develop`. Projekt: [`research-orto-laz.md`](research-orto-laz.md) sekcja K5,
+[`research-cli.md`](research-cli.md) sekcje 5 (N5) i 6 (N8); rozstrzygniecia [`decisions.md`](decisions.md) (D4, D5,
 D9; orto: bez filtra `wielkoscPiksela`, kwarg `color="RGB"` bez flagi CLI; N8: uklad
 z godla z kontrola wspolrzednych pliku). Konsumuje A1 (`skorowidz.py`,
 `get_record/set_record`, `SourceInfoMixin`). Dwa odstepstwa od listy plikow
@@ -63,7 +63,7 @@ Nowa probka: `tests/fixtures/gugik_skorowidz/orto_starsze.html` — 10 rekordow 
 6. **Godlo PL-2000 z zerem wiodacym:** `SheetParser("7.124.07.24").godlo == "7.124.07.24"`, ale `SheetParser("7.124.7.24").godlo == "7.124.7.24"` — GUGiK publikuje `07`, wiec uzytkownik wpisujacy `7.124.7.24` dostanie `NoCoverageError` (filtr twardy calego tokenu, D4). Dotyczy tak samo NMT (A1) — normalizacja godel PL-2000 to sprawa `core/parser_2000.py`, poza fala.
 7. **N8 heurystyka pliku:** `x >= 1e6` = PL-2000 (strefa z cyfry milionow) — poprawne dla calej Polski (PL-1992 easting 170-870 tys.); wycinki (`bbox/`) i CZ nie przechodza przez auto-sciezke (brak `godlo` w `request` / kraj CZ); BDOT10k po godle PL-2000 zostaje w 2180 (GPKG, kanal `admin_unit_files`). Rasterio otwierane tylko dla `.tif` arkuszy po godle (orto) — koszt ms.
 8. **N5 (nieuruchomione):** 8 lokalizacji `LIVE_WMS_SHEETS` odziedziczone ze starego testu — jesli ktoras nie ma rekordu 1 m, wg research naprawa = inne godlo (interior PL), nie oslabienie asercji. Test rotacji zaklada warstwe biezacego/zeszlego roku w produktach aktualizowanych (EVRF2007, orto); KRON86 wylaczony z tej asercji. Ryzyko z raportu A1 pkt 1 (pusta odpowiedz orto z innym szablonem) pozostaje do testu na zywo K5.
-9. **Dokumentacja (fala C):** CHANGELOG (Fixed K5/N8/N5, Breaking: `GugikOrtoProvider` bez `WMS_LAYERS`/`_get_validated_layers`, `NoCoverageError` dla orto, klucz cache orto, `horizontal_crs` PL-2000 = strefa); README "Znane problemy" (usunac K5; `horizontal_crs` w tabeli sidecara `:183`); CLAUDE.md (K5 naprawione, "8 testow sieciowych" -> 16, `skorowidz.py` + `SkorowidzLayersMixin` w strukturze modulow, orto `color=` w bibliotece); ARCHITECTURE 3.2 (`horizontal_crs` = uklad FAKTYCZNY pliku, `extra.source.kolor`), SCOPE `:147-148`; PROGRESS (tabela bledow).
+9. **Dokumentacja (fala C):** [CHANGELOG](../../CHANGELOG.md) (Fixed K5/N8/N5, Breaking: `GugikOrtoProvider` bez `WMS_LAYERS`/`_get_validated_layers`, `NoCoverageError` dla orto, klucz cache orto, `horizontal_crs` PL-2000 = strefa); README "Znane problemy" (usunac K5; `horizontal_crs` w tabeli sidecara `:183`); CLAUDE.md (K5 naprawione, "8 testow sieciowych" -> 16, `skorowidz.py` + `SkorowidzLayersMixin` w strukturze modulow, orto `color=` w bibliotece); [ARCHITECTURE 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (`horizontal_crs` = uklad FAKTYCZNY pliku, `extra.source.kolor`), [SCOPE](../../SCOPE.md) `:147-148`; [PROGRESS](../../PROGRESS.md) (tabela bledow).
 
 ## 5. Lista plikow pakietu
 

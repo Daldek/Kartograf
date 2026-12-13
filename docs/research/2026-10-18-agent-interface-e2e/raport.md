@@ -1,8 +1,8 @@
 # E2E interfejsu dla agentow AI (2026-10-18): wheel z `py.typed`, `--json`, katalog, serwer MCP przez stdio, Claude Code
 
 Galaz `feat/agent-interface-e2e` (od `0eb4c0a6`, pelna implementacja po scaleniu torow), jedna
-poprawka znaleziona w E2E: `c70f0b54`. Plan: `docs/superpowers/plans/2026-10-18-agent-interface.md`
-(T9), spec: `docs/superpowers/specs/2026-10-18-agent-interface-design.md` (sekcje 14 i 16).
+poprawka znaleziona w E2E: `c70f0b54`. Plan: [`docs/superpowers/plans/2026-10-18-agent-interface.md`](../../superpowers/plans/2026-10-18-agent-interface.md)
+(T9), spec: [`docs/superpowers/specs/2026-10-18-agent-interface-design.md`](../../superpowers/specs/2026-10-18-agent-interface-design.md) (sekcje 14 i 16).
 
 Metoda. Wheel i sdist zbudowane `python -m build` z `git archive HEAD` poza repo (sdist, potem wheel
 z sdist), zainstalowane w czystych venv (`python3.13 -m venv`; powtorzenie offline i drutu MCP na
@@ -24,8 +24,8 @@ uwag to odchylenia planu T9 od rzeczywistego zachowania uslug i drobne pozycje d
 
 **Dokumentacja (T8) nie jest scalona na tej galezi**: `docs/*.md`, `README.md` i `CLAUDE.md` nie
 wspominaja `kartograf-mcp`, `py.typed`, `llms.txt`, `catalog --json` ani `scripts/gate.sh`, nie ma
-`tests/test_docs_tables.py`. Kryteria 4 (tabela w USAGE), 10 (regula w `CLAUDE.md`) i 11 (dokumentacja,
-CHANGELOG `[0.8.0]`, PROGRESS) czekaja na T8; wydanie po jego scaleniu i po ponownej bramie.
+`tests/test_docs_tables.py`. Kryteria 4 (tabela w [USAGE](../../USAGE.md)), 10 (regula w `CLAUDE.md`) i 11 (dokumentacja,
+[CHANGELOG](../../CHANGELOG.md) `[0.8.0]`, [PROGRESS](../../PROGRESS.md)) czekaja na T8; wydanie po jego scaleniu i po ponownej bramie.
 
 ## Kryteria akceptacji speku (sekcja 14)
 
@@ -34,14 +34,14 @@ CHANGELOG `[0.8.0]`, PROGRESS) czekaja na T8; wydanie po jego scaleniu i po pono
 | 1 | `py.typed` w drzewie i wheel; `mypy` konsumenta bez `import-untyped` | tak | E2E-5 |
 | 2 | kazda komenda-lisc (36 + `catalog`) przyjmuje `--json`, jeden dokument, stderr pusty, kod wg tabeli | tak | E2E-1, E2E-7, E2E-12 |
 | 3 | CLI `--json` == API `to_dict()`; raport dostepnosci bajtowo == `to_json()` | tak | E2E-2, E2E-6 |
-| 4 | stabilne unikalne kody bledow; tabele w USAGE rowne katalogowi | kody tak; tabela w USAGE czeka na T8 | E2E-1, kontrola z tabelami |
+| 4 | stabilne unikalne kody bledow; tabele w [USAGE](../../USAGE.md) rowne katalogowi | kody tak; tabela w USAGE czeka na T8 | E2E-1, kontrola z tabelami |
 | 5 | bledy wejscia niosa `option`/`allowed`, w `--json` `kartograf-error/1` z `hint` | tak | E2E-1, E2E-4, E2E-9 |
 | 6 | `get_catalog()` = `catalog --json` = narzedzie `get_catalog`; `data_commands()` = 12 | tak | E2E-4, E2E-12 |
 | 7 | parser z deklaracji, `cli/groups/*` usuniete, `--help` bez zmian tresci | tak, z odchyleniami przykladow (U6) | zrzut `--help`, E2E-12 |
 | 8 | warstwa komend KB-2..KB-5 | tak | E2E-12 |
 | 9 | `kartograf-mcp`: 29 narzedzi, schematy z katalogu, wynik == `to_dict()`, `is_error` == kod CLI != 0, postep rosnie scisle, `import kartograf` bez `mcp` | tak | E2E-4, E2E-8, E2E-12 |
 | 10 | `llms.txt` (< 150 linii), `scripts/gate.sh`, `CLAUDE.md` z regula, brak `AGENTS.md` | `llms.txt` (145 linii), `gate.sh` (zielony, kod != 0 przy bledzie), brak `AGENTS.md` tak; regula w `CLAUDE.md` czeka na T8 | brama, E2E-12 |
-| 11 | brama pelna; dokumentacja 10.5, CHANGELOG, PROGRESS | brama tak; dokumentacja czeka na T8 | brama |
+| 11 | brama pelna; dokumentacja 10.5, [CHANGELOG](../../CHANGELOG.md), [PROGRESS](../../PROGRESS.md) | brama tak; dokumentacja czeka na T8 | brama |
 | 12 | smoke na zywo: `availability --json`, `kartograf-mcp` z `elevation_availability` i `parse_sheet` | tak | E2E-2, E2E-4 |
 
 ## Brama (`scripts/gate.sh`)
@@ -267,7 +267,7 @@ przed poprawka: `NotADirectoryError`). Potwierdzenie na wheel: E2E-11.
 - U4. `catalog elevation download` ma 30 parametrow (29 z flaga CLI, w tym `--json`, oraz `update`); spec
   8.1 i plan mowia o 28 - liczba do poprawy w T8.
 - U5. `--upgrade --plan` z planem innego arkusza w tym samym magazynie to bezszumowe `ok: true` bez pobran
-  (plan jest filtrem, zgodnie z ARCHITECTURE: odrzucany jest tylko inny magazyn i nieznany schemat).
+  (plan jest filtrem, zgodnie z [ARCHITECTURE](../../ARCHITECTURE.md): odrzucany jest tylko inny magazyn i nieznany schemat).
 - U6. `--help` wzgledem zrzutu odniesienia (plan, Review Focus 3: dozwolone tylko `catalog` i `--json`):
   zrzut akcji parsera (`actions.json`: 50 -> 51 komend) rozni sie wylacznie dodana komenda `catalog` -
   zadna flaga, typ, `choices`, `default`, `nargs` ani tekst pomocy innej komendy sie nie zmienil. W tekstach
@@ -296,7 +296,7 @@ przed poprawka: `NotADirectoryError`). Potwierdzenie na wheel: E2E-11.
 
 ## Dane dla T8
 
-Pomiary powyzej (kontekst narzedzi i katalogu, rozmiary, czasy) sa pomiarami T9 do errata ADR-046.
+Pomiary powyzej (kontekst narzedzi i katalogu, rozmiary, czasy) sa pomiarami T9 do errata [ADR-046](../../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server).
 Prawdziwe wydruki do przykladow w dokumentacji (zapisane poza repo): `catalog --json`, `parse`,
 `list-sources`, `cache path` i `cache stats`, `project *`, `elevation availability --json` (Krakow),
 `elevation download --json` (`new` i `local`), `--check-updates --json` (`kartograf-plan/1`),

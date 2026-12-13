@@ -40,7 +40,7 @@ Rastry sprawdzone `gdalinfo`, LAZ sygnatura `LASF`, GPKG `ogrinfo`.
 | 8a | `download CTES96 -o ...` | 5 m bez `--resolution` | kod 0, `Downloading CTES96 (CZ, resolution: 5m)...`, `nmt/cz_dmr4g_bpv/CTES/96/CTES96.tif` (+ `.tfw` z paczki CUZK), EPSG:5514, 500x400, 5 m, NoData -9999; `extra.{mapname, cz_share: 0.99}` | PASS |
 | 8b | `download CTES96 --resolution 2m -o ...` | `Error:` bez `Downloading` | kod 1, tylko `Error: Arkusze SM5 sa dostepne tylko w 5m (DMR 4G) — pomin --resolution albo podaj 5m; dla 2m uzyj godla TM33 albo --bbox [godlo: CTES96]` | PASS |
 | 8c | `download ABCD12 --country cz -o ...` | sam `Error:` | kod 1, tylko `Error: Arkusz SM5 'ABCD12' nie istnieje w indeksie KladyMapovychListu (warstwa 24)` | PASS |
-| 8d | `download 302_5550 --country cz -o ...` | 2 m | kod 0, `Downloading 302_5550 (CZ, resolution: 2m)...`, EPSG:3045, 1000x1000, 2 m; `transform.horizontal` = `pinned: ... S-JTSK to ETRS89 (1) ... (1.0 m)`; `extra` puste (`cz_share` tylko dla SM5 — zgodnie z ARCHITECTURE) | PASS |
+| 8d | `download 302_5550 --country cz -o ...` | 2 m | kod 0, `Downloading 302_5550 (CZ, resolution: 2m)...`, EPSG:3045, 1000x1000, 2 m; `transform.horizontal` = `pinned: ... S-JTSK to ETRS89 (1) ... (1.0 m)`; `extra` puste (`cz_share` tylko dla SM5 — zgodnie z [ARCHITECTURE](../../ARCHITECTURE.md)) | PASS |
 | 9a | `landcover list-layers --source bdot10k` (cwd = pusty katalog tymczasowy) | lista, nic na dysku | kod 0, 15 warstw, katalog pusty po wywolaniu | PASS |
 | 9b | `landcover download --source bdot10k --teryt 1465 -o <katalog-danych>/landcover` | GPKG + sidecar | kod 0, `bdot10k_teryt_1465.gpkg` (warstwy `OT_*`), sidecar `request.teryt: "1465"` | PASS |
 | 9c | `landcover download --source soilgrids --bbox 770000,509000,772000,511000 --property clay -o ...` | GeoTIFF + sidecar | kod 0, EPSG:4326, 14x8; nazwa i sidecar bez `property`/`depth`/`stat`; `--property sand` nadpisuje ten sam plik | UWAGA (U3) |
@@ -148,8 +148,8 @@ oczekiwane, ale statystyka w CLI jest martwa. Drobne.
 
 Sidecar arkusza `N-34-130-D-d-2-4`: `"resolution_m": 0.1`, raster
 22528x24326, piksel 0,1 m (`gdalinfo`). `README.md` (`zdjecia lotnicze
-GUGiK (25 cm)`), `docs/SCOPE.md` (`Standard Resolution (25cm)`),
-`docs/PRD.md` (`w rozdzielczosci 25cm`), docstring
+GUGiK (25 cm)`), [`docs/SCOPE.md`](../../SCOPE.md) (`Standard Resolution (25cm)`),
+[`docs/PRD.md`](../../PRD.md) (`w rozdzielczosci 25cm`), docstring
 `kartograf/providers/pl/gugik_orto.py` podaja 25 cm.
 Provider bierze najnowszy rekord bez filtra rozdzielczosci, wiec
 rozdzielczosc zalezy od kampanii (tu 10 cm, raster ~548 Mpx). Do poprawy
@@ -165,7 +165,7 @@ jedynym zrodlem.
 - Kampanie jednej kampanii GUGiK (`82710`) maja rozne `aktualnosc` per
   arkusz (`2025-04-26` dla `N-34-130-D-d-2-4`, `2025-04-29` dla
   `N-34-130-D-d-4-1`) — katalogi `kampanie/<data>_<id>/` sa wiec rozne dla
-  tego samego `id`; zgodne z ADR-030.
+  tego samego `id`; zgodne z [ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link).
 - Discovery WFS LAZ dla malego bboxa w bibliotece (`select_tiles`) trwala
   ~2 min (siec), wynik poprawny.
 - Gramatyka `1 sheets` w podsumowaniach (`Found 1 sheets`, `for 1 sheets`).
@@ -194,12 +194,12 @@ Najwyzszy poziom: `schema`, `dataset`, `country`, `product`, `provider`,
 
 Polskich kluczy brak (jedyny dozwolony `teryt` wystepuje). Wartosci
 pochodzace ze zrodel pozostaja w oryginale (`data_source: "Skaning
-laserowy"`, `mapname: "Český Těšín 9-6"`) — zgodnie z ADR-031.
+laserowy"`, `mapname: "Český Těšín 9-6"`) — zgodnie z [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100).
 
 ## Wnioski
 
-1. Sciezki zmienione od ostatniego testu (ADR-030 kampanie + dowiazania
-   twarde, ADR-031 angielskie klucze sidecarow, wersja `+<sha>`,
+1. Sciezki zmienione od ostatniego testu ([ADR-030](../../DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) kampanie + dowiazania
+   twarde, [ADR-031](../../DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) angielskie klucze sidecarow, wersja `+<sha>`,
    rozwijanie godla bez `--scale`, PL-2000 `--scale 1:2000` i podpowiedzi,
    nowe komunikaty `parse`, CZ bez `--resolution`, nieczytelny cache)
    dzialaja na zywo zgodnie z dokumentacja.

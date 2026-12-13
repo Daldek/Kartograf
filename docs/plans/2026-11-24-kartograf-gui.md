@@ -3,7 +3,7 @@
 Approved: 2026-11-24, the author (in session: „Ok, podoba mi się ten plan. Zapisz to.”; the answers to the open questions: „GUI Kartografa: wszystkie podkłady mapowe powinny być wspólne między projektami. Wciąż jest to pewna niejednolitość, którą trzeba załatwić. Jako wzór: Hydrograf. Reszta ok.”)
 
 Status: approved on 2026-11-24, its open questions answered the same day (below); N1 done in Nogat on 2026-11-25;
-K1 (ADR-063) to K5 on `develop`; K6 and K7's offline tests on `docs/gui-k6-k7`; K7's live part run on 2026-12-01, (b)
+K1 ([ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md)) to K5 on `develop`; K6 and K7's offline tests on `docs/gui-k6-k7`; K7's live part run on 2026-12-01, (b)
 again with the released tag `v0.10.0` the same day, but for PowerShell; the author's review open (results below).
 
 The author asked for a Kartograf GUI that „pozwalał na pobieranie danych przestrzennych wprost ze źródeł, generując
@@ -18,7 +18,7 @@ author decides (DEV-3.3).
 
 Requirements: DEV-17.4, HUB-5.2 (producers first), AGI-3.1, AGI-6.1 to AGI-6.6, DEV-13.1, DEV-18.4, DEV-15.1,
 DEV-15.7 to DEV-15.11 (a public GUI), DEV-12.4 to DEV-12.9 (logs), DEV §20 (DEV-20.5, `ATTRIBUTION.txt`), DEV-3.3.
-Decision record: ADR-063 [proposed number], written in step K1.
+Decision record: [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) [proposed number], written in step K1.
 
 ## Goal
 
@@ -61,7 +61,7 @@ A person without a command line habit picks data on a map and leaves with someth
 | Kartograf retries a request up to `MAX_RETRIES = 3` times with backoff, only network errors, 429 and 5xx (`src/kartograf/transport/http.py:5-7`, `:39`), and checks the format of what it got (`docs/SCOPE.md:993-997`) | what (c) does not do is named in its header |
 | The metadata cache keeps index records 7 days and the ČÚZK sheet index 30 days (`src/kartograf/cache/metadata.py:58-62`); a check revalidates an ATOM feed (`download/collections.py:3268`) | the server's index cache is this cache, with a server setting of how fresh a plan must be |
 | `kartograf-mcp` starts read only: a writing command only plans, its run options are `forbidden` (`src/kartograf/mcp_server.py:12-15`, `exceptions.py:587-589`) | the server takes the same policy without a switch to writes |
-| No Kartograf command answers HTTP (`CLAUDE.md:125`, Deviations DEV-12.4 to DEV-12.9); SCOPE puts a REST server in 1.0+ and the web GUI in Archiwista (`docs/SCOPE.md:984-986`, `:1224`); the registry has `rest: null` (Nogat `ecosystem.yaml:76`) | the server, its logs, SCOPE and the registry change (steps N1, K4, K6) |
+| No Kartograf command answers HTTP (`CLAUDE.md:125`, Deviations DEV-12.4 to DEV-12.9); [SCOPE](../SCOPE.md) puts a REST server in 1.0+ and the web GUI in Archiwista (`docs/SCOPE.md:984-986`, `:1224`); the registry has `rest: null` (Nogat `ecosystem.yaml:76`) | the server, its logs, SCOPE and the registry change (steps N1, K4, K6) |
 | Install line: `uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.8.0"` (`README.md:24`); `develop` is `0.9.0.dev0` (`CLAUDE.md:9`) | (b) pins a released tag, never a dev version |
 | `ATTRIBUTION.txt`: DEV-20.5 (Nogat `standards/DEVELOPMENT_STANDARDS.md:1146-1147`, `:1154-1156`), `kartograf.attribution` (`provider_lines`, `write_attribution`: `src/kartograf/attribution.py:98`, `:188`); provider lines exist for CAMELS-PL only, GUGiK, ISRIC and ČÚZK carry the registry's `license.attribution` (`CLAUDE.md:126`) | (c) writes the lines Kartograf has, else the registry's text of the source |
 | Precedents: `obserwator server` and `obserwator gui serve` (Obserwator `README.md:119`, `:136`); `hydrolog gui serve` with the extra `gui` (Starlette, uvicorn: Hydrolog `pyproject.toml:70-77`); Hydrolog's catalog form `src/hydrolog/gui/web/src/forms/command-form.js:1-4` and its routes `api/commands` (`src/hydrolog/gui/_app.py:783-792`) | names, extra and form start from them |
@@ -126,7 +126,7 @@ the catalog (`commands list`, `commands schema`), the queries without paths (`sh
 `<group> list-sources`, `<group> list-layers`, `elevation availability`), the plans (`?check=true` of the data
 commands) and `script generate` (D7); a run, a path option from a client, `store *`, `cache *` and `config show`
 answer `forbidden`. It writes only its metadata cache and its logs, never data. It computes a plan against a target
-it owns and never shows (how: ADR-063, verified in step K2), so every file of the plan is to be written and the plan
+it owns and never shows (how: [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md), verified in step K2), so every file of the plan is to be written and the plan
 says nothing about the server's disk. Because it queries the sources' sheet indexes on the users' behalf:
 
 - the indexes are cached server-side (the metadata cache, `<cache_dir>/kartograf/metadata.db`) and a plan reuses an
@@ -189,7 +189,7 @@ behind Latarnik. Kartograf's GUI also runs without Latarnik.
    `src/kartograf/gui/web/`, ES modules (DEV-15.1), the kit files copied byte for byte (the command builder,
    `nogat-sources`, `nogat-app-menu`, the terms), MapLibre as Archiwista's, with the base layers of the shared set
    (D1).
-5. Deviations: DEV-12.4 to DEV-12.9 (`CLAUDE.md:125`) narrows to the Auth Proxy; SCOPE's „REST API server” (1.0+)
+5. Deviations: DEV-12.4 to DEV-12.9 (`CLAUDE.md:125`) narrows to the Auth Proxy; [SCOPE](../SCOPE.md)'s „REST API server” (1.0+)
    and „web GUI = Archiwista” lines change.
 
 ## Steps
@@ -200,12 +200,12 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
 | # | Project | Step | Main files |
 |---|---|---|---|
 | N1 | Nogat | The command builder as a kit component (`<nogat-command-form>`, from Hydrolog's `forms/command-form.js` and the GUI platform plan's item 8), the optional commands-1/AGI-2.3 fields it reads; `nogat-server/1` (shared with the Goniec plan) with Kartograf's capabilities; Kartograf in the registry: `interfaces.rest`, its server and its route under Latarnik; an ECO decision | `design/kit/`, `schemas/`, `ecosystem.yaml`, `standards/` |
-| K1 | Kartograf | ADR-063 (the plan fields, the target of a server plan, the script command, the server, the GUI, the limits, the author's answers of 2026-11-24); branch `feat/gui` from `develop` | `docs/decisions/`, `docs/DECISIONS.md` |
+| K1 | Kartograf | [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (the plan fields, the target of a server plan, the script command, the server, the GUI, the limits, the author's answers of 2026-11-24); branch `feat/gui` from `develop` | `docs/decisions/`, [`docs/DECISIONS.md`](../DECISIONS.md) |
 | K2 | Kartograf | The additive plan fields of every track, in store and plain plans; the target of a server plan | `download/plan.py`, `download/fetch.py`, `download/updates.py`, the tracks, `messages/` |
 | K3 | Kartograf | `script generate` in the catalog, the library, the CLI and MCP; the three outputs, `ATTRIBUTION.txt` lines, the left-out files | `catalog/commands/`, a new `script.py`, `attribution.py`, `messages/` |
 | K4 | Kartograf | `kartograf server` (extra `server`): routes from the catalog, the read-only policy, OpenAPI, problem documents, `nogat-server/1`, index cache, limits, logs, totals | a new `server/`, `pyproject.toml`, `config.py` |
 | K5 | Kartograf | The GUI and `kartograf gui serve` (extra `gui`): map with the shared base layers, form (NMT, NMPT, LAZ and orthophoto first), plan table, footprints, outputs; kit files copied; the terms of a public GUI (DEV-15.7, DEV-15.8) | a new `gui/`, `pyproject.toml` |
-| K6 | Kartograf | Documentation: this plan's results, ADR-063, CHANGELOG `[Unreleased]`, PROGRESS, README, USAGE, ARCHITECTURE, SCOPE, `CLAUDE.md`; regenerate `AGENTS.md`, `llms.txt`, `_output_schema.py`, the USAGE tables | `docs/`, `README.md`, `CLAUDE.md` |
+| K6 | Kartograf | Documentation: this plan's results, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md), [CHANGELOG](../CHANGELOG.md) `[Unreleased]`, [PROGRESS](../PROGRESS.md), README, [USAGE](../USAGE.md), [ARCHITECTURE](../ARCHITECTURE.md), [SCOPE](../SCOPE.md), `CLAUDE.md`; regenerate `AGENTS.md`, `llms.txt`, `_output_schema.py`, the USAGE tables | `docs/`, `README.md`, `CLAUDE.md` |
 | K7 | Kartograf | Offline tests (routes against recorded answers, the scripts' text, the limits, CLI = API = REST of `script generate`), a live plan and a run of (b) and (c) on the author's machine into a directory outside `/tmp`, `scripts/gate.sh`, the author's review | `tests/` |
 | L1 | Latarnik | Hosting the page and routing `/kartograf/v1/…` to `kartograf server` (its own plan) | Latarnik |
 | A1 | Archiwista | Its „Kreator polecenia” from the kit component (its own plan, later) | Archiwista |
@@ -270,12 +270,12 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   commands-1 and AGI-2.3 gain the option fields the form reads; `nogat-server/1` (ECO-094) names Kartograf's
   capabilities `catalog`, `plan`, `script`; Kartograf's planned `kartograf server` routed by Latarnik at
   `/kartograf/v1/…` in the registry.
-- K1 (2026-11-25, `feat/gui`, `develop` with the release merge of `v0.9.0`): ADR-063, indexed in
-  `docs/DECISIONS.md`; it reads the plan differently in six places (its own section): `plan_max_units` is a
+- K1 (2026-11-25, `feat/gui`, `develop` with the release merge of `v0.9.0`): [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md), indexed in
+  [`docs/DECISIONS.md`](../DECISIONS.md); it reads the plan differently in six places (its own section): `plan_max_units` is a
   `validation_error`, (b) needs no plan, the server's plans are detached plain plans, the form's line goes through
   the new catalog commands `commands format` and `commands parse`, the options' sections and Polish texts come with
   `commands schema --form` (DOC-1.7), and the group `gui` and the port 8065 are its.
-- The form's fields (2026-11-25, ADR-063 decisions 1 and 2): the rules of the options, the command's `one_of`,
+- The form's fields (2026-11-25, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decisions 1 and 2): the rules of the options, the command's `one_of`,
   `commands schema --form` with `section` and `i18n.pl` (the Polish meaning of every allowed value), `rest` in the
   catalog and the command list, and Nogat's commands-1, command-list-1 and server-1 vendored. `soil hsg` has two
   required groups; its `one_of` is the area.
@@ -284,12 +284,12 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   reaches a `fetch`. A plain or detached plan of an ATOM file has a `fetch` without a URL because its check reads no
   feed, so (c) cannot download those files. Per-track tests for collections, land cover, HSG, releases and the CZ
   tracks are still missing.
-- ADR-063 errata 1 and 2 (2026-11-25, the coordinator's decisions on K2's two open points): a CAMELS-PL member stays
+- [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) errata 1 and 2 (2026-11-25, the coordinator's decisions on K2's two open points): a CAMELS-PL member stays
   `built` with no `fetch.sha256`, its item naming the pinned ZIP and the file's SHA-256 in the new key `archive`; a
   plain or detached check names the file of an ATOM feed from the feed the metadata cache holds (the file a dataset
   feed named last, now stored by `resolve_atom_file`), else `fetch {url: null}` with `fetch_reason`
   `feed_not_cached`, the reason (c) gives when it leaves the file out.
-- K3 (2026-11-25, ADR-063 decision 5): `script generate` (`generate_script` -> `ScriptResult`,
+- K3 (2026-11-25, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 5): `script generate` (`generate_script` -> `ScriptResult`,
   `kartograf-script/1` with `shell`, `kind`, `text`, `files`, `left_out`, `notices`; group `script`, MCP tool
   `kartograf_script_generate`, read-only, family `data`; route `POST /api/v1/script/generate`). (b) pins
   `kartograf @ git+…@v<version>` and refuses a development version (`unsupported`, `development_version`; the new
@@ -304,7 +304,7 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   of its own paths. The PowerShell scripts are ASCII and were checked by structure only: `pwsh` was not installed, so
   none was parsed or run (`tests/unit/test_script.py` parses them where it is); the bash (c) ran against a stub
   `curl`. Open: a run of (b) and (c) on the author's machine (K7).
-- K4 (2026-11-25, ADR-063 decisions 2, 6 to 8): `kartograf server` (extra `server`, `kartograf.server`; outside the
+- K4 (2026-11-25, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decisions 2, 6 to 8): `kartograf server` (extra `server`, `kartograf.server`; outside the
   catalog like `kartograf-mcp`) on 127.0.0.1:8065 serves every command whose `rest` is not `null` at
   `/api/v1/<group>/<verb>`, the data commands as their detached plan only (`POST …?check=true`), with `GET
   /api/v1/server` (`nogat-server/1`) and `GET /api/v1/openapi.json` (OpenAPI 3.1 from the catalog, validated
@@ -324,7 +324,7 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   `source` and `fetch` filled); the real process served `curl`, wrote the lifecycle records to stderr, access records
   without an address and `stats.jsonl`, and stopped gracefully on `SIGTERM`. Open: the limits revisited after the
   first days of public traffic (question 7).
-- K5, first slice (2026-11-25, ADR-063 decision 9): `kartograf gui serve` (catalog group `gui`, extra `gui`,
+- K5, first slice (2026-11-25, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 9): `kartograf gui serve` (catalog group `gui`, extra `gui`,
   `serve_gui` -> `kartograf-gui/1`, no MCP tool, `rest` `null`) serves `src/kartograf/gui/web/` and the API in one
   process through the server's `run_app` and a `Page` of `create_app` (its routes, headers, counted pages, and `gui`
   and `terms` in `nogat-server/1`). The page: Nogat's shell, Polish and English, both themes, the app menu, the
@@ -357,28 +357,28 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   shell; outputs hidden while the plan is stale. Playwright (dev dependency `playwright>=1.64,<2`, marker `e2e`,
   `tests/e2e/`): 7 tests of the main flow against the real `create_gui_app`; only the plans are stubbed, from answers
   recorded on 2026-11-25 (`tests/fixtures/gui/real_2026_11_25/`). Open: K6 docs, K7 live runs.
-- K5, the page's Polish (2026-11-25, ADR-053 amendment 1, ADR-063 amendment 1): the Polish texts of the catalog
+- K5, the page's Polish (2026-11-25, [ADR-053](../decisions/0053-message-catalog-and-english-machine-output.md) amendment 1, [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md) amendment 1): the Polish texts of the catalog
   carry their diacritics (all of `messages/` but `legal.py`, whose attributions are the same in both languages), so
   the form reads „Górna granica”; the terminal folds them to ASCII (`kartograf.messages.fold`,
   `cli._language.localized`), so the CLI prints what it printed before. Each notice of a JSON document carries
   `i18n.pl` beside its English `message`, and the plan shows it on a Polish page (the LAZ notice „pominięto … kafli
   LAZ”). Checked: each file folds back to its former ASCII text byte for byte, a dictionary check, a CLI contract
   test with the catalog accented and folded, and the page in Chromium.
-- K6 (2026-11-29, branch `docs/gui-k6-k7` from `develop` `cfb19275`): the documents. USAGE 1.16 (`kartograf gui
+- K6 (2026-11-29, branch `docs/gui-k6-k7` from `develop` `cfb19275`): the documents. [USAGE 1.16](../USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve) (`kartograf gui
   serve`: options, the page, the settings `basemaps`, `basemap_mirrors`, `basemap_extra`, `[nogat.gui]`,
   `[nogat.operator]`) and 4.3 (the plan's `source`, `fetch`, `fetch_reason`, `archive`, `sources`; section 1.15
   pointed there and 4.3 did not have them); README (a section on the GUI, `script generate` among the capabilities);
-  ARCHITECTURE (`gui` and `script`, missing since K3 and K5, in the layer graph with their edges, `catalog ──>
+  [ARCHITECTURE](../ARCHITECTURE.md) (`gui` and `script`, missing since K3 and K5, in the layer graph with their edges, `catalog ──>
   server` for the defaults of `gui serve`, the rule that `server` and `gui` alone touch Starlette, `gui/` and
-  `cli/gui_cmd.py` in the module tree, the GUI in 4.11); SCOPE 3.33 (the page and the read-only server out of the
+  `cli/gui_cmd.py` in the module tree, the GUI in 4.11); [SCOPE](../SCOPE.md) 3.33 (the page and the read-only server out of the
   1.0+ list and the „web GUI = Archiwista” lines of 3.1 and 3.3, `gui serve` in the command list, 43 commands and
   21 documents in 2.17, the modules, Starlette and uvicorn in 4.2, the status of 0.9.0); `CLAUDE.md` (the release
   line, which still said 0.9.0 was `0.9.0.dev0`, and `gui/` in the code map; its deviation DEV-12.4 to DEV-12.9
-  was already narrowed to the Auth Proxy in K4, and no line says any more that no command answers HTTP); ADR-063's
-  status names its errata 1 and 2, its amendment 1 and what is implemented (the index of `docs/DECISIONS.md`
-  already did); the CHANGELOG `[Unreleased]` already covered K1 to K5, and gains the Playwright dependency, the
-  `gui` extra's purpose and this step; PROGRESS (0.9.0 released, CAMELS-PL done, ADR-064 on `develop`, item 36).
-  `AGENTS.md`, `llms.txt`, `_output_schema.py`, `_errors.py` and the USAGE tables were regenerated and did not
+  was already narrowed to the Auth Proxy in K4, and no line says any more that no command answers HTTP); [ADR-063](../decisions/0063-gui-plans-scripts-and-a-read-only-server.md)'s
+  status names its errata 1 and 2, its amendment 1 and what is implemented (the index of [`docs/DECISIONS.md`](../DECISIONS.md)
+  already did); the [CHANGELOG](../CHANGELOG.md) `[Unreleased]` already covered K1 to K5, and gains the Playwright dependency, the
+  `gui` extra's purpose and this step; [PROGRESS](../PROGRESS.md) (0.9.0 released, CAMELS-PL done, [ADR-064](../decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) on `develop`, item 36).
+  `AGENTS.md`, `llms.txt`, `_output_schema.py`, `_errors.py` and the [USAGE](../USAGE.md) tables were regenerated and did not
   change.
 - K7, offline part (2026-11-29): of the tests the step names, the scripts' text (`tests/unit/test_script.py`), the
   limits (`tests/unit/test_server_limits.py`, `tests/integration/test_server_app.py`), the routes' refusals and
@@ -397,7 +397,7 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   script was run. Open (the author's): the live plan and the run of (b) and (c) on his machine into a directory
   outside `/tmp`, PowerShell where `pwsh` or Windows is at hand, and his review; the release of the minor after
   0.9.0, whose tag (b) pins.
-- K7, live part (2026-12-01, an agent at the author's request; PROGRESS item 36 holds the checks one by one): from
+- K7, live part (2026-12-01, an agent at the author's request; [PROGRESS](../PROGRESS.md) item 36 holds the checks one by one): from
   `integration/0.10.0` `513141fe` (version 0.9.0), `kartograf gui serve` in Playwright's Chromium at 1440 and 390 px,
   into `/data/nmt/k7-2026-12-01/` (the evidence stays there: logs, the scripts, 30 screenshots, `checksums.txt`).
   (a) passed: the plan of `N-34-130-D-d-2-4` complete, its two rows (the sheet from `pl.gugik.nmt_1m`, its address on
@@ -406,10 +406,10 @@ Kartograf's steps K1 to K7 ship in the minor after `0.9.0` (question 1), whose r
   `--check --json` plan is the page's but for `checked_at`, `output_dir` and the paths. (b) with `pin=v0.9.0`: the
   page's script and that of `script generate` byte-identical; `uv tool install` of the pin without `kartograf`, `uvx
   --from` the pin with v0.8.2 installed (left as it was), the sheet written and exit 0 both times; no
-  `ATTRIBUTION.txt`, which v0.9.0 writes for CAMELS-PL only (ADR-064 came after its tag), while this branch's code
+  `ATTRIBUTION.txt`, which v0.9.0 writes for CAMELS-PL only ([ADR-064](../decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) came after its tag), while this branch's code
   wrote it with the G line of the day. (c) passed: one `curl`, no size to check (`size_bytes` null), G with the UTC
   day, exit 0, the sheet's SHA-256 equal to that of (b). Not run: PowerShell (no `pwsh`). Open: the author's review.
-- K7 (b) with the `v0.10.0` pin (2026-12-01, after the release; PROGRESS item 36): the page's script and that of
+- K7 (b) with the `v0.10.0` pin (2026-12-01, after the release; [PROGRESS](../PROGRESS.md) item 36): the page's script and that of
   `script generate` byte-identical, `pin=` naming `v0.10.0`; `uv tool install` of the pin without `kartograf`, `uvx
   --from` the pin with v0.8.2 installed (left as it was), exit 0 both times; the sheet's SHA-256 that of the earlier
   runs and `ATTRIBUTION.txt` with the G line of the day, the point v0.9.0 could not show. Passed.

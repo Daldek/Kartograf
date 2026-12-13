@@ -5,7 +5,7 @@ Zakres: przeczytane w calosci `kartograf/providers/corine.py` (1208 l.),
 `kartograf/hydrology/hsg.py` (572 l.), `kartograf/auth/proxy.py` (339 l.),
 `kartograf/auth/client.py` (299 l.). Pomocniczo (kontekst kontraktow, nie audytowane
 jako obszar): `kartograf/providers/base.py`, `kartograf/sources/sidecar.py`,
-`kartograf/cli/landcover_cmd.py`, `kartograf/cli/soilgrids_cmd.py`, `docs/CHANGELOG.md`
+`kartograf/cli/landcover_cmd.py`, `kartograf/cli/soilgrids_cmd.py`, [`docs/CHANGELOG.md`](../../CHANGELOG.md)
 (Breaking Changes 0.7.0), `README.md` (sekcja CLMS), `tests/test_hsg.py`.
 
 Metoda: czytanie pelnych plikow; grep po repo (`get_clms_credentials`, `CLMS_CREDENTIALS`,
@@ -207,7 +207,7 @@ Nie sprawdzono:
   hsg.py:75:  "silty_clay_loam": "C",    # NRCS: D
   ```
 - Weryfikacja: `grep -n "clay_loam\|sandy_loam" tests/test_hsg.py` — testy (linie 104, 112, 113) pinuja obecne, odbiegajace wartosci, wiec rozjazd jest trwaly i nie zostanie wychwycony. Zestawione z A4-4: nawet po naprawie progow tekstur wynikowe HSG nadal bedzie odbiegac od normy, do ktorej modul sie odwoluje.
-- Proponowana naprawa: rozstrzygnac, ktore mapowanie jest zamierzone. Jesli norma — poprawic tabele (`sandy_loam`->A, `clay_loam`->D, `silty_clay_loam`->D) i testy. Jesli swiadome zlagodzenie — usunac sprzeczna liste z docstringu modulu, opisac odstepstwo i uzasadnienie w `docs/DECISIONS.md` (nowe ADR) oraz w README, zeby Hydrolog wiedzial, jakie CN dostaje.
+- Proponowana naprawa: rozstrzygnac, ktore mapowanie jest zamierzone. Jesli norma — poprawic tabele (`sandy_loam`->A, `clay_loam`->D, `silty_clay_loam`->D) i testy. Jesli swiadome zlagodzenie — usunac sprzeczna liste z docstringu modulu, opisac odstepstwo i uzasadnienie w [`docs/DECISIONS.md`](../../DECISIONS.md) (nowe ADR) oraz w README, zeby Hydrolog wiedzial, jakie CN dostaje.
 - Pewnosc: wysoka
 
 ### A4-10 [Important] Auth proxy nie uwierzytelnia klienta i przekazuje token na dowolny URL
@@ -266,7 +266,7 @@ Nie sprawdzono:
   SoilGridsProvider().download_by_admin_unit("1465", Path(...)) -> NotImplementedError:
       SoilGridsProvider does not support TERYT downloads
   ```
-  `docs/CHANGELOG.md` (Breaking Changes 0.7.0) opisuje `download_by_teryt` jako "wrapper zgodnosciowy" — konsument, ktory zastosuje sie do migracji i przejdzie na kanoniczna nazwe, straci obsluge TERYT dla SoilGrids. `LandCoverManager` (manager.py:198, 242) sam nadal wola alias, wiec CLI tego nie ujawnia.
+  [`docs/CHANGELOG.md`](../../CHANGELOG.md) (Breaking Changes 0.7.0) opisuje `download_by_teryt` jako "wrapper zgodnosciowy" — konsument, ktory zastosuje sie do migracji i przejdzie na kanoniczna nazwe, straci obsluge TERYT dla SoilGrids. `LandCoverManager` (manager.py:198, 242) sam nadal wola alias, wiec CLI tego nie ujawnia.
 - Weryfikacja: snippet `api_check.py` (`inspect.signature` + rozwiazywanie MRO + realne wywolanie). Testy `tests/test_landcover.py` i `tests/test_soilgrids.py` przechodza (212 passed) — luka nie jest pokryta.
 - Proponowana naprawa: przemianowac `SoilGridsProvider.download_by_teryt` na `download_by_admin_unit(self, code, output_path, timeout=..., **kwargs)` (alias z bazy zapewni zgodnosc wstecz), a `LandCoverManager` przestawic na kanoniczna nazwe — inaczej alias przestanie byc "przestarzaly" i stanie sie jedyna dzialajaca sciezka. Uwaga: naprawa A4-3 moze te metode w ogole usunac.
 - Pewnosc: wysoka
@@ -335,7 +335,7 @@ Nie sprawdzono:
   hsg.py:526-529:  shutil.copy(clay_path, out_dir / "clay.tif")   # brak write_sidecar
   ```
 - Weryfikacja: grep — `write_sidecar`/`build_metadata` nie wystepuja w `kartograf/hydrology/`; sidecary pisze wylacznie `LandCoverManager._write_sidecar` (manager.py:419-450) i `DownloadManager`.
-- Proponowana naprawa: w `calculate_hsg_by_bbox` przy `keep_intermediate` dopisac sidecary dla trzech plikow (deskryptor `global.isric.soilgrids` jest juz w rejestrze), a dla samego rastra HSG rozwazyc wlasny wpis `product="hsg"` albo jawnie odnotowac w SCOPE, ze produkty pochodne sidecara nie maja.
+- Proponowana naprawa: w `calculate_hsg_by_bbox` przy `keep_intermediate` dopisac sidecary dla trzech plikow (deskryptor `global.isric.soilgrids` jest juz w rejestrze), a dla samego rastra HSG rozwazyc wlasny wpis `product="hsg"` albo jawnie odnotowac w [SCOPE](../../SCOPE.md), ze produkty pochodne sidecara nie maja.
 - Pewnosc: wysoka
 
 ### A4-18 [Minor] Brak sprawdzenia zgodnosci siatek clay/sand/silt przed operacjami elementwise

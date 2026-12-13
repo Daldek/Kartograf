@@ -1,27 +1,27 @@
 # Spec: Manifest projektu (podprojekt 2 roadmapy v1.0.0)
 
 **Data:** 2026-10-15
-**Status:** Superseded by ADR-057 (projects move to Archiwista, 2026-10-31); before: projekt do
-implementacji; architektura z wolnej reki uzytkownika (2026-10-15), decyzje: ADR-040
+**Status:** Superseded by [ADR-057](../../decisions/0057-projects-move-to-archiwista.md) (projects move to Archiwista, 2026-10-31); before: projekt do
+implementacji; architektura z wolnej reki uzytkownika (2026-10-15), decyzje: [ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)
 **Wersja docelowa:** 0.8.0
-**Warunek wstepny:** magazyn wersjonowany (ADR-036), CLI = API (ADR-037),
-grupy komend CLI wg typu danych (ADR-039) scalone do `develop`
-**Plan:** `docs/superpowers/plans/2026-10-15-manifest-projektu.md`
+**Warunek wstepny:** magazyn wersjonowany ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)), CLI = API ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)),
+grupy komend CLI wg typu danych ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)) scalone do `develop`
+**Plan:** [`docs/superpowers/plans/2026-10-15-manifest-projektu.md`](../plans/2026-10-15-manifest-projektu.md)
 **Dokumenty zrodlowe:**
-- `docs/SCOPE.md` 3.3 (cel 3 "Manager danych"; zasady: sidecar niezmienny,
+- [`docs/SCOPE.md` 3.3](../../SCOPE.md#33-roadmap-to-v100) (cel 3 "Manager danych"; zasady: sidecar niezmienny,
   manifest = powiazanie projekt -> dane, magazyn na udziale bez blokad,
   zadnej bazy SQLite na udziale, angielskie klucze)
-- `docs/ARCHITECTURE.md` 3.2 (sidecar `kartograf-meta/1`), 3.3 (uklad
+- [`docs/ARCHITECTURE.md` 3.2](../../ARCHITECTURE.md#32-sidecar-schema-kartograf-meta1) (sidecar `kartograf-meta/1`), 3.3 (uklad
   `data/`, `versions/`), 3.4 (`extra.parent_request`)
-- `docs/USAGE.md` 4.3 (tryby `--check-updates`, `--upgrade`, `--force`)
-- spec podprojektu 3 `2026-10-13-katalog-produktow-design.md` (grupy 6.1,
+- [`docs/USAGE.md` 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force) (tryby `--check-updates`, `--upgrade`, `--force`)
+- spec podprojektu 3 [`2026-10-13-katalog-produktow-design.md`](2026-10-13-katalog-produktow-design.md) (grupy 6.1,
   raport dostepnosci 4) i plany A-E z 2026-10-15
 
 ---
 
 ## 1. Cel i granice
 
-Magazyn (ADR-036) trzyma kazdy pobrany plik jako niezmienna wersje
+Magazyn ([ADR-036](../../DECISIONS.md#adr-036-versioned-store)) trzyma kazdy pobrany plik jako niezmienna wersje
 z sidecarem, a sciezka standardowa wskazuje najnowsza lokalna wersje.
 Z magazynu korzysta wiele projektow (analiz, modeli, raportow). Brakuje
 zapisu, ktorych danych uzyl konkretny projekt: gdy ktos pobierze nowsza
@@ -48,7 +48,7 @@ jesli je zmienilo albo wycofalo, odtworzenie tych samych bajtow wymaga
 kopii magazynu - Kartograf zglasza to bledem, nie podmienia danych po
 cichu.
 
-**Poza zakresem 0.8.0:** indeks "ktore projekty uzywaja pliku" (SCOPE
+**Poza zakresem 0.8.0:** indeks "ktore projekty uzywaja pliku" ([SCOPE](../../SCOPE.md)
 3.3: budowany lokalnie z manifestow, np. przez GUI webowe); usuwanie
 wersji z magazynu (Kartograf niczego nie usuwa); kopiowanie albo eksport
 danych projektu do innego katalogu; baza projektow i blokady
@@ -58,18 +58,18 @@ dlugotrwale; laczenie projektow.
 
 | # | Decyzja | Odrzucone warianty i powod |
 |---|---|---|
-| M1 | Jeden plik `kartograf-project.json` w katalogu projektu: JSON UTF-8, wciecie 2 spacje, stala kolejnosc kluczy, schema `kartograf-project/1`, scisla walidacja (nieznany klucz = blad) | SQLite w projekcie albo w magazynie: udzial sieciowy bez blokad zakresow bajtow, plik nieczytelny dla czlowieka (SCOPE 3.3); YAML/TOML: nowa zaleznosc do zapisu; wpisy projektow w sidecarach: sidecar jest niezmienny, a jeden plik sluzy wielu projektom; plik na zadanie: trudniej przegladac i przenosic |
+| M1 | Jeden plik `kartograf-project.json` w katalogu projektu: JSON UTF-8, wciecie 2 spacje, stala kolejnosc kluczy, schema `kartograf-project/1`, scisla walidacja (nieznany klucz = blad) | SQLite w projekcie albo w magazynie: udzial sieciowy bez blokad zakresow bajtow, plik nieczytelny dla czlowieka ([SCOPE 3.3](../../SCOPE.md#33-roadmap-to-v100)); YAML/TOML: nowa zaleznosc do zapisu; wpisy projektow w sidecarach: sidecar jest niezmienny, a jeden plik sluzy wielu projektom; plik na zadanie: trudniej przegladac i przenosic |
 | M2 | Zadanie = `command` (komenda grupy) + `options` (argumenty funkcji biblioteki tej komendy) + przypiete pliki (`path`, `version`, `label`, `sha256`, `size_bytes`, `role`, `unit`) | Sama lista plikow: nie odtworzy zadania; sama komenda: nie mowi, jakie bajty przyjeto; kopia sidecara w manifescie: dubel pochodzenia, ktore jest w magazynie; suma bajtow sidecara: kazde odtworzenie na nowym magazynie zapisuje nowy sidecar (`downloaded_at`), wiec dawaloby falszywe alarmy bez zmiany danych |
 | M3 | Jeden magazyn na projekt, jawnie z `init --output`; sciezka podana wzglednie zapisana wzglednie do katalogu projektu, bezwzgledna - bezwzglednie; przypiecia zawsze wzgledne do magazynu | Magazyn per zadanie: trudniej przenosic i weryfikowac; kopia danych w projekcie: miejsce i rozjazd wersji; tylko sciezki bezwzgledne: projekt nieprzenosny; domyslny `./data`: wartosc domyslna wplywajaca na dane |
-| M4 | `project add NAZWA <grupa> <komenda> [opcje]`: po nazwie zadania dokladnie ta komenda, ktora wpisuje sie po `kartograf` (ADR-039), parsowana tym samym parserem | Osobne flagi `project add --product ...`: druga gramatyka rozjezdzajaca sie z grupami; zapis surowej linii polecenia: biblioteka nie parsuje CLI (ADR-037); `kartograf elevation download ... --project P`: zmiana kazdej grupy zamiast jednego modulu grupy `project`; obowiazkowy separator `--`: zbedny (dozwolony) |
-| M5 | Komendy `init`, `add`, `remove`, `download`, `status`, `verify`; tryby aktualizacji jak w grupach: `download --check-updates`, `--upgrade`, `--force`; `--project KATALOG` domyslnie biezacy katalog; zadania podawane pozycyjnie | Osobne `check-updates`/`update`: drugie slownictwo dla trybow ADR-036 znanych z grup (USAGE 4.3); `--name ID`: dluzsze niz pozycyjna nazwa; obowiazkowe `--project`: kazde polecenie dluzsze, a typowa praca odbywa sie w katalogu projektu |
+| M4 | `project add NAZWA <grupa> <komenda> [opcje]`: po nazwie zadania dokladnie ta komenda, ktora wpisuje sie po `kartograf` ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)), parsowana tym samym parserem | Osobne flagi `project add --product ...`: druga gramatyka rozjezdzajaca sie z grupami; zapis surowej linii polecenia: biblioteka nie parsuje CLI ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)); `kartograf elevation download ... --project P`: zmiana kazdej grupy zamiast jednego modulu grupy `project`; obowiazkowy separator `--`: zbedny (dozwolony) |
+| M5 | Komendy `init`, `add`, `remove`, `download`, `status`, `verify`; tryby aktualizacji jak w grupach: `download --check-updates`, `--upgrade`, `--force`; `--project KATALOG` domyslnie biezacy katalog; zadania podawane pozycyjnie | Osobne `check-updates`/`update`: drugie slownictwo dla trybow [ADR-036](../../DECISIONS.md#adr-036-versioned-store) znanych z grup ([USAGE 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force)); `--name ID`: dluzsze niz pozycyjna nazwa; obowiazkowe `--project`: kazde polecenie dluzsze, a typowa praca odbywa sie w katalogu projektu |
 | M6 | Pierwsze pobranie przypina wszystkie pliki zadania naraz, tylko po pelnym sukcesie; `download` bez trybu nigdy nie zmienia przypiec, a brakujace przypiete pliki odtwarza wylacznie przy identycznej sumie; przepiecie tylko `--upgrade`/`--force`, zawsze calego zadania | Przypinanie czesci zadania: stan "pol zadania" trudny do zrozumienia i ponowienia; automatyczna aktualizacja przy `download`: niszczy odtwarzalnosc; przepiecie na najnowsza lokalna wersje przy odtwarzaniu: cicha zmiana danych |
 | M7 | `verify` = pelny SHA-256 kazdego przypietego pliku i zgodnosc z sidecarem wersji; `status` = istnienie i rozmiar, bez sieci i bez czytania danych | Zaufanie nazwie katalogu `<etykieta>_<sha8>` albo dowiazaniu: 8 znakow to nie dowod; `status` z siecia: wolny i zawodny offline |
-| M8 | `check_project` wywoluje `check_*` komendy (plan `UpdatePlan`) i porownuje go z przypieciem przez `PlanItem.local_sha256` | Ponowna interpretacja sygnalow (ETag, wydanie, skorowidz) w projekcie: dubel ADR-036; uzycie `PlanItem.status` wprost: dotyczy najnowszej wersji lokalnej, nie przypietej; zapis planu w manifescie: plan to chwilowa sonda |
+| M8 | `check_project` wywoluje `check_*` komendy (plan `UpdatePlan`) i porownuje go z przypieciem przez `PlanItem.local_sha256` | Ponowna interpretacja sygnalow (ETag, wydanie, skorowidz) w projekcie: dubel [ADR-036](../../DECISIONS.md#adr-036-versioned-store); uzycie `PlanItem.status` wprost: dotyczy najnowszej wersji lokalnej, nie przypietej; zapis planu w manifescie: plan to chwilowa sonda |
 | M9 | Brak komendy `project availability`: raport dostepnosci (plan A/B) sluzy wyborowi wariantu PRZED `project add`; wybrany wariant zostaje opcja zadania | `project availability NAZWA`: dubel komendy grupy dla jednego obszaru, uzaleznienie manifestu od planu A/B, mylenie dostepnosci ze swiezoscia; przypinanie raportu jak pliku: raport nie jest danymi |
 | M10 | Zapis atomowy (plik tymczasowy w katalogu projektu + `os.replace`) pod krotka blokada katalogowa `mkdir` tylko na czas odczyt-scalenie-zapis; scalanie per zadanie; zapis po kazdym zadaniu | SQLite i blokady zakresow bajtow: udzialy sieciowe; `os.replace` bez blokady: zgubione rownolegle dopisy; blokada na czas calego pobrania: godziny blokady dla zespolu; automatyczne przejmowanie starej blokady: ryzyko nadpisania aktywnego procesu |
 | M11 | Jedna pozycja na komende danych CLI w `kartograf/project/commands.py` (funkcja pobrania, `check_*`, rodzina wyniku) i `_task` w parserze komendy; nowy produkt w istniejacej komendzie nie zmienia projektu | Skaner katalogow magazynu per produkt; adapter per produkt; wyprowadzanie wynikow z nazw sciezek |
-| M12 | Operacje projektu domyslnie bez cache metadanych (`cache=False`); API przyjmuje lokalny `MetadataCache` | Domyslny `.kartograf_cache.db` w biezacym katalogu: katalog projektu bywa na udziale, a SQLite na udziale jest wykluczone (SCOPE 3.3) |
+| M12 | Operacje projektu domyslnie bez cache metadanych (`cache=False`); API przyjmuje lokalny `MetadataCache` | Domyslny `.kartograf_cache.db` w biezacym katalogu: katalog projektu bywa na udziale, a SQLite na udziale jest wykluczone ([SCOPE 3.3](../../SCOPE.md#33-roadmap-to-v100)) |
 
 ## 3. Projekt na dysku
 
@@ -164,7 +164,7 @@ jeszcze niepobrane.
 | `tasks[]` | zadania w kolejnosci dodania |
 | `tasks[].name` | nazwa zadania, unikalna: male litery, cyfry, `-`, `_`, zaczyna sie litera albo cyfra, do 64 znakow |
 | `tasks[].command` | komenda danych grupy (sekcja 5): `elevation download`, `imagery download`, `landcover download`, `soil download`, `soil hsg` oraz komendy `download` nowych grup |
-| `tasks[].options` | wybor danych: argumenty funkcji biblioteki tej komendy (nazwy = flagi CLI w `snake_case`, ADR-037) w postaci JSON - `bbox` jako lista 4 liczb plus `bbox_crs`, sciezki jako napisy, wartosci per kraj jako obiekt (`{"pl": "1m", "cz": "2m"}`), listy (np. `layers`) jako tablice. Tylko wartosci wybrane (bez `null` i `false`). Nigdy: `output_dir`, tryby aktualizacji, `plan`, `workers`, `cache`, `timeout`, wywolania zwrotne |
+| `tasks[].options` | wybor danych: argumenty funkcji biblioteki tej komendy (nazwy = flagi CLI w `snake_case`, [ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)) w postaci JSON - `bbox` jako lista 4 liczb plus `bbox_crs`, sciezki jako napisy, wartosci per kraj jako obiekt (`{"pl": "1m", "cz": "2m"}`), listy (np. `layers`) jako tablice. Tylko wartosci wybrane (bez `null` i `false`). Nigdy: `output_dir`, tryby aktualizacji, `plan`, `workers`, `cache`, `timeout`, wywolania zwrotne |
 | `tasks[].pinned_at` | chwila ostatniej zmiany przypiec (UTC, ISO 8601) albo `null` dla zadania niepobranego |
 | `tasks[].kartograf_version` | wersja Kartografa, ktora przypiela pliki, albo `null` |
 | `tasks[].geometry_sha256` | tylko przy `options.geometry`, od pierwszego przypiecia: `{nazwa pliku: sha256}` plikow geometrii (GPKG: jeden plik; SHP: obecne z `.shp`, `.shx`, `.dbf`, `.prj`) |
@@ -206,8 +206,8 @@ innego projektu); manifest mowi, ktore zadanie projektu go WYBRALO.
 
 ### 4.1 Przeglad
 
-Grupa `kartograf project` (ADR-039: jeden modul grupy). Kazda komenda
-tlumaczy argumenty na jedna funkcje biblioteki (ADR-037). Wszystkie
+Grupa `kartograf project` ([ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type): jeden modul grupy). Kazda komenda
+tlumaczy argumenty na jedna funkcje biblioteki ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)). Wszystkie
 przyjmuja `--project KATALOG` (domyslnie biezacy katalog); nazwy zadan
 podaje sie pozycyjnie, bez nazw = wszystkie zadania w kolejnosci
 z manifestu.
@@ -269,7 +269,7 @@ kartograf project verify --project ~/projekty/wisla
 ```
 
 Przykladowe wydruki (tekst ilustracyjny; ostateczny ustala implementacja,
-slownictwo jak w USAGE 4.3):
+slownictwo jak w [USAGE 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force)):
 
 ```text
 $ kartograf project download
@@ -432,7 +432,7 @@ Dla kazdego wybranego zadania, po kolei; manifest zapisywany po kazdym
 zadaniu (przerwanie nie gubi zadan juz przypietych):
 
 1. **Zadanie niepobrane:** wywolanie funkcji biblioteki komendy z
-   `update=None` (ADR-036: wersje lokalne sa uzywane, brakujace
+   `update=None` ([ADR-036](../../DECISIONS.md#adr-036-versioned-store): wersje lokalne sa uzywane, brakujace
    pobierane). Pelny sukces -> przypiecie wszystkich plikow wyniku naraz
    (`pinned_at`, `kartograf_version`, `geometry_sha256`). Brak pelnego
    sukcesu -> nic nie jest przypinane, zadanie `failed`; pobrane pliki
@@ -473,14 +473,14 @@ publikacji nowszego lotu odtworzenie na pustym magazynie pobierze nowszy
 lot i skonczy sie bledem "inna tresc" (dane sa bezpieczne, ale trzeba
 kopii magazynu albo `--upgrade`). Kto chce odtwarzac bez kopii magazynu,
 zapisuje wariant w zadaniu (`--year`, w razie potrzeby rozdzielczosc
-i uklad) - dokumentacja (USAGE) podaje to jako zalecenie. Projekt nie ma
+i uklad) - dokumentacja ([USAGE](../../USAGE.md)) podaje to jako zalecenie. Projekt nie ma
 wiedzy o lotach poszczegolnych produktow i nie zgaduje roku za
 uzytkownika.
 
 ### 4.7 `project download --upgrade` i `--force`
 
-- Wywolanie biblioteki z `update="upgrade"` albo `"force"` (ADR-036,
-  USAGE 4.3): `--upgrade` pobiera tylko tam, gdzie sygnal zrodla wskazuje
+- Wywolanie biblioteki z `update="upgrade"` albo `"force"` ([ADR-036](../../DECISIONS.md#adr-036-versioned-store),
+  [USAGE 4.3](../../USAGE.md#43-versions-modes-and-update-plan---check---upgrade---force)): `--upgrade` pobiera tylko tam, gdzie sygnal zrodla wskazuje
   nowsza tresc (tor bez sygnalu zostaje przy wersji lokalnej z `Info:`
   o `--force`); `--force` pobiera wszystko ponownie (ta sama tresc =
   bez nowej wersji).
@@ -525,7 +525,7 @@ przypieciem po sciezce standardowej (`segment/hierarchy/name` pozycji
 
 Kod wyjscia: 1 przy `check_failed` albo bledzie zadania, inaczej 0 (jak
 `--check-updates` grup). Projekt nie interpretuje sam sygnalow (ETag,
-wydanie, rekord skorowidza) - robi to `check_*` wg ADR-036.
+wydanie, rekord skorowidza) - robi to `check_*` wg [ADR-036](../../DECISIONS.md#adr-036-versioned-store).
 
 Zadanie z jawnym wyborem roku (`year`) jest `aktualne`, nawet gdy
 istnieje nowszy rocznik: wybor jest czescia zadania. O innych wariantach
@@ -626,7 +626,7 @@ Nowe kody `Notice` projektu (np. zmieniona geometria przy
 - System plikow projektu musi wspierac atomowe `mkdir` i `rename`
   (lokalne dyski, NFS, SMB je wspieraja); zadnej bazy SQLite ani blokad
   zakresow bajtow na udziale. Magazyn nadal wymaga dowiazan twardych
-  (ADR-036 D22).
+  ([ADR-036](../../DECISIONS.md#adr-036-versioned-store) D22).
 
 ## 5. Integracja z komendami danych (istniejace i plany A-E)
 
@@ -666,14 +666,14 @@ oraz zbior dozwolonych opcji rowny flagom danych komendy w CLI.
   `_task` (nizej); (4) dodac test jednego zadania projektu dla nowej
   rodziny wyniku. Kolejnosc scalania z planami C-E jest dowolna: kto
   scala sie pozniej, dopisuje pozycje.
-- **CLI (uzupelnienie ADR-039):** parser kazdej komendy danych ustawia,
+- **CLI (uzupelnienie [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)):** parser kazdej komendy danych ustawia,
   obok `_handler`, `_task`: funkcje `argparse.Namespace -> dict`
   zwracajaca argumenty biblioteki tej komendy bez `output_dir`, trybow
   i opcji uruchomienia - to samo tlumaczenie, ktorego uzywa `_handler`
   (jedno miejsce). `project add` parsuje komende parserem glownym,
   bierze `_task` i nazwe komendy z przestrzeni nazw argparse.
 - Plik bez sidecara wersji nie moze byc przypiety (`verify` opiera sie na
-  nim); zasada magazynu ADR-036 to gwarantuje.
+  nim); zasada magazynu [ADR-036](../../DECISIONS.md#adr-036-versioned-store) to gwarantuje.
 
 ## 6. Kryteria akceptacji
 
@@ -710,7 +710,7 @@ oraz zbior dozwolonych opcji rowny flagom danych komendy w CLI.
 9. Dwa procesy `download` roznych zadan tego samego projektu nie gubia
    swoich przypiec; tego samego zadania - jeden konczy sie bledem bez
    nadpisania; przerwanie przy zapisie zostawia poprawny manifest.
-10. CLI = API (ADR-037): `project` z kazda komenda daje te same
+10. CLI = API ([ADR-037](../../DECISIONS.md#adr-037-cli-and-api-consistency)): `project` z kazda komenda daje te same
     przypiecia, statusy, `Notice` i bledy co funkcje biblioteki; operacje
     projektu nie tworza `.kartograf_cache.db` w katalogu projektu.
 11. Kazda nowa grupa planow C-E przed scaleniem ma pozycje w

@@ -1,10 +1,10 @@
 # Fala naprawcza B — implementacja (2026-10-06)
 
 Galaz `fix/review-2026-10-06` (worktree `Kartograf-fix`), baza `97175ff`
-(fala A). Kontrakt: `cykl-e2e.md` E12-E17 (wersja z `develop` `21d4e84`;
+(fala A). Kontrakt: [`cykl-e2e.md`](cykl-e2e.md) E12-E17 (wersja z `develop` `21d4e84`;
 w tej galezi plik jest jeszcze w wersji sprzed E12), raporty
-`e2e-a-nmt.md`, `e2e-b-orto-laz-wycinek.md`, `review-1-duplikacje.md` (D3),
-`review-2-deklaracje.md` (N3). Kazde zadanie TDD: test czerwony na kodzie
+[`e2e-a-nmt.md`](e2e-a-nmt.md), [`e2e-b-orto-laz-wycinek.md`](e2e-b-orto-laz-wycinek.md), [`review-1-duplikacje.md`](review-1-duplikacje.md) (D3),
+[`review-2-deklaracje.md`](review-2-deklaracje.md) (N3). Kazde zadanie TDD: test czerwony na kodzie
 bazowym z wlasciwego powodu -> minimalna zmiana -> zielony -> mutacja
 (zepsucie naprawy) -> test znow czerwony -> przywrocenie.
 
@@ -18,7 +18,7 @@ bazowym z wlasciwego powodu -> minimalna zmiana -> zielony -> mutacja
   's/:[0-9]+: /: /' | sort`) **identyczna** z baza `97175ff` (`diff` pusty).
   Po B2 byl 33. blad (`_partial_sheets` dostawal `Any | None`) — naprawiony
   commitem `0362b42`.
-- `docs/DECISIONS.md` nietkniety (CRLF zachowane).
+- [`docs/DECISIONS.md`](../../DECISIONS.md) nietkniety (CRLF zachowane).
 
 ## Tabela mutacji
 
@@ -63,8 +63,8 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
 - **Przed:** 3 failed — `('orto', 'pl_1992') != ('orto', 'pl_1992_cir')`
   (CIR dostawal sciezke RGB, skip zwracal RGB).
 - **Po:** passed.
-- **Docs:** ARCHITECTURE sekcja 3 (drzewo, tabela deskryptorow, nowa regula
-  segmentow 5), CLAUDE.md "Uklad data/", CHANGELOG.
+- **Docs:** [ARCHITECTURE sekcja 3](../../ARCHITECTURE.md#3-data-contracts) (drzewo, tabela deskryptorow, nowa regula
+  segmentow 5), CLAUDE.md "Uklad data/", [CHANGELOG](../../CHANGELOG.md).
 - **Commit:** `dd5ae69` fix(orto): wariant koloru w segmencie storage — CIR nie dzieli sciezki z RGB
 
 ## B2 (E13) — niepelny arkusz widoczny
@@ -118,7 +118,7 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
   -> `test_force_passes_refresh_cache_to_provider_factory` (cache jest
   `MetadataCache` z `_refresh is True`, zamkniety po zadaniu). Kontrakt N6
   "`--force` = `None`" zmieniony swiadomie zgodnie z E14.
-- **Docs:** CLAUDE.md (Skorowidz GUGiK), ARCHITECTURE 4.1, SCOPE, CHANGELOG.
+- **Docs:** CLAUDE.md (Skorowidz GUGiK), [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto), [SCOPE](../../SCOPE.md), [CHANGELOG](../../CHANGELOG.md).
 - **Commit:** `60eaeb1` fix(cache): --force odswieza cache rekordow zamiast go pomijac
 
 ## B4 (E15) — skip
@@ -141,8 +141,8 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
   pusty stderr przy skip; `all_nodata=False`).
 - **Po:** passed.
 - **Docs:** CLAUDE.md (zdanie "skipped nie czyta ponownie rastra" zastapione
-  opisem odtwarzania z sidecara), ARCHITECTURE (tabela `extra`, krok 4 4.3),
-  CHANGELOG.
+  opisem odtwarzania z sidecara), [ARCHITECTURE](../../ARCHITECTURE.md) (tabela `extra`, krok 4 4.3),
+  [CHANGELOG](../../CHANGELOG.md).
 - **Commit:** `f545c11` fix(cli): skip mowi o skip; pusty wycinek zapisany w sidecarze
 
 ## B5 (E16) — LAZ `request.year`/`min_density`
@@ -152,9 +152,9 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
 - **Test:** `tests/test_cli.py::TestLazSidecarRequestFilters` (z filtrami
   -> `year == 2023`, `min_density == 13`; bez filtrow -> brak kluczy).
 - **Przed:** 1 failed (`KeyError: 'year'`). **Po:** passed.
-- **Docs:** CLAUDE.md (LAZ --year) i ARCHITECTURE 4.7: `gestosc` /
+- **Docs:** CLAUDE.md (LAZ --year) i [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz): `gestosc` /
   `--min-density` to wartosc nominalna z WFS (`char_przestrz`), faktyczna
-  bywa kilkukrotnie wyzsza (~119 pkt/m2 przy nominale 15). CHANGELOG.
+  bywa kilkukrotnie wyzsza (~119 pkt/m2 przy nominale 15). [CHANGELOG](../../CHANGELOG.md).
 - **Commit:** `aab9628` fix(laz): sidecar request zapisuje --year i --min-density
 
 ## B6 (N3) — timeout GetCapabilities
@@ -211,7 +211,7 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
 - **Swiadoma zmiana testow:** `TestLazTileUklad` — 4 testy kaskady
   (`crs=None` -> godlo, `EPSG:2180` -> godlo, fallback `2000`) zastapione
   parametryzowanym `test_unrecognized_crs_is_an_error_not_a_guess`.
-- **Docs:** ARCHITECTURE 4.7 i tabela wymiarow `{uklad}`, CHANGELOG
+- **Docs:** [ARCHITECTURE 4.7](../../ARCHITECTURE.md#47-laz-lidar-point-clouds-pl-and-cz) i tabela wymiarow `{uklad}`, [CHANGELOG](../../CHANGELOG.md)
   (BREAKING).
 - **Commit:** `4594a87` fix(sources)!: jeden parser ukladu GUGiK — parse_pl_uklad (D3)
 
@@ -248,7 +248,7 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
 
 1. **B1 — sufiks na koncu segmentu.** `FileStorage(variant=)` dokleja
    `_<wariant>` na koniec segmentu, a nie przed `_<vcrs>`. Dzis tylko orto
-   uzywa wariantu, a szablon orto nie ma `{vcrs}`, wiec kolejnosc ADR-026
+   uzywa wariantu, a szablon orto nie ma `{vcrs}`, wiec kolejnosc [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)
    `<kraj>_<uklad>[_<wariant>][_<vcrs>]` jest zachowana; docstring to mowi.
    Ogolna wstawka przed `{vcrs}` nie dzialalaby z `subdir` juz rozwiazanym
    przez `resolve_subdir(vertical_crs=)` w managerze — pominieta jako
@@ -271,7 +271,7 @@ Wszystkie mutacje przywrocone (`git status` czysty po kazdej).
    NIE jest tolerowana (`pl-2000:s6` odrzucone) — w danych nie wystepuje.
 6. **B8 — brak prefiksu `Warning:`** (wyzej). CLAUDE.md opisuje stan
    faktyczny zamiast deklaracji z zadania.
-7. **`cykl-e2e.md` w tej galezi jest w wersji sprzed E8-E18** (commity
+7. **[`cykl-e2e.md`](cykl-e2e.md) w tej galezi jest w wersji sprzed E8-E18** (commity
    `ae89a73`, `21d4e84` sa tylko na `develop`); kontrakt czytany z
    `develop`. Raport nie konfliktuje (nowy plik).
 8. **Fixtury:** dodana tylko jedna (`tests/fixtures/gugik_asc/...`, B8).

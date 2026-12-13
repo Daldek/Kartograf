@@ -5,7 +5,7 @@ Weryfikator: V1. Galaz: `fix/release-0.7.0-audit`. Zaden plik repo nie zostal zm
 **Stan srodowiska (istotny dla A1-2):** `pyproj 3.7.2`,
 `PROJ_DATA=.venv/.../pyproj/proj_dir/share/proj`, `network: False`,
 **zero plikow `*.tif` z siatkami** w katalogu danych PROJ. To wyjasnia, dlaczego E2E z
-2026-08-11 (`docs/research/2026-08-11-etap1-e2e.md`) przechodzil na tej maszynie i nadal
+2026-08-11 ([`docs/research/2026-08-11-etap1-e2e.md`](../2026-08-11-etap1-e2e.md)) przechodzil na tej maszynie i nadal
 przechodzi — sprzecznosci z A1-2 nie ma. Reprodukcje A1-2 wykonalem po skopiowaniu
 `sk_gku_JTSK03_to_JTSK.tif` (183 kB, cdn.proj.org) do `~/.local/share/proj/` i **usunalem
 plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local/share/proj`
@@ -43,7 +43,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   (~20 linii kodu + testy). Ryzyko regresji: niskie — `find_sheets_for_bbox` nie uzywa tej
   sciezki (liczy siatke matematycznie), wiec tryby `--bbox`/`--geometry` sa nietkniete;
   zmienia sie wynik `get_parent`/`get_children`/`get_all_descendants`/`parse --hierarchy`
-  wylacznie dla poziomow 1:1M i 1:500k (odnotowac w CHANGELOG).
+  wylacznie dla poziomow 1:1M i 1:500k (odnotowac w [CHANGELOG](../../CHANGELOG.md)).
 
 ### A1-2 — Brak `probe_point` w politykach produkcyjnych: przy siatkach PROJ pobranie CZ wybiera operacje zwracajaca inf
 - Werdykt: CONFIRMED
@@ -94,7 +94,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
 - Uzasadnienie: blad realny i odtworzony, ale zasieg wezszy niz sugeruje raport i awaria jest
   **glosna** (traceback, kod != 0), nie cicha: brak `bbox` dotyczy wylacznie POINT/POINTZ/POINTM;
   MultiPoint, Polyline i Polygon maja `bbox` (sprawdzone). Nie ma decyzji projektowej, ktora by
-  to tlumaczyla — ADR-015 wprost zaklada `shape.bbox` jako uniwersalne ("pyshp czyta .shp
+  to tlumaczyla — [ADR-015](../../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) wprost zaklada `shape.bbox` jako uniwersalne ("pyshp czyta .shp
   natywnie (shape.bbox)"), a SCOPE/README obiecuja SHP bez zastrzezen. Dlatego Important, nie
   Critical.
 - Naprawa przed wydaniem 0.7.0: TAK
@@ -119,7 +119,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
 - Uzasadnienie: fakt potwierdzony na zywo, ale to awaria glosna i sciezka **wylacznie
   biblioteczna**: `grep` pokazuje, ze `provider.download_bbox` woła tylko galaz CZ
   (`cli/download_cmd.py:1181`), a PL `--bbox` idzie przez skorowidz + OpenData. Dokumentacja
-  (README:89-91, PRD:104/146/175, CLAUDE.md "Ograniczenia") o wycofaniu endpointu milczy, wiec
+  (README:89-91, [PRD](../../PRD.md):104/146/175, CLAUDE.md "Ograniczenia") o wycofaniu endpointu milczy, wiec
   poprawka docs jest obowiazkowa niezaleznie od zakresu kodu.
 - Naprawa przed wydaniem 0.7.0: TAK
 - Zakres naprawy: (1) `kartograf/sources/registry.py:80-85` — kanal WCS zawezic do
@@ -143,7 +143,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   ```
 - Uzasadnienie: `_parse_gpkg_envelope` zwraca `None` dla `envelope_type == 0`, a GDAL/QGIS
   zapisuja punkty wlasnie tak (obwiednia w naglowku GPKG jest opcjonalna wg specyfikacji).
-  Komunikat jest nieprawdziwy — geometria istnieje. ADR-015 przyznaje, ze parsowanie obwiedni
+  Komunikat jest nieprawdziwy — geometria istnieje. [ADR-015](../../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) przyznaje, ze parsowanie obwiedni
   "jest kruche", ale nie deklaruje pominiecia punktow jako decyzji, wiec to luka, nie design.
 - Naprawa przed wydaniem 0.7.0: TAK
 - Zakres naprawy: `kartograf/core/geometry.py:62-63` — gdy `envelope_type == 0`, odczytac
@@ -162,13 +162,13 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
 - Uzasadnienie: fakt potwierdzony, ale skutek zerowy w runtime — pole jest martwe. Zrodlo
   rozjazdu jest udokumentowane: spec etapu 1
   (`docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md:175`) przewidywala
-  `server_reprojection=True`, a errata z 2026-08-18 (tamze, pkt 1) i ADR-024 (DECISIONS.md:654)
+  `server_reprojection=True`, a errata z 2026-08-18 (tamze, pkt 1) i [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) ([DECISIONS.md](../../DECISIONS.md):654)
   te sciezke uniewaznily — deskryptora przy erracie nie poprawiono. Skoro deskryptor jest wg
-  ADR-022 zrodlem prawdy dla etapu 2 (DE/SK), warto poprawic, ale to nie jest blad
+  [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) zrodlem prawdy dla etapu 2 (DE/SK), warto poprawic, ale to nie jest blad
   uzytkownika — stad Minor.
 - Naprawa przed wydaniem 0.7.0: TAK
 - Zakres naprawy: `kartograf/sources/registry.py:240,281` -> `server_reprojection=False` +
-  `notes` ("serwer potrafi `imageSR`, ale ADR-024 zabrania — reprojekcja lokalna"); korekta
+  `notes` ("serwer potrafi `imageSR`, ale [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zabrania — reprojekcja lokalna"); korekta
   asercji `tests/test_sources_registry.py:190,216`. Rozmiar: S (<10 linii). Ryzyko regresji:
   niskie (pole bez konsumenta).
 
@@ -184,8 +184,8 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   ```
 - Uzasadnienie: `_bboxes_intersect` (`<`) traktuje styk jako przeciecie (co utrwala
   `tests/test_sheet_parser.py:916 test_touching_edge`), a `_find_1m_sheets`/`_find_200k_sheets`
-  robia odwrotnie sztuczka `-1e-10`. W DECISIONS.md nie ma decyzji o konwencji krawedzi —
-  ADR-010 opisuje tylko algorytm — wiec to niespojnosc, nie design. Skutek praktyczny:
+  robia odwrotnie sztuczka `-1e-10`. W [DECISIONS.md](../../DECISIONS.md) nie ma decyzji o konwencji krawedzi —
+  [ADR-010](../../DECISIONS.md#adr-010-the-find_sheets_for_bbox-algorithm--hierarchical-clipping-without-wfs) opisuje tylko algorytm — wiec to niespojnosc, nie design. Skutek praktyczny:
   2-4x wiecej plikow ASC dla bboxa wyrownanego do siatki, a taki bbox produkuje sam
   `SheetParser.get_bbox()`.
 - Naprawa przed wydaniem 0.7.0: TAK
@@ -197,7 +197,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   porazka to `test_touching_edge`, ktory trzeba przepisac; po zmianie bbox `N-34-130-D` daje
   dokladnie 4 arkusze, a bbox `N-34-130-D-d-2-4` — 1. Test przypinajacy: te dwa przypadki.
   Rozmiar: S (<20 linii). Ryzyko regresji: srednie — zmienia sie widoczny wynik publicznej
-  `find_sheets_for_bbox` (wpis do CHANGELOG jako zmiana zachowania).
+  `find_sheets_for_bbox` (wpis do [CHANGELOG](../../CHANGELOG.md) jako zmiana zachowania).
 
 ### A1-8 — Etykiety skal PL-1992 sa przesuniete o jeden poziom wzgledem GUGiK
 - Werdykt: CONFIRMED
@@ -215,7 +215,7 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   jako `1:200000`, wiec brakuje w hierarchii prawdziwego poziomu 1:200000. Zmiana etykiet
   lamie publiczne API, CLI (`--scale`) i cala dokumentacje, wiec do 0.7.0 tylko opis.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: docstring `SheetParser` + `docs/SCOPE.md` (sekcja o godlach) — jawna nota
+- Zakres naprawy: docstring `SheetParser` + [`docs/SCOPE.md`](../../SCOPE.md) (sekcja o godlach) — jawna nota
   "etykiety skal Kartografu sa o jeden poziom drobniejsze niz nomenklatura GUGiK: 7-czlonowe
   godlo = modul archiwizacji 1:5000, 3-czlonowe = arkusz 1:100000", plus zapowiedz aliasow w
   kolejnej wersji major. Test przypinajacy: brak (docs). Rozmiar: S. Ryzyko regresji: zadne.
@@ -230,14 +230,14 @@ plik po kazdym tescie** — srodowisko zostawiam w stanie zastanym (`ls ~/.local
   grep "product=" kartograf/cli/download_cmd.py, download/manager.py:186
     -> produkcyjnie tylko nmpt/orto/laz/subdir(CZ) albo resolution; nigdy nmt_2000_*
   ```
-- Uzasadnienie: rozjazd realny. Sprostowanie do raportu: obietnica jest w **ADR-017**
+- Uzasadnienie: rozjazd realny. Sprostowanie do raportu: obietnica jest w **[ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection)**
   (`docs/DECISIONS.md:299`, "FileStorage: podkatalog `nmt_2000_1m` dla PL-2000 arkuszy"),
-  nie w ADR-018 (ten dotyczy ThreadPoolExecutor); `docs/CHANGELOG.md:342` powtarza obietnice.
+  nie w [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads) (ten dotyczy ThreadPoolExecutor); `docs/CHANGELOG.md:342` powtarza obietnice.
   Skutek jest wylacznie organizacyjny — nazwy plikow PL-2000 (z kropkami) nie koliduja z
   PL-1992 (z myslnikami), wiec nic sie nie nadpisuje.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: `kartograf/download/storage.py:31-33` (docstring), `docs/CHANGELOG.md:342`
-  i konsekwencje ADR-017 — opisac stan faktyczny (PL-2000 w `nmt_<res>`), ewentualnie dopisac,
+  i konsekwencje [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) — opisac stan faktyczny (PL-2000 w `nmt_<res>`), ewentualnie dopisac,
   ze rozdzielenie katalogow jest odlozone. Wariant kodowy (dispatch w `FileStorage._subdir`
   przez `parser_registry.detect_system(godlo)`) jest rowniez maly (S), ale zmienia uklad
   katalogow u istniejacych uzytkownikow (istniejace pliki przestaja byc widziane przez

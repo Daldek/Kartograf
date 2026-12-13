@@ -2,16 +2,16 @@
 
 **Data:** 2026-10-10
 **Status:** decyzje w sekcji 0 (rozmowa 2026-10-10); WDROZONY 2026-10-10 na
-galezi `feat/silent-defaults` (ADR-034; raport
-`docs/research/2026-10-10-silent-defaults/raport.md`), merge do `develop`
+galezi `feat/silent-defaults` ([ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid); raport
+[`docs/research/2026-10-10-silent-defaults/raport.md`](../../research/2026-10-10-silent-defaults/raport.md)), merge do `develop`
 po decyzji uzytkownika
 **Wersja docelowa:** 0.7.2 (galaz `feat/silent-defaults` z `develop`)
 **Dokumenty zrodlowe:**
-- backlog `docs/PROGRESS.md` "Do 0.7.2" pozycja (d) i "Ryzyko KRON86 3"
-- pomiar `docs/research/2026-10-10-wcs-limits/raport.md` (limity, siatka,
+- backlog [`docs/PROGRESS.md`](../../PROGRESS.md) "Do 0.7.2" pozycja (d) i "Ryzyko KRON86 3"
+- pomiar [`docs/research/2026-10-10-wcs-limits/raport.md`](../../research/2026-10-10-wcs-limits/raport.md) (limity, siatka,
   skladanie kawalkow, pogranicze WCS GUGiK KRON86)
-- ADR-023 pkt 4-5 (prostokatne obwiednie krajow, `--country auto`),
-  ADR-024 (zakaz serwerowego przesuniecia tresci, kotwica NW), ADR-027
+- [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4-5 (prostokatne obwiednie krajow, `--country auto`),
+  [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (zakaz serwerowego przesuniecia tresci, kotwica NW), [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)
   (wycinek PL z arkuszy), pomiary CUZK 2026-09-29 (limit exportImage
   ~8 Mpx, budzet 4 Mpx)
 
@@ -30,13 +30,13 @@ po decyzji uzytkownika
 
 ## 1. Kontekst i cel
 
-Inwentaryzacja wartosci domyslnych (PROGRESS, backlog 0.7.2) znalazla trzy
+Inwentaryzacja wartosci domyslnych ([PROGRESS](../../PROGRESS.md), backlog 0.7.2) znalazla trzy
 miejsca, w ktorych domyslny wybor dzieje sie bez widocznego sladu:
 
 1. `--country auto` dla obszaru PL+CZ bez `--vertical-crs` daje PL
    w EVRF2007 (EPSG:9651) i CZ w Bpv (EPSG:8357); roznica ok.
-   0,11-0,15 m; w runtime brak komunikatu (tylko ARCHITECTURE 4.6,
-   USAGE 1.4; sidecary oznaczaja uklad poprawnie).
+   0,11-0,15 m; w runtime brak komunikatu (tylko [ARCHITECTURE 4.6](../../ARCHITECTURE.md#46-dispatch-per-country---country-auto),
+   [USAGE 1.4](../../USAGE.md#14-czechia-cuzk); sidecary oznaczaja uklad poprawnie).
 2. GPKG z wieloma warstwami bez `--layer` — obszar zadania z pierwszej
    warstwy, slad tylko w `logger.info` (domyslnie niewidoczny).
 3. `mosaic_and_crop(dtype=None)` bierze typ pierwszego zrodla (`merge`).
@@ -56,7 +56,7 @@ i jest gotowy dla (a).
 
 - Zmiana domyslnego ukladu wysokosci przy `--country auto` (D-U1).
 - Wymaganie `--layer` (D-U2; kandydat do 0.8.0).
-- Wycinki PL `--target-crs` z WCS, nodata WCS, wybor lotu WCS vs ADR-028,
+- Wycinki PL `--target-crs` z WCS, nodata WCS, wybor lotu WCS vs [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource),
   odpowiedzi multipart `image/x-aaigrid`, naprawa NMPT `download_bbox`
   (D-U6) — wszystko w (a). W (d) wycinek PL dalej sklada arkusze.
 - Usuniecie parametrow arkuszowych z publicznego `mosaic_and_crop`
@@ -71,7 +71,7 @@ i jest gotowy dla (a).
 
 | Element | Dzis | Gdzie |
 |---|---|---|
-| Podzial obszaru | `_dispatch_area(args, bbox, filepath=None)`: kraje z `_countries_for_bbox` (prostokaty ADR-023 pkt 4), czesci `_country_bbox`, komunikaty przyciecia `_print_clipping_info` w jednym bloku PRZED pobraniem, potem petla CZ -> PL | `cli/download_cmd.py:702-822` |
+| Podzial obszaru | `_dispatch_area(args, bbox, filepath=None)`: kraje z `_countries_for_bbox` (prostokaty [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4), czesci `_country_bbox`, komunikaty przyciecia `_print_clipping_info` w jednym bloku PRZED pobraniem, potem petla CZ -> PL | `cli/download_cmd.py:702-822` |
 | Tryby | `--bbox` (`cmd_download` :1371) i `--geometry` (`_cmd_download_geometry` :2464); godlo wyznacza kraj sam | jw. |
 | Domyslny uklad PL | `_resolve_pl_sentinels`: `args.vertical_crs = ... or "EVRF2007"` na KOPII args w galezi PL | `:395` |
 | Domyslny uklad CZ | `_cmd_download_cz`: `vertical_crs = args.vertical_crs or "Bpv"` | `:2349` |
@@ -97,7 +97,7 @@ i jest gotowy dla (a).
 
 ### 2.3 Swiadomy kompromis
 
-Obwiednie krajow sa prostokatne (ADR-023 pkt 4): zadanie lezace w calosci
+Obwiednie krajow sa prostokatne ([ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) pkt 4): zadanie lezace w calosci
 w Polsce, ale w prostokacie CZ (np. Katowice, Opole), dostaje czesc CZ
 i ten komunikat, choc czesc CZ moze byc w calosci nodata (istniejacy
 `Warning:` N2 `_warn_cz_all_nodata`). Komunikat nie zgaduje tresci —
@@ -247,7 +247,7 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
   (zrodla otwierane po jednym — bez zmiany).
 - `dtype` podany — jak dzis (VRT z wymuszonym typem).
 - Zrodla jednego typu — bez zmian (CUZK, kawalki WCS, wycinek PL).
-- Docstring i CHANGELOG `### Zmienione`: dotad typ pierwszego zrodla
+- Docstring i [CHANGELOG](../../CHANGELOG.md) `### Zmienione`: dotad typ pierwszego zrodla
   (np. obciecie float do int bez sladu), teraz blad; wolajacy z mieszanymi
   typami podaje `dtype=`.
 - Docstring modulu `mosaic.py`: konsumenci = skladanie kawalkow
@@ -310,13 +310,13 @@ def fetch_chunks(chunks: Sequence[Chunk], bbox: BBox, output_path: Path,
 odpowiedzi i miejsce na siatke EVRF2007 (`WCS_GRID` per uklad, gdy
 endpoint wroci). Do rozstrzygniecia w specu (a), nie tutaj: nodata WCS
 (0,0 poza pokryciem i w danych waznych), kompozycja lotow serwera vs
-ADR-028 (Zulawy, Terespol — raport pkt 8), odpowiedz multipart
+[ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (Zulawy, Terespol — raport pkt 8), odpowiedz multipart
 `image/x-aaigrid` (EVRF2007, NMPT), los wycinka z arkuszy i parametrow
 arkuszowych `mosaic_and_crop`.
 
 ## 5. Dokumentacja
 
-- `docs/DECISIONS.md` (CRLF): **ADR-034 "Wspolny mechanizm zapytan
+- [`docs/DECISIONS.md`](../../DECISIONS.md) (CRLF): **[ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) "Wspolny mechanizm zapytan
   obszarowych (kawalki na siatce zrodla)"** — kontekst (CUZK `_tile_grid`,
   GUGiK jedno zapytanie, pomiar 2026-10-10), decyzje (4.3-4.6: siatka
   zrodla + wyrownanie na zewnatrz, budzet niezawodnosci 16 Mpx GUGiK /
@@ -325,20 +325,20 @@ arkuszowych `mosaic_and_crop`.
   docelowa droga wycinkow — D-U3; rownolegle kawalki — niestabilny host;
   wyrownanie do siatki uslugi CUZK — research-cz 2026-09-29 pkt 2, poza
   zakresem), skutki (NMT bbox +< 1 px, CUZK bez zmian, (a) korzysta).
-  Wiersz w indeksie. Uzupelnienie ADR-023 (CUZK: kawalkowanie w
+  Wiersz w indeksie. Uzupelnienie [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (CUZK: kawalkowanie w
   `transport/chunks.py`).
-- `docs/ARCHITECTURE.md`: 2 (modul `transport/chunks.py`), 4.2 (WCS
+- [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md): 2 (modul `transport/chunks.py`), 4.2 (WCS
   `download_bbox`: siatka, kawalki, walidacja), 4.5 (CUZK: kawalkowanie
   przez `transport/chunks.py`), 4.6 (`Info:` d1), opis `--geometry`
   (d2; tam, gdzie opisany wybor warstwy).
-- `docs/USAGE.md` (z diakrytykami): `--geometry`/`--layer` (Info przy
+- [`docs/USAGE.md`](../../USAGE.md) (z diakrytykami): `--geometry`/`--layer` (Info przy
   wielu warstwach), pogranicze `--country auto` (Info d1).
 - `--help`: `--layer` (3 podkomendy).
-- `docs/CHANGELOG.md` `[0.7.2]`: `### Dodane` (`Info:` d1, d2;
+- [`docs/CHANGELOG.md`](../../CHANGELOG.md) `[0.7.2]`: `### Dodane` (`Info:` d1, d2;
   kawalkowanie WCS NMT), `### Zmienione` (`mosaic_and_crop` mieszane typy
   = blad; NMT `download_bbox` wyrownanie do siatki; `logger.warning`
   warstwy GPKG), `### Naprawione` (WCS bez walidacji tresci).
-- `docs/PROGRESS.md`: backlog (d) [x] po merge; "Ryzyko KRON86 3" [x]
+- [`docs/PROGRESS.md`](../../PROGRESS.md): backlog (d) [x] po merge; "Ryzyko KRON86 3" [x]
   (komunikat).
 
 ## 6. Testy i weryfikacja

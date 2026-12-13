@@ -88,7 +88,7 @@ wlasny `_get_opendata_url`, ale nigdy nie rzuca `NoCoverageError` (jedyne
 **Testy** (`tests/test_gugik_provider.py`):
 - `:459` `_OGC_EXCEPTION_REPORT` — raport w ksztalcie MapServera WMS 1.3.0 z komunikatem
   "Invalid layer(s) given in the LAYERS parameter" (tresc, ktora GUGiK zwracal naprawde
-  na GetFeatureInfo o nieaktualna warstwe — CHANGELOG 0.7.0; kodu HTTP i Content-Type
+  na GetFeatureInfo o nieaktualna warstwe — [CHANGELOG](../../CHANGELOG.md) 0.7.0; kodu HTTP i Content-Type
   realnej odpowiedzi nikt nie zapisal — komentarz w fixturze); `:477` fixture 200.
 - (a) `:574` `test_ogc_exception_report_on_all_layers_is_service_failure` — 3 warstwy
   z raportem -> `DownloadError` z "unavailable", `not isinstance(NoCoverageError)`,
@@ -144,7 +144,7 @@ kanoniczna — dokladnie to, co dotad dawala transformacja tozsamosciowa dla
 0,0024 m; `min_y`, `max_x` identyczne). Przyczyna zmierzona punktowo: domyslny
 transformer pyproj wybiera operacje PER PUNKT — w rogach SW/SE daje to samo co operacja
 przypieta (0,0 m), w NW/NE i w srodku ~1,05 m w y. To realnie inna operacja
-(hazard ADR-024), nie tylko efekt probkowania krawedzi.
+(hazard [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)), nie tylko efekt probkowania krawedzi.
 
 **Testy** (`tests/test_pl_cutout.py`):
 - `:291` `test_czech_crs_label_leaves_krovak_by_pinned_operation[epsg:5514 | " EPSG:5514 "]`
@@ -206,13 +206,13 @@ patrz pozycja 6(a).
 `kartograf/providers/pl/gugik.py:426-440` — `GugikProvider.download`, `Raises`:
 `NoCoverageError` (podklasa `DownloadError`; wszystkie warstwy odpowiedzialy bez arkusza;
 raport wyjatku OGC to nie odpowiedz; manager -> `no_coverage`, wycinek -> nodata,
-ADR-027) i `DownloadError` (lookup: wszystkie zapytania padly / czesc padla + reszta bez
+[ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) i `DownloadError` (lookup: wszystkie zapytania padly / czesc padla + reszta bez
 arkusza; ASC po wszystkich probach — sprawdzone w `_download_with_retry`).
 
 `kartograf/download/cutout.py:547-553` — docstring `run_pl_cutout`: "kazda inna porazka
 arkusza -> DownloadError" bylo nieprawdziwe dla `OSError` przy `max_workers=1`
 (zmierzone, pozycja 6a) — doprecyzowane. **To rozszerzenie poza litera briefu** (patrz
-Watpliwosci), zrobione, zeby docstring nie przeczyl poprawionej ARCHITECTURE 4.3.
+Watpliwosci), zrobione, zeby docstring nie przeczyl poprawionej [ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14).
 
 ## 5. m-8 — komendy testow
 
@@ -278,7 +278,7 @@ i odbiega bardziej (BBox to NamedTuple bez walidacji; ta sama regula w CZ
 "33 775 z 80 601" w kroku 4 zostalo (to przypadek c E2E, bbox calkowity — zgodne).
 
 **(d) m-10 sekcja 2 (`:110-113`)** — nowy punkt: `download/cutout.py` (tor PL) importuje
-leniwie generyczny `bbox_to_crs` z zamrozonego `providers/cuzk/dmr.py` (ADR-024);
+leniwie generyczny `bbox_to_crs` z zamrozonego `providers/cuzk/dmr.py` ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native));
 przeniesienie do `transform/` = etap 2 razem z odmrozeniem toru CZ. Importy sprawdzone
 na HEAD: `cutout.py:131` (w `_bbox_to_2180`) i `:180` (w `prepare_pl_cutout`), oba
 wewnatrz funkcji (leniwe). Naglowek "Dwie uwagi" -> "Trzy uwagi".
@@ -301,23 +301,23 @@ wewnatrz funkcji (leniwe). Naglowek "Dwie uwagi" -> "Trzy uwagi".
 ## Watpliwosci / do decyzji kontrolera
 
 1. **Liczby testow w dokumentach sa po tej fali nieaktualne** i celowo ich nie
-   ruszalem (SCOPE jest poza lista, a czesciowa aktualizacja dalaby niespojnosc):
+   ruszalem ([SCOPE](../../SCOPE.md) jest poza lista, a czesciowa aktualizacja dalaby niespojnosc):
    `README.md:334` ("1854 offline + 8 live"), `README.md:377` ("1854 testy offline"),
    `docs/CHANGELOG.md:641-647` (### Tests), `docs/SCOPE.md:497` i wiersz historii `:526`.
    Zmierzone teraz: **1861 offline (+8 live), pokrycie 92,92 % (= "92,9 %", bez zmian)**.
-   Precedens formatu w CHANGELOG: "1716 ... (1708 po 26 zadaniach + 8 w fali naprawczej
+   Precedens formatu w [CHANGELOG](../../CHANGELOG.md): "1716 ... (1708 po 26 zadaniach + 8 w fali naprawczej
    po finalnym review)" -> tu "1861 (1854 po 18 zadaniach + 7 w fali naprawczej)".
-   Proponuje dolaczyc do Zakonczenia (PROGRESS i tak dostaje liczby).
+   Proponuje dolaczyc do Zakonczenia ([PROGRESS](../../PROGRESS.md) i tak dostaje liczby).
 2. **Rozszerzenia poza litera briefu** (wszystkie w duchu pozycji, do weta):
    (a) docstringi `download_sheets` i `run_pl_cutout` + zdanie w Notes
    `download_hierarchy` — to samo doprecyzowanie "never raise"/"kazda inna porazka ->
-   DownloadError", ktore brief kazal zrobic w ARCHITECTURE (6a); bez tego docstringi
+   DownloadError", ktore brief kazal zrobic w [ARCHITECTURE](../../ARCHITECTURE.md) (6a); bez tego docstringi
    przeczylyby dokumentacji; (b) test (d) "URL wygrywa" i asercje wyciagu/warningu
    w (a) I-2 — bronia rulingu i wymagan z briefu mutacjami M2-M4; (c) wyciag komunikatu
    wyjatku regexem zamiast "pierwszych ~200 znakow" (przyklad z briefu byl "np.";
    uzasadnienie M3); (d) w komunikacie bledu faktyczny kod HTTP (`response.status_code`);
    (e) m-9c: dopisek o `max(1, ...)`; (f) CLAUDE.md: zdanie o `addopts` bez `-m`.
-3. **Twierdzenie "MapServer zwraca raport wyjatku z HTTP 200"** (CHANGELOG, ARCHITECTURE,
+3. **Twierdzenie "MapServer zwraca raport wyjatku z HTTP 200"** ([CHANGELOG](../../CHANGELOG.md), [ARCHITECTURE](../../ARCHITECTURE.md),
    komentarz w kodzie) opiera sie na rulingu I-2 i znanym zachowaniu MapServera oraz na
    tym, ze tresc "Invalid layer(s) given in the LAYERS parameter" z CHANGELOG to komunikat
    MapServera — nie na zapisanej odpowiedzi GUGiK. Sformulowane jako "serwery WMS, np.

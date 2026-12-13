@@ -65,7 +65,7 @@ Mapowanie test -> mutacje, ktore go wywracaja:
 | test_c12_rgb_comes_from_2025_at_5_cm | C12 RGB 2025 0,05 m | M7, M9, M15 |
 | test_c12_token_parent_request_never_takes_child_records | C12 token | M4, M7 |
 | test_c12_token_child_request_never_takes_parent_record | C12 token | M1, M7, M22 |
-| test_c12_record_with_full_sheet_false_wins_adr_028 | C12 ADR-028 | M6, M7, M8, M9 |
+| test_c12_record_with_full_sheet_false_wins_adr_028 | C12 [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) | M6, M7, M8, M9 |
 | test_c12_pl2000_sheet_takes_own_record_not_descendants | C12 (75063) | M1, M4, M7 |
 | test_c14_each_sheet_gets_its_own_newest_campaign (4 parametry) | C14 | M1/M6/M8/M9 (a-3-1, a-3-3), M8/M9 (a-3-2, a-3-4) |
 | test_c14_four_sheets_four_distinct_sources_two_prefixes | C14 | M1, M6, M9 |

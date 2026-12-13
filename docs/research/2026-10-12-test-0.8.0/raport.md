@@ -22,7 +22,7 @@ CLI z korzenia migawki. **Dane:** `<katalog-danych>/kartograf/e2e/2026-10-12-tes
 | 5c | PL-1992 z `--scale 1:10000` | 1 | PASS — `Error: --scale nie dotyczy PL-1992` |
 | 5d | `6.179.12.20 --scale 1:5000` (blad danych testu: godlo 1:2000) | 1 | PASS — `Error: Skala docelowa 1:5000 jest grubsza ...` |
 | 6a | pogranicze `--country auto --resolution pl=1m,cz=2m --vertical-crs pl=EVRF2007,cz=Bpv` | 0 | PASS — wycinek CZ (Bpv, 2 m) + arkusz PL; drugi arkusz PL bez 1 m (`Warning:` + podpowiedz 5 m) |
-| 6b | pogranicze, jedna wartosc `--resolution 1m` | 0 | PASS — `Info: --country auto -> pl (--resolution 1m dotyczy tylko PL)` (zgodnie z USAGE 1.x) |
+| 6b | pogranicze, jedna wartosc `--resolution 1m` | 0 | PASS — `Info: --country auto -> pl (--resolution 1m dotyczy tylko PL)` (zgodnie z [USAGE 1](../../USAGE.md#1-cli).x) |
 | 6c | pogranicze, jedna wartosc `--resolution 2m` (brak w PL) | 1 | PASS — `Error: PL nie ma rozdzielczosci 2m ... wartosci per kraj, np. --resolution pl=...,cz=...` |
 | 6d | `--bbox` bez `--country` | 1 | PASS |
 | 7 | CZ `--sheet 302_5550 --resolution 2m --vertical-crs Bpv` | 0 | PASS |
@@ -40,6 +40,6 @@ CLI z korzenia migawki. **Dane:** `<katalog-danych>/kartograf/e2e/2026-10-12-tes
 - `Warning: cache metadanych zablokowany przez inny proces ... database is
   locked` w wiekszosci scenariuszy: plik `.kartograf_cache.db` lezal na
   udziale CIFS, a scenariusze biegly czesciowo rownolegle. Pobieranie szlo
-  dalej bez cache (zachowanie zgodne z ARCHITECTURE 4.1). Nie dotyczy 0.8.0.
+  dalej bez cache (zachowanie zgodne z [ARCHITECTURE 4.1](../../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto)). Nie dotyczy 0.8.0.
 - Host GUGiK: pojedyncze `RemoteDisconnected` / `ConnectionResetError`,
   wszystkie udane w ponowieniu.

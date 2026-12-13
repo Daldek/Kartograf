@@ -1,12 +1,12 @@
 # Fala naprawcza po testach na zywo 2026-09-29 — rozstrzygniecia uzytkownika
 
-Data: 2026-09-29 (sesja wdrozeniowa). Zrodlo bledow: `docs/PROGRESS.md` Backlog ->
+Data: 2026-09-29 (sesja wdrozeniowa). Zrodlo bledow: [`docs/PROGRESS.md`](../../PROGRESS.md) Backlog ->
 "Do naprawy — testy na zywych danych 2026-09-29"; dowody:
 `docs/research/2026-09-29-live-e2e-i-audyt-docs/`.
 
 | ID | Decyzja (wiazaca) |
 |---|---|
-| D1 | Tor CZ (`providers/cuzk/*`, `transform/crs.py`) ODMROZONY dla K2 + K6. Errata ADR-024 obowiazkowa. Po naprawie ponowne testy na zywo scenariuszy L4. |
+| D1 | Tor CZ (`providers/cuzk/*`, `transform/crs.py`) ODMROZONY dla K2 + K6. Errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) obowiazkowa. Po naprawie ponowne testy na zywo scenariuszy L4. |
 | D2 | S2: tryb listy arkuszy (PL `--bbox`/`--geometry` bez `--target-crs`) dostaje tolerancje R5 jak wycinek: `NoCoverageError` = pomin arkusz + `Warning:` + lista brakujacych w podsumowaniu; kod 0 gdy >= 1 plik pobrany; kazda inna porazka (siec) = kod 1 z pelna lista porazek; wszystkie arkusze probowane niezaleznie od `--workers`. |
 | D3 | S5: wycinek `--target-crs EPSG:2180` z arkuszy o roznych fazach siatki = BLAD (kod 1) z podpowiedzia innego `--target-crs` (pelny warp). R1 (wartosci 1:1) scisle; komunikat "najblizszym sasiadem" znika. |
 | D4 | K4/K5: wybor pliku arkusza ze skorowidza = filtr twardy + najnowsza kampania: odrzucic rekordy niezgodne z zadaniem (rozdzielczosc dokladnie 1 m/5 m, uklad 1992/2000 wg godla, orto: RGB), godlo jako caly token; z pozostalych najnowsza data aktualnosci; brak pasujacych = `NoCoverageError`. Koniec cichego fallbacku PL-2000 -> PL-1992. |

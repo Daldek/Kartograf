@@ -1,7 +1,7 @@
 # ADR-050: User environment: nogat.toml, variables, user directories and `config show`
 
 **Date:** 2026-10-24
-**Status:** Accepted — amended by ADR-054 (the default root is the target of a command without a target option)
+**Status:** Accepted — amended by [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (the default root is the target of a command without a target option)
 
 **Context:** The Nogat standard 1.0 gives every tool one user environment (DEV-18, ECO-028): a
 shared `nogat.toml`, the variables `<TOOL>_<KEY>` and `NOGAT_<KEY>`, a data and a cache
@@ -31,7 +31,7 @@ the location of the cache without a migration (ECO-020); the cache holds lookups
    replaces the direct read in the CLI, and `0`, `false`, `no` and `off` now mean off). `root` is
    not a shared key. Until the data-output change the commands still take the store from
    `--output`: `root` is reported and nothing else. `lang` is validated and reported; the
-   human-readable output stays Polish until the message catalogue lands (PROGRESS Next item 25).
+   human-readable output stays Polish until the message catalogue lands ([PROGRESS](../PROGRESS.md#next) Next item 25).
 3. **Unusable settings.** A file that cannot be read, is not UTF-8 text (the
    `UnicodeDecodeError` is caught), is not valid TOML, has a section that is not a table, or is
    named by `NOGAT_CONFIG` and missing, and a `lang` other than `pl` or `en`, are a `ConfigError`:

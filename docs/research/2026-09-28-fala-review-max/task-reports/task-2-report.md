@@ -4,8 +4,8 @@
 
 1. Dopisano `import os`, `import sys` na gorze `tests/test_transport_mosaic.py`.
 2. Dodano test `test_many_inputs_do_not_exhaust_file_descriptors` (verbatim z briefu) na koncu `tests/test_transport_mosaic.py`.
-3. Przepisano `kartograf/transport/mosaic.py::mosaic_and_crop` (verbatim z briefu): usunieto `import contextlib`; metadane (CRS, rozdzielczosc) czyta teraz petla sekwencyjna po sciezkach (`with rasterio.open(path) as src: ...`, jeden deskryptor otwarty na raz, zamykany po kazdej iteracji), a `rasterio.merge.merge()` dostaje liste `Path` zamiast otwartych datasetow — sam otwiera zrodla leniwie, po jednym, per kawalek wyniku (`merge.py` wewnetrznie). Docstring modulu i funkcji zaktualizowane wg briefu (m.in. "kolejni: Saksonia (brak WCS), wycinek PL (ADR-027)").
-4. CHANGELOG: dopisano bullet do istniejacej sekcji `### Fixed` pod `## [0.7.0] - Unreleased` (koniec sekcji, przed `### Tests`), tresc verbatim z briefu.
+3. Przepisano `kartograf/transport/mosaic.py::mosaic_and_crop` (verbatim z briefu): usunieto `import contextlib`; metadane (CRS, rozdzielczosc) czyta teraz petla sekwencyjna po sciezkach (`with rasterio.open(path) as src: ...`, jeden deskryptor otwarty na raz, zamykany po kazdej iteracji), a `rasterio.merge.merge()` dostaje liste `Path` zamiast otwartych datasetow — sam otwiera zrodla leniwie, po jednym, per kawalek wyniku (`merge.py` wewnetrznie). Docstring modulu i funkcji zaktualizowane wg briefu (m.in. "kolejni: Saksonia (brak WCS), wycinek PL ([ADR-027](../../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp))").
+4. [CHANGELOG](../../../CHANGELOG.md): dopisano bullet do istniejacej sekcji `### Fixed` pod `## [0.7.0] - Unreleased` (koniec sekcji, przed `### Tests`), tresc verbatim z briefu.
 5. Commit `26ab9cb`.
 
 ## RED (Step 2)
@@ -93,7 +93,7 @@ Potwierdzenie PASS po przywroceniu:
 
 - `kartograf/transport/mosaic.py` — implementacja (leniwe otwieranie zrodel).
 - `tests/test_transport_mosaic.py` — nowy test + importy `os`/`sys`.
-- `docs/CHANGELOG.md` — bullet w `### Fixed` pod `## [0.7.0] - Unreleased`.
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — bullet w `### Fixed` pod `## [0.7.0] - Unreleased`.
 
 ## Wynik pelnej suity / ruff / mypy
 
@@ -116,6 +116,6 @@ Brief (IMPLEMENTER_COMMON.md pkt 8) podaje stopke `Co-Authored-By: Claude Opus 5
 
 - Implementacja jest doslownym przepisaniem kodu podanego w briefie (Step 3), wiec ryzyko rozbieznosci z zamierzonym zachowaniem jest niskie.
 - Test FD (`test_many_inputs_do_not_exhaust_file_descriptors`) jest zaleznym od platformy (`skipif` poza Linuksem) — zgodnie z brief, bo mechanizm `/proc/self/fd` jest linux-only; na macOS test bedzie pomijany (test CI/dev tego zadania byl na Linuksie, wiec RED/GREEN/mutacja sa w pelni zweryfikowane).
-- Nie zmieniano niczego w `kartograf/providers/cuzk/*` ani w `transform/raster.py` (zgodnie z zamrozeniem toru CZ) — potwierdzone `git diff --stat` (tylko 3 pliki: mosaic.py, test_transport_mosaic.py, CHANGELOG.md).
+- Nie zmieniano niczego w `kartograf/providers/cuzk/*` ani w `transform/raster.py` (zgodnie z zamrozeniem toru CZ) — potwierdzone `git diff --stat` (tylko 3 pliki: mosaic.py, test_transport_mosaic.py, [CHANGELOG.md](../../../CHANGELOG.md)).
 - Nie uruchamiano subagentow/reviewerow (zgodnie z zasada 9 IMPLEMENTER_COMMON.md).
 - Watpliwosci: brak. Brief byl precyzyjny i kod dzialal dokladnie tak, jak przewidywala pre-flight symulacja kontrolera (RED = "Too many open files", GREEN, mutacja FAILs, testy CZ zielone).

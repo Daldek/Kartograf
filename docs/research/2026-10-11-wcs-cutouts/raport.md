@@ -2,7 +2,7 @@
 
 **Data:** 2026-10-11
 **Cel:** dane wejsciowe do specu (a)
-`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md` (pomiary M1-M3)
+[`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md`](../../superpowers/specs/2026-10-11-wcs-cutouts-design.md) (pomiary M1-M3)
 oraz rozszerzenie uzytkownika: zakres zapytania wyrownany NA ZEWNATRZ do
 siatki arkuszy, tak zeby dane WCS dalo sie porownac z arkuszami 1:1;
 zbadac dane 0,5 m.
@@ -10,7 +10,7 @@ zbadac dane 0,5 m.
 z `.venv`, sekwencyjnie; probki, skrypty i logi poza repo (katalog
 wskazany przez uzytkownika, ponizej `<out>`). Arkusze 1 m pobrane CLI
 (`download <godlo> --product nmt|nmpt --vertical-crs ... --output <out>`,
-najnowszy lot 1 m wg ADR-028); arkusze 0,5 m pobrane wprost z URL-i
+najnowszy lot 1 m wg [ADR-028](../../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)); arkusze 0,5 m pobrane wprost z URL-i
 skorowidza (Kartograf pobiera dokladnie 1 m). Porownanie: `|a - b| <=
 0,005` na pikselach waznych w obu (arkusz `-9999` wykluczony).
 

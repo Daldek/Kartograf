@@ -3,7 +3,7 @@
 **Date:** 2026-11-25
 **Status:** Accepted (the plan [`docs/plans/2026-11-24-kartograf-gui.md`](../plans/2026-11-24-kartograf-gui.md),
 approved by the author on 2026-11-24 with his answers to its seven questions, step K1; the author reviews it at the
-merge, DEV-3.3); amended by ADR-064 (decision 5 (c) and erratum 1: the direct script writes the plan's provider
+merge, DEV-3.3); amended by [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider
 lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
 `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its item names the pinned ZIP in `archive`;
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
@@ -126,7 +126,7 @@ DEV-12.4 to DEV-12.9). Archiwista serves its producers' lines as catalog command
    each `path` is relative to it, every file is `write`. The server answers every plan so, and so does `script
    generate` when it plans; the options a plain write refuses (`all_campaigns`) are refused as `--output-dir`
    refuses them. The metadata cache of the process is the index cache: a plan reuses an index answer younger than
-   `refresh_ttl_seconds` (ADR-056), which the server sets to `index_max_age`.
+   `refresh_ttl_seconds` ([ADR-056](0056-shared-index-answers-and-refresh-ttl.md)), which the server sets to `index_max_age`.
 5. **`script generate`.** A catalog command of the new group `script` (library `generate_script`, CLI
    `kartograf script generate`, MCP tool `kartograf_script_generate`, REST `POST /api/v1/script/generate`): `shell`
    (`bash` or `powershell`, required), `command` (a line of a data command, read by `parse_command`; its `-o` or
@@ -200,10 +200,10 @@ from `commands schema --form` (J2), since one page of them would exceed DOC-1.7;
 server's port 8065 are this ADR's.
 
 **Consequences:** The catalog grows by `script generate`, `commands format`, `commands parse` and `gui serve`;
-`AGENTS.md`, `llms.txt`, `_output_schema.py` and the tables of USAGE 8.3 and 8.6 are regenerated with each. New
+`AGENTS.md`, `llms.txt`, `_output_schema.py` and the tables of [USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes) and 8.6 are regenerated with each. New
 documents: `kartograf-script/1`, `kartograf-command-line/1` (rows of `tests/contract/test_json_contract.py` and of
-ARCHITECTURE 3.5). The deviation DEV-12.4 to DEV-12.9 of `CLAUDE.md` narrows to the CLMS Auth Proxy once the server
-logs; SCOPE's „REST API server” (1.0+) and „web GUI = Archiwista” lines change; the registry's `interfaces.rest`
+[ARCHITECTURE 3.5](../ARCHITECTURE.md#35-json-documents-kartograf-1)). The deviation DEV-12.4 to DEV-12.9 of `CLAUDE.md` narrows to the CLMS Auth Proxy once the server
+logs; [SCOPE](../SCOPE.md)'s „REST API server” (1.0+) and „web GUI = Archiwista” lines change; the registry's `interfaces.rest`
 and the service `kartograf-server` stop being planned with the release that brings them (Nogat N2). Decisions 1 to 9
 are implemented on `feat/gui` in slices: the form's fields (1), the plan (3, 4; step K2), the script (5; K3), the
 server (2, 6 to 8; K4) and the GUI (9; K5); Latarnik's L1 and Archiwista's A1 follow in their repositories.
@@ -234,7 +234,7 @@ server's cache the same way. `cache stats` counts these entries with the feed in
 entries”).
 
 **Amendment 1 (2026-11-25, the coordinator's decision on the language of a plan's notices):** The plan the page
-shows (`POST <group>/download?check=true`) is a JSON document, English by AGI-9.2 and ADR-053 decision 4, so its
+shows (`POST <group>/download?check=true`) is a JSON document, English by AGI-9.2 and [ADR-053](0053-message-catalog-and-english-machine-output.md) decision 4, so its
 notices reached a Polish page in English (the LAZ notice „skipped 21 LAZ tiles - the area is covered by newer
 tiles …”), and the page could not render them again: a notice carries no key and no values. `Accept-Language`
 translates only the problem documents (decision 7). Each notice of a JSON document now also carries the optional

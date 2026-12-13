@@ -5,13 +5,13 @@
 (decisions 1 to 6) are implemented; erratum 1: the migration of decision 7 is complete and
 `_PENDING` of decision 6 is gone; erratum 2: every validation error is raised with a catalog
 message, checked by the guard; amendment 1 (2026-11-25): the Polish texts have their
-diacritics, and ASCII is a rule of the terminal, which folds them. Amends ADR-037 (Z5, S6:
+diacritics, and ASCII is a rule of the terminal, which folds them. Amends [ADR-037](../DECISIONS.md#adr-037-cli-and-api-consistency) (Z5, S6:
 the language of messages; erratum 4).
 
 **Context:** AGI-9.2 makes every machine output English (`--json`, the error document on
 the last line of stderr, MCP results, descriptions and instructions, `AGENTS.md`,
 `llms.txt`) and leaves Polish to the human-readable output on request; DEV-2.3 keeps the
-text for a person in translation resources, not inline. ADR-037 (Z5, S6) did the opposite:
+text for a person in translation resources, not inline. [ADR-037](../DECISIONS.md#adr-037-cli-and-api-consistency) (Z5, S6) did the opposite:
 help, CLI messages and the texts of `KartografError` were Polish ASCII, so an agent read
 Polish in `message` and `hint` of every error and in every notice. About 780 `raise` sites,
 114 `print` calls in `kartograf.cli`, the notices, the hints of `error_report` and the
@@ -27,7 +27,7 @@ raise sites and a Polish dictionary keyed by the sentence.
    (`messages/<area>.py`) with `MESSAGES: dict[str, Text]`; `Text(en, pl)`, English first;
    the key is `<area>.<name>` in snake_case; placeholders are `str.format` fields with
    plain names (a brace in the text is `{{`). A text and its translation are edited
-   together. The Polish texts stay ASCII (ADR-044, Z5), checked by the guard test.
+   together. The Polish texts stay ASCII ([ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions), Z5), checked by the guard test.
 2. **`Message`.** `message(key, lang="en", **values)` renders an entry as a `Message`: a
    `str` that remembers its key, values and language. `Message.localized(lang)` renders it
    again (a `Message` among the values too), `localize(text, lang)` gives a plain `str`, and
@@ -114,11 +114,11 @@ message (`reason(exc)`), a function names the bounds of a year by the names its 
 messages too. The MCP server is outside the first test: everything it says is English
 (decision 4), so its texts stay plain English.
 
-**Amendment 1 (2026-11-25, the coordinator's decision for the GUI of ADR-063):** The page of
+**Amendment 1 (2026-11-25, the coordinator's decision for the GUI of [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md)):** The page of
 `kartograf gui serve` is Polish (ADR-063 decision 9, DEV-15.2) and shows the catalog's Polish
 texts (`i18n.pl` of `commands schema --form`, ADR-063 decision 1), so the form read „Gorna
 granica” beside the page's own words with their diacritics. The ASCII of decisions 1 and 6
-came from the terminal (ADR-037, Z5): a code page or a pipe that cannot print a Polish
+came from the terminal ([ADR-037](../DECISIONS.md#adr-037-cli-and-api-consistency), Z5): a code page or a pipe that cannot print a Polish
 letter. Of the three ways the GUI's review found, B is chosen: ASCII becomes a rule of the
 terminal, not of the catalog. A, the server answering in Polish, is kept for the notices of a
 document only, in an additive form beside their English text (ADR-063 amendment 1); C, a

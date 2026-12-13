@@ -2,7 +2,7 @@
 
 Data: 2026-10-07. Galaz `refactor/parsers` (worktree
 `Kartograf-parsers`), baza `develop` @ `a9d502f`. Plan:
-`ocena-parserow.md`, sekcja "Plan dla implementera". Bez sieci.
+[`ocena-parserow.md`](ocena-parserow.md#plan-dla-implementera), sekcja "Plan dla implementera". Bez sieci.
 
 ## Bilans
 
@@ -50,7 +50,7 @@ sa z jawnym `PYTHONPATH` (sprawdzone `kartograf.__file__`).
 - Mutacje (kazda oblewa): `densify_pts=0` -> 2 testy (w tym blad PROJ dla
   wyjscia geograficznego); brak `lru_cache` -> test cache; brak `min > max`
   -> 3; brak `isfinite` -> 12; `_DENSIFY = 2` -> 3.
-- Docs: drzewa modulow w `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/SCOPE.md`.
+- Docs: drzewa modulow w `CLAUDE.md`, [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/SCOPE.md`](../../SCOPE.md).
 - Bilans: kod +160/-11, testy +146.
 
 ### K2 — `SheetParser.get_bbox` i selekcja PL-1992 (commit `bd0dc6c`, `refactor(core)`)
@@ -137,9 +137,9 @@ cache (`__wrapped__`): **5 testow** w tych samych czterech plikach
 - Mutacje: `detect_system` bez `strip` -> 5; `path_parts` na surowym
   godle -> 4; `sm5_sheet` bez `strip` -> 2; `download` bez `type=str.strip`
   -> 3.
-- Docs: `ARCHITECTURE.md` (uwaga o leniwym imporcie zastapiona opisem
+- Docs: [`ARCHITECTURE.md`](../../ARCHITECTURE.md) (uwaga o leniwym imporcie zastapiona opisem
   kierunku importow; instrukcja "nowy kraj" bez `parser_factory`/`Sm5Sheet`;
-  drzewo modulow), `SCOPE.md`, `CLAUDE.md`. Historia w `PROGRESS.md` bez zmian.
+  drzewo modulow), [`SCOPE.md`](../../SCOPE.md), `CLAUDE.md`. Historia w [`PROGRESS.md`](../../PROGRESS.md) bez zmian.
 - Bilans: kod +54/-138, testy +76/-106.
 
 ### K7a — `parse_bbox_arg` (commit `a87b1a6`, `fix(cli)`)
@@ -161,7 +161,7 @@ cache (`__wrapped__`): **5 testow** w tych samych czterech plikach
 
 ### CHANGELOG
 
-`docs/CHANGELOG.md`, `[0.7.0]` -> `### Parsery 2026-10-07` (BREAKING,
+[`docs/CHANGELOG.md`](../../CHANGELOG.md), `[0.7.0]` -> `### Parsery 2026-10-07` (BREAKING,
 Fixed, Added).
 
 ## Kroki pozostawione na pozniej (dokladnie, co zostalo)

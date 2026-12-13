@@ -1,6 +1,6 @@
 # Plan: Szczegoly arkuszy i kampanii w raporcie dostepnosci - KD-1, KD-2
 
-**Spec:** `docs/superpowers/specs/2026-10-19-availability-sheet-details-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-19-availability-sheet-details-design.md`](../specs/2026-10-19-availability-sheet-details-design.md)
 **Galaz:** `feat/availability-sheet-details` (z `develop`)
 **Wykonawca:** jedna sesja, bez subagentow (zmiana w jednym module i jego
 CLI; wspolny kontrakt pol)
@@ -44,10 +44,10 @@ whole)` (w dol, `<1%`), linie spec D4; docstring modulu.
 - `tests/test_cli_availability.py`: linie `--details` (spec D4) i formater
   udzialu `share_text`.
 
-**T7. Dokumentacja.** ARCHITECTURE 4.9 (algorytm PL pkt 6-7, CZ pkt 5),
-USAGE (pola JSON raportu, przyklad biblioteczny), SCOPE i PRD (lista
-eksportow), DECISIONS (ADR-047 + indeks; CRLF), CHANGELOG `[0.8.0]`
-Dodane, PROGRESS (sesja, KD-1/KD-2 wdrozone).
+**T7. Dokumentacja.** [ARCHITECTURE 4.9](../../ARCHITECTURE.md#49-availability-report-elevation-availability-adr-041) (algorytm PL pkt 6-7, CZ pkt 5),
+[USAGE](../../USAGE.md) (pola JSON raportu, przyklad biblioteczny), [SCOPE](../../SCOPE.md) i [PRD](../../PRD.md) (lista
+eksportow), [DECISIONS](../../DECISIONS.md) ([ADR-047](../../DECISIONS.md#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) + indeks; CRLF), [CHANGELOG](../../CHANGELOG.md) `[0.8.0]`
+Dodane, [PROGRESS](../../PROGRESS.md) (sesja, KD-1/KD-2 wdrozone).
 
 **T8. Weryfikacja.** `scripts/gate.sh` zielony; smoke: `kartograf elevation
 availability` na nagranych odpowiedziach nie ma sieci, wiec skrypt

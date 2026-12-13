@@ -1,15 +1,15 @@
 # Research — klaster CZ (CUZK): K2, K6, N3, N2
 
 Data: 2026-09-29 (fala naprawcza, faza research). Galaz `develop`, HEAD bez zmian
-w `kartograf/`, `tests/`. Decyzje wiazace: `decisions.md` (D1: tor CZ odmrozony
-dla K2 + K6, errata ADR-024). Zero sieci: wszystkie dowody policzone OFFLINE
+w `kartograf/`, `tests/`. Decyzje wiazace: [`decisions.md`](decisions.md) (D1: tor CZ odmrozony
+dla K2 + K6, errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)). Zero sieci: wszystkie dowody policzone OFFLINE
 pyproj 3.7.2 / PROJ 9.5.1 (GDAL 3.12.1, rasterio 1.5.0) z `.venv/bin/python`,
 `pyproj.network.is_network_enabled() == False`; skrypty jednorazowe w `/tmp`
 (nie w repo). Linie kodu wg HEAD.
 
 Streszczenie: **K2 potwierdzony i wyjasniony co do mechanizmu i liczb** (przyczyna:
 `min` po dokladnosci w `build_pinned_transform` wybiera slowacka EPSG:4829, 0,5 m,
-zamiast czeskiej EPSG:1622, 1,0 m; diagnoza "bledu serwera" z ADR-024 obalona
+zamiast czeskiej EPSG:1622, 1,0 m; diagnoza "bledu serwera" z [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) obalona
 numerycznie). **Hipoteza naprawy z backlogu (`area_of_interest`) jest
 niewystarczajaca i szkodliwa** — zmierzone: z AOI Jaworzynka PROJ nadal stawia
 EPSG:4829 na czele, a z AOI na zachod od 14,14°E lista dla 5514 -> 2180 jest
@@ -46,7 +46,7 @@ Reprodukcja offline (HEAD, polityki i probe z kodu):
 |---|---|---|
 | 5514 -> 2180 | `dmr._HORIZONTAL_POLICY` + `CZ_PROBE_NATIVE` | acc 0.5, `... S-JTSK to ETRS89 (3) + Inverse of ETRF2000-PL to ETRS89 (1) + Poland CS92 ...` |
 | 5514 -> 3045 (kafel TM33) | jw. | acc 0.5, `... S-JTSK to ETRS89 (3) + UTM zone 33N ...` |
-| 2180 -> 5514 (wycinek PL, ADR-027) | `cutout._HORIZONTAL_POLICY` | acc 0.5, `... Inverse of S-JTSK to ETRS89 (3) + Krovak East North` |
+| 2180 -> 5514 (wycinek PL, [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) | `cutout._HORIZONTAL_POLICY` | acc 0.5, `... Inverse of S-JTSK to ETRS89 (3) + Krovak East North` |
 | 3045 -> 5514 (obwiednia bboxa CZ w 3045) | `_ENVELOPE_POLICY` | acc 0.5, `... Inverse of S-JTSK to ETRS89 (3) ...` |
 | 4326 -> 5514 (`_country_bbox` CZ pod auto) | `_ENVELOPE_POLICY` | acc 1.0, `Inverse of S-JTSK to WGS 84 (5)` (EPSG:5239, Czechy — poprawne "przypadkiem": PROJ stawia operacje CZ przed SK przy remisie 1,0 m) |
 | 5514 -> 4326 (lon/lat dla operacji pionowej) | `_LONLAT_POLICY` | acc 1.0, `S-JTSK to WGS 84 (5)` (EPSG:5239, Czechy) |
@@ -58,7 +58,7 @@ tozsamosc operacji, niezalezna od opisu tekstowego.
 Pochodzenie bledu: `docs/research/2026-08-10-czechy-dmr-zabaged.md:290` oznaczyl
 "(3) 0,5 m" jako "TAK — najlepsza realnie dostepna", a "(1) 1,0 m" jako "domyslny
 wybor PROJ" — tabela nie zawierala kolumny "obszar uzycia"; polityka `min` po
-dokladnosci ten wybor utrwalila (ADR-024 "Polityka: ... znane operacje z Krovaka
+dokladnosci ten wybor utrwalila ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) "Polityka: ... znane operacje z Krovaka
 do 2180/3045 maja 0,5 m" = dokladnosc operacji slowackiej).
 
 #### 1.1.1 Operacje PROJ dla 5514 -> 4258 / 3045 / 2180 (bez AOI i z AOI)
@@ -142,7 +142,7 @@ operacji datum.
 
 #### 1.1.4 Ocena diagnozy ADR-024 ("1,25 m / 4,92 m bledu serwera") — OBALONA
 
-ADR-024 mierzyl `exportImage&imageSR=3045` wzgledem referencji "dane natywne
+[ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) mierzyl `exportImage&imageSR=3045` wzgledem referencji "dane natywne
 5514 zreprojektowane lokalnie" — czyli operacja EPSG:4829. Z tabeli 1.1.2
 (kolumna 3045):
 
@@ -154,7 +154,7 @@ ADR-024 mierzyl `exportImage&imageSR=3045` wzgledem referencji "dane natywne
   4,92 m (skan co 0,25 m). Zgodne co do 0,03 m i znaku.
 
 Serwer CUZK liczyl `imageSR=3045` transformacja czeska (EPSG:1622 lub
-rownowazna) i byl POPRAWNY; "fix" ADR-024 zamienil poprawna tresc na przesunieta
+rownowazna) i byl POPRAWNY; "fix" [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zamienil poprawna tresc na przesunieta
 o 1-5 m. Blad 135 m dla `imageSR=2180` (brak datum shift; ADR tabela: dE 118,8 /
 dN 64,4 = ballpark) pozostaje realny — decyzja (a) ADR-024 (zadania tylko
 natywne + lokalny warp z wymuszona operacja) zostaje, bo (i) 2180 jest glownym
@@ -254,7 +254,7 @@ Skutki per tor (wszystkie potwierdzone prototypem):
 |---|---|---|
 | kafel TM33 (5514 -> 3045) | (3) 0,5 m | (1) EPSG:1622, 1,0 m |
 | CZ `--target-crs 2180/3045` | (3) 0,5 m | (1) 1,0 m |
-| wycinek PL `--target-crs EPSG:5514` (ADR-027) | Inverse (3) 0,5 m | Inverse (1) 1,0 m |
+| wycinek PL `--target-crs EPSG:5514` ([ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)) | Inverse (3) 0,5 m | Inverse (1) 1,0 m |
 | obwiednie `bbox_to_crs` 3045/2180 <-> 5514 | (3) | (1) |
 | `_country_bbox` 4326 -> 5514, lon/lat 5514 -> 4326 | WGS 84 (5) EPSG:5239 | WGS 84 (1) EPSG:1623 (spojne z 1622 co do 0,1 mm; wobec (5) roznica 5-7 cm, bez znaczenia dla obwiedni i pionu) |
 | `--target-crs EPSG:2180` na zachod od 14,14°E | dziala | dziala (bez AOI) |
@@ -284,7 +284,7 @@ Kontrakt widoczny dla wolajacych:
   zasieg i uklad produktu (arkusz SM5 1:1 w EPSG:5514, kafel TM33 na siatce
   EPSG:3045)".
 - Komentarze do korekty: `providers/cuzk/dmr.py:53-56` ("5514->3045 przesuwa
-  tresc o 1,25 m" -> "1,25 m to roznica operacji 1622/4829, errata ADR-024"),
+  tresc o 1,25 m" -> "1,25 m to roznica operacji 1622/4829, errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)"),
   `:86-89` ("maja 0,5 m" -> "EPSG:1622, 1,0 m, pin"), `:269-273` (docstring
   `_export_raster`), `transform/crs.py:142-149` (KNOWN_PATHS), `:159`
   (Bpv -> EVRF2007 "+0,12..+0,14 m" -> "+0,11..+0,15 m" wg L4 U7).
@@ -356,7 +356,7 @@ asercje `cutout.pinned.accuracy_m == 1.0` i "(1)" w opisie.
    (2180 -> 3045 nie ma kroku S-JTSK) i kazdy nowy wolajacy moze go pominac.
    Rekomendacja: niejawna + wpis w `KNOWN_PATHS`/ARCHITECTURE sekcja 5.
 2. **Pliki sprzed naprawy w cache uzytkownikow (`skip_existing`).** Opcje:
-   (a) tylko dokumentacja + CHANGELOG ("usun/`--force` pliki z sidecarem
+   (a) tylko dokumentacja + [CHANGELOG](../../CHANGELOG.md) ("usun/`--force` pliki z sidecarem
    `S-JTSK to ETRS89 (3)`"), (b) `Info:` w CLI, gdy pomijany plik ma sidecar
    z "(3)" (koszt: odczyt JSON przed skipem, dotyczy tylko CZ/`--target-crs`),
    (c) automatyczna przebudowa. Rekomendacja: (a) + (b) dla torow CZ i wycinka
@@ -380,8 +380,8 @@ asercje `cutout.pinned.accuracy_m == 1.0` i "(1)" w opisie.
 `providers/cuzk/dmr.py` (tylko komentarze/docstringi), `cli/download_cmd.py`
 (2 komunikaty; opcjonalnie `Info:` z pkt 2), testy: `test_transform_crs.py`,
 `test_cuzk_dmr.py`, kosmetyka w `test_cli.py`/`test_pl_cutout.py`; docs:
-DECISIONS (errata, sekcja 5), ARCHITECTURE (`:80-84`, `:729-735`, `:832-834`),
-README "Znane problemy" (`:212-216`), CHANGELOG, CLAUDE.md, PROGRESS. Kontrakt
+[DECISIONS](../../DECISIONS.md) (errata, sekcja 5), [ARCHITECTURE](../../ARCHITECTURE.md) (`:80-84`, `:729-735`, `:832-834`),
+README "Znane problemy" (`:212-216`), [CHANGELOG](../../CHANGELOG.md), CLAUDE.md, [PROGRESS](../../PROGRESS.md). Kontrakt
 publiczny: tylko wartosc `transform.horizontal` w sidecarze i tresc rastrow
 (zamierzone).
 
@@ -476,7 +476,7 @@ zywo; wariant kwadratowawy (rekomendacja) trzyma sie ksztaltow sprawdzonych.
 Liczba zapytan ma drugorzedne znaczenie, bo czas serwera skaluje sie z
 pikselami (30 x 30 km: 64 kafle x ~25 s ~ 27 min w obu wariantach).
 
-Bez zmian: `mosaic_and_crop` po stronie natywnej PRZED warpem (ADR-024 d),
+Bez zmian: `mosaic_and_crop` po stronie natywnej PRZED warpem ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) d),
 `_overwrite_crs`, sprzatanie `.partN.tif`, chunked merge (293 MiB RSS na 22 Mpx).
 Warunek `bbox.crs == image_sr` przy kafelkowaniu (`:144-149`) zostaje (tor CZ
 zawsze kafelkuje w 5514).
@@ -491,7 +491,7 @@ siatki (kotwica NW). Dla obszarow 4-8 Mpx wynik staje sie mozaika 2 kafli:
 tresc identyczna (szwy bit w bit — serwer probkuje bilinear na tej samej
 siatce uslugi niezaleznie od zasiegu zapytania; potwierdzone L4 S3b-d), rozmiar
 pliku moze sie roznic (mozaika = GTiff `merge`, bez kafli TIFF serwera —
-ADR-024 koszt (a)).
+[ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) koszt (a)).
 
 ### 2.3 Strategia testow offline (`tests/test_cuzk_client.py`, mock `download_to`)
 
@@ -541,8 +541,8 @@ ADR-024 koszt (a)).
 `providers/cuzk/client.py` (stala, warunek, `_tile_grid` ~15 linii),
 `tests/test_cuzk_client.py` (4 patche + 3 nowe testy), docs: CLAUDE.md
 (akapit K6 w "Ograniczenia": limit 15000 x 4100 -> budzet 4 Mpx, "obszar
-> 5,5 x 5,5 km nie przechodzi" usunac), README "Znane problemy", ARCHITECTURE
-sekcja CZ, CHANGELOG, errata ADR-024 (d). Bez zmian kontraktu publicznego.
+> 5,5 x 5,5 km nie przechodzi" usunac), README "Znane problemy", [ARCHITECTURE](../../ARCHITECTURE.md)
+sekcja CZ, [CHANGELOG](../../CHANGELOG.md), errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (d). Bez zmian kontraktu publicznego.
 
 ---
 
@@ -582,7 +582,7 @@ Tor kafelkowany dostaje ten sam snapped bbox — wynik `merge(bounds=)` jest
 identyczny jak dzis (ta sama kotwica i liczba pikseli), wiec zmiana jest dla
 niego no-opem; tor pojedynczy zaczyna zwracac piksel dokladnie `px` i zasieg
 zgodny z siatka. Krawedz E/S wyniku rozni sie od zadania o <= ½ px — tak jak
-juz dzis w torze z warpem (ADR-024 "Konsekwencje", errata: kotwica NW).
+juz dzis w torze z warpem ([ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) "Konsekwencje", errata: kotwica NW).
 
 Kontrakt: nazwa pliku i `request.bbox` w sidecarze nadal niosa bbox
 znormalizowany PRZED snapem (`cli/download_cmd.py:1528-1543`, `:1569-1572`) —
@@ -607,7 +607,7 @@ Nie dotyka `download_bbox` providera ani `bbox_to_crs`.
 ### 3.4 Ryzyka i pytania
 
 1. **Kotwica NW (rekomendacja) vs SW.** NW jest juz kotwica kafli, `merge` i
-   obu warpow (audyt A3-1, errata ADR-024) — SW rozjechalaby tor pojedynczy z
+   obu warpow (audyt A3-1, errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) — SW rozjechalaby tor pojedynczy z
    kafelkowanym o < 1 px.
 2. **Dociagniecie do siatki USLUGI (faza (0,4; 1,88) m mod 2, L4 U11)** daloby
    piksele natywne 1:1 zamiast bilinear serwera — wymaga metadanych ImageServer
@@ -620,7 +620,7 @@ Nie dotyka `download_bbox` providera ani `bbox_to_crs`.
 
 `providers/cuzk/client.py` (4 linie w `export_image`), `tests/test_cuzk_client.py`
 (2 nowe testy), docs: CLAUDE.md/README (usunac N3 ze znanych bledow), errata
-ADR-024 (piksel dokladny w kazdym torze). Bez zmian kontraktu publicznego.
+[ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (piksel dokladny w kazdym torze). Bez zmian kontraktu publicznego.
 
 ---
 
@@ -712,7 +712,7 @@ Sidecar: bez zmian (4.4 pkt 3).
    `download_pl_cutout`), (c) lamie sciezke `auto` na pograniczu.
 2. **Uzytkownicy biblioteki `CuzkDmrProvider`** nie dostana sygnalu (sprawdzenie
    w CLI). Opcje: (a) tylko CLI (rekomendacja: przeplyw CZ zyje w CLI,
-   ADR-023), (b) `logger.warning` w `download_bbox/download` providera (drugi
+   [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)), (b) `logger.warning` w `download_bbox/download` providera (drugi
    odczyt pliku w CLI albo CLI polega na logu), (c) provider zwraca wynik
    strukturalny (zmiana kontraktu `BaseProvider`). Rekomendacja: (a), z nota w
    docstringu providera.
@@ -729,21 +729,21 @@ Sidecar: bez zmian (4.4 pkt 3).
 (3 miejsca po ~5 linii), testy: `test_pl_cutout.py`, `test_cli.py`,
 `test_transport_mosaic.py`; docs: CLAUDE.md (N2 w "Ograniczenia" i `--country
 auto` pkt: "same-nodata z kodem 0, bez komunikatu" -> "z `Warning:`"),
-ARCHITECTURE 4.3, README, CHANGELOG. Kontrakt publiczny: `PlCutoutResult`
+[ARCHITECTURE 4.3](../../ARCHITECTURE.md#43-pl-bbox--geometry-with---cutout-adr-035-adr-038-adr-042-d14), README, [CHANGELOG](../../CHANGELOG.md). Kontrakt publiczny: `PlCutoutResult`
 addytywnie.
 
 ---
 
 ## 5. Errata ADR-024 (D1) — proponowana tresc
 
-Do wstawienia w `docs/DECISIONS.md` po istniejacej "Errata (2026-09-29, testy na
+Do wstawienia w [`docs/DECISIONS.md`](../../DECISIONS.md) po istniejacej "Errata (2026-09-29, testy na
 zywo — znany blad K2)" (`:919-954`), jako "**Errata 2 (fala naprawcza
 2026-09-29, decyzja D1: tor CZ odmrozony)**":
 
 1. **Rozstrzygniecie K2.** Potwierdzenie numeryczne: roznica EPSG:1622 −
    EPSG:4829 w EPSG:3045 wynosi kolo Cieszyna (+0,03; −1,16) m i w kaflu
    `302_5550` (+4,52; +2,03) m — to sa, co do 0,1 m i znaku, "1,25 m na
-   poludnie" i "dE −4,50 / dN −2,00 (4,92 m)" z tabeli pomiarow ADR-024.
+   poludnie" i "dE −4,50 / dN −2,00 (4,92 m)" z tabeli pomiarow [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native).
    Serwer liczyl `imageSR=3045` poprawnie; bledna byla lokalna referencja
    (operacja slowacka). Decyzja (a)-(g) ZOSTAJE (135 m dla `imageSR=2180`
    jest realne; operacja lokalna jest audytowalna w sidecarze), ale wybor
@@ -772,7 +772,7 @@ zywo — znany blad K2)" (`:919-954`), jako "**Errata 2 (fala naprawcza
 4. **N2.** Wynik w calosci nodata (obszar poza pokryciem DMR) nie jest bledem
    (kod 0), ale CLI drukuje `Warning:`; wycinek PL analogicznie
    (`PlCutoutResult.all_nodata`).
-5. Zdanie z `transform/raster.py:4-7` i ADR-027 ("tor CZ zweryfikowany na zywo
+5. Zdanie z `transform/raster.py:4-7` i [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) ("tor CZ zweryfikowany na zywo
    — nie ruszamy go") traci moc (D1); po naprawie ponowne testy L4 (S-STYK,
    S3, S3e, S6, S2b) — oczekiwane: Karkonosze CZ vs GUGiK <= ~0,4 m, 10 x 10 km
    2 m przechodzi, piksel 2,000 m.
@@ -801,9 +801,9 @@ zywo — znany blad K2)" (`:919-954`), jako "**Errata 2 (fala naprawcza
 | `kartograf/cli/download_cmd.py` | komunikaty `:678-682`, `:1642-1645`; `Warning:` N2 w `_cz_download_bbox`, `_cz_download_godlo`, `_download_pl_cutout` (`~:1060-1070`) | **S2/S3** (`_download_godlo_list`, `_dispatch_area`, `_country_bbox` `:284-347`, `:540-550`, `:863-919`, `:1159-1161`) — inne funkcje, ale ten sam plik |
 | `kartograf/transform/raster.py` | tylko docstring `:4-7` (uzasadnienie niewspoldzielenia z CZ traci moc — opcjonalnie) | brak |
 
-Poza `kartograf/`: `docs/DECISIONS.md` (errata ADR-024 §2), `docs/ARCHITECTURE.md`
+Poza `kartograf/`: [`docs/DECISIONS.md`](../../DECISIONS.md) (errata [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) §2), [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)
 (`:80-84`, `:729-735`, `:832-834`, sekcja CZ), `README.md` (`:212-216`),
-`docs/CHANGELOG.md`, `CLAUDE.md` (Ograniczenia: K2, K6, N2, N3), `docs/PROGRESS.md`
+[`docs/CHANGELOG.md`](../../CHANGELOG.md), `CLAUDE.md` (Ograniczenia: K2, K6, N2, N3), [`docs/PROGRESS.md`](../../PROGRESS.md)
 (backlog), testy: `tests/test_transform_crs.py`, `tests/test_cuzk_dmr.py`,
 `tests/test_cuzk_client.py`, `tests/test_pl_cutout.py`, `tests/test_cli.py`,
 `tests/test_transport_mosaic.py`.

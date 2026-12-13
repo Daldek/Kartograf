@@ -1,7 +1,7 @@
 # A2-verify — weryfikacja ustalen A2 (providery PL, download, cache)
 
-Weryfikator: V2. Zakres: wszystkie ustalenia [Critical] i [Important] z `A2-report.md`
-(A2-1..A2-9). [Minor] (A2-10..A2-16) pominiete zgodnie z VERIFY_FORMAT.md.
+Weryfikator: V2. Zakres: wszystkie ustalenia [Critical] i [Important] z [`A2-report.md`](A2-report.md)
+(A2-1..A2-9). [Minor] (A2-10..A2-16) pominiete zgodnie z [VERIFY_FORMAT.md](VERIFY_FORMAT.md).
 
 Srodowisko reprodukcji: `.venv/bin/python` = CPython 3.13.5 (build z GIL:
 `sys._is_gil_enabled() == True`, `Py_GIL_DISABLED=0`), sqlite3 3.46.1,
@@ -30,7 +30,7 @@ w plikach repo (snippety w scratchpadzie).
   dotyczy biblioteki C (tryb serialized), a nie **per-connection cache przygotowanych zapytan** w CPython:
   dwa watki wykonujace ten sam tekst SQL na jednym `Connection` dostaja ten sam `sqlite3_stmt`
   i nadpisuja sobie bindingi w trakcie krokowania — stad zwrot wiersza innego godla. Zachowanie
-  jest wprost sprzeczne z ADR-019 ("WAL mode umozliwia rownoczesne odczyty z ThreadPoolExecutor")
+  jest wprost sprzeczne z [ADR-019](../../DECISIONS.md#adr-019-sqlite-wal-as-metadata-cache) ("WAL mode umozliwia rownoczesne odczyty z ThreadPoolExecutor")
   i z docstringiem modulu, wiec to bug, nie decyzja projektowa. Osiagalnosc potwierdzona: CLI PL
   nie wstrzykuje cache do providerow (`grep -rn "cache=" kartograf/cli/*.py` -> tylko galaz CZ,
   jednowatkowa), ale `create_nmt_provider(cache=MetadataCache())` + `DownloadManager(max_workers>1)`
@@ -57,7 +57,7 @@ w plikach repo (snippety w scratchpadzie).
   ```
 - Uzasadnienie: potwierdzone w obie strony — przy `skip_existing=True` user dostaje cudzy produkt
   bez pobrania i bez sidecara, przy `--force`/`skip_existing=False` NMPT **nadpisuje** dane NMT
-  (utrata danych). Zaden ADR tego nie usprawiedliwia; ADR-005/ADR-013 mowia wprost, ze podkatalog
+  (utrata danych). Zaden ADR tego nie usprawiedliwia; [ADR-005](../../DECISIONS.md#adr-005-nmt-directory-structure-split-by-resolution)/[ADR-013](../../DECISIONS.md#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m) mowia wprost, ze podkatalog
   ma rozdzielac produkty, wiec to naruszenie wlasnej decyzji, a nie swiadomy kompromis. CLI jest
   odporne (`_create_provider_and_storage` zawsze zwraca pare) — dziura dotyczy publicznego API
   biblioteki, gdzie `provider=` jest udokumentowanym parametrem, a `GugikNmptProvider`/`GugikOrtoProvider`
@@ -121,7 +121,7 @@ w plikach repo (snippety w scratchpadzie).
   tests/test_parallel_download.py:20,28,33,44,54 (konstrukcja wylacznie w testach)
   ```
   Zero wystapien `DownloadResult(` w `kartograf/`.
-- Uzasadnienie: to nie tylko martwy typ w `__all__` — ADR-018 wymienia go wprost w Konsekwencjach
+- Uzasadnienie: to nie tylko martwy typ w `__all__` — [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads) wymienia go wprost w Konsekwencjach
   ("DownloadResult zamiast list[Path] dla structured results"), wiec kod nie realizuje przyjetej
   decyzji, a testy jednostkowe konstruujace obiekt recznie maskuja ten fakt.
 - Naprawa przed wydaniem 0.7.0: TAK (w wariancie NIE-lamiacym API)
@@ -186,14 +186,14 @@ w plikach repo (snippety w scratchpadzie).
     manager = DownloadManager(output_dir="./data"); manager.download_bbox(area, "my_area.tif")
   ```
 - Uzasadnienie: rozjazd kod<->dokumentacja potwierdzony przez porownanie tekstow: przyklad
-  z README trafia w domyslny EVRF2007, czyli w endpoint opisany we wlasnym PROGRESS.md jako 404.
+  z README trafia w domyslny EVRF2007, czyli w endpoint opisany we wlasnym [PROGRESS.md](../../PROGRESS.md) jako 404.
   Doprecyzowanie osiagalnosci, ktorego w raporcie brak: **CLI w ogole nie wola PL `download_bbox`** —
   tryb `--bbox` dla PL idzie przez `find_sheets_for_bbox` + OpenData (`_download_pl_bbox`,
   download_cmd.py:739-758), wiec problem dotyczy wylacznie biblioteki i przykladu w README.
   Samego 404 nie potwierdzilem (zakaz sieci), zrodlem pozostaje PROGRESS.md z 2026-08-11.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
 - Zakres naprawy: `README.md` (adnotacja przy przykladzie `download_bbox` — dzialajacy wariant to
-  `DownloadManager(vertical_crs="KRON86")`), `docs/SCOPE.md` (sekcja NMT PL) i `CLAUDE.md` sekcja
+  `DownloadManager(vertical_crs="KRON86")`), [`docs/SCOPE.md`](../../SCOPE.md) (sekcja NMT PL) i `CLAUDE.md` sekcja
   "Ograniczenia" (dopisac obok istniejacego zdania o 5m). Przed wpisem zrobic jeden zywy `curl`
   na endpoint — jesli GUGiK go przywrocil, ustalenie znika. Walidacja endpointu w kodzie (analogiczna
   do `_get_validated_layers`) wymaga sieci w testach — odlozyc. Szacunek: S. Ryzyko regresji: niskie

@@ -21,7 +21,7 @@ Commit: `2856f41b34044ce62cb305bcfe324196e66244e8`
 5. Testy:
    - `tests/test_gugik_provider.py`: (a) `test_get_opendata_url_not_found` — dopisany import + `assert isinstance(exc_info.value, NoCoverageError)`; (b) `test_get_opendata_url_partial_transport_error_keeps_no_coverage_message` ZASTAPIONY przez `test_get_opendata_url_partial_transport_error_is_not_no_coverage` (dokladnie tresc z briefu); (c) nowy `test_fallback_url_of_other_sheet_warns` (caplog).
    - `tests/test_download_manager.py`: nowa klasa `TestDownloadResultNoCoverage` (fixture `provider` + `test_no_coverage_is_subset_of_failed` sparametryzowany `workers=[1,4]`), dokladnie tresc z briefu (jedna linia zawinieta przez `ruff format` — patrz nizej).
-6. `docs/CHANGELOG.md` — `### Added` i `### Changed` w `[0.7.0] - Unreleased`, tresc z briefu (2 bulletpointy, dopisane na poczatku odpowiednich sekcji).
+6. [`docs/CHANGELOG.md`](../../../CHANGELOG.md) — `### Added` i `### Changed` w `[0.7.0] - Unreleased`, tresc z briefu (2 bulletpointy, dopisane na poczatku odpowiednich sekcji).
 
 Zadne odejscie od kotwic file:line z briefu — kod pod l. 542-575 (`gugik.py`) i sekcje `manager.py` wskazane w briefie zgadzaly sie z aktualnym stanem (HEAD `8c124fc`).
 
@@ -104,7 +104,7 @@ Wszystkie 5 mutacji (brief wymienial 4 punkty, w tym jeden opisany jako "dwie os
 - `kartograf/download/manager.py`
 - `tests/test_gugik_provider.py`
 - `tests/test_download_manager.py`
-- `docs/CHANGELOG.md`
+- [`docs/CHANGELOG.md`](../../../CHANGELOG.md)
 
 ## Samoocena i watpliwosci
 

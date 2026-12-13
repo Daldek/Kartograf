@@ -5,11 +5,11 @@
 zawsze jawnie + target-crs PL jako wycinek); spec do review uzytkownika
 **Wersja docelowa:** 0.7.0 (develop, przed tagiem)
 **Dokumenty zrodlowe:**
-- ADR-017 (PL-2000; odroczony uklad `nmt_2000_<res>` — domykany tutaj)
-- ADR-022 (architektura zrodel wielokrajowych, deskryptory)
-- ADR-023 (dyspozycja per kraj, `--country auto`, `extra.parent_request`)
-- ADR-024 (reprojekcje wylacznie lokalnie, przypieta operacja)
-- `docs/research/2026-08-10-niemcy-dgm-atkis.md` (federacja 17 modeli DE —
+- [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) (PL-2000; odroczony uklad `nmt_2000_<res>` — domykany tutaj)
+- [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) (architektura zrodel wielokrajowych, deskryptory)
+- [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (dyspozycja per kraj, `--country auto`, `extra.parent_request`)
+- [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (reprojekcje wylacznie lokalnie, przypieta operacja)
+- [`docs/research/2026-08-10-niemcy-dgm-atkis.md`](../../research/2026-08-10-niemcy-dgm-atkis.md) (federacja 17 modeli DE —
   glowny argument skalowania ukladu katalogow)
 
 ---
@@ -18,7 +18,7 @@ zawsze jawnie + target-crs PL jako wycinek); spec do review uzytkownika
 
 Dzisiejszy uklad `data/` jest plaski i niespojny: podkatalogi polskie nie
 niosa kraju ani ukladu (`nmt_1m/`, `nmpt/`), czeskie niosa kraj w prefiksie
-(`cz_dmr5g/`), PL-2000 dzieli katalog z PL-1992 (odroczenie z ADR-017),
+(`cz_dmr5g/`), PL-2000 dzieli katalog z PL-1992 (odroczenie z [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection)),
 a uklad pionowy nie jest kodowany wcale — ten sam arkusz w KRON86
 i EVRF2007 to JEDNA sciezka (drugie pobranie: skip albo nadpisanie).
 Dodanie zrodel niemieckich (federacja per-land, kilkanascie zrodel dla
@@ -37,7 +37,7 @@ Cel:
    (mozaika arkuszy + crop + lokalny warp przypieta operacja), symetrycznie
    do CZ; na obszarze transgranicznym `--country auto --target-crs` daje
    dwa wycinki gotowe do nalozenia.
-3. **Dokumentacja**: nowy `docs/ARCHITECTURE.md` (kanoniczny opis warstw,
+3. **Dokumentacja**: nowy [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (kanoniczny opis warstw,
    kontraktow i ukladu danych) + aktualizacja calego `docs/`.
 
 ## 2. Decyzje zatwierdzone przez uzytkownika (2026-08-28)
@@ -51,7 +51,7 @@ Cel:
 | D5 | Rozdzielczosc w segmencie | tylko tam, gdzie jest parametrem API (NMT/NMPT `--resolution`); nie dla CZ (dmr5g=>2m z definicji) ani orto/laz (brak parametru) |
 | D6 | `--target-crs` dla PL | TAK, wchodzi w zakres; semantyka "jeden wycinek" (sekcja 6) |
 | D7 | Timing | wszystko w 0.7.0, przed tagiem (uklad cz_* i plaski bbox nigdy nie wyjda w starej formie) |
-| D8 | PL-2000 | osobne segmenty `pl_2000_*` — domyka odroczony ADR-017 (strefy 2176-2179 vs 2180) |
+| D8 | PL-2000 | osobne segmenty `pl_2000_*` — domyka odroczony [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) (strefy 2176-2179 vs 2180) |
 
 ## 3. Nowy uklad data/ — mapa kanoniczna
 
@@ -83,7 +83,7 @@ Reguly:
 - Przyszle zrodla (DE): nowy wpis deskryptora wystarcza, np.
   `nmt/de_bb_dgm1_dhhn2016/` — zero zmian w kodzie sciezek.
 
-**Tabela migracji (BREAKING, do CHANGELOG):**
+**Tabela migracji (BREAKING, do [CHANGELOG](../../CHANGELOG.md)):**
 
 | Stara sciezka | Nowa sciezka |
 |---|---|
@@ -98,7 +98,7 @@ Reguly:
 
 `<vcrs>` przy migracji recznej: odczytac z sidecara (`vertical_crs`);
 pliki sprzed etapu 0 nie maja sidecarow — wtedy re-download albo wiedza
-wlasna uzytkownika (odnotowac w CHANGELOG).
+wlasna uzytkownika (odnotowac w [CHANGELOG](../../CHANGELOG.md)).
 
 ## 4. Szablony w deskryptorach (mechanika)
 
@@ -140,7 +140,7 @@ Nowa metoda `SourceDescriptor.resolve_subdir(*, uklad=None, vertical_crs=None) -
   kropki -> `2000`, myslniki -> `1992` (ta sama regula co `path_parts`).
   Jesli po wypelnieniu zostaje `{` -> `ValidationError`.
 - Docstringi struktury zaktualizowane (przyklad PL-2000 przestaje byc
-  "shared", ADR-017 domkniety).
+  "shared", [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) domkniety).
 
 ### 5.2 `download/manager.py` — DownloadManager
 - Domyslny storage (gdy `storage=None`): subdir z
@@ -185,7 +185,7 @@ Przeplyw:
    arkuszy NMT PL" dla trybu bbox). Nodata: -9999 (ASC GUGiK).
 3. Warp `rasterio.warp.reproject` z wymuszonym
    `PinnedTransform("EPSG:2180", target).gdal_operation()` —
-   maszyneria i pulapki ADR-024 (axisswap dla celow northing-first!);
+   maszyneria i pulapki [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (axisswap dla celow northing-first!);
    fail-fast operacji w momencie startu przeplywu (przed siecia).
    `--target-crs EPSG:2180` => warp pomijany (sam crop, zapis GeoTIFF).
 4. Nazwa pliku: `<coords>` w ukladzie WYNIKU (normalizacja bboxa do
@@ -193,7 +193,7 @@ Przeplyw:
 5. Sidecar CLI (nie manager): `horizontal_crs=target`,
    `transform.horizontal="pinned: ..."` (dla 2180: `transform: null`),
    `capability="bbox_raster"`, `nodata=-9999.0`, `request={bbox, bbox_crs
-   (target)}`, `extra.parent_request` (zawsze w trybie bbox — ADR-023).
+   (target)}`, `extra.parent_request` (zawsze w trybie bbox — [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)).
 
 Bez `--target-crs` zachowanie PL bbox bez zmian (lista arkuszy natywnie).
 
@@ -203,7 +203,7 @@ Usuniecie blokady "PL + --target-crs" z walidacji dyspozycji
 transgranicznym `--country auto --target-crs EPSG:2180 --vertical-crs
 EVRF2007` daje DWA wycinki (PL i CZ) w tym samym ukladzie poziomym
 i pionowym, wspolny `extra.parent_request` — scenariusz pogranicza
-w jednej komendzie. Errata do ADR-023 (target-crs przestaje byc
+w jednej komendzie. Errata do [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (target-crs przestaje byc
 flaga wylacznie czeska).
 
 ### 6.3 Walidacje (ValidationError / komunikat + kod 1)
@@ -233,7 +233,7 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
   `test_download_manager.py`, `test_parallel_download.py`,
   `test_integration.py`); LAZ: mapowanie `uklad_xy` -> segment +
   fallbacki (`test_gugik_laz.py`/`test_cli.py`).
-- **PL wycinek:** (a) regresja TRESCI wzorem ADR-024 — syntetyczne
+- **PL wycinek:** (a) regresja TRESCI wzorem [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) — syntetyczne
   arkusze, asercja polozenia wierzcholka po warpie < 1 px od wzorca
   pyproj; (b) mozaika 2 arkuszy z nodata na styku; (c) target 2180 =
   crop bez warpa, `transform: null`; (d) walidacje 6.3; (e) auto-split
@@ -243,7 +243,7 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
   --check`, `mypy` vs baseline 32 — zero nowego dlugu.
 
 ## 9. Zgodnosc wsteczna
-- **BREAKING (uklad na dysku):** tabela migracji w sekcji 3 -> CHANGELOG
+- **BREAKING (uklad na dysku):** tabela migracji w sekcji 3 -> [CHANGELOG](../../CHANGELOG.md)
   0.7.0 Breaking Changes. Hydrograf odporny (konsumuje `Path`-y z API
   + `rglob`), Hydrolog nie zalezy od sciezek.
 - **API:** sygnatury publiczne bez zmian poza addytywnymi
@@ -254,15 +254,15 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
 - **Sidecar:** schema `kartograf-meta/1` bez zmian pol; nowy wariant
   wartosci (`transform.horizontal="pinned: ..."` dla wycinka PL).
 - **Deskryptory:** `storage_subdir` zmienia semantyke (szablon) —
-  odnotowac w ADR-026; konsument zewnetrzny czytajacy to pole wprost
+  odnotowac w [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors); konsument zewnetrzny czytajacy to pole wprost
   dostanie szablon (swiadomy trade-off, pole bylo dotad de facto
   wewnetrzne).
 
 ## 10. Dokumentacja (zakres obowiazkowy)
-1. **`docs/ARCHITECTURE.md` — NOWY.** Kanoniczny opis architektury;
+1. **[`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) — NOWY.** Kanoniczny opis architektury;
    konspekt:
    - 1. Przeglad i zasady projektowe (deskryptory-jako-dane; sidecar
-     obowiazkowy przy kazdym pobraniu; polityka transformacji ADR-024:
+     obowiazkowy przy kazdym pobraniu; polityka transformacji [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native):
      ballpark ban, przypiete operacje, pulapka osi; brak scalania
      miedzykrajowego — kontrakt z Hydrografem);
    - 2. Warstwy i zaleznosci modulow (diagram tekstowy: core / sources /
@@ -278,29 +278,29 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
    - 5. Jak dodac nowe zrodlo/kraj (checklist na przykladzie DE:
      deskryptor + profil kraju + parser godel + provider + testy);
    - 6. Indeks ADR z jednozdaniowymi streszczeniami.
-2. **CLAUDE.md:** kolejnosc czytania dokumentacji + ARCHITECTURE.md;
+2. **CLAUDE.md:** kolejnosc czytania dokumentacji + [ARCHITECTURE.md](../../ARCHITECTURE.md);
    sekcja struktury data/ (odeslanie do ARCHITECTURE + skrot);
    przyklady CLI (`--target-crs` dla PL i pogranicze jedna komenda);
    ograniczenia (usunac "target-crs tylko CZ", dodac wylaczenia 6.3);
    korekta nieaktualnej wzmianki o podkatalogu `nmt_2000_1m`.
 3. **README.md:** drzewo data/ (skrot + odeslanie), przyklady CLI,
    tabela sidecara (wiersz dla wycinka PL).
-4. **docs/SCOPE.md:** uklad storage (2.x), target-crs PL in-scope,
+4. **[docs/SCOPE.md](../../SCOPE.md):** uklad storage (2.x), target-crs PL in-scope,
    known limitations (2000+target-crs, nmpt/orto etap 2).
-5. **docs/CHANGELOG.md:** Breaking (uklad data/ + tabela migracji +
+5. **[docs/CHANGELOG.md](../../CHANGELOG.md):** Breaking (uklad data/ + tabela migracji +
    nota o plikach bez sidecarow), Added (`--target-crs` PL,
-   `ARCHITECTURE.md`, `resolve_subdir`, `FileStorage(vertical_crs=)`),
+   [`ARCHITECTURE.md`](../../ARCHITECTURE.md), `resolve_subdir`, `FileStorage(vertical_crs=)`),
    Changed (szablony subdir); korekta przykladu sciezki we wpisie
    o `bbox/` z ed939a0 (nowy segment).
-6. **docs/DECISIONS.md:** ADR-026 (uklad data/: motywacja DE, reguly
-   segmentow, szablony w deskryptorach, decyzje D1-D8); ADR-027
+6. **[docs/DECISIONS.md](../../DECISIONS.md):** [ADR-026](../../DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (uklad data/: motywacja DE, reguly
+   segmentow, szablony w deskryptorach, decyzje D1-D8); [ADR-027](../../DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp)
    (`--target-crs` PL: semantyka wycinka, mozaika+pinned warp,
-   wylaczenia); errata ADR-017 (domkniety — pkt D8); errata ADR-023
+   wylaczenia); errata [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) (domkniety — pkt D8); errata [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1)
    (target-crs uniwersalny w trybie bbox).
-7. **docs/PROGRESS.md:** sesja + backlog (sekcja 11).
-8. **docs/PRD.md / DEVELOPMENT_STANDARDS.md:** bez zmian merytorycznych
+7. **[docs/PROGRESS.md](../../PROGRESS.md):** sesja + backlog (sekcja 11).
+8. **[docs/PRD.md](../../PRD.md) / DEVELOPMENT_STANDARDS.md:** bez zmian merytorycznych
    (PRD to snapshot 0.6.1 z nota o CZ przy wydaniu 0.7.0 — uklad data/
-   opisze ARCHITECTURE.md; w DS ewentualnie liczby plikow testowych).
+   opisze [ARCHITECTURE.md](../../ARCHITECTURE.md); w DS ewentualnie liczby plikow testowych).
 
 ## 11. Backlog etapu 2 (dopisywany przy tej zmianie, poza zakresem 0.7.0)
 - `find_downloaded(product=, bbox=, vertical_crs=)` — inwentarz pobran
@@ -312,7 +312,7 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
   (pozycja istniejaca — powiazac z `find_downloaded`).
 - Nota dla Hydrografa: funkcja `harmonize_dem(files, target_crs,
   resolution)` na bazie `kartograf.transform.crs.PinnedTransform`
-  (NIE golego pyproj — lekcja ADR-024); wejscie z sidecarow.
+  (NIE golego pyproj — lekcja [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)); wejscie z sidecarow.
 
 ## 12. Ryzyka i mitygacje
 - **Churn testow sciezkowych** (najwiekszy koszt): zmiany mechaniczne;
@@ -327,7 +327,7 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
 - **Wydanie tuz po audycie:** pelna brama jakosci + syntetyczne testy
   tresci; zmiana nie dotyka torow zweryfikowanych live poza sciezkami
   zapisu (E2E live sciezek nowego ukladu — pozycja w checklist release,
-  pkt 12 PROGRESS).
+  pkt 12 [PROGRESS](../../PROGRESS.md)).
 
 ## 13. Kryteria akceptacji
 1. Pelna suita offline zielona; ruff/format czyste; mypy <= 32.
@@ -346,5 +346,5 @@ Blad zapisu sidecara pozostaje warningiem (kontrakt etapu 0).
    EVRF2007` -> dwa wycinki (PL+CZ) w 2180/EVRF2007, wspolny
    `parent_request`, kod 0.
 7. Walidacje 6.3 daja czytelne bledy (godlo, nmpt/orto/laz, system 2000).
-8. `docs/ARCHITECTURE.md` istnieje wg konspektu 10.1; pozostale
-   dokumenty zaktualizowane wg sekcji 10; CHANGELOG z tabela migracji.
+8. [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) istnieje wg konspektu 10.1; pozostale
+   dokumenty zaktualizowane wg sekcji 10; [CHANGELOG](../../CHANGELOG.md) z tabela migracji.

@@ -167,7 +167,7 @@ Zastrzezenie 3.
 
 Zadany bbox to (467492,8465; 192586,3211; 471134,2990; 198163,8958). Wynik wychodzi
 poza niego o **0,43 m na poludniu i 0,55 m na wschodzie** — mniej niz ½ piksela,
-dokladnie jak opisuje ADR-024 (zasieg przyklejony do wielokrotnosci `pixel_size`).
+dokladnie jak opisuje [ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (zasieg przyklejony do wielokrotnosci `pixel_size`).
 Katalog zawiera tylko TIF + sidecar.
 
 ### Sidecar — cytat
@@ -286,7 +286,7 @@ korelacja 0,50 to sygnatura dezregistacji o tej skali).
    maskowana). Wartosci pozostaja poprawne (test "pole plaskie" w suite to pokrywa),
    ale maska waznosci produktu moze siegac ~1 piksel poza faktyczny zasieg danych
    zrodlowych. Konsument liczacy powierzchnie pokrycia powinien o tym wiedziec.
-3. **Liczba "1,25 m" w bugfix-report/ADR-024 zaniza dawny blad sciezki godlowej.**
+3. **Liczba "1,25 m" w bugfix-report/[ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zaniza dawny blad sciezki godlowej.**
    Pomiar na `302_5550` (zachodnie Czechy) daje **4,92 m** przesuniecia produktu sprzed
    fixu — prawie 4x wiecej niz zmierzone kolo Cieszyna. Blad serwerowy 3045 jest wiec
    **zmienny przestrzennie** (najpewniej inna realizacja S-JTSK->ETRS89 po stronie
@@ -295,8 +295,8 @@ korelacja 0,50 to sygnatura dezregistacji o tej skali).
    dopisac jedno zdanie.
 4. **Zmiana siatki wzgledem macierzy E2E sprzed fixu.** Punkt 4 mial `res ≈ 1,99985`
    i bounds = zadany bbox; teraz `res = 2,0` dokladnie, a zasieg jest zaokraglony do
-   wielokrotnosci piksela (≤ ½ px poza zadanie). To zamierzone (ADR-024) i lepsze
-   (siatka bez ulamkowego piksela), ale liczby w `docs/research/2026-08-11-etap1-e2e.md`
+   wielokrotnosci piksela (≤ ½ px poza zadanie). To zamierzone ([ADR-024](../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) i lepsze
+   (siatka bez ulamkowego piksela), ale liczby w [`docs/research/2026-08-11-etap1-e2e.md`](2026-08-11-etap1-e2e.md)
    dla punktow 1 i 4 sa juz nieaktualne — dokument warto odswiezyc o wyniki tej
    weryfikacji, bo obecnie opisuje stan sprzed fixu.
 5. **Referencja i produkt korzystaja z tej samej przypietej operacji** (z definicji

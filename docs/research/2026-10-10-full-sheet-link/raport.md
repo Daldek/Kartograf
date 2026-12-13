@@ -2,7 +2,7 @@
 
 **Data:** 2026-10-10
 **Galaz:** `feat/full-sheet-link` (commity Task 1-5 planu
-`docs/superpowers/plans/2026-10-10-full-sheet-link.md`)
+[`docs/superpowers/plans/2026-10-10-full-sheet-link.md`](../../superpowers/plans/2026-10-10-full-sheet-link.md))
 **Srodowisko:** CLI `.venv/bin/kartograf` z korzenia repo, jawne `--output`
 w katalogu danych wskazanym przez uzytkownika (udzial SMB, poza repo
 i `/tmp`; sciezka nie jest zapisywana w repo — ponizej `<out>`).

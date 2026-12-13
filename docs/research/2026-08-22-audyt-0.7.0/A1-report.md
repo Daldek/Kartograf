@@ -8,8 +8,8 @@ Zakres: przeczytane w calosci: `kartograf/core/sheet_parser.py`, `kartograf/core
 `kartograf/sources/__init__.py`, `kartograf/exceptions.py`, `kartograf/__init__.py`.
 Dodatkowo (fragmenty, do weryfikacji spojnosci deskryptor<->provider): `download/manager.py`,
 `download/storage.py`, `cli/download_cmd.py`, `cli/parse_cmd.py`, `providers/pl/gugik.py`,
-`providers/cuzk/dmr.py`, `providers/cuzk/client.py`, `docs/DECISIONS.md` (ADR-022/023/024),
-`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md` (sekcje 6.3/6.4), README/PRD/CLAUDE.md.
+`providers/cuzk/dmr.py`, `providers/cuzk/client.py`, [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)/023/024),
+[`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`](../../superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md) (sekcje 6.3/6.4), README/PRD/CLAUDE.md.
 
 Metoda: pelne czytanie plikow + grep konsumentow (`server_reprojection`, `probe_point`,
 `get_parent/get_children/get_all_descendants`, `_SHEET_DIMENSIONS`, `FileStorage(`, `build_metadata(`),
@@ -117,7 +117,7 @@ strefy); wydajnosci.
   `kartograf/providers/pl/gugik.py:84-85` (endpoint)
 - Twierdzenie: endpoint WCS EVRF2007 jest martwy (404), wiec udokumentowana w README/PRD sciezka
   `DownloadManager.download_bbox()` z domyslnym `vertical_crs="EVRF2007"` zawsze konczy sie
-  `DownloadError`, a deskryptor (zrodlo prawdy wg ADR-022) deklaruje ten kanal jako dostepny.
+  `DownloadError`, a deskryptor (zrodlo prawdy wg [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)) deklaruje ten kanal jako dostepny.
 - Dowod: `README.md:90-91`
   ```python
   # Pobieranie przez bbox -> GeoTIFF (WCS) - tylko dla NMT 1m
@@ -155,10 +155,10 @@ strefy); wydajnosci.
 ### A1-6 [Important] `server_reprojection=True` w deskryptorach CZ jest sprzeczne z ADR-024 i nigdzie nie konsumowane
 - Plik: `kartograf/sources/registry.py:240` i `:281`
 - Twierdzenie: deskryptory CZ deklaruja, ze kanal `ARCGIS_IMAGE` reprojektuje po stronie serwera, podczas
-  gdy ADR-024 zakazuje tej sciezki (blad 135 m, zmienny przestrzennie); pole nie jest odczytywane przez
+  gdy [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) zakazuje tej sciezki (blad 135 m, zmienny przestrzennie); pole nie jest odczytywane przez
   zaden kod produkcyjny, wiec jest martwa deklaracja mogaca wprowadzic w blad kolejnego konsumenta
   deskryptorow (etap 2: DE/SK).
-- Dowod: ADR-024 (docs/DECISIONS.md:654): "**Serwer CUZK dostaje zadania rastrowe WYLACZNIE w ukladzie
+- Dowod: [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) ([docs/DECISIONS.md](../../DECISIONS.md):654): "**Serwer CUZK dostaje zadania rastrowe WYLACZNIE w ukladzie
   natywnym** (`NATIVE_CRS = "EPSG:5514"`). Dotyczy obu sciezek". Kod deskryptora:
   ```python
   transport=TransportKind.ARCGIS_IMAGE,
@@ -169,7 +169,7 @@ strefy); wydajnosci.
   dwie deklaracje w rejestrze i wylacznie asercje w `tests/test_sources_registry.py:61,190,210,216`;
   zaden odczyt w providerach/CLI/managerach.
 - Proponowana naprawa: ustawic `server_reprojection=False` dla obu kanalow CZ i przeniesc informacje do
-  `notes` ("serwer potrafi imageSR, ale ADR-024 tego zabrania"), albo usunac pole z `AccessChannel`, jesli
+  `notes` ("serwer potrafi imageSR, ale [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) tego zabrania"), albo usunac pole z `AccessChannel`, jesli
   ma nie miec konsumenta; zaktualizowac asercje w tescie.
 - Pewnosc: wysoka
 
@@ -208,7 +208,7 @@ strefy); wydajnosci.
   OpenData), wiec skutek jest interpretacyjny: konsument biblioteki (Hydrograf) porownujacy
   `parser.scale` z metadanymi GUGiK dostaje sprzecznosc, a CLI `--scale 1:10000` znaczy w istocie 1:5000.
 - Proponowana naprawa: nie zmieniac nazw w v0.7.0 (zmiana lamiaca API i cala dokumentacje) — udokumentowac
-  odstepstwo jawnie (`SCOPE.md`/docstring `SheetParser`: "etykiety skal Kartografu sa o jeden poziom
+  odstepstwo jawnie ([`SCOPE.md`](../../SCOPE.md)/docstring `SheetParser`: "etykiety skal Kartografu sa o jeden poziom
   drobniejsze niz nomenklatura GUGiK; 7-czlonowe godlo = modul archiwizacji 1:5000") i zaplanowac
   aliasowanie w kolejnej wersji major. Poprawka A1-1 jest od tej decyzji niezalezna.
 - Pewnosc: wysoka
@@ -216,7 +216,7 @@ strefy); wydajnosci.
 ### A1-9 [Important] Arkusze PL-2000 laduja w `nmt_1m/`, choc dokumentacja i ADR obiecuja `nmt_2000_1m/`
 - Plik: `kartograf/download/storage.py:31-33` (docstring), `:98-120` (`_RESOLUTION_SUBDIRS`, `_subdir`)
 - Twierdzenie: zaden kod produkcyjny nie ustawia `product="nmt_2000_1m"`, wiec godla PL-2000 trafiaja do
-  tego samego podkatalogu co PL-1992 — wbrew docstringowi klasy, CHANGELOG i ADR-018.
+  tego samego podkatalogu co PL-1992 — wbrew docstringowi klasy, [CHANGELOG](../../CHANGELOG.md) i [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads).
 - Dowod: `docs/DECISIONS.md:299`: "FileStorage: podkatalog `nmt_2000_1m` dla PL-2000 arkuszy";
   `docs/CHANGELOG.md:342`: "Struktura katalogow: `nmt_2000_1m/6/179/12/20/6.179.12.20.asc`".
   Wejscie -> zle wyjscie: `FileStorage('./data', resolution='1m').get_path('6.179.12.20','.asc')` ->
@@ -226,7 +226,7 @@ strefy); wydajnosci.
   nie wykrywa rozjazdu).
 - Proponowana naprawa: albo wybierac subdir wg systemu godla (`parser_registry.detect_system(godlo).id ==
   "pl2000"` -> `nmt_2000_<res>`) w `FileStorage._subdir`, albo — jesli mieszanie jest swiadome — poprawic
-  docstring, CHANGELOG i ADR-018 (nazwy plikow i tak sie nie kolidują).
+  docstring, [CHANGELOG](../../CHANGELOG.md) i [ADR-018](../../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads) (nazwy plikow i tak sie nie kolidują).
 - Pewnosc: wysoka
 
 ### A1-10 [Minor] `_SHEET_DIMENSIONS` to martwa tablica (i niesie przesuniete etykiety)
@@ -299,7 +299,7 @@ strefy); wydajnosci.
 ### A1-17 [Minor] `geometry._transform_bbox` omija twarda polityke transformacji (ADR-022)
 - Plik: `kartograf/core/geometry.py:359`
 - Twierdzenie: obwiednie z plikow uzytkownika przeliczane sa zwyklym `Transformer.from_crs(...)`, ktoremu
-  ADR-022 zarzuca cichy ballpark; dla plikow w EPSG:2180/4326 to bezpieczne, ale dla pliku np. w EPSG:5514
+  [ADR-022](../../DECISIONS.md#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) zarzuca cichy ballpark; dla plikow w EPSG:2180/4326 to bezpieczne, ale dla pliku np. w EPSG:5514
   sciezka PL (`--country pl`) uzyje operacji spoza polityki (sciezka CZ juz korzysta z `bbox_to_crs`,
   `cli/download_cmd.py:840-845`).
 - Weryfikacja: czytanie kodu + porownanie obu galezi `_resolve_bbox` w `cli/download_cmd.py`.
@@ -308,7 +308,7 @@ strefy); wydajnosci.
 - Pewnosc: srednia
 
 ## Pozytywy (krotko)
-- Sidecar (`sources/sidecar.py`) jest zgodny z kontraktem ze specu 6.3 i ADR-023: sprawdzony na zywym
+- Sidecar (`sources/sidecar.py`) jest zgodny z kontraktem ze specu 6.3 i [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1): sprawdzony na zywym
   pobraniu (`M-34-27-B-b-2-3.asc.meta.json`) — komplet pol, `vertical_crs` poprawnie rozwiazany przez
   `resolve_vertical_crs` do realizacji krajowej `EPSG:9651`, `nodata` odczytane z naglowka ASC,
   `parent_request` wpiety wg ADR-023 f.1.

@@ -19,7 +19,7 @@ konwersji) oraz wycinek ortofotomapy PL z WCS w magazynie wersji
 `transform/gpkg.py`, `download/collections.py`
 (`download_collection`/`check_collection`/`validate_collection_request`),
 `FileSlot.related_roots`, `download/storage.py::unit_slot/content_segment`
-i ADR-042 (decyzje D12-D17 dotycza tego planu). Plan D dodaje:
+i [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (decyzje D12-D17 dotycza tego planu). Plan D dodaje:
 `AtomFilesParams` + `kartograf/transport/atom.py` (indeks feedu uslugi
 w `MetadataCache`), `WcsCutoutParams` (kanaly WCS wycinka orto),
 deskryptory `cz.cuzk.zabaged`, `cz.cuzk.ruian`, `cz.cuzk.hy_net`,
@@ -30,15 +30,15 @@ zrodla `landcover` oparte na kolekcji (`LandCoverManager` deleguje do
 `cz_orto`); wycinek orto PL w `kartograf/download/orto_cutout.py` (tor
 `pl_cutout`); grupe CLI `cli/groups/hydro.py`.
 
-**Spec:** `docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`
+**Spec:** [`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](../specs/2026-10-13-katalog-produktow-design.md)
 (K5-K8, sekcje 5, 6 plan D, 7, 8, 9.4, 9.7); rekonesans
-`docs/research/2026-10-15-plan-c-d/raport.md` (liczby, URL-e, pulapki:
-czytaj przed kazdym Taskiem); `docs/research/2026-08-10-czechy-dmr-zabaged.md`
-(ZABAGED, 5); plan C (`2026-10-15-plan-c-silniki-i-dane-pl.md`: kontrakt,
-ADR-042); manifest (spec sekcja 5).
+[`docs/research/2026-10-15-plan-c-d/raport.md`](../../research/2026-10-15-plan-c-d/raport.md) (liczby, URL-e, pulapki:
+czytaj przed kazdym Taskiem); [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../../research/2026-08-10-czechy-dmr-zabaged.md)
+(ZABAGED, 5); plan C ([`2026-10-15-plan-c-silniki-i-dane-pl.md`](2026-10-15-plan-c-silniki-i-dane-pl.md): kontrakt,
+[ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)); manifest (spec sekcja 5).
 
 **Galaz:** `feat/plan-d` z `develop` PO wdrozeniu planu C (twarda
-zaleznosc: silniki i API kolekcji). Kod planu A (ADR-041,
+zaleznosc: silniki i API kolekcji). Kod planu A ([ADR-041](../../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report),
 `kartograf/sources/variants.py`) jest wdrazany wczesniej (kolejnosc
 A-B-C-D, spec 9.1): etykiety `--resolution` wycinka orto ida przez
 `resolution_label`/`parse_resolution` (Task 5). Integracja - koordynator.
@@ -53,7 +53,7 @@ polsku bez `Co-Authored-By`, ASCII w tekstach dla uzytkownika,
 `ValidationError`/`DownloadError`/`NoCoverageError`, CLI tylko tlumaczy,
 zero domyslnych wartosci zmieniajacych dane, magazyn przez `FileSlot`
 i `store_file`, testy offline z przycietych prawdziwych odpowiedzi, dane
-live tylko w `<katalog-danych>`, CRLF w `docs/DECISIONS.md`). Dodatkowo:
+live tylko w `<katalog-danych>`, CRLF w [`docs/DECISIONS.md`](../../DECISIONS.md)). Dodatkowo:
 
 - Pliki krajowe CUZK (ZABAGED 5,8/6,7 GB, HY-NET 194 MB, RUIAN 253 MB)
   pobierane wylacznie po jawnym `--whole-country`; testy offline nigdy
@@ -78,7 +78,7 @@ live tylko w `<katalog-danych>`, CRLF w `docs/DECISIONS.md`). Dodatkowo:
 | `bbox_slot`, `_pl_cutout_slot`, `_check_prepared` | `kartograf/download/storage.py:688`, `kartograf/download/cutout.py:358-380` | Wycinek PL: `bbox/<coords>`, tor `pl_cutout`, sygnal `channel_signal(key, WCS)` (dla `pl.gugik.orto` dzis brak kanalu WCS -> `ValidationError`). |
 | `pl.gugik.orto`, `_COUNTRIES["CZ"]` | `kartograf/sources/registry.py:166-183, 368-376` | Orto ma tylko kanal `WMS_SHEET_INDEX`; `dataset_keys` CZ zaszyte (`cz.cuzk.dmr4g`, `cz.cuzk.dmr5g`). |
 | `MetadataCache` (`get_sheet`/`set_sheet`, TTL) | `kartograf/cache/metadata.py:52-56, 626-679` | Typowane tabele cache; nowa tabela feedow ATOM wg tego wzorca. |
-| `imagery` (`PRODUCTS=("orto",)`, `--country pl|auto`) | `kartograf/cli/groups/imagery.py:20, 57-66` | ADR-039 D3: `cz` dochodzi w planie D. |
+| `imagery` (`PRODUCTS=("orto",)`, `--country pl|auto`) | `kartograf/cli/groups/imagery.py:20, 57-66` | [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type) D3: `cz` dochodzi w planie D. |
 | `PROVIDERS`, `_SOURCE_OPTIONS`, `_kind`, `_check_options` | `kartograf/landcover/manager.py:85-100, 602-668` | Menedzer oparty na klasach providerow - zrodla kolekcji dochodza jako osobna galaz. |
 
 ## Matryca produktow planu D
@@ -114,7 +114,7 @@ w `gpkg_contents.description` (opcja warstwy GDAL `DESCRIPTION`). Zestaw
 odpowiada tabeli research 2026-08-10 sekcja 5.1 (odpowiedniki PT*
 BDOT10k + cieki, linia brzegowa, budynki) bez dzialu wodnego (113)
 i bez drog/kolei (linie); **Kartograf nie przelicza klas ZABAGED na kody
-BDOT10k** (ADR-042 D15; tabela 5.1 ma bledne odpowiedniki - pytanie do
+BDOT10k** ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D15; tabela 5.1 ma bledne odpowiedniki - pytanie do
 uzytkownika w raporcie rekonesansu).
 
 Uwagi: (1) RUIAN `teryt` nie dotyczy (CZ) - `ValidationError`; obszar
@@ -425,7 +425,7 @@ rozszerzany o orto.
   `--check-updates --plan`/`--upgrade --plan` dla `cz_orto`.
   `_handler` i `_task` kazdej zmienionej komendy korzystaja z jednej
   funkcji tlumaczenia (bez osobnego testu okablowania).
-- [ ] **Step 2: Implementacja** - modul `hydro` wg ADR-039
+- [ ] **Step 2: Implementacja** - modul `hydro` wg [ADR-039](../../DECISIONS.md#adr-039-cli-command-groups-by-data-type)
   (`add_group("hydro", help="Hydrografia: siec wod (HY-NET CZ)")`,
   `download` z `--product`, `--country`, obszar, `--whole-country`,
   wspolne flagi wyniku; `list-sources`;
@@ -437,7 +437,7 @@ rozszerzany o orto.
   parsuje istniejacy `cli/download_cmd.py::_per_country` - przenies go
   do `cli/_args.py` (jedna definicja dla `elevation` i `boundaries`,
   bez kopii).
-- [ ] **Step 3: Projekt (ADR-040, warunkowo)** - jesli
+- [ ] **Step 3: Projekt ([ADR-040](../../DECISIONS.md#adr-040-project-manifest-and-pinned-versions), warunkowo)** - jesli
   `kartograf/project/commands.py` istnieje: pozycja `hydro download`
   (jak grupy planu C: `download_collection`/`check_collection`/
   `validate_collection_request`/adapter `CollectionReport`), rozszerzone
@@ -446,7 +446,7 @@ rozszerzany o orto.
   `horizontal_crs`) i `boundaries download` (mapa `level`), test
   zadania projektu z ortofoto CZ (cztery przypiete pliki jednego
   arkusza) i z ZABAGED bbox. Bez manifestu: `_task` ustawione, lista
-  pozycji w `docs/PROGRESS.md` dla galezi manifestu.
+  pozycji w [`docs/PROGRESS.md`](../../PROGRESS.md) dla galezi manifestu.
 - [ ] **Step 4: Smoke offline** - `--help` grup `hydro`, `imagery`,
   `landcover`, `boundaries` z korzenia worktree.
 - [ ] **Step 5: Brama i commit** - `feat(cli): grupa hydro, ortofoto CZ
@@ -455,23 +455,23 @@ rozszerzany o orto.
 ### Task 7: Dokumentacja, live E2E i brama koncowa
 
 **Files:**
-- Modify: `docs/DECISIONS.md` (ADR-042: weryfikacja D12-D17 z kodem,
-  errata przy odstepstwie; ADR-036 status - D27 czesciowo zastapione),
-  `docs/ARCHITECTURE.md` (2: `transport/atom.py`, `download/cz_orto.py`,
+- Modify: [`docs/DECISIONS.md`](../../DECISIONS.md) ([ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data): weryfikacja D12-D17 z kodem,
+  errata przy odstepstwie; [ADR-036](../../DECISIONS.md#adr-036-versioned-store) status - D27 czesciowo zastapione),
+  [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) (2: `transport/atom.py`, `download/cz_orto.py`,
   `download/orto_cutout.py`; 3.3: segmenty CZ i `orto/pl_1992_<coverage>_<res>`,
   regula 2 - SM5 dwuliterowe; 4.x: `atom_files`, ortofoto CZ, wycinek orto;
-  4.4-4.6: CZ i `auto` dla orto i granic), `docs/USAGE.md` (przyklady
+  4.4-4.6: CZ i `auto` dla orto i granic), [`docs/USAGE.md`](../../USAGE.md) (przyklady
   CLI i API z matrycy; ZABAGED: 22 warstwy, brak mapowania na BDOT10k,
   nazwy warstw pliku krajowego inne niz wynik obszaru; ortofoto CZ:
   przypisanie ukladu w GIS (JGW nie niesie ukladu), aktualny rocznik;
   wycinek orto: czasy WCS, `standard` vs `high`; HY-NET kraj w EPSG:3045),
-  `docs/SCOPE.md`, `docs/PRD.md`, `README.md`, `docs/CHANGELOG.md`
+  [`docs/SCOPE.md`](../../SCOPE.md), [`docs/PRD.md`](../../PRD.md), `README.md`, [`docs/CHANGELOG.md`](../../CHANGELOG.md)
   `[0.8.0] - Unreleased` (Added; Changed: `imagery --country cz`,
-  `--cutout` dla orto; Fixed: godla SM5 `AS..`), `docs/PROGRESS.md`,
-  NOWY `docs/research/2026-10-15-plan-d-e2e/raport.md` (KOREKTA nazwy:
+  `--cutout` dla orto; Fixed: godla SM5 `AS..`), [`docs/PROGRESS.md`](../../PROGRESS.md),
+  NOWY [`docs/research/2026-10-15-plan-d-e2e/raport.md`](../../research/2026-10-15-plan-d-e2e/raport.md) (KOREKTA nazwy:
   raporty E2E planow maja przyrostek `-e2e`, jak plan A).
 
-- [x] **Step 1: Dokumentacja** wg listy (bez `docs/PROGRESS.md` -
+- [x] **Step 1: Dokumentacja** wg listy (bez [`docs/PROGRESS.md`](../../PROGRESS.md) -
   koordynator; odstepstwa nizej).
 - [ ] **Step 2: Live E2E** (`<katalog-danych>`, bez sciezki w repo):
   ```text
@@ -509,20 +509,20 @@ rozszerzany o orto.
    odcinkow `net:element`), a GeoServer dla zapytania z BBOX podaje
    `hits` 0, choc strony daja obiekty (30 x 30 km: 0 wobec 4,
    100 x 100 km: 0 wobec 24) - kompletnosci nie da sie sprawdzic;
-   skrzyzowania sa w pliku krajowym. ADR-042 errata 2.
+   skrzyzowania sa w pliku krajowym. [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) errata 2.
 2. HY-NET: XSD `DescribeFeatureType` to tylko `xsd:include` schematu
    INSPIRE - nie trafia do GDAL; pola z tresci stron (suma), pusty typ =
-   warstwa z samym `gml_id` (nie "schemat bez obiektow"). ADR-042 errata 2.
+   warstwa z samym `gml_id` (nie "schemat bez obiektow"). [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) errata 2.
 3. Wycinek orto: zszyte kawalki NIE sa bit w bit rowne jednemu zapytaniu
-   (KOREKTA Taska 5); ADR-034 errata 1, ADR-042 errata 5.
+   (KOREKTA Taska 5); [ADR-034](../../DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) errata 1, [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) errata 5.
 4. ZABAGED w `LandCoverManager`: blad pobrania jest wyjatkiem (jeden plik
    na zapytanie), `--sheet` = blad (obszar CZ: `--bbox`/`--geometry`).
 5. Ortofoto CZ: `--resolution` z orto bez `--cutout` = blad takze dla PL;
-   jedno sprawdzenie wydania na arkusz (`check_failed` raz). ADR-042 errata 4.
+   jedno sprawdzenie wydania na arkusz (`check_failed` raz). [ADR-042](../../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) errata 4.
 6. CLI (Task 6): ujemne wspolrzedne EPSG:5514 tylko jako `--bbox=...`
    (argparse; komendy matrycy wyzej zapisane ze spacja nie przejda),
    `hydro download` bez `--sheet` i `--teryt`.
-7. Raport live: `docs/research/2026-10-15-plan-d-e2e/raport.md` (nie
+7. Raport live: [`docs/research/2026-10-15-plan-d-e2e/raport.md`](../../research/2026-10-15-plan-d-e2e/raport.md) (nie
    `...-plan-d-live/`).
 
 ## Kryteria akceptacji

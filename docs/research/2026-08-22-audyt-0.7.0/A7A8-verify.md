@@ -26,13 +26,13 @@ polaczen, a nie tylko blokada.
     2 passed
   ```
 - Uzasadnienie: obie strony zacytowane, kod i dwa testy potwierdzaja zachowanie zgodne
-  z ADR-023, nie ze specem. Naglowkowa errata specu (l. 14-28) ma dokladnie 3 punkty
+  z [ADR-023](../../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1), nie ze specem. Naglowkowa errata specu (l. 14-28) ma dokladnie 3 punkty
   (imageSR/sidecar `server:`, nodata 48,3%, `test_cache.py`) — zaden nie dotyczy
   `parent_request`. Plan etapu 1 (l. 32, "Rozstrzygniecia z konsultacji", pkt 1) nazywa to
   wprost "Korekta gwarancji ... z sekcji 9 specu", czyli rozjazd byl znany i nieodnotowany
   po stronie specu.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md` —
+- Zakres naprawy: [`docs/superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md`](../../superpowers/specs/2026-08-11-etap1-cz-fundament-dmr-design.md) —
   4. punkt naglowkowej erraty w brzmieniu zaproponowanym przez A7. Przypiete juz istniejacymi
   testami `tests/test_cli.py::TestAutoSplitBBox::test_explicit_cz_bbox_gets_parent_request`
   i `TestAutoSplitGeometry::test_geometry_explicit_cz_gets_parent_request`. Rozmiar: S;
@@ -55,14 +55,14 @@ polaczen, a nie tylko blokada.
   ```
 - Uzasadnienie: errata enumeruje trzy konkretne miejsca i nie obejmuje l. 216/231/306/365.
   Wiersz tabeli w sekcji 8 (l. 365) mowi wprost o transformacji **poziomej** przez
-  reprojekcje serwerowa — jest bezposrednio uniewazniony przez ADR-024. Sekcja 5.2 B
+  reprojekcje serwerowa — jest bezposrednio uniewazniony przez [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native). Sekcja 5.2 B
   (l. 216/231) dotyczy `outSR` dla **wektora** (MapServer/query), czyli innego mechanizmu niz
   zmierzony `exportImage`; jej nie obalono pomiarem, a "wniosek metodyczny" erraty mowi
   o **rastrze**, wiec jej nie pokrywa. Znalezisko dotyczy kompletnosci erraty — i to jest
   prawda. Dodatkowo A7 przeoczyl l. 306, ktore laczy oba mechanizmy w jednym zdaniu i tez
   nie jest oznaczone.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/research/2026-08-10-czechy-dmr-zabaged.md` — rozszerzyc punkt 1
+- Zakres naprawy: [`docs/research/2026-08-10-czechy-dmr-zabaged.md`](../2026-08-10-czechy-dmr-zabaged.md) — rozszerzyc punkt 1
   erraty o "sekcja 5.2 B (`outSR` dla ZABAGED), zdanie w sekcji 7 (l. 306) i tabela w
   sekcji 8" + zdanie, ze dla wektora ZABAGED efekt NIE byl mierzony i przed etapem 3 trzeba
   go zweryfikowac wobec referencji natywnej 5514. Testem sie tego nie przypina (dokument
@@ -85,14 +85,14 @@ polaczen, a nie tylko blokada.
   $ sed -n '1063,1064p' kartograf/cli/download_cmd.py
     f"pinned: {pinned.description} ({pinned.accuracy_m} m)"
   ```
-- Uzasadnienie: zero odwolan do ADR-024 w calym pliku (potwierdzone wlasnym grepem), a caly
+- Uzasadnienie: zero odwolan do [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) w calym pliku (potwierdzone wlasnym grepem), a caly
   dokument — lacznie z sekcja "0. Wniosek nadrzedny (czytaj najpierw)" — opisuje w czasie
   terazniejszym blad usuniety w 0.7.0. Oba postulaty z sekcji 7 (reprojekcja lokalna,
   dokladnosc w sidecarze) sa zrealizowane, co potwierdza kod. Dokument jest przy tym
   najlatwiejszy do zlego odczytania z calego obszaru A7: jego pierwszy naglowek instruuje
   "czytaj najpierw".
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/research/2026-08-11-adr024-seam-report.md` — naglowkowa errata wg
+- Zakres naprawy: [`docs/research/2026-08-11-adr024-seam-report.md`](../2026-08-11-adr024-seam-report.md) — naglowkowa errata wg
   wzoru z `2026-08-11-etap1-e2e.md` (blok przed sekcja 0), tresc jak zaproponowal A7.
   Przypiete kodem: `kartograf/cli/download_cmd.py:1063` + `tests/test_cuzk_dmr.py::
   TestHorizontalReprojection::test_server_is_asked_only_for_native_5514`. Rozmiar: S;
@@ -115,15 +115,15 @@ polaczen, a nie tylko blokada.
   $ grep -niE "errat|nieaktual|uniewazn|Adnotacja" docs/research/2026-08-11-adr024-bugfix-report.md
     tylko l. 190/203/301 — tresc merytoryczna, zadnej adnotacji korygujacej
   ```
-- Uzasadnienie: ADR-024 przejal obie korekty w osobnych, datowanych sekcjach; bugfix-report
+- Uzasadnienie: [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) przejal obie korekty w osobnych, datowanych sekcjach; bugfix-report
   nadal podaje 1,25 m jako stala i konczy sie otwartym zastrzezeniem, ktore zostalo
   zamkniete. Pomiarow nie weryfikowalem (brak `seam/`), ale to nie jest potrzebne — sprzecznosc
   jest miedzy dwoma dokumentami repo, a ADR-024 jest strona wiazaca.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/research/2026-08-11-adr024-bugfix-report.md` — naglowkowa errata
+- Zakres naprawy: [`docs/research/2026-08-11-adr024-bugfix-report.md`](../2026-08-11-adr024-bugfix-report.md) — naglowkowa errata
   z dwoma punktami (liczba 4,92 m / zmiennosc przestrzenna; zamkniecie Zastrzezenia 1 z
   odeslaniem do verify-report). Przy okazji zalatwia A7-10 dla l. 4 (dopisac "kopia:
-  `docs/research/2026-08-11-adr024-seam-report.md`"). Rozmiar: S; ryzyko regresji: niskie.
+  [`docs/research/2026-08-11-adr024-seam-report.md`](../2026-08-11-adr024-seam-report.md)"). Rozmiar: S; ryzyko regresji: niskie.
 
 ### A7-5 — Design PL-2000 opisuje `parser_1992.py` / `_Parser1992` / `_Parser2000`, ktore nie powstaly
 - Werdykt: CONFIRMED
@@ -138,15 +138,15 @@ polaczen, a nie tylko blokada.
   $ grep -n "^class" kartograf/core/parser_2000.py  -> 49:class Parser2000:
   $ grep -niE "errat|nieaktual|Status" ...pl2000-support-design.md  -> tylko "**Status:** Zatwierdzony"
   ```
-- Uzasadnienie: ADR-017 ("Decyzja: Opcja B ... deleguje do `Parser2000`") opisuje wariant
+- Uzasadnienie: [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) ("Decyzja: Opcja B ... deleguje do `Parser2000`") opisuje wariant
   faktycznie zrealizowany; dokument nie ma zadnej adnotacji, a jego naglowek nadal glosi
   "Status: Zatwierdzony", co czyta sie jak opis stanu aktualnego. Dodatkowo plan implementacji
   z tego samego dnia (`2026-02-24-pl2000-implementation.md`:7) mowi wprost odwrotnie —
   sprzecznosc wewnatrz pary spec/plan, nieoznaczona po zadnej stronie.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/superpowers/plans/2026-02-24-pl2000-support-design.md` — jedna linia
+- Zakres naprawy: [`docs/superpowers/plans/2026-02-24-pl2000-support-design.md`](../../superpowers/plans/2026-02-24-pl2000-support-design.md) — jedna linia
   naglowkowej erraty (tresc jak u A7) + zamiana "Status: Zatwierdzony" na "Status: WYKONANY
-  (v0.5.0), zrealizowany wg ADR-017". Rozmiar: S; ryzyko regresji: niskie. Priorytet nizszy
+  (v0.5.0), zrealizowany wg [ADR-017](../../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection)". Rozmiar: S; ryzyko regresji: niskie. Priorytet nizszy
   niz A7-1..A7-4 (dokument z lutego, nie dotyczy zmian 0.7.0).
 
 ### A7-6 — Spec etapu 0 dokumentuje `transform.horizontal = "server:EPSG:2180"` jako kontrakt sidecara
@@ -164,13 +164,13 @@ polaczen, a nie tylko blokada.
 - Uzasadnienie: l. 341 to jedyne trafienie `server:` w specu i lezy w sekcji 6.3, czyli
   w kontrakcie `ResultMetadata` — jedynej obserwowalnej zmianie etapu 0. Errata etapu 0 ma
   3 punkty i zaden nie dotyczy formatu pola sidecara, mimo ze siostrzana errata specu etapu 1
-  ten sam punkt wymienia wprost ("sidecar `server:EPSG:*`"). CHANGELOG klasyfikuje zmiane jako
+  ten sam punkt wymienia wprost ("sidecar `server:EPSG:*`"). [CHANGELOG](../../CHANGELOG.md) klasyfikuje zmiane jako
   Breaking Change, wiec to kontrakt konsumenta (Hydrograf), nie detal. Lagodzaco: pkt 1
   erraty etapu 0 mowi juz, ze reprojekcja CZ jest "wylacznie lokalna, przypieta operacja",
   wiec uwazny czytelnik moze wywnioskowac zmiane formatu — dlatego to najslabsze z szesciu
   ustalen A7, ale nadal prawdziwe.
 - Naprawa przed wydaniem 0.7.0: DOCS-ONLY
-- Zakres naprawy: `docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md` —
+- Zakres naprawy: [`docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md`](../../superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md) —
   4. punkt erraty (tresc jak u A7). Przypiete testami sidecara CZ w `tests/test_cli.py`
   (asercje `transform.horizontal` zaczynajace sie od `pinned:`). Rozmiar: S; ryzyko: niskie.
 
@@ -331,7 +331,7 @@ polaczen, a nie tylko blokada.
 - Uzasadnienie: **najpowazniejsze z ustalen A8**, bo to jedyne, ktore dotyczy kodu **nowego
   w 0.7.0** (sciezka CZ, etap 1) i ktore w razie bledu zawodzi cicho: uzytkownik podajacy
   geometrie juz w EPSG:5514 dostalby raster z zupelnie innego obszaru, z poprawnie
-  wygladajacym sidecarem. Skrot jest przy tym scisle zwiazany z ADR-024 (zasada "zero
+  wygladajacym sidecarem. Skrot jest przy tym scisle zwiazany z [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (zasada "zero
   transformacji, gdy uklady sa zgodne"), a caly reszta tej reguly jest twardo przypieta
   9 testami — ta jedna galaz wypadla z siatki. Galaz bledu (461-466, komunikat z `Remedium`)
   tez jest niepokryta.
@@ -402,7 +402,7 @@ polaczen, a nie tylko blokada.
 ### N1 [Important] Jednorazowy, nieodtwarzalny przebieg z 19 bledami w testach przypinajacych ADR-024
 Pierwszy pelny przebieg suite w tej sesji (z wtyczka blokujaca sockety, `v7_netblock.py`)
 dal **19 failed, 1375 passed, 8 skipped**, przy czym padly dokladnie te testy, ktore pilnuja
-fixu ADR-024 — m.in. `test_cuzk_dmr.py::TestHorizontalReprojection::{test_warp_forces_the_pinned_operation
+fixu [ADR-024](../../DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) — m.in. `test_cuzk_dmr.py::TestHorizontalReprojection::{test_warp_forces_the_pinned_operation
 [bbox-EPSG:2180], test_server_is_asked_only_for_native_5514, test_nodata_does_not_bleed_into_interpolation}`,
 `test_cli.py::TestAutoSplitBBox::test_pl_part_of_cz_crs_bbox_leaves_krovak_pinned`,
 `test_transform_crs.py::TestGdalOperation::test_operation_carries_datum_step`. Objaw:
