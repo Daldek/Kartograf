@@ -40,7 +40,7 @@ uv run ruff format . && uv run ruff check . && uv run mypy src tests
 uv run kartograf commands list --json     # run the CLI (python -m kartograf works too)
 ```
 
-Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): README, "Settings, directories and backup", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
+Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
 ## Rules for agents of other repositories
 
@@ -108,7 +108,7 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 | Command catalog, errors, MCP server; adding a command | ARCHITECTURE 4.11; ADR-046, ADR-049, ADR-052 |
 | Adding a source, a country, a provider or a collection product | ARCHITECTURE 5 |
 | Examples, results, campaigns, CLMS, known problems | `docs/USAGE.md` 1 to 7 |
-| Environment, variables, `nogat.toml`, MCP configuration | README; `.env.example`; USAGE 8.6, 9 |
+| Environment, variables, `nogat.toml`, MCP configuration | `.env.example`; USAGE 8.6, 9 |
 | Decisions and their errata (index at the top) | `docs/DECISIONS.md`, `docs/decisions/` |
 | Changes per release | `docs/CHANGELOG.md` |
 | The full list of options; the public API | `kartograf <group> <command> --help`, `kartograf commands list --json`; `kartograf.__all__` |
@@ -137,3 +137,4 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 - DEV-2.1, ECO-005: `docs/research` and `docs/superpowers` are Polish records (PROGRESS, Next 26).
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are the author's steps (PROGRESS, Next 3).
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet (PROGRESS, Next 5).
+- DOC-1.4, DOC-2.1, DOC-2.3: `README.md` is the short form the author asked for on 2026-12-13 (what it is, installation, first use, links), with relative links; the install lines of every interface, the agent interface and the settings live in `docs/USAGE.md` (introduction, 8 and 9). `tests/contract/test_readme.py` keeps the budget (DOC-1.7), the links and the executed examples (DOC-2.6).
