@@ -1,7 +1,8 @@
 """``README.md``: the first document an agent or a search pipeline reads (DOC §2).
 
-The file stays within its budget (DOC-1.7), its links reach the files and headings they
-name, and its examples are executed (DOC-2.6): every ``kartograf`` line is read by the
+The file stays within its budget (DOC-1.7), its links to the repository's files are
+absolute on ``main`` (DOC-1.4) and reach the files and headings they name in the working
+tree, and its examples are executed (DOC-2.6): every ``kartograf`` line is read by the
 real parser and runs as written, the ones that need the network against the fake index
 of the download tests.
 """
@@ -20,7 +21,9 @@ from tests.support.data_fixtures import pl_sheets
 ROOT = Path(__file__).resolve().parent.parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```$", re.DOTALL | re.MULTILINE)
-README_LINES = 400  # DOC-1.7
+README_LINES = 80  # DOC-1.7
+REPOSITORY = "https://github.com/Daldek/Kartograf/"
+FILES = f"{REPOSITORY}blob/main/"  # DOC-1.4
 
 
 def cli_lines() -> list[str]:
@@ -56,13 +59,16 @@ def test_the_file_stays_within_its_budget():
     assert len(README.splitlines()) <= README_LINES
 
 
-def test_relative_links_reach_their_files_and_headings():
+def test_links_to_the_repository_reach_their_files_and_headings():
     targets = re.findall(r"\]\(([^)\s]+)\)", README)
-    local = [t for t in targets if not re.match(r"[a-z]+:", t)]
+    relative = [t for t in targets if not re.match(r"[a-z]+:", t)]
+    own = [t for t in targets if re.match(rf"{re.escape(REPOSITORY)}(blob|tree)/", t)]
 
-    assert local
-    for target in local:
-        path, _, anchor = target.partition("#")
+    assert relative == []
+    assert own
+    for target in own:
+        assert target.startswith(FILES), target
+        path, _, anchor = target.removeprefix(FILES).partition("#")
         file = ROOT / path
         assert file.exists(), target
         if anchor:
