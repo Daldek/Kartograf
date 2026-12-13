@@ -9,6 +9,38 @@ and sidecar schema — [ARCHITECTURE.md](ARCHITECTURE.md), rationale —
 or, machine-readable, `kartograf commands list --json` and `kartograf commands schema --command ... --json` (section 8.4);
 list of the public API: `src/kartograf/__init__.py` (`__all__`).
 
+
+For GIS and hydrology work, Kartograf downloads spatial data with its CRS, licence and
+origin recorded beside each version; it does not calculate hydrographs or manage
+projects. [Hydrolog](https://github.com/Daldek/Hydrolog) does hydrological
+calculations, [Obserwator](https://github.com/Daldek/Obserwator) handles measurement
+series and PMAXTP, [Hydrograf](https://github.com/Daldek/Hydrograf) provides watershed
+analyses in a web application, [Archiwista](https://github.com/Daldek/Archiwista)
+browses and manages stores, and [Retman](https://github.com/Daldek/Retman) is a
+natural-language layer over the tools. For one-off manual downloads, use the
+[GUGiK Geoportal](https://www.geoportal.gov.pl); for a global DEM outside the
+countries Kartograf serves, use another provider such as OpenTopography.
+
+**Install a release.** Python 3.12 or newer, Git and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) are required.
+Kartograf is not published on PyPI. The core CLI, the library in an existing uv
+project, the MCP server and the browser page use these separate installs:
+
+```bash
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
+uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
+```
+
+The `server` extra adds the read-only HTTP server, and `gui` adds its page;
+the `mcp` extra adds the MCP SDK. The GUI is started with `kartograf gui serve`
+(section 1.16). For development, clone the repository and run
+`uv sync --locked --all-extras`. No `.env` file is read (section 9).
+
+Kartograf is an alpha release (0.x); the source and user documentation are
+licensed under [MIT](../LICENSE). Author: [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).
+
 ## Table of contents
 
 1. [CLI](#1-cli)
@@ -57,7 +89,7 @@ Commands are grouped by data type (`kartograf <group> <command>`, ADR-039):
 | `imagery` | `download`, `list-sources` | orthophoto (`orto`): PL (GUGiK) and CZ (CUZK, SM5) sheets, PL WCS cutout (`--cutout`); PL: LIDAR intensity images (`intensity`), true orthophoto (`true-orto`) and oblique orthophoto (`oblique-orto`) of selected cities |
 | `landcover` | `download`, `list-sources`, `list-layers` | BDOT10k (also the archive of yearly editions `--year`), BDOO (PL), CORINE, ZABAGED, Data50 and Data250 (CZ) (`--product`) |
 | `soil` | `download`, `hsg`, `list-sources`, `list-layers` | SoilGrids, HSG |
-| `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
+| `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ), and national state territories (EE, FI, LT, LV, SK); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
 | `cadastre` | `download`, `list-sources` | cadastral map (`map`): EGiB — parcels and buildings (PL), cadastral map (CZ, `--ku`); RCN real estate prices (`prices`, PL) |
 | `models3d` | `download`, `list-sources` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
 | `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release; section 1.14) |
@@ -1294,7 +1326,8 @@ dmp1g)`.
 
 ### 1.8 Boundaries, cadastre, 3D building models and the BDOT10k archive
 
-The groups `boundaries` (PRG boundaries, `--product admin`; address points
+The groups `boundaries` (PRG and RUIAN boundaries, `--product admin`;
+state territories of EE, FI, LT, LV and SK; address points
 `addresses`; special boundaries `special`), `cadastre` (EGiB and the CZ cadastral
 map, `--product map`; RCN prices, `--product prices`)
 and `models3d` (3D building models, `--product buildings`)
@@ -1312,6 +1345,26 @@ of this chapter are also there; the PL products of that group, the water managem
 the catchments of CAMELS-PL, are in sections 1.13 and 1.14). The archive of BDOT10k annual editions is in the group
 `landcover` (`--year`). 3D mesh and tree models (`models3d`) and control networks
 and quasi-geoids (group `geodesy`) are described in section 1.11.
+
+The state territories of Estonia, Finland, Lithuania, Latvia and Slovakia are
+available as their registers' national files only, with
+`--product admin --whole-country` and `--country` set to `ee`, `fi`, `lt`, `lv`
+or `sk`. They do not accept an area, a per-country choice or `--country auto`.
+The files are stored as published with their source, CRS, licence and
+publication day in the sidecar (Kartograf 0.12.0):
+
+| Country | Source (`dataset`) | Published file | CRS |
+|---|---|---|---|
+| EE | `ee.maru.ehak` (MaRu) | SHP ZIP | EPSG:3301 |
+| FI | `fi.mml.inspire_au` (MML) | GML | EPSG:3067 |
+| LT | `lt.rc.address_register` (RC) | GeoJSON | EPSG:3346 |
+| LV | `lv.vzd.address_register` (VZD) | SHP ZIP | EPSG:10306 |
+| SK | `sk.gku.inspire_au` (GKU) | GeoPackage ZIP | EPSG:4258 |
+
+```bash
+kartograf boundaries download --product admin --whole-country --country fi --check --root ./data
+kartograf boundaries download --product admin --whole-country --country fi --root ./data
+```
 
 ```bash
 # BDOT10k yearly archives: original county package ZIP (GML or SHP)
@@ -3462,6 +3515,12 @@ print(report.stale, report.files.get(godlo, ()))
 To download CORINE as a **GeoTIFF with class codes** (instead of a PNG preview),
 you need an account in the Copernicus Land Monitoring Service:
 
+The 2024 CLC dataset on CLMS currently requires account access that has not been
+obtained. Do not treat credentials or a catalogue listing as proof that the 2024
+GeoTIFF can be downloaded; the steps below describe how to configure access,
+not a verified 2024 download. Without credentials Kartograf uses a WMS PNG
+preview where the service offers one.
+
 1. Register at https://land.copernicus.eu
 2. Generate API credentials (JSON with the fields `client_id`, `private_key`,
    `token_uri`, optionally `key_id` and `user_id`)
@@ -3517,8 +3576,9 @@ proxy).
 - Land cover and HSG (since 0.8.0): a data correction within the same
   SoilGrids/CORINE release (without a change of the release label) is detected only by
   `--force`; BDOT10k and the CORINE preview have no cheap freshness signal.
-  The CORINE download from CLMS (with `CLMS_CREDENTIALS`) was not verified
-  live in 0.8.0 (reading the release from the CLMS catalogue — yes). Land cover
+  The CORINE GeoTIFF download from CLMS has not been verified live through
+  0.12.0 (reading a release from the CLMS catalogue is not a download); CLC
+  2024 is blocked on account access. Land cover
   and HSG files from 0.7.x (`bdot10k_teryt_*.gpkg`, `soilgrids_*.tif`,
   `hsg_*.tif`) are not recognised — download them again into the store.
 - The PL-2000 1:10000 sheet code requires an explicit `--scale` in the CLI and `download_data`
@@ -3747,7 +3807,7 @@ Common rules of the documents:
 
 ### 8.2 The `--json` contract
 
-The `--json` flag (no short form) is in every leaf command of the CLI (42 commands),
+The `--json` flag (no short form) is in every leaf command of the CLI (45 commands),
 after the command: `kartograf elevation availability --json ...`; `kartograf --json ...` does not
 exist.
 
@@ -4139,7 +4199,7 @@ plan = check_command(call.command, call.options, root="/dane/kartograf")  # netw
 
 ### 8.6 MCP server
 
-The Model Context Protocol server runs over **stdio** (the only transport in 0.8.0): the
+The Model Context Protocol server runs over **stdio** (the transport in 0.12.0): the
 script `kartograf-mcp` (or `python -m kartograf.mcp_server`) offers one tool per command of
 the catalog, each calling one function of the library (AGI section 5). The name of a tool is
 the `operation_id` of its command (`kartograf_elevation_download`); its description, input
@@ -4153,10 +4213,10 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.8.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
 ```
 
-(the release 0.8.0 by its tag; without `@v0.8.0` the default branch `main`; a development
+(the release 0.12.0 by its tag; without `@v0.12.0` the default branch `main`, which need not be a release; a development
 checkout: `uv sync --locked --all-extras` includes `mcp`). `import kartograf` and the CLI work
 without `mcp`; the script `kartograf-mcp` is always installed, and without the SDK it ends with
 the exit code 6 (`missing_dependency`):
@@ -4168,6 +4228,13 @@ the last line of stderr is the `kartograf-error/1` document with the hint
 ```bash
 claude mcp add kartograf -- kartograf-mcp                  # reads and plans only
 claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /data/kartograf
+```
+
+To let a client run the pinned release without a prior tool install:
+
+```bash
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4183,9 +4250,15 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 }
 ```
 
+Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
+`.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
+be `uvx` and `args` may be
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0", "kartograf-mcp"]`
+to start the pinned release in read-and-plan mode.
+
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
 `"args": ["-m", "kartograf.mcp_server", ...]`. The server prints one line on stderr when it
-starts (`kartograf-mcp 0.8.0: stdio, writes off, allow-dir none, tools all`); a
+starts (`kartograf-mcp 0.12.0: stdio, writes off, allow-dir none, tools all`); a
 failure to start prints `Error: ...` and the `kartograf-error/1` document as the last line.
 
 **Server options:**
