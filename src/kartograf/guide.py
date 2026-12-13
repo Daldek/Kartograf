@@ -67,11 +67,13 @@ _PRINCIPLES: Final[tuple[str, ...]] = (
     "and `kartograf {cmd:commands schema}` (option `{opt:command}`) gives the options "
     "of one, with allowed values and their meanings, rules, examples and errors; in "
     "MCP use `kartograf_commands_list` and `kartograf_commands_schema`.",
-    "**Select the data explicitly:** `{opt:product}`, `{opt:resolution}`, "
-    "`{opt:vertical_crs}` and the area: `{opt:sheet}`, `{opt:bbox}` with "
-    "`{opt:bbox_crs}`, or `{opt:geometry}`, exactly one; `{opt:country}` goes with a "
-    "bbox or a geometry. Nothing is guessed: a missing argument is an error with a "
-    "hint.",
+    "**Select the data explicitly:** `{opt:product}` and, where the source "
+    "requires them, `{opt:resolution}` and `{opt:vertical_crs}`; choose an area "
+    "by `{opt:sheet}`, `{opt:bbox}` or `{opt:geometry}`, or a unit or country "
+    "file where the command offers it. With a bbox, set `{opt:bbox_crs}` when "
+    "it is not EPSG:2180 (the CLI default); for country-specific data, "
+    "`{opt:country}` is required with a bbox or geometry. A missing required "
+    "argument gives a hint.",
     "**Absolute paths, outside the repository and /tmp:** `{opt:output_dir}` (CLI "
     "`-o`) writes plain files, `{opt:root}` (CLI `--root`) the versioned store, at "
     "most one; neither: the default store. A store never overwrites a version; a "
