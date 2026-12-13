@@ -137,4 +137,3 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 - DEV-2.1, ECO-005: `docs/research` and `docs/superpowers` are Polish records (PROGRESS, Next 26).
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are the author's steps (PROGRESS, Next 3).
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet (PROGRESS, Next 5).
-- DOC-1.4, DOC-2.1, DOC-2.3: `README.md` is the short form the author asked for on 2026-12-13 (what it is, installation, first use, links), with relative links; the install lines of every interface, the agent interface and the settings live in `docs/USAGE.md` (introduction, 8 and 9). `tests/contract/test_readme.py` keeps the budget (DOC-1.7), the links and the executed examples (DOC-2.6).
