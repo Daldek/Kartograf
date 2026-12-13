@@ -7,6 +7,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation: `README.md` is a short page (what Kartograf is, installation from the tag
+  `v0.12.0`, first use, links), its details in `docs/USAGE.md`, by the author's request of
+  2026-12-13 (a deviation from DOC-2.1, listed in `CLAUDE.md`); the guide for agents (`AGENTS.md`,
+  `llms.txt`, the `agents-md-block`) names the state territories of EE, FI, LT, LV and SK and asks
+  for the resolution and the vertical CRS only where the source needs them, and for a unit or
+  country file where the command offers one. `tests/contract/test_readme.py` keeps the budget,
+  checks the links and runs the README's command lines; the check of the settings table moved to
+  `docs/USAGE.md` 9 (`tests/contract/test_docs_tables.py`). `docs/PROGRESS.md` records issue #5,
+  CLC 2024 and the four NMT 5 m files to download again in January 2027 (Next 40 to 42).
+
 ### Fixed
 
 - Tests: the browser test of a sheet picked on the map waits until that sheet is rendered under the

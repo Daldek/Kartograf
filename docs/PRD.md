@@ -1,13 +1,13 @@
 # PRD.md - Product Requirements Document
 **Kartograf - Tool for Downloading Spatial Data**
 
-**Version:** 4.11
-**Date:** 2026-11-23
+**Version:** 4.12
+**Date:** 2026-12-13
 **Product Owner:** Piotr
-**Status:** v0.8.0 (unreleased; `docs/CHANGELOG.md` [Unreleased])
+**Status:** v0.12.0 released (2026-12-11), the member of Nogat v0.9.0 (2026-12-13); the changes after it in `docs/CHANGELOG.md` [Unreleased]
 
 > The document describes the product requirements as implemented in the code
-> of release v0.8.0, including the versioned store ADR-036 and CLI/API consistency ADR-037.
+> of release v0.12.0, including the versioned store ADR-036 and CLI/API consistency ADR-037.
 > Details of behaviour (messages, exit codes, edge cases) —
 > `docs/SCOPE.md` and `docs/ARCHITECTURE.md`; rationale for decisions —
 > `docs/DECISIONS.md`; change history — `docs/CHANGELOG.md`. Full list of
@@ -30,8 +30,8 @@ Downloading spatial data from various sources (GUGiK, CUZK, Copernicus, ISRIC) i
 ### 1.2 Solution
 
 Kartograf is a CLI tool + Python library offering:
-1. **Unified API** - a uniform interface (CLI = library, ADR-037) for elevation models, orthophotos and imagery, LAZ, land cover, soils, boundaries, cadastre, 3D models, names, maps and control networks
-2. **Multiple Providers** - GUGiK (Poland), CUZK (Czechia), Copernicus CLMS (CORINE), ISRIC (SoilGrids); products and CLI groups: `docs/SCOPE.md` 2
+1. **Unified API** - a uniform interface (CLI = library, ADR-037) for elevation models, orthophotos and imagery, LAZ, land cover, soils, boundaries, cadastre, 3D models, names, maps, control networks, water data and the seas
+2. **Multiple Providers** - GUGiK (Poland), CUZK (Czechia), PGW Wody Polskie and CAMELS-PL (hydro), Copernicus CLMS (CORINE), ISRIC (SoilGrids), EMODnet (the European seas) and the national registers of EE, FI, LT, LV and SK (state territories); products and CLI groups: `docs/SCOPE.md` 2
 3. **Intelligent Selection** - sheet code (PL-1992/PL-2000, CZ TM33/SM5), TERYT, KU (CZ), bbox, geometry file, whole country; country selection `--country {pl,cz,auto}`
 4. **Automatic Processing** - merging of BDOT10k layers, HSG calculation, digital terrain model (NMT)/digital surface model (NMPT) cutout from GUGiK WCS with the PRG land mask and local reprojection (`--cutout --horizontal-crs`)
 5. **Provenance** - canonical `data/` directory layout, `<file>.meta.json` metadata for downloads to the store, explicit choice of the GUGiK campaign scope
@@ -444,6 +444,8 @@ report = download_landcover(product="corine", root="./data",
 #### Available years
 - 1990, 2000, 2006, 2012, 2018 (WMS preview of each year: Kartograf reads the raster layer of the year
   from GetCapabilities; a fully transparent image = `no_coverage`, no version)
+- 2000 to 2018 also as GeoTIFF through the CLMS API (`CLMS_YEARS`); CLC 2024 is not read: it
+  waits for the author's CLMS account (`docs/PROGRESS.md` Next 41)
 
 #### Data sources (priority)
 1. **CLMS API** - GeoTIFF with class codes (requires OAuth2)
@@ -861,6 +863,13 @@ task area as a single GeoPackage from WFS.
 - `--whole-country --country pl`: national SHP file (approx. 377 MB), size
   in `Warning:` before the transfer (`Notice` `whole_country_size`),
   `boundaries/pl_prg_shp/country/pl.zip`.
+- `--whole-country --country ee|fi|lt|lv|sk` (ADR-066, 0.12.0): the state territory of
+  that country's national register, stored as published with a sidecar naming the
+  register, the URL, the licence and the day: `ee.maru.ehak` (SHP, EPSG:3301),
+  `fi.mml.inspire_au` (one WFS GetFeature, GML, EPSG:3067), `lt.rc.address_register`
+  (GeoJSON, EPSG:3346), `lv.vzd.address_register` (SHP, EPSG:10306) and
+  `sk.gku.inspire_au` (GeoPackage, EPSG:4258), in `boundaries/<country>_<register>_<format>/country/`.
+  No area and no `--country auto` for these countries; Sweden and Denmark need an account and are not read.
 - Area (`--bbox`/`--sheet`/`--geometry` + `--country pl`) with the required
   `--level wojewodztwo|powiat|gmina|jednostka-ewidencyjna|obreb`: full
   geometries of units intersecting the area (no clipping), EPSG:2180,
@@ -890,6 +899,7 @@ download_collection(product="admin", root="./data", teryt="12")
 kartograf boundaries download --product admin --country pl --level gmina --bbox 550000,220000,590000,270000 --root ./data
 kartograf boundaries download --product admin --teryt 12 --root ./data
 kartograf boundaries download --product admin --country pl --whole-country --root ./data
+kartograf boundaries download --product admin --whole-country --country fi --root ./data
 kartograf boundaries list-sources
 ```
 
@@ -1421,7 +1431,7 @@ fix an error without parsing text.
 #### Requirements
 - `--json` in every CLI command: stdout is one `kartograf-result/1` envelope (`status`, `result`
   with the `kartograf-<kind>/1` document of the command, `items`, `notices`; first key `schema`;
-  16 documents of the library), with no progress bar and no status lines
+  21 documents of the library), with no progress bar and no status lines
   (notices go in `notices`); an error is `kartograf-error/1` (`code`, `title`, `message`, `hint`,
   `details`, `exit_code`, `command`) on the last line of stderr, with nothing on stdout. The
   documents are returned by the library (`to_dict()`/`to_json()`), and the CLI and MCP only print them.
@@ -1437,8 +1447,8 @@ fix an error without parsing text.
   options of a data command call and MCP tool schemas are generated from the declarations. Command layer:
   `parse_command`, `validate_command`, `format_command`, `run_command`,
   `check_command` (KB-1..KB-5 of the Archiwista).
-- MCP server `kartograf-mcp` (extra `kartograf[mcp]`, stdio): 34 tools, one per command except
-  `commands guide`, `cache stats|clear|path` and `config show` (`kartograf_<group>_<command>`),
+- MCP server `kartograf-mcp` (extra `kartograf[mcp]`, stdio): 39 tools, one per command except
+  `commands guide`, `cache stats|clear|path`, `config show` and `gui serve` (`kartograf_<group>_<command>`),
   result = the `kartograf-result/1` envelope (`outputSchema`),
   `is_error` only for an error, with no default values affecting data (a given `root`
   absolute, one left out the default store inside `--allow-dir`, `bbox` with `bbox_crs`),
@@ -1455,6 +1465,75 @@ fix an error without parsing text.
 kartograf commands list --json
 kartograf elevation availability --product nmt --sheet N-34-130-D-d-2-4 --json
 claude mcp add kartograf -- kartograf-mcp
+```
+
+---
+
+### 3.28 Feature: EMODnet's bathymetry and coastline of the European seas (`sea`, ADR-067)
+
+**Priority:** P2 (Medium)
+**Status:** Production (0.12.0)
+
+#### Description
+The Digital Terrain Model of the European seas and the satellite-derived coastline of
+Europe from EMODnet Bathymetry, for coastal models (Koga), in the version store.
+
+#### Requirements
+- `--product bathymetry` with `--bbox` or `--geometry`: one NetCDF-3 cutout of the DTM 2024
+  grid from EMODnet's ERDDAP (`bathymetry_dtm_2024`, every layer, LAT, the cells the area
+  overlaps; within 36 W-43 E, 15 N-90 N and at most 10,000,000 cells, else an error naming the
+  tiles); with `--tile A1`..`H8` the published tile ZIP as is (LAT `--format NETCDF|TIFF|ASC`,
+  MSL `ASC`).
+- `--product coastline --region europe --vertical-crs LAT|MSL|HAT`: the shapefile ZIP of one
+  level read out of the 2022 release's ZIP by HTTP range requests, checked against the length,
+  size and CRC the registry pins (`data_error` on a difference); the coastline 2024 is refused
+  with its reason.
+- `--vertical-crs` is required; `--version` defaults to the newest release Kartograf reads
+  (ADR-044's one exception, as for CAMELS-PL). Files go to
+  `sea/eu_bathymetry_<lat|msl>_<netcdf|tiff|asc>/{bbox|tile}/...` and
+  `sea/eu_coastline_<lat|msl|hat>/region/europe.zip`, labelled by the day the release was
+  published; the sidecar names the vertical reference, the release with its DOI and the two
+  lines EMODnet asks for (the citation and the acknowledgement of data products).
+
+#### Capabilities
+```python
+from kartograf import check_sea, download_sea
+```
+
+#### CLI Commands
+```bash
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data
+kartograf sea download --product coastline --region europe --vertical-crs MSL --root ./data
+kartograf sea list-sources
+```
+
+---
+
+### 3.29 Feature: plans and scripts for the user's own machine (`gui serve`, `script generate`, `kartograf server`, ADR-063)
+
+**Priority:** P2 (Medium)
+**Status:** Production (0.10.0)
+
+#### Description
+A person plans a download in a browser page and takes away a script that runs it on their
+own machine; a client reads the same catalog and plans over a read-only HTTP API.
+
+#### Requirements
+- `kartograf gui serve` (extra `gui`; `serve_gui`, `kartograf-gui/1`): the page of plans and
+  scripts on 127.0.0.1:8065 with the server's API in one process; it plans, it fetches no data.
+- `kartograf script generate --shell bash|powershell --command "<line>" [--direct]`
+  (`generate_script`, `kartograf-script/1`): a script that runs the line with the pinned
+  release, or one `curl`/`Invoke-WebRequest` per URL of its plan (`--direct`), with
+  `ATTRIBUTION.txt`.
+- `kartograf server` (extra `server`): the read-only REST API `/api/v1` of the catalog
+  (`GET /api/v1/server`, `/api/v1/openapi.json`, the route `rest` of every command), plans of
+  plain files only, limits per client, `nogat-log/1` logs; it downloads and writes no data.
+
+#### CLI Commands
+```bash
+kartograf gui serve
+kartograf script generate --shell bash --command "kartograf elevation download --product nmt --country pl --sheet N-34-130-D-d-2-4 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 -o ./dem"
+kartograf server --port 8065
 ```
 
 ---
@@ -1570,6 +1649,10 @@ from kartograf import (
     download_collection,
     check_collection,
     CollectionReport,
+
+    # Download (the seas: `sea download`, EMODnet, ADR-067)
+    download_sea,
+    check_sea,
 
     # Download (orthophoto: CZ SM5 sheet; PL image cutout, ADR-042 D13-D14, ADR-044)
     download_cz_orto_sheet,
@@ -1716,6 +1799,13 @@ from kartograf import (
     check_command,
     command_for_file,           # the command of a stored file (KB-6, ADR-057)
     CommandCall,
+    CommandLine,                # a call with its line, kartograf-command-line/1 (ADR-063)
+    read_command_line,
+    write_command_line,
+    generate_script,            # `kartograf script generate` (ADR-063 decision 5)
+    ScriptResult,
+    serve_gui,                  # `kartograf gui serve` (extra gui, ADR-063)
+    GuiServed,
     CommandResult,
     ResultItem,
     describe_sheet,
@@ -1757,10 +1847,14 @@ from kartograf import (
     ConflictError,
     ForbiddenError,
     MissingDependencyError,
+    UnsupportedError,
+    NotFoundError,
+    MethodNotAllowedError,
+    RateLimitedError,
     CommandNotRebuildableError,
 
     # Version
-    __version__,            # "0.8.0.dev0" until the release
+    __version__,            # "0.12.0"
 )
 ```
 
@@ -1872,12 +1966,23 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
       documents, error and exit codes, command catalog, MCP server,
       `AGENTS.md`, `llms.txt`, `py.typed`, `scripts/gate.sh` (ADR-046, ADR-052, 0.8.0)
 
+### Done in 0.9.0 to 0.12.0
+- [x] CAMELS-PL catchments and gauging stations (`hydro --product camels`, ADR-062, 0.9.0)
+- [x] Plans and scripts for the user's own machine and the read-only `kartograf server`
+      (ADR-063, 0.10.0); the provider lines of Nogat DEV §20 (ADR-064, 0.10.0)
+- [x] The footprints of unit files as the boundaries of their units (ADR-065, 0.11.0)
+- [x] The state territories of EE, FI, LT, LV and SK (ADR-066) and EMODnet's bathymetry and
+      coastline (`sea`, ADR-067), 0.12.0
+
 ### Further tasks (no assigned release) — details in `docs/SCOPE.md` 3.1
 - [ ] Country boundary polygon instead of a rectangular envelope (`--country auto`)
 - [ ] Merging PL+CZ cutouts into a single cross-border surface (R6)
 - [ ] Assembling campaigns into a single surface
 - [ ] CZ cadastral map in VKM format (when CUZK extends the pilot)
 - [ ] MCP server HTTP transport, download cancellation (KC), download size estimate (KH)
+- [ ] BDOT10k of the whole of Poland in one command and `--whole-country` across groups
+      ([issue #5](https://github.com/Daldek/Kartograf/issues/5); `docs/PROGRESS.md` Next 40)
+- [ ] CORINE Land Cover 2024 from CLMS, after the author's CLMS account (`docs/PROGRESS.md` Next 41)
 
 ### Version 1.0.0 — roadmap (order and rules: `docs/SCOPE.md` 3.3)
 
@@ -1911,7 +2016,7 @@ describe the result, not the solution.
 
 ### Later (beyond v1.0.0)
 - [ ] PostGIS integration
-- [ ] REST API server
+- [ ] Writing REST API server (the read-only `kartograf server` exists since 0.10.0, ADR-063)
 
 ---
 
@@ -1920,23 +2025,31 @@ describe the result, not the solution.
 ### 9.1 Dependency Map
 
 ```
-HYDROGRAF (main application)
-    ├── Obserwator (IMGW data)
-    ├── Kartograf (GIS data) ← THIS PROJECT
-    └── Hydrolog (hydrological calculations)
-            ├── Obserwator (required)
-            └── Kartograf (optional)
+Archiwista (store manager)   reads and writes the store; plans, command schemas
+Hydrograf (watershed app)    library: DownloadManager, download_landcover, calculate_hsg, iter_store, ...
+Hydraulik (hydraulic models) starts the `kartograf` program, reads files and documents
+Retman (language layer)      command catalog and result documents
+Obserwator                   shares the store design (kartograf-store/1), reads CAMELS-PL
+Hydrolog, Koga               read the files Kartograf writes (no package dependency)
+Latarnik (planned)           over `kartograf server`
 ```
 
 ### 9.2 Integration Points
 
+The source is Nogat's `ecosystem.yaml` (entry of each consumer, `depends_on` Kartograf).
+
 | Project | Uses from Kartograf |
 |---------|-------------------|
-| Hydrograf | DownloadManager, download_landcover |
-| Hydrolog | calculate_hsg, download_soil, SoilGridsProvider |
+| Archiwista | `kartograf-store/1`, `kartograf-meta/1`, `kartograf-plan/1`, `kartograf-commands/1` (KA-1..KA-8) |
+| Hydrograf | library: `DownloadManager`, `GugikProvider`, `MetadataCache`, `download_landcover`, `calculate_hsg`, `hsg_statistics`, `iter_store`, `list_segments`, `SheetParser`, `find_sheets_for_bbox`, `find_sheets_for_geometry` |
+| Hydraulik | the CLI: `--check` plans and downloads into `--output-dir`, `kartograf-commands/1`, `kartograf-result/1`, `kartograf-download/1`, `kartograf-plan/1`, `kartograf-error/1` |
+| Retman | `kartograf-command-list/1`, `kartograf-commands/1`, `kartograf-result/1`, `kartograf-download/1`, `kartograf-error/1`, `kartograf-meta/1` |
+| Obserwator | `kartograf-store/1`, `kartograf-camels-pl`, `kartograf-meta/1` |
+| Hydrolog | plain files of `kartograf soil download --output-dir` (`files[].path`) for its own `soil hsg` |
+| Koga | files, `kartograf-meta/1`, `kartograf-result/1` (the `sea` store) |
 
 ---
 
-**Document version:** 4.11
-**Last update date:** 2026-11-23
-**Status:** v0.8.0 (unreleased; `docs/CHANGELOG.md` [Unreleased])
+**Document version:** 4.12
+**Last update date:** 2026-12-13
+**Status:** v0.12.0 released (2026-12-11), the member of Nogat v0.9.0 (2026-12-13)

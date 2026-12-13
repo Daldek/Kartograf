@@ -1,12 +1,13 @@
 # Kartograf: instructions for Claude Code
 
-Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE, ISRIC SoilGrids and EMODnet's bathymetry and coastline of the European seas (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG, the sea DTM and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
+Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE, ISRIC SoilGrids, EMODnet's bathymetry and coastline of the European seas and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their national registers (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG, the sea DTM and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
 
-Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/SCOPE.md](docs/SCOPE.md). Requirements are cited by ID (DEV, DOC, AGI, ERR, REL) from the [Nogat standard 1.0](https://github.com/Daldek/Nogat/tree/main/standards); this repository holds no copy of it (DEV-1.3).
+Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/SCOPE.md](docs/SCOPE.md). Requirements are cited by ID (DEV, DOC, AGI, ERR, REL, ECO) from the [Nogat standard](https://github.com/Daldek/Nogat/tree/main/standards) (1.9 with Nogat `v0.9.0`; the copies of its registry and schemas and their commits: [schemas/nogat/README.md](schemas/nogat/README.md)); this repository holds no copy of the text (DEV-1.3).
 
 ## Critical rules
 
 - **`v0.12.0` (2026-12-11) is released.** `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`); `v0.8.1`, `v0.8.2` (2026-11-18), `v0.9.0` (2026-11-25), with the catchments and gauging stations of CAMELS-PL (ADR-062), `v0.10.0` (2026-12-01), a member of Nogat `v0.7.0` with the GUI, plans and scripts of the plan `docs/plans/2026-11-24-kartograf-gui.md` (ADR-063: `script generate`, `kartograf server`, `kartograf gui serve`) and the provider lines G, SG and Z (ADR-064), `v0.10.1` (2026-12-03), a patch of Nogat `v0.7.1` with the regulamin at `terms.html` and the start page's Open Graph tags (ADR-063 errata 3 and 4), `v0.11.0` (2026-12-07), with the footprints of unit files as the boundaries of their units for Archiwista's map (ADR-065, a breaking change of the `file_footprint` cache), and `v0.12.0`, the member of Nogat `v0.8.0` with the group `sea` of EMODnet (ADR-067) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia (ADR-066), followed. The version of `develop` is still `0.12.0`, and opening the next `.dev0` is a release step for the author (REL-1.1).
+- Nogat `v0.9.0` (2026-12-13, release set `v0.9.0`, standard 1.9) takes `v0.12.0` unchanged as its member. Open in Kartograf after it: `docs/PROGRESS.md` Next 40 to 42.
 - Python only from the project environment: `uv sync --locked --all-extras`, then `uv run ...` or `.venv/bin/python` (DEV-6.2, DEV-6.3).
 - `scripts/gate.sh` (ruff format, ruff check, mypy, offline tests with coverage, commit checks; also works from a worktree) is green before every commit (DEV-7.6). Tests are offline (`-m "not live"`, no network: `tests/conftest.py` fails a test that opens a socket); `live` tests only on purpose (DEV-10.1 to DEV-10.3).
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
@@ -39,7 +40,7 @@ uv run ruff format . && uv run ruff check . && uv run mypy src tests
 uv run kartograf commands list --json     # run the CLI (python -m kartograf works too)
 ```
 
-Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): README, "Settings, directories and backup", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
+Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
 ## Rules for agents of other repositories
 
@@ -107,7 +108,7 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 | Command catalog, errors, MCP server; adding a command | ARCHITECTURE 4.11; ADR-046, ADR-049, ADR-052 |
 | Adding a source, a country, a provider or a collection product | ARCHITECTURE 5 |
 | Examples, results, campaigns, CLMS, known problems | `docs/USAGE.md` 1 to 7 |
-| Environment, variables, `nogat.toml`, MCP configuration | README; `.env.example`; USAGE 8.6, 9 |
+| Environment, variables, `nogat.toml`, MCP configuration | `.env.example`; USAGE 8.6, 9 |
 | Decisions and their errata (index at the top) | `docs/DECISIONS.md`, `docs/decisions/` |
 | Changes per release | `docs/CHANGELOG.md` |
 | The full list of options; the public API | `kartograf <group> <command> --help`, `kartograf commands list --json`; `kartograf.__all__` |
@@ -136,3 +137,4 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 - DEV-2.1, ECO-005: `docs/research` and `docs/superpowers` are Polish records (PROGRESS, Next 26).
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are the author's steps (PROGRESS, Next 3).
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet (PROGRESS, Next 5).
+- DOC-1.4, DOC-2.1, DOC-2.3: `README.md` is the short form the author asked for on 2026-12-13 (what it is, installation, first use, links), with relative links; the install lines of every interface, the agent interface and the settings live in `docs/USAGE.md` (introduction, 8 and 9). `tests/contract/test_readme.py` keeps the budget (DOC-1.7), the links and the executed examples (DOC-2.6).

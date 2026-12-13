@@ -1,9 +1,9 @@
 # SCOPE.md - Scope of the Kartograf project
 **Tool for Downloading Spatial Data**
 
-**Version:** 3.35
-**Date:** 2026-12-10
-**Status:** v0.12.0 released (2026-12-11); the changes after it in `docs/CHANGELOG.md` [Unreleased]
+**Version:** 3.36
+**Date:** 2026-12-13
+**Status:** v0.12.0 released (2026-12-11), also the member of Nogat v0.9.0 (2026-12-13); the changes after it in `docs/CHANGELOG.md` [Unreleased]
 
 ---
 
@@ -305,7 +305,8 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 
 # CORINE Land Cover (Copernicus):
 - 44 land cover classes
-- Years: 1990, 2000, 2006, 2012, 2018
+- Years: 1990, 2000, 2006, 2012, 2018 (CLC 2024 is not read: it waits for the
+  author's CLMS account, PROGRESS Next 41)
 - Download by sheet code, bbox or geometry (no TERYT)
 - Format: GeoTIFF (CLMS API) or PNG (WMS fallback: EEA Discomap, for 1990
   DLR; sidecar extra.fallback = "wms_png")
@@ -412,7 +413,7 @@ kartograf soil download --property <param> --root ./data --depth 0-5cm --stat me
 kartograf landcover list-sources
 kartograf landcover list-layers --product <produkt>
 kartograf soil hsg --sheet <sheet> --root ./data --depth 0-5cm # compute HSG from a SoilGrids version; --depth-rule least-permeable instead of --depth: the least permeable layer of 0-100 cm (ADR-061)
-kartograf boundaries download --product admin --country pl --level gmina --bbox ... --root ./data # PRG boundaries of the area (GPKG from WFS); --teryt 12 / --whole-country --country pl
+kartograf boundaries download --product admin --country pl --level gmina --bbox ... --root ./data # PRG boundaries of the area (GPKG from WFS); --teryt 12 / --whole-country --country pl; --whole-country --country ee|fi|lt|lv|sk: a state territory of its national register (ADR-066)
 kartograf boundaries list-sources
 kartograf cadastre download --product map --teryt 1261 --root ./data # EGiB of the county (GPKG); area: --country pl --bbox/--sheet/--geometry
 kartograf cadastre list-sources
@@ -655,6 +656,22 @@ from kartograf import (
   wojewodztwo|powiat|gmina|jednostka-ewidencyjna|obreb: one GeoPackage
   from WFS, full geometries of units intersecting the area (no clipping),
   EPSG:2180 -> boundaries/pl_prg_gmina/bbox/<coords>.gpkg
+
+# State territories of national registers — `boundaries download --product admin
+# --whole-country --country ee|fi|lt|lv|sk` (ADR-066, 0.12.0): the register's file
+# as published, its sidecar naming the register, the URL, the licence and the day:
+- ee (ee.maru.ehak, Maa- ja Ruumiamet, EHAK municipalities to the sea border, SHP,
+  EPSG:3301) -> boundaries/ee_ehak_shp/country/ee.zip
+- fi (fi.mml.inspire_au, MML, the INSPIRE state unit as one WFS GetFeature, GML,
+  EPSG:3067) -> boundaries/fi_inspire-au_gml/country/fi.gml
+- lt (lt.rc.address_register, Registru centras, the 10 counties, GeoJSON, EPSG:3346)
+  -> boundaries/lt_address-register_geojson/country/lt.geojson
+- lv (lv.vzd.address_register, VZD, the state address register, SHP, EPSG:10306)
+  -> boundaries/lv_address-register_shp/country/lv.zip
+- sk (sk.gku.inspire_au, GKU, INSPIRE administrative units, GeoPackage, EPSG:4258)
+  -> boundaries/sk_inspire-au_gpkg/country/sk.zip
+- --whole-country only: no area, never part of --country auto; Sweden and Denmark
+  need an account and are not read
 
 # PRG address points and streets — `boundaries download --product addresses`
 # (pl.gugik.prg_addresses, 0.8.0):
@@ -1457,6 +1474,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | PGW Wody Polskie | IIaPGW geodatabase of the water management plans (national archive; layers of an area) | file download (ZIP) | None |
 | CAMELS-PL (Zenodo) | Catchment boundaries and gauging stations of the gauges of IMGW-PIB (the two GeoPackages of a release) | HTTP range requests of the ZIP of a release, Zenodo records API | None |
 | EMODnet Bathymetry | DTM of the European seas (cutout, tiles), satellite-derived coastline of Europe | ERDDAP griddap, file download, HTTP range requests | None |
+| National registers EE, FI, LT, LV, SK (Maa- ja Ruumiamet, MML, Registru centras, VZD, GKU) | State territories (ADR-066) | file download, WFS 2.0 GetFeature (FI) | None |
 | Copernicus CLMS | CORINE | REST API | OAuth2 RSA |
 | EEA Discomap | CORINE (preview) | WMS | None |
 | DLR | CORINE 1990 (preview, fallback) | WMS | None |
@@ -1564,9 +1582,10 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-11-29 | 3.33 | The GUI, plans and scripts (ADR-063): `kartograf gui serve` and the read-only `kartograf server` leave the 1.0+ list and the "web GUI = Archiwista" lines (3.1, 3.3), `script generate`, `gui serve` and `server` in the CLI (2.9), counts of commands and documents (2.17), modules (4.1), Starlette and uvicorn (4.2); status v0.9.0 released |
 | 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; ADR-062 erratum 2): `attribution.py` in the module tree (4.1) |
 | 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; ADR-067): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
+| 2026-12-13 | 3.36 | Docs refresh after Nogat v0.9.0: the state territories of the national registers of EE, FI, LT, LV and SK (2.13, CLI 2.9, sources 5; ADR-066); CLC 2024 not read (2.6) |
 
 ---
 
-**Document version:** 3.35
-**Last updated:** 2026-12-10
+**Document version:** 3.36
+**Last updated:** 2026-12-13
 **Status:** v0.12.0 released (2026-12-11); the changes after it in `docs/CHANGELOG.md` [Unreleased]
