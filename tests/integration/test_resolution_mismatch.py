@@ -1,7 +1,7 @@
 """A downloaded grid of another cell size than its index record declares (ADR-060).
 
 GUGiK serves 1 m grids under records of the NMT 5 m index (campaign 75114 and four
-others, PROGRESS item 28). The cell size of the file (the ``.asc`` header, the
+others, measured 2026-11-08). The cell size of the file (the ``.asc`` header, the
 GeoTIFF transform) is compared with ``resolution_m`` of the record before the file
 is written: a mismatch is a failed unit with the code ``data_error`` and the reason
 ``resolution_mismatch``, and nothing enters the store or the output directory.

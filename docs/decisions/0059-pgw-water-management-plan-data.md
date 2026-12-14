@@ -1,18 +1,14 @@
 # ADR-059: PGW water management plan data: `hydro download --product pgw`, the national archive and the GeoPackage of an area
 
 **Date:** 2026-11-06
-**Status:** Accepted (approved by delegation: on 2026-11-06 the author delegated the architecture of the Nogat
-plan `docs/plans/2026-11-06-hydroni-instance.md`, whose decision D1 this ADR carries out; the author reviews it at
-the merge); amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: an area of a product published as one national archive is answered from the
+**Status:** Accepted (2026-11-06); amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: an area of a product published as one national archive is answered from the
 stored archive; D6: a version label from the edition of a product's only file; D9: a collection product with
 `--layers`)
-**Standard:** Nogat 2.1: DEV-17.4, DEV-19 ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md)), DEV-10.5, DEV-10.6, DEV-13.2, ERR-4; plan
-[`docs/plans/2026-11-06-pgw-water-management-plan-data.md`](../plans/2026-11-06-pgw-water-management-plan-data.md);
-Nogat plan `docs/plans/2026-11-06-hydroni-instance.md` (branch `plan/hydroni-instance`, `1fd0317`), step 1
+**Standard:** Nogat 2.1: DEV-17.4, DEV-19 ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md)), DEV-10.5, DEV-10.6, DEV-13.2, ERR-4
 
-**Context:** Hydrograf's instance for the Hydroni area processes its area by the catchments of PGW Wody Polskie
-(Nogat plan D3), and the instance takes its inputs from Kartograf's store (D6). Kartograf therefore downloads the
-spatial data of the second update of the river basin management plans (IIaPGW, cycle 2022-2027; [PROGRESS](../PROGRESS.md) item 27).
+**Context:** A Hydrograf instance for one area processes its area by the catchments of PGW Wody Polskie,
+and the instance takes its inputs from Kartograf's store. Kartograf therefore downloads the
+spatial data of the second update of the river basin management plans (IIaPGW, cycle 2022-2027).
 Measured on 2026-11-06:
 
 - **Publication.** The page <https://apgw.gov.pl/pl/III-cykl-materialy-do-pobrania> links one spatial file,
@@ -37,7 +33,7 @@ Measured on 2026-11-06:
   EPSG code for it and does not take it as equal to EPSG:2180, whose datum the current EPSG dataset names
   ETRF2000-PL; the projection and its five parameters are those of EPSG:2180.
 - **Reading.** GDAL reads the geodatabase inside the ZIP (`/vsizip/`). Reading the 25 layers within the
-  envelope of the Hydroni area (70 x 78 km) from the archive on the NAS took 11.2 s; a GeoPackage of the 14
+  envelope of a test area (70 x 78 km) from the stored archive took 11.2 s; a GeoPackage of the 14
   non-empty layers of that envelope is 14.7 MB, written in 4.7 s. Within the envelope `Zlewnie_JCWP_rzecznych`
   has 53 features, `Zlewnie_bezpośrednie_JCWP_jeziornych` 53 and `Pozostale_obszary_JCWP` 4; 36, 45 and 2 of
   them meet the area polygon itself.
@@ -51,7 +47,7 @@ and the store ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
 
 **Options:**
 - A) The area result.
-  - A1) Download the archive for every area request and drop it: 142 MB per request, while the Nogat plan wants it
+  - A1) Download the archive for every area request and drop it: 142 MB per request, while the archive should be
     fetched once.
   - A2) A provider class `providers/pl/pgw.py`: [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) chose engines driven by descriptors over providers for
     collection products.
@@ -62,9 +58,9 @@ and the store ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
     geometries with one envelope (rule 9 of [ARCHITECTURE 3.3](../ARCHITECTURE.md#33-canonical-data-layout): different contents never share a slot), so the
     slot would need a new form.
   - B2) Its envelope, as for every collection area ([ADR-058](0058-geometry-requests-select-by-features.md) decision 4) (chosen). Hydrograf takes the units of its
-    own polygon from the GeoPackage (Nogat plan D3).
+    own polygon from the GeoPackage.
 - C) `--layers` not given.
-  - C1) `PGW_WP` alone, the wording of the Nogat plan: a default that chooses data, which the rules for code forbid
+  - C1) `PGW_WP` alone, as first proposed: a default that chooses data, which the rules for code forbid
     (`CLAUDE.md`).
   - C2) Required: a second meaning of `--layers`, which means "all" when `landcover download` omits it.
   - C3) Every spatial layer (chosen).
@@ -92,7 +88,7 @@ and the store ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
    keeps no `--sheet` and no `--teryt` (`sheet=False` in `catalog/commands/hydro.py`): PGW catchments are taken
    for a study area, not for a map sheet or a county.
 2. **Edition and signal.** The only variant is the file published on 2023-09-15 for the IIaPGW cycle (the
-   "edition `2apgw-20230915`" of the Nogat plan is this file, `geobaza-2apgw-ver-20230915-gdb-zip`): its URL,
+   edition `2apgw-20230915` is this file, `geobaza-2apgw-ver-20230915-gdb-zip`): its URL,
    `PackageVariant.edition` `2023-09-15` (the version label, `label_source="edition"`; a date first, so
    `version_key` orders editions by date) and `members` `("_ver_20230915.gdb/gdb",)`, the marker file of a
    geodatabase whose name carries the edition date. A file of another edition behind the URL is a
@@ -210,7 +206,7 @@ and the store ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
 11. **Rebuilt commands.** `command_for_file` (KB-6) rebuilds the archive as `hydro download --product pgw
     --country pl --whole-country` (family `unit`) and refuses the area GeoPackage (family `area`), as every
     collection area result.
-12. **Consumers.** `kartograf.testing` gets a fixture of the product for Hydrograf's step 3 (DEV-10.6): a small
+12. **Consumers.** `kartograf.testing` gets a fixture of the product for Hydrograf's tests (DEV-10.6): a small
     archive with the published feature datasets, layer names, fields and CRS definition, written offline by GDAL
     (`pyogrio` writes a File Geodatabase with feature datasets), and its area GeoPackage written by the real
     writer into a store.
@@ -228,8 +224,8 @@ and the store ([ADR-054](0054-data-output-plain-mode-store-and-default-root.md))
 - `--check` cannot see a newer edition: the source has no validators and the edition sits in the URL. A newer
   edition needs a registry change and `--force`, announced in the [CHANGELOG](../CHANGELOG.md) of that release.
 - The portal names no licence; the sidecar carries the source and the portal's reservation. Whether the data
-  may be redistributed is an open question for the author (Kartograf stores, it does not redistribute).
-- Out of scope (Nogat plan D1): the plans in editable formats, the table of contents of the files in Dziennik
+  may be redistributed is an open question (Kartograf stores, it does not redistribute).
+- Out of scope: the plans in editable formats, the table of contents of the files in Dziennik
   Ustaw, the set of measures and the water-body cards (`karty.apgw.gov.pl`); the 34 attribute tables reach a
   user only through the archive.
 

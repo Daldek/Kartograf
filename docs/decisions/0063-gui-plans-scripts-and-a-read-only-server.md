@@ -1,34 +1,31 @@
 # ADR-063: The GUI, plans and scripts for the user's own machine, and a read-only `kartograf server`
 
 **Date:** 2026-11-25
-**Status:** Accepted (the plan [`docs/plans/2026-11-24-kartograf-gui.md`](../plans/2026-11-24-kartograf-gui.md),
-approved by the author on 2026-11-24 with his answers to its seven questions, step K1; the author reviews it at the
-merge, DEV-3.3); amended by [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider
+**Status:** Accepted (2026-11-24); amended by [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider
 lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
 `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its item names the pinned ZIP in `archive`;
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
 `feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`; erratum 3: the
 regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it; erratum 4: the start page carries the
 Open Graph tags, `og:url` and `og:image` filled from Kartograf's address in `[nogat.gui]`. Decisions 1 to 9
-are implemented on `develop` (steps K2 to K5) and documented (step K6); the live run of the scripts on the author's
-machine (step K7) is open.
+are implemented on `develop` and documented; the live run of the scripts is open.
 **Standard:** Nogat `develop` `f5f6e67` (kit 1.3.0, ECO-093 to ECO-095): DEV-17.4, HUB-5.2, AGI-2.1 to AGI-2.4,
 AGI §6 (AGI-6.1 to AGI-6.10), DEV-12.4 to DEV-12.9, DEV-13.1, DEV §15 (DEV-15.1 to DEV-15.11, DEV-15.15,
 DEV-15.17), DEV-18.1, DEV-18.2, DEV-18.4, DEV-19.21, DEV §20 (DEV-20.5), DEV-3.3
 
-**Context:** The author asked for a GUI that „pozwalał na pobieranie danych przestrzennych wprost ze źródeł, generując
-skrypt do basha/powershella lub dając ich treść. Wszystkie ewentualne klucze API byłyby po stronie użytkownika” and
-approved the plan of 2026-11-24: a person draws an area or picks a sheet on a map, fills the form of a data command
+**Context:** A GUI is needed that lets a person download spatial data straight from the sources, by generating a
+bash or PowerShell script or giving its content, with any API keys staying on the user's side. Decided on
+2026-11-24: a person draws an area or picks a sheet on a map, fills the form of a data command
 generated from the catalog, sees the plan of the request first and leaves with (a) the `kartograf …` line, (b) a
 bash or PowerShell script that installs Kartograf when needed and runs the line, or (c) a plain `curl` or
 `Invoke-WebRequest` script of the plan's URLs; the GUI downloads and stores nothing, the data bytes go between the
-user and the source, keys stay with the user, and a light read-only `kartograf server` computes the plans. His
-answers: the GUI in the minor after 0.9.0, which (b) pins; the base maps of the ecosystem's shared set (Hydrograf as
+user and the source, keys stay with the user, and a light read-only `kartograf server` computes the plans. Further
+choices: the GUI in the minor after 0.9.0, which (b) pins; the base maps of the ecosystem's shared set (Hydrograf as
 the model); NMT, NMPT, LAZ and orthophoto first; `--shell bash|powershell` with `--direct`; `uvx --from …@tag` when
 another version is installed; a rectangle and sheets before a polygon; 20 plans per 600 s, 500 units per plan,
 indexes reused for a day, revisited after the first days of traffic.
 
-Nogat's step N1 is on `develop` (`40bae70`, `f5f6e67`): the kit 1.3.0 has `<nogat-command-form>` (DEV-15.17,
+Nogat's side is on `develop` (`40bae70`, `f5f6e67`): the kit 1.3.0 has `<nogat-command-form>` (DEV-15.17,
 ECO-093), generated from a command's commands-1 entry with the optional fields AGI-2.3 now names (`section`,
 `requires`, `excludes`, `applies_to`, `required_when`, `i18n.pl` of an option, a command's `one_of`); commands-1 and
 the command list take `rest` (`{method, path, key}`) and `long` (ECO-095); every server answers `GET /api/v1/server`
@@ -40,7 +37,7 @@ routes `/kartograf/v1/…` to `kartograf server`'s `/api/v1/…` by the `rest` o
 What exists: the catalog declares sections, Polish texts and constraints (`Param.section`, catalog messages,
 `Constraint`) but `kartograf-commands/1` writes none of them; `check_command` plans any data command
 (`kartograf-plan/1`), but no plan names the URL, size, source and licence of every file and a plain plan has no
-signal at all (the plan, Where it starts); `format_command` and `parse_command` are library functions without a
+signal at all; `format_command` and `parse_command` are library functions without a
 catalog command, so no client of a server can call them; no command answers HTTP (`CLAUDE.md`, Deviations
 DEV-12.4 to DEV-12.9). Archiwista serves its producers' lines as catalog commands of its own (`commands parse`,
 `commands format`, `POST /commands/parse`, `POST /commands/format`).
@@ -62,10 +59,10 @@ DEV-12.4 to DEV-12.9). Archiwista serves its producers' lines as catalog command
     is shown.
 - D) The script command.
   - D1) `kartograf script --shell bash|powershell|curl`: no `<group> <verb>` (AGI-3.1).
-  - D2) `kartograf script generate --shell bash|powershell [--direct]` (chosen, question 4).
+  - D2) `kartograf script generate --shell bash|powershell [--direct]` (chosen).
 - E) (b) on a machine with another version of Kartograf.
   - E1) `uv tool install --force` of the pinned tag: replaces the user's install.
-  - E2) `uvx --from "kartograf @ …@v<version>" kartograf …` for the one command (chosen, question 5).
+  - E2) `uvx --from "kartograf @ …@v<version>" kartograf …` for the one command (chosen).
 - F) How a client of the server writes and reads the line of a form (DEV-15.17).
   - F1) A writer of lines in the GUI's JavaScript: a second writer drifts from `format_command` (ECO-093, Rejected).
   - F2) Routes of the server outside the catalog: Latarnik routes only what the command list names (AGI-6.8).
@@ -77,10 +74,10 @@ DEV-12.4 to DEV-12.9). Archiwista serves its producers' lines as catalog command
   - G2) Starlette and uvicorn, as Hydrolog's GUI (both already in the lock through the SDK of the extra `mcp`), the
     routes read from the catalog's `rest` (chosen).
 - H) `plan_max_units`.
-  - H1) `429 rate_limited` with `Retry-After`, as the plan writes it: a request over the bound never succeeds, so a
+  - H1) `429 rate_limited` with `Retry-After`, as first proposed: a request over the bound never succeeds, so a
     `Retry-After` would mislead.
   - H2) `validation_error` (`400`, reason `too_many_units`, `details.allowed` the bound), the plan limit staying
-    `429` (chosen; read differently from the plan, below).
+    `429` (chosen).
 - I) The GUI's form.
   - I1) A form of the GUI's own per command: DEV-15.17 forbids it.
   - I2) The kit's `<nogat-command-form>` fed with `kartograf-commands/1`, its line through `commands format`, a
@@ -192,10 +189,10 @@ DEV-12.4 to DEV-12.9). Archiwista serves its producers' lines as catalog command
    then (a), (b) and (c), each with „Kopiuj” and „Zapisz” (`kartograf.sh`, `kartograf.ps1`). It has no field for a
    key and sends none.
 
-**Where this ADR reads the plan differently:** `plan_max_units` answers H2's `validation_error`, not `429`; (b)
+**Choices of this ADR:** `plan_max_units` answers H2's `validation_error`, not `429`; (b)
 needs no plan, so `script generate` plans only for (c); the server's plans are detached plain plans (decision 4),
-the plan's „target it owns and never shows”; the line of the form reaches the server through `commands format` and
-`commands parse` (decision 6), which the plan did not name; the form reads the options' sections and Polish texts
+with a target the server owns and never shows; the line of the form reaches the server through `commands format` and
+`commands parse` (decision 6); the form reads the options' sections and Polish texts
 from `commands schema --form` (J2), since one page of them would exceed DOC-1.7; the GUI's group `gui` and the
 server's port 8065 are this ADR's.
 
@@ -204,11 +201,11 @@ server's port 8065 are this ADR's.
 documents: `kartograf-script/1`, `kartograf-command-line/1` (rows of `tests/contract/test_json_contract.py` and of
 [ARCHITECTURE 3.5](../ARCHITECTURE.md#35-json-documents-kartograf-1)). The deviation DEV-12.4 to DEV-12.9 of `CLAUDE.md` narrows to the CLMS Auth Proxy once the server
 logs; [SCOPE](../SCOPE.md)'s „REST API server” (1.0+) and „web GUI = Archiwista” lines change; the registry's `interfaces.rest`
-and the service `kartograf-server` stop being planned with the release that brings them (Nogat N2). Decisions 1 to 9
-are implemented on `feat/gui` in slices: the form's fields (1), the plan (3, 4; step K2), the script (5; K3), the
-server (2, 6 to 8; K4) and the GUI (9; K5); Latarnik's L1 and Archiwista's A1 follow in their repositories.
+and the service `kartograf-server` stop being planned with the release that brings them. Decisions 1 to 9
+are implemented on `feat/gui` in slices: the form's fields (1), the plan (3, 4), the script (5), the
+server (2, 6 to 8) and the GUI (9); Latarnik's and Archiwista's parts follow in their repositories.
 
-**Erratum 1 (2026-11-25, step K2, the coordinator's decision on its first open point):** decision 3 puts in
+**Erratum 1 (2026-11-25, decision 3):** decision 3 puts in
 `fetch.sha256` the SHA-256 the registry pins (CAMELS-PL), but the files of a CAMELS-PL release are members read out
 of its ZIP by range requests: `built`, as every file no URL serves alone, so their `fetch` is `null` and no pinned
 SHA-256 reached a plan. They stay `built` and carry no `fetch.sha256`; the `sha256` of a `fetch` is for a file
@@ -220,7 +217,7 @@ file), in store and plain plans alike and with no request (B2). (c) leaves these
 provider lines of decision 5 never reach its `ATTRIBUTION.txt`: it holds the registry's `license.attribution` of the
 sources of the files it downloads.
 
-**Erratum 2 (2026-11-25, step K2, the coordinator's decision on its second open point):** a plain check reads no
+**Erratum 2 (2026-11-25, plain plans):** a plain check reads no
 ATOM feed and B2 forbids a request for one, so in a plain or detached plan the file of an ATOM feed (GUGiK NMT
 100 m, the national files of ČÚZK) had a `fetch` without a URL and (c) could not download it. A plain or detached
 check now reads the feed the local metadata cache already holds, with no request, so B2 holds: `resolve_atom_file`
@@ -233,7 +230,7 @@ or a store check or a run of the same request on that machine first, gets it. Th
 server's cache the same way. `cache stats` counts these entries with the feed indexes (`atom_feeds`, „ATOM feed
 entries”).
 
-**Amendment 1 (2026-11-25, the coordinator's decision on the language of a plan's notices):** The plan the page
+**Amendment 1 (2026-11-25, the language of a plan's notices):** The plan the page
 shows (`POST <group>/download?check=true`) is a JSON document, English by AGI-9.2 and [ADR-053](0053-message-catalog-and-english-machine-output.md) decision 4, so its
 notices reached a Polish page in English (the LAZ notice „skipped 21 LAZ tiles - the area is covered by newer
 tiles …”), and the page could not render them again: a notice carries no key and no values. `Accept-Language`
@@ -246,8 +243,7 @@ results of the MCP tools and the answers of the server. A notice read back from 
 keeps its English message only, as `ok` is computed and not read. The page's plan (`plan.js`) shows a notice's
 `i18n` in the page's language when it is there, else its `message`.
 
-**Erratum 3 (2026-12-02, Nogat plan `docs/plans/2026-12-02-english-identifiers.md` step K1, the author's approval
-of the same day; standard 1.7: ECO-101, DEV-2.6, DEV-15.7 as amended):** decision 9 served the filled regulamin of a
+**Erratum 3 (2026-12-02, standard 1.7: ECO-101, DEV-2.6, DEV-15.7 as amended):** decision 9 served the filled regulamin of a
 public GUI at `regulamin.html`, as DEV-15.7 then named it. A GUI's addresses are English now (DEV-2.6), so 0.10.1
 serves it at `terms.html` beside the start page (`kartograf.gui.terms.URL`); `site.json`'s `terms`, the rail's
 link, the app menu and the `terms.url` of its entry in `nogat-server/1` name `terms.html`. The former path
@@ -256,8 +252,7 @@ or not, so a mount prefix stays and the browser keeps the fragment; it is not a 
 page views. The page's title and text stay „Regulamin”. The copies of kit 1.4.2 and of `server-1.schema.json` (whose
 examples name `/terms.html`) come from Nogat `develop` `18a9f81`.
 
-**Erratum 4 (2026-12-02, Nogat plan `docs/plans/2026-12-02-social-preview-images.md` step K1s, the author's approval
-of the same day; standard 1.7: ECO-102, DEV-15.18):** decision 9's start page carried no description and no Open
+**Erratum 4 (2026-12-02, standard 1.7: ECO-102, DEV-15.18):** decision 9's start page carried no description and no Open
 Graph tag, so a link to it showed a bare address. 0.10.1's `index.html` carries a `description`, `og:type`
 `website`, `og:site_name` and `og:title` „Kartograf”, `og:description` (the image's English tagline,
 `kartograf.gui.site.PREVIEW_TAGLINE`) and `twitter:card` `summary_large_image`, and the line `<!-- og:address -->`.

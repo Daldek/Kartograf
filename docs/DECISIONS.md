@@ -29,7 +29,7 @@ each relation is recorded on both sides.
 | [ADR-005](#adr-005-nmt-directory-structure-split-by-resolution) | NMT directory structure split by resolution | 2026-01-21 | Accepted — partly superseded by [ADR-013](#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m), and then [ADR-026](#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (implementation of the directory layout; erratum 1) |
 | [ADR-006](#adr-006-landcoverprovider-as-a-separate-hierarchy-from-baseprovider) | LandCoverProvider as a separate hierarchy from BaseProvider | 2026-01-18 | Accepted |
 | [ADR-007](#adr-007-migration-from-black--flake8-to-ruff) | Migration from black + flake8 to ruff | 2026-02-03 | Accepted |
-| [ADR-008](#adr-008-condensing-progressmd-from-785-to-80-lines) | Condensing [PROGRESS.md](PROGRESS.md) from 785 to ~80 lines | 2026-02-03 | Accepted |
+| [ADR-008](#adr-008-condensing-progressmd-from-785-to-80-lines) | Condensing PROGRESS.md from 785 to ~80 lines | 2026-02-03 | Accepted |
 | [ADR-009](#adr-009-expanding-development_standards-and-implementation_prompt) | Expanding DEVELOPMENT_STANDARDS and IMPLEMENTATION_PROMPT | 2026-02-03 | Superseded by [ADR-048](#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) |
 | [ADR-010](#adr-010-the-find_sheets_for_bbox-algorithm--hierarchical-clipping-without-wfs) | The find_sheets_for_bbox algorithm — hierarchical clipping without WFS | 2026-02-07 | Accepted |
 | [ADR-011](#adr-011-gugiknmptprovider-inherits-from-gugikprovider) | GugikNmptProvider inherits from GugikProvider | 2026-02-07 | Accepted |
@@ -173,7 +173,7 @@ removed — it wrote a file in the store root, always overwrote it and duplicate
 
 **Consequences:** Breaking change in v0.3.2. Users of KRON86 must pass the flag explicitly. NMT 5m works out of the box.
 
-**Erratum 1 (2026-10-12, 0.8.0, user decision):** there is no default value
+**Erratum 1 (2026-10-12, 0.8.0):** there is no default value
 for the vertical CRS. The CLI `--vertical-crs` is required for NMT, digital surface model (NMPT)
 and LAZ (PL: EVRF2007 or KRON86; NMT 5 m only EVRF2007; CZ: Bpv or
 EVRF2007), and in the API `vertical_crs` is required in the GUGiK/CUZK providers,
@@ -246,16 +246,18 @@ today to a segment TEMPLATE, not to a directory name.
 **Date:** 2026-02-03
 **Status:** Accepted
 
-**Context:** [PROGRESS.md](PROGRESS.md) grew cumulatively over 21 stages. Most of the content was outdated (e.g. "next steps" from stage 5). The file did not fulfil the role of "where I am now".
+**Context:** PROGRESS.md grew cumulatively over 21 stages. Most of the content was outdated (e.g. "next steps" from stage 5). The file did not fulfil the role of "where I am now".
 
 **Options:**
 - A) Keep it — full history, but hard to navigate
 - B) Condense to 4 sections (status, checkpoints, last session, backlog) — a readable "here and now"
 - C) As B, but add a separate DECISIONS.md for decisions — separating "what now" from "why"
 
-**Decision:** Option C. [PROGRESS.md](PROGRESS.md) = current state. DECISIONS.md = rationale for decisions. The history of the 21 stages remains in the git history. [CHANGELOG.md](CHANGELOG.md) covers changes per release.
+**Decision:** Option C. PROGRESS.md = current state. DECISIONS.md = rationale for decisions. The history of the 21 stages remains in the git history. [CHANGELOG.md](CHANGELOG.md) covers changes per release.
 
-**Consequences:** An AI agent reads [PROGRESS.md](PROGRESS.md) and immediately knows what to do. Architectural decisions are in DECISIONS.md. Historical details are available via `git log` and `git show`.
+**Consequences:** An AI agent reads PROGRESS.md and immediately knows what to do. Architectural decisions are in DECISIONS.md. Historical details are available via `git log` and `git show`.
+
+Since 2026-12-14 the progress note is kept outside the repository (Nogat ECO-116).
 
 ---
 
@@ -621,14 +623,14 @@ of any vintage after retries ends `discover_tiles` with
 **Date:** 2026-08-10
 **Status:** Accepted — amended by [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (formal engine interface: `CuzkClient`, (a)) and [ADR-031](#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (English sidecar key names)
 
-**Context:** Directional decision: extension to Czechia (full product parity), then Germany and Slovakia (cross-border analyses). Research on 3 countries (docs/research/2026-08-10-*) yielded 4 real cases for designing the abstraction boundaries and revealed pitfalls: DE = a federation of 17 models; SK WCS returns ellipsoidal heights (42.3 m deviation from Bpv); PROJ silently returns identity (ballpark) when there is no network; transformation grids of foreign countries return inf outside their area; CZ fills the area outside the border with zeros (without metadata 0 m passes for sea level). Spec: [docs/superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md](superpowers/specs/2026-08-10-etap0-zrodla-wielokrajowe-design.md).
+**Context:** Directional decision: extension to Czechia (full product parity), then Germany and Slovakia (cross-border analyses). Research on 3 countries yielded 4 real cases for designing the abstraction boundaries and revealed pitfalls: DE = a federation of 17 models; SK WCS returns ellipsoidal heights (42.3 m deviation from Bpv); PROJ silently returns identity (ballpark) when there is no network; transformation grids of foreign countries return inf outside their area; CZ fills the area outside the border with zeros (without metadata 0 m passes for sea level).
 
 **Options considered:**
 - A) Add countries by extending the existing GUGiK-centric classes
 - B) Stage 0: sources described declaratively (descriptors as data), a metadata sidecar, a strict transformation policy, a common transport; providers per country in providers/<cc>/
 - C) Full extraction of transport engines (WMS sheet index/WCS) right now
 
-**Decision:** Option B. `sources/` (SourceDescriptor/AccessChannel/registry; zero IO), `sources/sidecar.py` (ResultMetadata + `<file>.meta.json` after every successful download — a contract for Hydrograf, which merges cross-border data), `transform/crs.py` (TransformerGroup with allow_ballpark=False; rejecting operations of unknown accuracy — in pyproj accuracy=-1, 0.0 means an exact operation and IS accepted; a probe at a control point rejects foreign-country grids returning inf; isfinite on every result), `transport/http.py` + `transport/mosaic.py`, `core/parser_registry.py`, ABC unification (DataSourceProvider; download_by_admin_unit with teryt aliases), relocation of providers/pl/ WITHOUT shims (user decision: Hydrograf/Hydrolog will adapt their imports; the stable surface = `from kartograf import ...`). Option C rejected: the only consumer of WMS sheet indexes is GUGiK, extraction now is a risk for ~1060 tests with no gain; the formal engine interface will arise in stage 1 with CuzkClient.
+**Decision:** Option B. `sources/` (SourceDescriptor/AccessChannel/registry; zero IO), `sources/sidecar.py` (ResultMetadata + `<file>.meta.json` after every successful download — a contract for Hydrograf, which merges cross-border data), `transform/crs.py` (TransformerGroup with allow_ballpark=False; rejecting operations of unknown accuracy — in pyproj accuracy=-1, 0.0 means an exact operation and IS accepted; a probe at a control point rejects foreign-country grids returning inf; isfinite on every result), `transport/http.py` + `transport/mosaic.py`, `core/parser_registry.py`, ABC unification (DataSourceProvider; download_by_admin_unit with teryt aliases), relocation of providers/pl/ WITHOUT shims (Hydrograf/Hydrolog adapt their imports; the stable surface = `from kartograf import ...`). Option C rejected: the only consumer of WMS sheet indexes is GUGiK, extraction now is a risk for ~1060 tests with no gain; the formal engine interface will arise in stage 1 with CuzkClient.
 
 **Consequences:** Identical behaviour (invariant of ~1060 tests with no assertion changes); the only observable change is the `.meta.json` sidecars. BREAKING for deep imports (table in [CHANGELOG](CHANGELOG.md)). Stage 1 (CZ DMR) builds on the pl/ provider factory, the descriptors and the transformation policy.
 
@@ -645,13 +647,12 @@ and DMR 4G (5 m, openzu files + `exportImage`). It is the first real consumer of
 architecture (descriptors, sidecar, `transform/crs.py`), so several stage 0
 decisions marked "deferred to stage 1" (formal engine interface,
 explicit channel selection, probe under the network policy) had to be closed.
-Live reconnaissance ([`docs/research/2026-08-11-etap1-rekonesans.md`](research/2026-08-11-etap1-rekonesans.md)) and E2E
-([`docs/research/2026-08-11-etap1-e2e.md`](research/2026-08-11-etap1-e2e.md)) verified the spec's assumptions and
+Live reconnaissance and E2E (both 2026-08-11) verified the spec's assumptions and
 forced several corrections (among others the asymmetric `exportImage` limit 15000x4100 px,
 the CRS from `exportImage`/openzu always requires overriding, the actual `PODIL`/`MAPNAME`
-values of CTES96). The consultation with the user at the plan stage
-(2026-08-11) settled three open questions of the spec (`parent_request`,
-`--target-crs` + sheet code, polymorphism of `PinnedTransform.transform`).
+values of CTES96). Three open questions of the spec were settled at the plan stage
+(2026-08-11): `parent_request`,
+`--target-crs` + sheet code, polymorphism of `PinnedTransform.transform`.
 
 **Decisions:**
 
@@ -673,8 +674,8 @@ a similar REST/WCS API) — one consumer does not yet justify an abstraction
 differs structurally from PL: a CZ sheet code (TM33 or SM5) **always** yields
 exactly one file — there is no sheet hierarchy to expand as in PL-1992.
 The `DownloadManager` API remains untouched; the only point of contact is the
-additive parameter `sidecar_extra` (Task 13), used by the PL CLI in the
-`--bbox`/`--geometry` mode (Task 17) to attach the common `parent_request`.
+additive parameter `sidecar_extra`, used by the PL CLI in the
+`--bbox`/`--geometry` mode to attach the common `parent_request`.
 
 (c) **TM33 in sheet code mode downloaded in EPSG:3045; PL/CZ bbox mode
 asymmetry.** The TM33 tile grid (2x2 km, `{E_km}_{N_km}`) is defined in
@@ -691,10 +692,10 @@ the "native" product of the CZ sheet code mode is 3045 (the tile grid definition
 returns a **list of sheets** from OpenData (many files by sheet code, `find_sheets_for_bbox`
 + a download loop), `--bbox` in CZ returns **one file** — a direct server-side
 cutout from `exportImage`, because CZ has no equivalent of "OpenData by arbitrary
-bbox". The asymmetry is documented (research step 5, spec), not hidden.
+bbox". The asymmetry is documented (reconnaissance, spec), not hidden.
 
 (d) **EVRF2007 = EPSG:5621 globally + family→realisation map** (BREAKING
-limited to `vertical_crs_code`). User decision 2026-08-11:
+limited to `vertical_crs_code`). Decided 2026-08-11:
 `vertical_crs_code("EVRF2007")` now returns the pan-European **EPSG:5621**
 (not the Polish realisation EPSG:9651) — because `EVRF2007` is now the name of a FAMILY
 of CRSs, common to PL and CZ (Bpv→EVRF2007 is an operation to 5621, not to
@@ -722,7 +723,7 @@ by `allow_ballpark=False` ([ADR-022](#adr-022-multi-country-source-architecture-
 `TransformUnavailableError` with a remedy ("zainstaluj siatki recznie do
 `PROJ_DATA` albo uzyj EVRF2007 (EPSG:5621)").
 
-(f) **Resolutions from the 2026-08-11 consultation (binding):**
+(f) **Resolutions of 2026-08-11 (binding):**
 1. `extra.parent_request` is written **always** in the
    `--bbox`/`--geometry` mode (auto AND explicit `--country`), **never** in the sheet code
    mode. The grouping key is an identical `bbox`+`bbox_crs` — it enables the
@@ -736,9 +737,9 @@ by `allow_ballpark=False` ([ADR-022](#adr-022-multi-country-source-architecture-
    already a native 1:1 product — see also item 1 below).
 3. `PinnedTransform.transform` is **polymorphic** (scalars or `numpy`
    arrays, `np.isfinite` instead of `math.isfinite`) instead of a separate method
-   `transform_grid` — reconnaissance (Task 1, step 7d) showed that
+   `transform_grid` — reconnaissance showed that
    `math.isfinite` raises `TypeError` on `numpy.ndarray`, and per-pixel vertical
-   transformation of the whole raster (Task 12) requires an array call.
+   transformation of the whole raster requires an array call.
 
 (g) **`None` sentinels for `--resolution`/`--vertical-crs`/`--system`
 resolved per country.** The CLI (`cli/_parser.py`) changed the defaults
@@ -750,9 +751,7 @@ serves both countries without duplicating flag definitions and without guessing 
 before it is determined.
 
 **Additional findings (closing the commitments collected during
-implementation — the controller ledger `.superpowers/sdd/2026-08-11-etap1-cz-fundament-dmr/progress.md`
-was not preserved: the directory is outside git, the file is lost; the only
-surviving record of these commitments is the points below and [PROGRESS.md](PROGRESS.md)):**
+implementation; the only record of these commitments is the points below):**
 
 1. **Semantics of `transform.horizontal` in sidecars** — **SUPERSEDED by
    [ADR-024](#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (2026-08-11)**. Originally: "reprojection ordered by the
@@ -774,7 +773,7 @@ surviving record of these commitments is the points below and [PROGRESS.md](PROG
    conversion (e.g. `EPSG:5621` after Bpv→EVRF2007, see point (e)); this is not
    an inconsistency, but two different fields describing two different things.
 2. **Eager import of `rasterio` on `import kartograf`** (CZ exports in
-   `__init__.py`, Task 18): `providers/cuzk/client.py` imports `rasterio`
+   `__init__.py`): `providers/cuzk/client.py` imports `rasterio`
    at module level (needed for `export_image`/`fetch_file`), and
    `CuzkDmrProvider` imports `client.py` at module level — as a result
    a plain `import kartograf` **for the first time** eagerly loads `rasterio`
@@ -872,15 +871,14 @@ surviving record of these commitments is the points below and [PROGRESS.md](PROG
 bbox, optional horizontal/vertical transformation). 1381 tests green
 (+244 relative to the state after stage 0), coverage ~89%, ruff/mypy with no new
 debt relative to baseline, E2E 11/11 PASS on live CUZK+GUGiK data
-([`docs/research/2026-08-11-etap1-e2e.md`](research/2026-08-11-etap1-e2e.md)). BREAKING limited to
+(2026-08-11). BREAKING limited to
 `vertical_crs_code()` (a public function, but a niche one — most
 consumers use sidecars, which carry the actual code with no change in content).
 Stage 2 (DMP/Orto/LAZ CZ, border polygon, unification of `parent_request`)
 builds on the same `CuzkClient`/descriptors — a further consumer may
 justify extracting the engine to `transport/` (point a).
 
-**Erratum 1 (2026-09-29, documentation audit and live tests;
-`docs/research/2026-09-29-live-e2e-i-audyt-docs/`):**
+**Erratum 1 (2026-09-29, documentation audit and live tests):**
 - point (f).2: "a single tile downloaded by sheet code is by definition
   already a native 1:1 product" — no longer valid for TM33 since [ADR-024](#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native): a TM33
   tile is a local warp from EPSG:5514 to the EPSG:3045 grid; the SM5 sheet
@@ -913,7 +911,7 @@ is required with `--bbox`/`--geometry` (with `--sheet` the country still follows
 from the sheet code). Without the defaults PL 1m/EVRF2007 and CZ 2m/Bpv, a PL+CZ task gives
 `--resolution`/`--vertical-crs` as one value available in both countries
 (`5m`, `EVRF2007`) or per country (`pl=1m,cz=2m`, `pl=EVRF2007,cz=Bpv`;
-user decision 2026-10-12); validation of each country happens before the network.
+decided 2026-10-12); validation of each country happens before the network.
 The `Info:` about differing default vertical CRSs of the PL and CZ parts disappeared.
 Point 5 (PL-only flags resolve `auto` to `pl`) applies to
 `--product nmpt|orto` and plain `--vertical-crs KRON86`
@@ -964,10 +962,8 @@ almost 4x more than near Cieszyn. Conclusion: the error of the server-side repro
 on the CUZK server in different parts of the country), not a global
 constant — a stronger argument for Option C (local reprojection also for
 the TM33 sheet-code path) than the figure of 1.25 m alone would suggest. Source:
-`seam/verify/verify-report.md`, section 2 ("Dodatkowo: bezposredni pomiar
-skutku fixu na tym samym kaflu") — report recovered 2026-08-18 from the session
-scratchpad: copy in [`docs/research/2026-08-11-adr024-verify-report.md`](research/2026-08-11-adr024-verify-report.md), original
-with full data in the unversioned `seam/` in the repo root.
+the live verification report of the fix (section 2, a direct measurement of the
+effect of the fix on the same tile).
 
 **Options:**
 - A) Fix only `--target-crs`, leave the TM33 sheet-code path on the server.
@@ -1062,9 +1058,7 @@ The SM5 path (DMR 4G from openzu) is untouched — the files arrive in 5514.
 The rule "do not trust server-side reprojection" is binding also for future
 DE/SK sources driven by a server-side CRS parameter.
 
-**Live verification of the fix (2026-08-11, CUZK+GUGiK data,
-`seam/verify/verify-report.md` — copy:
-[`docs/research/2026-08-11-adr024-verify-report.md`](research/2026-08-11-adr024-verify-report.md)):** the content check (matching to the
+**Live verification of the fix (2026-08-11, CUZK+GUGiK data):** the content check (matching to the
 native 5514 reference by the RMS-minimum method in a shift scan of ±2 m/0.25 m)
 confirms the fix on both paths, with the minimum exactly at (0,0) on both:
 sheet code TM33 (`302_5550`, EPSG:3045) — RMS(0,0) = **0.016 m**; bbox
@@ -1088,8 +1082,8 @@ correct, GDAL renormalises the weights). Direction of the fix: masking before
 interpolation at the edge, if the consumer computes the exact coverage
 area.
 
-**Erratum 1 (2026-09-29, historical measurements before the fix; report
-[`docs/research/2026-09-29-live-e2e-i-audyt-docs/L4-pogranicze-cz-report.md`](research/2026-09-29-live-e2e-i-audyt-docs/L4-pogranicze-cz-report.md)):**
+**Erratum 1 (2026-09-29, historical measurements before the fix; report of the
+live CZ border tests):**
 - **Diagnosis of the historical 1.25/4.92 m difference:** the local
   `build_pinned_transform` chose the Slovak EPSG:4829 (0.5 m)
   instead of the Czech EPSG:1622 (1.0 m). The server correctly computed
@@ -1299,9 +1293,8 @@ and EVRF2007 had ONE path — the second download: skip or overwrite).
 The German federation (a dozen or so DEM sources, research 2026-08-10) would blow up the
 root of the directory.
 
-**Options** (resolutions D1-D8 in section 2 of the spec
-[`docs/superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md`](superpowers/specs/2026-08-28-uklad-data-i-target-crs-pl-design.md);
-below only the variants named there):
+**Options** (resolutions D1-D8 in section 2 of the design specification of
+2026-08-28; below only the variants named there):
 - A) Keep the flat layout of [ADR-013](#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m) (`nmt_1m/`, `nmpt/`, `orto/`,
   `cz_dmr5g/`) — the state before 0.7.0 described in Context
 - B) **Variant A from D1**: `data/<product>/<segment>/...`, `landcover/` unchanged
@@ -1312,7 +1305,7 @@ below only the variants named there):
   determines the CRS 1:1); resolution in every segment — D5
   leaves it only where it is an API parameter (NMT/NMPT)
 
-**Decision (D1-D8 approved by the user 2026-08-28):**
+**Decision (D1-D8, 2026-08-28):**
 `data/<product>/<segment>/...`, segment = `<country>_<crs>[_<variant>][_<vcrs>]`
 lowercase. The PL horizontal CRS always explicit (`pl_1992`/`pl_2000`); the vertical one
 always explicit (`kron86`/`evrf2007`/`bpv`; the only product without a vertical one
@@ -1373,17 +1366,16 @@ interest in one country + pulling in data from the other" required a
 PL warp on the consumer side — an asymmetry for no reason other than the history of
 the implementation.
 
-**Options** (D6 of the spec and its section 6; below only the variants named there):
+**Options** (D6 of the design specification; below only the variants named there):
 - A) Leave `--target-crs` as a Czech-only flag — the state before 0.7.0
   described in Context
-- B) **D6: "YES, it is in scope; semantics »one cutout«"** (spec section
-  6) — adopted
+- B) **D6: "YES, it is in scope; semantics »one cutout«"** — adopted
 - Within B three variants were rejected: sharing the warp with the CZ path (refactoring
   `providers/cuzk/dmr.py::_warp_to_grid` instead of a separate
   `transform/raster.py`) — see Consequences; merging also WITHOUT
-  `--target-crs` (spec 6.1: "Without `--target-crs` the PL bbox behaviour is
+  `--target-crs` (the specification: "Without `--target-crs` the PL bbox behaviour is
   unchanged — a list of sheets natively"); `capability="bbox_raster"` in the sidecar
-  per the letter of spec 6.1 item 5 — replaced by `sheet_files`, because the channel
+  per the letter of the specification — replaced by `sheet_files`, because the channel
   `bbox_raster` does not describe the way this data arrived
 
 **Decision:** `--bbox`/`--geometry` + `--country pl` + `--target-crs`
@@ -1446,7 +1438,7 @@ that is then skipped as existing. Code 1 also ends an area
 for which NO sheet has data (`ValidationError`, the cutout is not
 created). Under `--country auto` a failure of the PL path with CZ success is still
 code 0 and `Warning:` ([ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) items 4-5). Supersedes "every failed sheet = error
-of the whole" (Decision above, spec 6.1 item 1). Reason: sheet selection is pure
+of the whole" (Decision above). Reason: sheet selection is pure
 sheet-system grid arithmetic, so the task area (with margin) reaches sheets outside
 GUGiK coverage — at sea, in holes in the 1 m coverage, on the Czech side of a
 border bbox; one such sheet used to veto the whole cutout, so
@@ -1685,9 +1677,9 @@ PL-2000 tiles (neither alone), `--year 2023` the same sheet code; Wroclaw
 (`6.150.13.16.4`) with `--year 2025` is a conflict (the year 2025 has only
 `NIE` deliveries there, the 2024 PL-1992 reference stays uncovered). A year in which
 the uncovered fragment is intersected only by `NIE` deliveries gets in the message
-the note `(tylko arkusze niepelne)` (user decision 2026-10-10).
+the note `(tylko arkusze niepelne)` (decided 2026-10-10).
 `discover_tiles` accepts `min_year` and `max_year` like `select_tiles`
-(user decision 2026-10-10, symmetry). A fragment
+(decided 2026-10-10, symmetry). A fragment
 without tiles in any year stays without a warning as before.
 Within the range itself `newest` keeps the ADR-029 selection (also for an explicit
 `--campaigns newest`); `all` keeps the absence of coverage deduplication.
@@ -1700,23 +1692,21 @@ GetFeature, not a conflict with a specific tile. The tile sidecar gets
 
 ## ADR-030: Campaign strategies (`newest`/`all`), `--min-year` and the `kampanie/` layout with a hard link
 
-**Date:** 2026-10-07 (user decisions)
+**Date:** 2026-10-07
 **Status:** Accepted — partly superseded by [ADR-031](#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (key names of `extra.campaign`), [ADR-032](#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (range, scan and conflict; erratum 7) and [ADR-036](#adr-036-versioned-store) (`kampanie/` layout, automatic `newest`, copy instead of hard link; erratum 9); amended by [ADR-033](#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) (second link `full_sheet/`; erratum 8); amends [ADR-026](#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (`kampanie/`), [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (cutout only `newest`), [ADR-028](#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (strategies; the `newest` selection rule unchanged), [ADR-029](#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) (LAZ: `all`, `--min-year`) and [ADR-019](#adr-019-sqlite-wal-as-metadata-cache) (`campaigns_cache`); erratum 10: open review nitpicks closed (M-8: link sidecar removed after a write failure)
 
 **Context:** A GUGiK sheet often has several campaigns (different acquisition dates,
-orders, sources: laser scanning or aerial photographs). Measurement of 2026-10-07
-([`docs/research/2026-10-06-e2e-brzegowe-i-review/pokrycie-kampanii.md`](research/2026-10-06-e2e-brzegowe-i-review/pokrycie-kampanii.md)):
+orders, sources: laser scanning or aerial photographs). Measurement of 2026-10-07:
 the newest campaign is sometimes incomplete (N-34-139-C-a-3-1: 0.9 % of the data of the older
 complete campaign; orthophoto M-34-90-C-b-4-4: 3.2 %), and the flag
 `calyArkuszWypelnionyTrescia` does not measure the scale of the gap. Coverage cannot be
 determined before downloading: the server `opendata.geoportal.gov.pl` does not support
 HTTP Range, and the WFS geometry of the sheet indexes (`.../WFS/Skorowidze`, `msGeometry`)
-is the sheet frame, not the extent of the data (erratum in
-[`docs/research/2026-10-07-pobieraczek.md`](research/2026-10-07-pobieraczek.md)). Today Kartograf downloads only the
+is the sheet frame, not the extent of the data. Today Kartograf downloads only the
 newest campaign ([ADR-028](#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)), the file in the standard path does not carry the
 campaign identity, and a rerun skips the existing file without
-checking whether a newer campaign has appeared. The user wants to be able to download
-all campaigns and combine them themselves (QGIS; a universal campaign-merging
+checking whether a newer campaign has appeared. Downloading all campaigns must be
+possible, so that they can be combined outside Kartograf (QGIS; a universal campaign-merging
 tool planned in 0.7.1).
 
 **Options (strategies):**
@@ -1852,9 +1842,7 @@ original GUGiK name, unique per campaign), no links.
   aggregate layers, `Starsze`, unknown name), `all` + skip per campaign.
 
 
-**Erratum 1 (2026-10-07, plan [`docs/research/2026-10-07-plan-adr030.md`](research/2026-10-07-plan-adr030.md),
-verification [`docs/research/2026-10-07-weryfikacja-planu-adr030.md`](research/2026-10-07-weryfikacja-planu-adr030.md);
-accepted by the user):**
+**Erratum 1 (2026-10-07, after the implementation plan and its verification):**
 - (g) **[Q1]** A GetCapabilities layer whose name does not match
   `LAYER_PATTERN` is NOT queried (instead of "always queried"):
   real GetCapabilities responses contain `default`, `WMS` and (orthophoto)
@@ -1900,7 +1888,7 @@ accepted by the user):**
 - **[Q6]** `all` for orthophoto may mean ~10 campaigns and GB of data per sheet —
   no limit, described in the documentation and `logger.info` with the number of campaigns.
 
-**Erratum 2 (2026-10-07, user decisions on plan questions N-1..N-3):**
+**Erratum 2 (2026-10-07, decisions on plan questions N-1..N-3):**
 - **[N-1]** The sidecar of a file in `kampanie/` is MANDATORY: a failed write of the
   campaign sidecar = download failure of that campaign (data file removed,
   `DownloadError`). The sidecar carries the campaign identity. The other sidecars
@@ -1927,8 +1915,7 @@ accepted by the user):**
   Kartograf — reconnaissance of the DMR 5G raster catalogue in progress). `Info:` only
   for an area with a PL part.
 
-**Erratum 3 (2026-10-07, user decision after the CUZK reconnaissance,
-[`docs/research/2026-10-07-cuzk-kampanie.md`](research/2026-10-07-cuzk-kampanie.md)):** the campaign mechanism is
+**Erratum 3 (2026-10-07, after the CUZK reconnaissance):** the campaign mechanism is
 EXCLUSIVELY for PL (GUGiK) — no common, country-independent campaign
 abstraction. CUZK does not provide archival data (ImageServer = one
 current raster; `Metadata/MapServer/20` gives only the year of the last
@@ -1939,8 +1926,7 @@ completely new download of the whole set or a partial download with
 a comparison of changes in metadata (e.g. `ROK` from Metadata/20, ATOM `<updated>`,
 `Last-Modified` of openzu files).
 
-**Erratum 4 (2026-10-07, user decision after live verification T12,
-[`docs/research/2026-10-07-adr030-live/raport.md`](research/2026-10-07-adr030-live/raport.md)):** the standard path
+**Erratum 4 (2026-10-07, after live verification):** the standard path
 is EXCLUSIVELY a hard link: methods `hardlink` -> `copy` (+ `Warning:`);
 symlink REMOVED (supersedes the order symlink -> hardlink -> copy from point (d)).
 Reasons: (1) a symlink created from Linux on an SMB share (`reparse=nfs` or
@@ -1964,8 +1950,8 @@ a missing standard sidecar) means no target in `extra.link_target`, so the
 file is treated as missing and downloaded anew; `FileStorage.delete`
 of the standard path removes only that name (the file in `kampanie/` stays).
 
-**Erratum 5 (2026-10-07, final review T11 (I-1) and FB fixes; user
-decision, recorded 2026-10-08):** a sheet index outage under `newest` does not
+**Erratum 5 (2026-10-07, final review (I-1) and fixes; recorded
+2026-10-08):** a sheet index outage under `newest` does not
 fail a sheet that has a local campaign (amends (b)). Conditions:
 strategy `newest`, without `--min-year`, without `--force` (library:
 `skip_existing`), `resolve_campaigns` ends with a TRANSPORT error (network
@@ -1992,8 +1978,7 @@ attaching a cache is recommended ([`docs/USAGE.md` section 2](USAGE.md#2-python-
 **Erratum 6 (2026-10-09, closing 0.7.1, documentation review):**
 the announcement "a tool for combining campaigns into one surface — 0.7.1"
 (Context, the `mosaic` option, decision, (j)) was not delivered: the scope of
-0.7.1 was set by the Hydrograf requirements ([`docs/PROGRESS.md`](PROGRESS.md), backlog "Do 0.7.1
-— wymagania Hydrografa"), and combining campaigns is not assigned to
+0.7.1 was set by the Hydrograf requirements, and combining campaigns is not assigned to
 any release. The decision is unchanged (`mosaic` rejected as a download
 strategy; combining belongs to the user or a separate tool); state of the
 plan: [`docs/SCOPE.md` 3.1](SCOPE.md#31-planned-functionality---future). The CLI message for `--target-crs` with `--campaigns
@@ -2084,8 +2069,8 @@ error (D22); (4) `--force` downloads again, but does not overwrite (the same
 content = `unchanged`, different = a new version). The record selection rule and the "newest" key
 are unchanged.
 
-**Erratum 10 (2026-10-15, 0.8.0, closing "Open minor items" from the review
-T11/FB):** (1) `--target-crs` cutout on the I-1 fallback without `Warning:` -
+**Erratum 10 (2026-10-15, 0.8.0, closing "Open minor items" from the final
+review):** (1) `--target-crs` cutout on the I-1 fallback without `Warning:` -
 obsolete: the PL cutout comes from GUGiK WCS ([ADR-035](#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask), `--cutout` since 0.8.0),
 without the sheet index and without the I-1 fallback (`PlCutoutResult.unverified` removed
 together with the sheet track, erratum 2 of ADR-035); (2) double I-1 line in the CLI -
@@ -2104,7 +2089,7 @@ without an intermediate state that lies; test
 
 ## ADR-031: Identifier language — English (sidecar from 0.7.0, API/CLI until v1.0.0)
 
-**Data:** 2026-10-08 (user decision)
+**Data:** 2026-10-08
 **Status:** Accepted — amended by [ADR-037](#adr-037-cli-and-api-consistency) (language of user-facing texts, Z5); partly supersedes [ADR-028](#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) (`extra.source` key names) and [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (`extra.campaign` key names); amends [ADR-022](#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) (naming convention of `kartograf-meta/1` sidecar keys); erratum 1: API/CLI in English in 0.8.0 without aliases (points 2-3 obsolete)
 
 **Context:** The sidecar `<file>.meta.json` (`kartograf-meta/1`, [ADR-022](#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0)) is
@@ -2184,7 +2169,7 @@ decision concerns identifiers only. STANDARDS 9.4 refers here.
   `aktualnoscRok`, CUZK `PODIL`) are not Kartograf identifiers
   and do not change.
 
-**Erratum 1 (2026-10-12, 0.8.0, user decision):** points 2-3 of the decision
+**Erratum 1 (2026-10-12, 0.8.0):** points 2-3 of the decision
 (aliases in subsequent 0.x, removal in v1.0.0) do not apply. The API and CLI
 move to English identifiers in 0.8.0 in one go, without aliases
 and without deprecation warnings (0.8.0 breaks the CLI anyway with the versioned
@@ -2208,13 +2193,13 @@ are not public API and stay.
 
 ## ADR-032: Choosing the data year: year range, stopping on conflict
 
-**Data:** 2026-10-10 (user decisions 2026-10-09 and 2026-10-10)
+**Data:** 2026-10-10 (decisions of 2026-10-09 and 2026-10-10)
 **Status:** Accepted — amended by [ADR-033](#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) (`--full-sheet` from point 4; erratum 1) and [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (the year options filter the flights of plain mode); partly superseded by [ADR-036](#adr-036-versioned-store) (point 2: D14, point 4: D13; erratum 3); erratum 2: `--all-campaigns`/`all_campaigns` since 0.8.0; amends [ADR-029](#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) (LAZ) and [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (PL campaigns)
 
 **Context:** `--year` worked only for LAZ, and `--min-year` in the sheet
 list allowed skipping a sheet that had only older data.
 The newest campaign may be incomplete and within one year there are often numerous
-flights. The user needs the same year selection for NMT, NMPT, orthophoto
+flights. The same year selection is needed for NMT, NMPT, orthophoto
 and LAZ, verification of the whole task before download and information
 about the available vintages. CUZK does not publish data history.
 
@@ -2311,7 +2296,7 @@ is always the default (a CLI breaking change, backlog "Do 0.8.0").
 strategy depend on the bounds: `--min-year` alone = `newest`, an upper bound =
 `all`, explicit `newest` with an upper bound = error. An audit of the CLI flag logic
 revealed an asymmetry (`--min-year 1900` = 4 files, `--max-year 2100` =
-23 on C14), redundancy and a mismatch with LAZ; the user accepted model A
+23 on C14), redundancy and a mismatch with LAZ; model A was adopted
 (2026-10-10).
 
 **Erratum 1 (2026-10-10, [ADR-033](#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)):** the option from item 4 (`--full-sheet`)
@@ -2347,17 +2332,15 @@ measured and in the comparison counts as fully covered.
 
 ## ADR-033: Second hard link to the newest full flight (`full_sheet/`, `--full-sheet`)
 
-**Date:** 2026-10-10 (user decisions F-U1..F-U5)
+**Date:** 2026-10-10 (decisions F-U1..F-U5)
 **Status:** Accepted — partly superseded by [ADR-036](#adr-036-versioned-store) (F-U5: `kampanie/`; erratum 1); amended by [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (`--full-sheet` has no effect with `--output-dir`); amends [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) ((d): second link; erratum 8) and [ADR-032](#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (item 4: `--full-sheet`; erratum 1)
 
 **Context:** The standard path points to the newest local flight, including an
 incomplete one (`calyArkuszWypelnionyTrescia = NIE`); E13 only warns about this.
-Measurement of 2026-10-07 (577 groups of sheet code x product,
-[`docs/research/2026-10-06-e2e-brzegowe-i-review/pokrycie-kampanii.md`](research/2026-10-06-e2e-brzegowe-i-review/pokrycie-kampanii.md)):
+Measurement of 2026-10-07 (577 groups of sheet code x product):
 14 sheets with an incomplete newest record, in 8 an older full
 flight exists; coverage of the incomplete one from 0.9 % (NMT N-34-139-C-a-3-1) to 98.9 %.
-Measurement of the borders of 2026-10-10
-([`docs/research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md`](research/2026-10-10-full-sheet-link/granica-pelne-pokrycie.md)):
+Measurement of the borders of 2026-10-10:
 YES means "full coverage within the borders of Poland" — 13 files YES, 0 px
 nodata on the PL side; nodata beyond the border (e.g. Slubice 75 %) is the foreign
 part of the frame. NO says nothing about the scale of the gap.
@@ -2431,8 +2414,7 @@ from the scope is "no local version" (the default mode downloads it).
 
 **Context:** CUZK split large `exportImage` tasks via `_tile_grid`
 in the client, while GUGiK WCS `download_bbox` made a single request without
-alignment to the source grid. The KRON86 measurement of 2026-10-10
-([`docs/research/2026-10-10-wcs-limits/raport.md`](research/2026-10-10-wcs-limits/raport.md)) showed no hard
+alignment to the source grid. The KRON86 measurement of 2026-10-10 showed no hard
 WCS limit up to 100 Mpx, but the host dropped connections. The server samples onto
 the grid of the request: a bbox off the source grid gives a silent geolocation error
 (content shifted relative to the description by a fraction of a pixel). The NMT 1 m grid
@@ -2509,11 +2491,10 @@ the sheet index, downloading whole sheets and handling their different grid phas
 WCS can answer directly for a bbox, but it does not declare nodata: outside
 the coverage it returns 0.0, which is also a real height on land
 (Żuławy). A query shifted off the sheet grid can silently
-shift the geolocation. The report
-[`docs/research/2026-10-10-wcs-limits/raport.md`](research/2026-10-10-wcs-limits/raport.md) (items 2-8) showed
+shift the geolocation. The WCS limits report of 2026-10-10 (items 2-8) showed
 host instability, WCS agreement with the sheet on the 1 m grid, a flight
 composition different from the [ADR-028](#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) choice and RGB uint8 instead of heights in the NMPT TIFF.
-The report [`docs/research/2026-10-11-wcs-cutouts/raport.md`](research/2026-10-11-wcs-cutouts/raport.md) (items 1-6)
+The WCS cutouts report of 2026-10-11 (items 1-6)
 confirmed a working WCS EVRF2007 via ASC multipart, 1 m and 0.5 m grids,
 decimation, the ASC cost and point membership in PRG.
 
@@ -2527,8 +2508,7 @@ decimation, the ASC cost and point membership in PRG.
 - D) WCS with a PRG land mask — rejects pixels outside the land,
   keeping 0.0 inside; accepted.
 
-**Decision:** D, according to W-U1..W-U11 of the spec
-[`docs/superpowers/specs/2026-10-11-wcs-cutouts-design.md`](superpowers/specs/2026-10-11-wcs-cutouts-design.md):
+**Decision:** D, according to W-U1..W-U11 of the design specification of 2026-10-11:
 - W-U1, W-U6: CLI `--bbox`/`--geometry --target-crs` and
   `download_pl_cutout` use WCS, not sheets. The former sheet API
   (`prepare_pl_cutout` + `select_pl_cutout_sheets` + `run_pl_cutout`,
@@ -2559,8 +2539,8 @@ decimation, the ASC cost and point membership in PRG.
   Every query has an even width and height (range widened
   by at most 1 px to the east/south, clipped after stitching): with an
   odd size the server, when resampling, takes the middle
-  row and column from the neighbouring source pixel (live verification
-  [`docs/research/2026-10-11-wcs-cutouts-live/raport.md`](research/2026-10-11-wcs-cutouts-live/raport.md) items 3, 5).
+  row and column from the neighbouring source pixel (live verification of
+  2026-10-11, items 3, 5).
   Reprojection to EPSG:5514/3045 stays local with a pinned operation.
 
 **Consequences:** WCS presents the newest flight of the area without
@@ -2576,14 +2556,13 @@ on the 1-metre sheet grid, without the PRG mask and without nodata.
 The sheet parameters of `download_pl_cutout` and `mosaic_and_crop`
 (`snap_to_source_grid`, `assign_crs`) are dropped in 0.8.0.
 The old decisions [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) and [ADR-034](#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) keep their description of the state at the time
-of the decision; this ADR defines the new track. Live verification (report
-2026-10-11-wcs-cutouts-live): NMT/NMPT cutouts of both CRSs = the sheet
+of the decision; this ADR defines the new track. Live verification
+(2026-10-11): NMT/NMPT cutouts of both CRSs = the sheet
 of the same flight in 100 %; on the coast (Gdynia, Hel, Mierzeja Wiślana)
 outside the mask there is water with a WCS height of approx. 0-0.3 m (median), no
 pixel > 5 m, > 2 m: 0-1048 px per 1 km2; on land 0-82 px of 0.0 remain.
 
-**Erratum 1 (2026-10-11, tuning of NMPT ASC chunks,
-[`docs/research/2026-10-11-nmpt-asc-tuning/raport.md`](research/2026-10-11-nmpt-asc-tuning/raport.md)):** the NMPT
+**Erratum 1 (2026-10-11, tuning of NMPT ASC chunks):** the NMPT
 ASC chunk limit is 4 Mpx of coverage pixels (1 Mpx of 1 m result), not 1 Mpx
 coverage (0.25 Mpx of result) from W-U9; NMT EVRF2007 stays at 1 Mpx,
 the 120 s read limit is unchanged. Host hangs (no byte for
@@ -2626,8 +2605,7 @@ There was no way to check freshness without downloading.
 - B) Versions identified by content (sha256) with an immutable sidecar,
   exclusive write, update modes and an update plan.
 
-**Decision:** B, according to the spec
-[`docs/superpowers/specs/2026-10-08-versioned-store-design.md`](superpowers/specs/2026-10-08-versioned-store-design.md) (D1-D24):
+**Decision:** B, according to the design specification of 2026-10-08 (D1-D24):
 - layout `<segment>/versions/<hierarchy>/<label>_<sha8>/<name>`
   (D17), label `<date>_<id>` of the campaign / edition / UTC download date;
 - write: working directory `versions/.incoming/<host>_<pid>_<token>/`,
@@ -2670,8 +2648,8 @@ Decisions of the 2026-10-12 revision (plan 2/3):
   is not downloaded again (only `--force`).
 - D27: `DownloadManager.download_bbox` removed (erratum 2 of [ADR-003](#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths)).
 - D28: `Content-Length` is not a freshness signal.
-- Signal per access channel (`AccessChannel.update_signal`, inventory
-  [`docs/research/2026-10-12-signal-inventory/raport.md`](research/2026-10-12-signal-inventory/raport.md)):
+- Signal per access channel (`AccessChannel.update_signal`, inventory of
+  2026-10-12):
 
 | Channel | Signal | Label |
 |---|---|---|
@@ -2692,8 +2670,8 @@ Decisions of the 2026-10-12 revision (plan 2/3):
   measured objects were byte-for-byte reproducible, so `--force` with an
   unchanged source gives "no changes".
 
-Decisions of the 2026-10-12 revision (plan 3/3, verification
-[`docs/research/2026-10-12-plan3-spec-check/raport.md`](research/2026-10-12-plan3-spec-check/raport.md)):
+Decisions of the 2026-10-12 revision (plan 3/3, after a check against the
+specification):
 - D29: the `metadata` signal of SoilGrids and CORINE = the source release: the title
   of the GetCapabilities of the property map (`SoilGrids250m 2.0 - Clay content` ->
   `2.0`) and `characteristics_release_major_version` of the public CLMS
@@ -2715,12 +2693,12 @@ Decisions of the 2026-10-12 revision (plan 3/3, verification
   methods `LandCoverResult`/`LandCoverAreaResult`/`HsgResult` from
   `VersionedFile` replace the public reports from [ADR-044](#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) D5. A file outside
   the store: `provider.download_by_*` and `hsg_from_rasters`.
-- D33: HSG calculated from versions of the clay/sand/silt inputs (table 4.2, without a
+- D33: HSG calculated from versions of the clay/sand/silt inputs (without a
   temporary directory and without `keep_intermediate`); label = release of the inputs
   (different ones: sorted, joined with `+`), `extra.source_files[]` with `sha256`
   and the path of the input version; a version with the same set of input sha256 values is
   reused (`reused`, no calculation), `--force` applies to the inputs.
-- Segments (spec 3.4, lowercase): `landcover/pl_bdot10k_gpkg[_<layers>]`,
+- Segments (lowercase): `landcover/pl_bdot10k_gpkg[_<layers>]`,
   `landcover/pl_bdot10k_gpkg_zip` (`keep_raw`), `landcover/pl_bdot10k_shp`,
   `landcover/eu_corine_<year>[_preview]`,
   `soil/global_soilgrids_<property>_<depth>_<stat>`,
@@ -2732,7 +2710,7 @@ Decisions of the 2026-10-12 revision (plan 3/3, verification
   remains the version with the first inputs in `source_files` (versions are
   immutable), so such inputs calculate HSG on every run.
 
-**Erratum 1 (2026-10-12, [ADR-037](#adr-037-cli-and-api-consistency), decision 9 of plan 2/3):** the CZ sheet
+**Erratum 1 (2026-10-12, [ADR-037](#adr-037-cli-and-api-consistency)):** the CZ sheet
 (TM33/SM5) has a public API: `download_cz_sheet`/`check_cz_sheet`
 (`kartograf/download/cz_sheets.py`, result `CzSheetResult`, exported
 in `kartograf/__init__.py`); the earlier "no public API for the CZ sheet"
@@ -2750,7 +2728,7 @@ applies: the PL orthophoto has a WCS cutout in the version store
 remains a file outside the store; `DownloadManager.download_bbox` remains
 removed.
 
-**Erratum 3 (2026-10-17, live test 0.8.0, coordinator decisions):**
+**Erratum 3 (2026-10-17, live test 0.8.0):**
 (1) the default mode does not query the source for a file with a local version: the signals `http`
 (`HEAD`) and `metadata` (release from GetCapabilities, the CLMS catalogue or
 an ATOM feed) are compared only by `--check-updates` and `--upgrade`; by default
@@ -2790,7 +2768,7 @@ a year conflict is a single `YearRangeError` for all sheets, and
 
 ## ADR-037: CLI and API consistency
 
-**Data:** 2026-10-12 (spec [`docs/superpowers/specs/2026-10-12-cli-api-consistency-design.md`](superpowers/specs/2026-10-12-cli-api-consistency-design.md), plan [`docs/superpowers/plans/2026-10-12-cli-api-consistency.md`](superpowers/plans/2026-10-12-cli-api-consistency.md))
+**Data:** 2026-10-12
 **Status:** Accepted — amended by [ADR-038](#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system) (names of CRS flags and parameters), [ADR-039](#adr-039-cli-command-groups-by-data-type) (one command = one library function), [ADR-044](#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (D5-D6: land cover, soils and HSG functions, reports), [ADR-046](#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (command result as a JSON document, `--json`, error and exit codes) and [ADR-053](decisions/0053-message-catalog-and-english-machine-output.md) (Z5, S6: the language of messages; erratum 3; ASCII only on the terminal, amendment 1 of ADR-053 and erratum 4); amends [ADR-036](#adr-036-versioned-store) (CZ sheet in the public API; erratum 1 of ADR-036) and [ADR-031](#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (language of user-facing texts)
 
 **Context:** The 2026-10-12 audit showed that the same task from the CLI
@@ -2809,7 +2787,7 @@ on how it was run.
   sources of truth, the divergence returns with every change).
 - C) The library calls the CLI (`main([...])`) - result only as text.
 
-**Decision:** A. Rules (spec 3):
+**Decision:** A. Rules:
 - Z1. The CLI only translates: in `kartograf/cli/` it is not allowed to validate data
   values, choose countries, sheets, scale, campaigns or counties, build
   `parent_request` or read sidecars in order to make decisions. It may parse
@@ -2837,7 +2815,7 @@ on how it was run.
   sidecars, versions), statuses, plan, `notices`, error type and text, with
   a frozen clock (`kartograf/_clock.py`).
 
-Decisions S1-S6 (spec 7): S1 `download_data`/`check_data` (the name `download`
+Decisions S1-S6: S1 `download_data`/`check_data` (the name `download`
 collides with the subpackage); S2 internal steps (`prepare_pl_cutout`,
 `run_*`, `check_laz_updates`, `check_updates`, `upgrade`) outside the API;
 S3 public `download_landcover`/`check_landcover` with the `LandCoverReport` report
@@ -2905,7 +2883,7 @@ on the terminal, while the values they carry are printed as they are.
 **Data:** 2026-10-13
 **Status:** Accepted — amended by [ADR-039](#adr-039-cli-command-groups-by-data-type) (flag names in groups); partly supersedes [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (enabling the PL cutout with a CRS flag, the name `--target-crs`) and [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (the CZ area always a cutout, no mode flag); amends [ADR-037](#adr-037-cli-and-api-consistency) (CLI names = API)
 
-**Context:** The user asked whether `--horizontal-crs`/`--datum` would not
+**Context:** The question was whether `--horizontal-crs`/`--datum` would not
 be clearer than `--target-crs`/`--system`. Code 0.8.0-dev:
 `--target-crs` does two things at once - it gives the result CRS and, for PL
 `--bbox`/`--geometry`, switches the sheet download to a single cutout from the GUGiK
@@ -2923,7 +2901,7 @@ not the datum (both systems have the ETRF2000-PL datum). 0.8.0 breaks the CLI/AP
   in several zones would have no value, an EPSG:5514/3045 cutout
   has no sheet equivalent.
 
-**Decision:** B (user decision 2026-10-13), without aliases of the old names:
+**Decision:** B (decided 2026-10-13), without aliases of the old names:
 - D1. `--cutout` / `cutout: bool` enables the single-cutout mode; only
   with `--bbox`/`--geometry` (with `--sheet` an error).
 - D2. `--horizontal-crs` / `horizontal_crs=` = cutout CRS, required
@@ -2978,7 +2956,7 @@ names, maps), which will not fit in a single command.
   group has its own flags and help; a new data type = a new group.
 - C) A command per product (`kartograf nmt`, `kartograf orto`, ...).
 
-**Decision:** B (user decision 2026-10-13, included in 0.8.0), without
+**Decision:** B (decided 2026-10-13, included in 0.8.0), without
 aliases for the old names:
 - D1. Groups in 0.8.0: `elevation` (`--product nmt|nmpt|laz`; NMT/NMPT PL,
   DMR CZ, LAZ), `imagery` (`--product orto`), `landcover` (`--source
@@ -3054,8 +3032,8 @@ projects, and the standard path points to the newest local version, so
 after the next download a project loses the information about which bytes it used.
 The `kartograf-meta/1` sidecar is an immutable description of a file's provenance,
 not a list of the projects that used it ([SCOPE 3.3](SCOPE.md#33-roadmap-to-v100)). Subproject 2 of the roadmap
-(project manifest) is included in 0.8.0; the user gave a free hand regarding
-architecture (2026-10-15). The store and the project directory may lie
+(project manifest) is included in 0.8.0; the architecture was left open
+(2026-10-15). The store and the project directory may lie
 on a network share without byte-range locks - so an SQLite database is ruled out.
 
 **Options:**
@@ -3067,8 +3045,7 @@ on a network share without byte-range locks - so an SQLite database is ruled out
   proof of version identity.
 - D) Project entries in the version sidecars: violates the immutability of the sidecar.
 
-**Decision:** A. Details and rejected variants (M1-M12):
-[`docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`](superpowers/specs/2026-10-15-manifest-projektu-design.md).
+**Decision:** A (rejected variants M1-M12 in the design specification of 2026-10-15):
 - D1. File `kartograf-project.json`, schema `kartograf-project/1`,
   English keys, strict validation: `output_dir` (one store
   from `init --output`; a relative path is stored relative to the project
@@ -3112,8 +3089,7 @@ requires a copy of the store (with sidecars); a task without an explicit variant
 data. The project file system must support atomic `mkdir`
 and `rename`; the store still requires hard links ([ADR-036](#adr-036-versioned-store)). Every
 new data command requires an entry in the project table and `_task` (a
-consistency test). Implementation:
-[`docs/superpowers/plans/2026-10-15-manifest-projektu.md`](superpowers/plans/2026-10-15-manifest-projektu.md).
+consistency test).
 
 **Erratum 1 (2026-10-18, [ADR-046](#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) D4):** `_task` in the command parser was replaced by the parameters
 `task=True` of the command declaration in the catalog (`Command.task_options`); `TaskCommand.options`
@@ -3153,7 +3129,7 @@ problem of its task.
 
 **Context:** The GUGiK 2025 sheet indexes have NMT only in 0.5 m and 5 m,
 and NMPT in 73% in 0.5 m; Kartograf knew only NMT 1 m and 5 m and NMPT 1 m,
-so new flights were invisible (the 0.5 m gap, spec 1). Resolutions
+so new flights were invisible (the 0.5 m gap). Resolutions
 and vertical CRSs were hard-coded in 7 places (constants `("1m", "5m")`
 in `options.py`, the NMT/NMPT providers, `FileStorage`, the cutout, `area.py`
 and the CLI; the rule "5m only EVRF2007" three times - backlog A5-4). A full
@@ -3162,7 +3138,7 @@ inventory of the WFS sheet indexes on 2026-10-15 showed `.asc` grids at 0.15;
 DXF, DGN); the WMS sheet index has no 10 m, and WFS is a superset of WMS for
 grids. The same sheet has files in two formats in WFS (18,003 layer-sheet
 pairs of NMT EVRF2007, 87,100 NMT KRON86). The availability report
-(spec 4, K3/K4) needs one index and one list of variants,
+(K3/K4) needs one index and one list of variants,
 shared with downloading.
 
 **Options:**
@@ -3172,11 +3148,8 @@ shared with downloading.
   resolutions.
 - C) Downloading sheets via the WMS sheet index (as before), report from WFS.
 
-**Decision:** A. Details: spec
-[`docs/superpowers/specs/2026-10-13-katalog-produktow-design.md`](superpowers/specs/2026-10-13-katalog-produktow-design.md) (K1-K4,
-sections 3-4), measurements [`docs/research/2026-10-15-plan-a-b/raport.md`](research/2026-10-15-plan-a-b/raport.md), plan
-[`docs/superpowers/plans/2026-10-15-plan-a-elevation-pl.md`](superpowers/plans/2026-10-15-plan-a-elevation-pl.md) (implementation
-decisions 1-13).
+**Decision:** A (K1-K4 of the product catalogue design specification of 2026-10-13;
+measurements of 2026-10-15).
 - R1. Registry `kartograf/sources/variants.py`: `ProductVariant` (source
   = descriptor key and `dataset` of the sidecar, product, country, resolution
   as `Decimal`, vertical CRS, format, horizontal CRSs, channel,
@@ -3232,7 +3205,7 @@ decisions 1-13).
   (inconsistent, with an 8-component sheet code). The report does not download data.
 - R9. Download hint in the report: a command to paste after
   `kartograf ` or after `kartograf project add NAME ` - without `--output`
-  ([ADR-040](#adr-040-project-manifest-and-pinned-versions), manifest spec 4.10).
+  ([ADR-040](#adr-040-project-manifest-and-pinned-versions)).
 
 **Limitations:** 8-component sheet codes of the PL-1992 system (ASCII NMT 10 m - 215
 sheets, 1678 ASC 1 m records) are outside `SheetParser`: they are not downloaded,
@@ -3262,9 +3235,9 @@ New report API: `check_availability`, `AvailabilityReport`,
 **Rejected:**
 - lists of constants per module (option B): every new resolution changes
   several modules, and the rules drift apart;
-- labels `50cm` and `0_5m` (two units in one parameter; spec K2);
-- archives outside downloading (plan recommendation before revision) - rejected
-  by user decision 2026-10-15: archives are the only source of 15-50 m
+- labels `50cm` and `0_5m` (two units in one parameter; K2);
+- archives outside downloading (recommended before the revision) - rejected
+  on 2026-10-15: archives are the only source of 15-50 m
   and of some vintages (e.g. Kraków 2018);
 - WMS for downloading and WFS for the report (option C): two indexes may give
   different answers, and WMS has neither 10 m nor archives;
@@ -3292,16 +3265,15 @@ New report API: `check_availability`, `AvailabilityReport`,
 - Manifest ([ADR-040](#adr-040-project-manifest-and-pinned-versions)): `elevation availability` does not set `_task`
   (`project add` rejects it); `COMMANDS["elevation download"]` has the option
   `format`; every report hint passes `project add` without network.
-- Live E2E 2026-10-15 ([`docs/research/2026-10-15-plan-a-e2e/raport.md`](research/2026-10-15-plan-a-e2e/raport.md)):
+- Live E2E 2026-10-15:
   grids 0.15m, 0.5m (NMT and NMPT, EVRF2007 and KRON86) and 0.6m downloaded
-  with a pixel equal to the label; the Kraków and Pomerania reports consistent with the plan's
+  with a pixel equal to the label; the Kraków and Pomerania reports consistent with the earlier
   measurements; CLI JSON = API; downloaded sheets = `sheets_full` of the combination; the LAZ
   report queries only WFS and PRG; the 1 m cutout byte-identical to the cutout from `develop`;
   the TBD 25 m archive downloaded, ZIP complete, rerun local.
 
 **Erratum 2 (2026-10-15, plan B: CZ variants):**
-- R1 for CZ: a registry row = a row of the plan B route table
-  ([`docs/superpowers/plans/2026-10-15-plan-b-elevation-cz.md`](superpowers/plans/2026-10-15-plan-b-elevation-cz.md), decision 2):
+- R1 for CZ: a registry row = a route
   (product, resolution or model, vertical CRS, sheet system
   `sm5`/`tm33`) with the channel that serves it - a CUZK file
   (`DIRECT_FILES`, signal `http`) or an ImageServer with a local warp to
@@ -3372,7 +3344,7 @@ New report API: `check_availability`, `AvailabilityReport`,
 - Existing TM33 DMR 4G EVRF2007 tiles from a warp: the default mode keeps the
   local version (`Info:` - unchecked), `--force` downloads the CUZK file
   as a new version and repoints the hard link.
-- Live E2E 2026-10-16 ([`docs/research/2026-10-16-plan-b-e2e/raport.md`](research/2026-10-16-plan-b-e2e/raport.md)):
+- Live E2E 2026-10-16:
   DMP OK SM5 5000x4000 px 0.5 m; native TM33 tiles DMP OK and DMR 4G
   EVRF2007 with values 1:1 from the CUZK ZIP; DMR 4G TM33 natively versus
   the former warp on the same grid: median |difference| 0.06 m, p95 0.39 m,
@@ -3403,7 +3375,7 @@ and this report work on an area and reject it (`require_geometry_area`,
 **Data:** 2026-10-15
 **Status:** Accepted — partly superseded by [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) (D1: collection channel capability unique in the descriptor) and [ADR-044](#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (D9: `landcover` keeps `--source`; erratum 5: orthophoto cutout API names; D6: explicit timeout of the collection call); amended by ADR-043 (sheet, tile and KU units, index record and the `index` signal, OGC API Features, channel choice by option values), [ADR-059](decisions/0059-pgw-water-management-plan-data.md) (D2: an area answered from the stored national archive; D6: the edition label of a product published as one file; D9: `--layers` of a collection product) and [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes); partly supersedes [ADR-036](#adr-036-versioned-store) (D27: orthophoto cutout in the store; erratum 2 of ADR-036); amends [ADR-015](#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) (GPKG writing via pyogrio; envelope reading unchanged), [ADR-034](#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) (orthophoto cutout chunks; erratum 1 of ADR-034), ADR-036 (D23 between releases, unit slots), [ADR-039](#adr-039-cli-command-groups-by-data-type) (groups `boundaries`, `cadastre`, `models3d`, `hydro`) and [ADR-040](#adr-040-project-manifest-and-pinned-versions) (project command entries); errata 1-5: D5 and D12-D17 according to the plan D code (ATOM index, HY-NET area 2 layers, ZABAGED and RUIAN, CZ orthophoto, orthophoto cutout); erratum 6: an image cutout entirely 0,0,0 = `NoCoverageError` without a version (live test 0.8.0); erratum 7: `--country auto` in collections: partial success with code 0, a country without units does not abort the task, KU cache (E2E test 0.8.0)
 
-**Context:** The catalog spec (K5-K7) requires that a product from the report be
+**Context:** The product catalogue rules (K5-K7) require that a product from the report be
 a descriptor entry and a channel configuration, not a provider. Plans C and D
 bring packages per administrative unit (BDOT10k archive, 3D models,
 PRG, EGiB), features for an area from WFS and ArcGIS REST (PRG, EGiB, RUIAN,
@@ -3492,7 +3464,7 @@ Curves (`CurvePolygon`) from the EGiB sample of 2026-10-13 did not occur in the 
   no version with that sha256, it is searched for in related slots (other releases
   of this product, format and unit); a hit = a hard link to
   existing data, status `relabeled`, `same_as` = the label of the
-  found version (spec 9.3: identical vintages without a duplicate).
+  found version (identical vintages without a duplicate).
 - D8. The `data/` layout (extension of rule 8): `<group>/<country>_<source>
   [_<tokens>]/{teryt/<T>|bbox/<coords>|country/<code>}<ext>`; `coords`
   in the native CRS (`.10g`), tokens `[a-z0-9.-]`, national file
@@ -3501,7 +3473,7 @@ Curves (`CurvePolygon`) from the EGiB sample of 2026-10-13 did not occur in the 
   (always GPKG in the native CRS) without a format token; a package
   and a national file with the source format token when the product has several formats
   or also an area result, and when the source publishes a file in several
-  CRSs - also with the EPSG code (clarification of the spec 7 examples:
+  CRSs - also with the EPSG code (clarification of the examples:
   `boundaries/pl_prg_<level>/bbox/`, `landcover/cz_zabaged/bbox/`,
   `landcover/cz_zabaged_gpkg_5514/country/cz.zip`,
   `models3d/pl_buildings_lod1_<year>/teryt/` without a format - one format,
@@ -3567,10 +3539,9 @@ is added to the dependencies (approx. 100 MB of wheel with GDAL next to the GDAL
 A WFS/REST result is a snapshot without a signal: `--check-updates` reports
 `unverifiable`, new content comes only with `--force`. National files may
 have a different CRS than the area result (HY-NET 3045 vs 5514) - the sidecar gives
-the actual one. Details and measurements: [`docs/research/2026-10-15-plan-c-d/raport.md`](research/2026-10-15-plan-c-d/raport.md),
-plans `docs/superpowers/plans/2026-10-15-plan-c-*.md`, `...-plan-d-*.md`.
+the actual one.
 
-**Erratum 1 (2026-10-16, plan D Task 2, D12):** the ATOM service feed index
+**Erratum 1 (2026-10-16, plan D, D12):** the ATOM service feed index
 lies in `MetadataCache` (table `atom_cache`, key = feed + `entry_pattern`)
 together with the feed `ETag`: within the TTL (7 days) without a request; an older index and
 `--upgrade` and `--check-updates` (`refresh`) send a conditional GET
@@ -3588,7 +3559,7 @@ files without a resolution, a size different from the feed `length` or
 `ValidationError` without network. ZIP members (`AtomFilesParams.members`) are
 copied 1:1, longest suffix first (`.TM33N.jgw` before `.jgw`).
 
-**Erratum 2 (2026-10-16, plan D Task 3 and live test, D3, D5, D16):**
+**Erratum 2 (2026-10-16, plan D and live test, D3, D5, D16):**
 the HY-NET area result has 2 layers, `WatercourseLink` and `HydroNode` (not
 3 WFS types): `WatercourseSeparatedCrossing` has no geometry in GML (it is
 a relation of two `net:element` segments), and GeoServer for a query with BBOX
@@ -3611,7 +3582,7 @@ approx. 194 MB), only EPSG:3045 (other `horizontal_crs` = `ValidationError`).
 CZ-only product: `--country pl` = error, `auto` narrows to CZ
 (`auto_narrowed_to_cz`), `--level` = error (fixed content).
 
-**Erratum 3 (2026-10-16, plan D Task 3, D10, D15, D17):** ZABAGED: 22
+**Erratum 3 (2026-10-16, plan D, D10, D15, D17):** ZABAGED: 22
 area layers (ids and codes in `registry.py::_ZABAGED_LAYERS`; lines 93
 `vodni_tok` and 112 `brehova_cara`, the rest polygons), page 2000,
 `orderByFields=OBJECTID`, id `fid_zbg`. The GPKG layer description
@@ -3638,7 +3609,7 @@ country = error with the hint `--level pl=<level>,cz=<level>`);
 The GPKG write (D5) keeps the whole layer in memory - a risk for very
 large areas.
 
-**Erratum 4 (2026-10-16, plan D Task 4, D13):** CZ orthophoto is only the
+**Erratum 4 (2026-10-16, plan D, D13):** CZ orthophoto is only the
 current vintage of a sheet (archival CUZK orthophotos are paid): with
 `--country cz` the flags `--year`, `--min-year`, `--max-year`,
 `--all-campaigns`, `--full-sheet`, `--sheet-system`, `--scale`,
@@ -3661,7 +3632,7 @@ with a failed write has no version (the next run adds it).
 API: `download_cz_orto_sheet`/`check_cz_orto_sheet` (`CzOrtoResult`),
 plan track `cz_orto`, unit = sheet code.
 
-**Erratum 5 (2026-10-16, plan D Task 5, D14):** orthophoto cutout
+**Erratum 5 (2026-10-16, plan D, D14):** orthophoto cutout
 only in EPSG:2180 (the image is not resampled locally;
 `--horizontal-crs` required, any other value = error), `--coverage`
 and `--resolution` required with no default values (choices from the WCS channels
@@ -3690,8 +3661,7 @@ narrow the task to PL (`auto_narrowed_to_pl`); an area only in CZ =
 error. API: `download_orto_cutout`/`check_orto_cutout`
 (`OrtoCutoutResult`), plan track `pl_cutout`.
 
-**Erratum 6 (2026-10-17, live test of release 0.8.0, coordinator
-decision):** the sentence of erratum 5 "High outside the 10 cm pixel areas
+**Erratum 6 (2026-10-17, live test of release 0.8.0):** the sentence of erratum 5 "High outside the 10 cm pixel areas
 responds with HTTP 200 with a 0,0,0 image: the version is created with `extra.all_nodata:
 true` and a `Notice` `all_nodata`" is no longer in force. An image cutout that is entirely 0,0,0
 (High orthophoto outside the 10 cm flights, Standard without an orthophoto, true orthophoto
@@ -3725,7 +3695,7 @@ and `--check-updates` query the service).
 **Data:** 2026-10-16
 **Status:** Accepted; partly supersedes [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: the collection channel capability unique in the descriptor); amended by [ADR-044](#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (D6: channel limit instead of an explicit call timeout); partly superseded by ADR-044 (D1 and erratum 3: CUZK sheet, tile and national-file theme slots - D7 ADR-044); amends ADR-042 (sheet, tile and KU units, national file themes, index record and the `index` signal, OGC API Features, channel choice by option values, `DOWNLOAD_SIZE`), [ADR-039](#adr-039-cli-command-groups-by-data-type) (groups `names`, `maps`, `geodesy`) and [ADR-041](#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (NMT 100 m in the variant registry without a vertical CRS; 8-member PL-1992 sheet codes - D10); erratum 1: PRG census districts outside the special boundaries area (E3); erratum 2: BDOO package classes (`--layers`) and voivodeship packages of the area (E4); erratum 3: area limit (100 files, 10 GB), mesh tile = record file, Bodove pole = sum of network layers (E5); erratum 4: the area limit covers BDOT10k (E2E test 0.8.0)
 
-**Context:** Plan E (catalogue spec 6, 24 items) adds GUGiK products
+**Context:** Plan E (24 items of the product catalogue) adds GUGiK products
 and CUZK products whose file is neither a TERYT unit package nor a result
 of an area from plans C/D: map sheets (BDOT10k visualisations: the file link only
 in WMS GetFeatureInfo; CUZK ZTM: sheets of the index layer
@@ -3734,7 +3704,7 @@ in the record), CZ cadastral territory packages (KU from RUIAN), national
 files from several themes (PRNG), files without ZIP (TIFF, PDF, TXT
 PL-geoid2021), OGC API Features services (PRNG, PRG special boundaries) and
 products with a separate service per network or a feed per format. Measurements
-2026-10-15/16 ([`docs/research/2026-10-15-plan-e/raport.md`](research/2026-10-15-plan-e/raport.md), fixtures
+2026-10-15/16 (fixtures
 `tests/fixtures/pl/{e0,index_records,feature_bbox}/`,
 `tests/fixtures/cuzk/real_2026_10_16/`): each PRNG OGC API `items` query
 takes 78-95 s regardless of `limit` (`/collections` below 0.4 s;
@@ -3757,8 +3727,7 @@ and the RCN `latest_exports` file is replaced (1261: 236,404,584 B
 **Decision:** B (without a second engine and without a provider copying
 the download). A duplicates the download, store and signals (the principle of plan C);
 C gives a service image instead of a published file - WMS is only an
-index (GFI). Code: Task E0 of plan E
-([`docs/superpowers/plans/2026-10-15-plan-e-produkty.md`](superpowers/plans/2026-10-15-plan-e-produkty.md)).
+index (GFI).
 - D1. `unit_package` units: `UnitPackageParams.unit` += `sheet`
   (sheets of the area or the `--sheet` sheet), `tile` (WFS index records
   in the area), `ku` (CZ cadastral territories: `--ku` 6 digits or the KU of the area
@@ -3850,7 +3819,7 @@ index (GFI). Code: Task E0 of plan E
   `names`, `maps` and `geodesy` ([ADR-039](#adr-039-cli-command-groups-by-data-type); `geodesy` = PL and CZ control networks and
   quasi-geoid models); product names unique across collections; oblique orthophoto
   `--direction` as a filter of the four sheet files; 8-part sheet codes
-  of PL-1992 in `SheetParser` (E1). NMT 100 m (user decision
+  of PL-1992 in `SheetParser` (E1). NMT 100 m (decided
   2026-10-15): vertical CRS UNKNOWN - sidecar `vertical_crs: null`
   with a source annotation, segment without a CRS token, `--vertical-crs` for
   this variant = error. The CZ cadastral map in VKM format is outside 0.8.0
@@ -3876,11 +3845,11 @@ the descriptor (E2). CZ sheets lie flat in `<segment>/`, so thousands of
 sheets give one large directory. The RCN file `latest_exports` is
 replaced without a signal (`none`): new content comes only with `--force`.
 
-**Erratum 1 (2026-10-16, E2E E3: [`docs/research/2026-10-16-plan-e3-e2e/raport.md`](research/2026-10-16-plan-e3-e2e/raport.md)):** The sentence "OGC API PRG responds in 3.5 s" applies to a single page of the `SadRejonowy` collection, not to the whole service: the `GranicaObwoduSpisowego` collection responds in 158 to over 400 s (measurement 2026-10-16: 157.9 s, and the area in Kraków exceeded the 60 s limit and ended with an error after exhausting retries), so the remaining collections have times of the order of seconds, and this one - minutes. Coordinator's decision: `GranicaObwoduSpisowego` is not an area result collection (the descriptor `pl.gugik.prg_special` has 44 collections instead of 45; the census districts are in the national SHP/GML file), and each area task gets an `Info` `AREA_OMITTED` (field `FeatureBBoxParams.area_omitted`); the channel timeout is 120 s. The special boundaries area takes 2-4 min (Kraków 243 s, Warsaw 109 s). The VKM fact is unchanged: VKM files respond 200 for KU 737950, 692450 and 619116, and 404 for KU 623164 (P2), so VKM remains outside 0.8.0.
+**Erratum 1 (2026-10-16, E2E E3):** The sentence "OGC API PRG responds in 3.5 s" applies to a single page of the `SadRejonowy` collection, not to the whole service: the `GranicaObwoduSpisowego` collection responds in 158 to over 400 s (measurement 2026-10-16: 157.9 s, and the area in Kraków exceeded the 60 s limit and ended with an error after exhausting retries), so the remaining collections have times of the order of seconds, and this one - minutes. Decision: `GranicaObwoduSpisowego` is not an area result collection (the descriptor `pl.gugik.prg_special` has 44 collections instead of 45; the census districts are in the national SHP/GML file), and each area task gets an `Info` `AREA_OMITTED` (field `FeatureBBoxParams.area_omitted`); the channel timeout is 120 s. The special boundaries area takes 2-4 min (Kraków 243 s, Warsaw 109 s). The VKM fact is unchanged: VKM files respond 200 for KU 737950, 692450 and 619116, and 404 for KU 623164 (P2), so VKM remains outside 0.8.0.
 
-**Erratum 2 (2026-10-16, E4: [`docs/research/2026-10-16-plan-e4-e2e/raport.md`](research/2026-10-16-plan-e4-e2e/raport.md)):** The BDOO `--layers` filter is not a GPKG layer filter (like the current BDOT10k), but a selection of package members: `UnitPackageParams.class_pattern` (an expression with a `code` group searched in the member file name; BDOO `__OT_<CODE>_<type>.`) and `PackageVariant.classes` (release classes = the sum over the 16 voivodeship packages of the year; a class outside the release = `ValidationError` before the network with a list of release classes). The class selection writes a new ZIP of the members of those classes - each byte for byte, with the name, date and compression of the source, in source order, so the same package gives the same bytes - in a segment with the class token (`pl_bdoo_2023_kuik-ptwp`); complex objects, XSD and metadata are only in the full package. A package without the file of some of the selected classes (until 2023 the package has no file for a class without objects in the voivodeship) = `Info` `CLASSES_ABSENT` (a new `Notice` code), with none of them = unit `NoCoverageError`; a package without any class file is not data (`DownloadError`). Classes only on the TERYT unit channel or the national file, without `unpack` (registry test). The area of a product that has only voivodeship packages (BDOO) yields the voivodeship packages of the area's counties from PRG (`UNIT_LIST`), like the NMT 100 m ATOM files; a county code for such a product = `ValidationError` with the hint `--teryt <woj>`. BDOO, Data50 and Data250 go through `LandCoverManager` along the `landcover_request` path (like ZABAGED, [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D15), not through BDOT10k archive tasks.
+**Erratum 2 (2026-10-16, E2E E4):** The BDOO `--layers` filter is not a GPKG layer filter (like the current BDOT10k), but a selection of package members: `UnitPackageParams.class_pattern` (an expression with a `code` group searched in the member file name; BDOO `__OT_<CODE>_<type>.`) and `PackageVariant.classes` (release classes = the sum over the 16 voivodeship packages of the year; a class outside the release = `ValidationError` before the network with a list of release classes). The class selection writes a new ZIP of the members of those classes - each byte for byte, with the name, date and compression of the source, in source order, so the same package gives the same bytes - in a segment with the class token (`pl_bdoo_2023_kuik-ptwp`); complex objects, XSD and metadata are only in the full package. A package without the file of some of the selected classes (until 2023 the package has no file for a class without objects in the voivodeship) = `Info` `CLASSES_ABSENT` (a new `Notice` code), with none of them = unit `NoCoverageError`; a package without any class file is not data (`DownloadError`). Classes only on the TERYT unit channel or the national file, without `unpack` (registry test). The area of a product that has only voivodeship packages (BDOO) yields the voivodeship packages of the area's counties from PRG (`UNIT_LIST`), like the NMT 100 m ATOM files; a county code for such a product = `ValidationError` with the hint `--teryt <woj>`. BDOO, Data50 and Data250 go through `LandCoverManager` along the `landcover_request` path (like ZABAGED, [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D15), not through BDOT10k archive tasks.
 
-**Erratum 3 (2026-10-16, E5: [`docs/research/2026-10-16-plan-e5-e2e/raport.md`](research/2026-10-16-plan-e5-e2e/raport.md)):** (1) Area limit (decision 2026-10-15): a collection area task (`bbox`, `sheet`, `geometry`; also the sources of the `LandCoverManager` collection and NMT 100 m) that would transfer more than 100 files or more than 10 GB ends with `ValidationError` BEFORE the first transfer (`collections.run_request` -> `_within_volume`): the number of files, the size (sum of `HEAD`/`length` of the ATOM feed; over 100 files - an estimate from an average of 5 files spread evenly) and a hint (narrow the area, unit `--teryt`/`--ku`, a plan with part of the items). Files without a local version are counted (`force`: all, `--upgrade --plan`: plan items); unit selection and `whole_country` have no limit (the trees package 0208 = 24.7 GB would otherwise be unreachable); there is no bypass option. A size queried before transfer is not queried again (size `HEAD` with the `SIZE_TIMEOUT` limit = 120 s: the GUGiK opendata server responds in 0.2-90 s, approx. 3.5 s per GB). (2) 3D mesh: the `modul` field of the `ModeleSiatkowe3D` index does not identify the tile (26,633 values in several places of the country; 138 places with two meshes of one year), so `IndexSource.unit_field=None` = the unit is the file name of the record; the D5 rule "newest tile record" does not apply to mesh, `year` filters records. Segment `models3d/pl_mesh/<zone>/<file>.zip` instead of `.../<module>.zip`. (3) Control points: the point layers determined in ETRS89 (2-8, 22-28) are not subsets of 18/20 and 38/40 (zero common points in the country) - the network = the sum of 6 layers; abolished ones and labels omitted; a single `FeatureLayer.code` names several layers (the registry test allows a repeated code with `selection="level"`). (4) A collection product may have only an ATOM channel when the feed has one dataset (QGZU; `atom.single_dataset`); the sheet and voivodeship feeds stay in `download_data`. (5) An option value available only in another choice names that choice (`--teryt` + `--network gravity` -> area), and a PL+CZ task gives the values of the other country and the common ones. (6) Quasi-geoids: sidecar without `vertical_crs` (the model is not heights; the CRS in the name and segment `evrf2007`), control network archives: the sidecar CRS = the CRS of the sheet grid (EPSG:2180).
+**Erratum 3 (2026-10-16, E2E E5):** (1) Area limit (decision 2026-10-15): a collection area task (`bbox`, `sheet`, `geometry`; also the sources of the `LandCoverManager` collection and NMT 100 m) that would transfer more than 100 files or more than 10 GB ends with `ValidationError` BEFORE the first transfer (`collections.run_request` -> `_within_volume`): the number of files, the size (sum of `HEAD`/`length` of the ATOM feed; over 100 files - an estimate from an average of 5 files spread evenly) and a hint (narrow the area, unit `--teryt`/`--ku`, a plan with part of the items). Files without a local version are counted (`force`: all, `--upgrade --plan`: plan items); unit selection and `whole_country` have no limit (the trees package 0208 = 24.7 GB would otherwise be unreachable); there is no bypass option. A size queried before transfer is not queried again (size `HEAD` with the `SIZE_TIMEOUT` limit = 120 s: the GUGiK opendata server responds in 0.2-90 s, approx. 3.5 s per GB). (2) 3D mesh: the `modul` field of the `ModeleSiatkowe3D` index does not identify the tile (26,633 values in several places of the country; 138 places with two meshes of one year), so `IndexSource.unit_field=None` = the unit is the file name of the record; the D5 rule "newest tile record" does not apply to mesh, `year` filters records. Segment `models3d/pl_mesh/<zone>/<file>.zip` instead of `.../<module>.zip`. (3) Control points: the point layers determined in ETRS89 (2-8, 22-28) are not subsets of 18/20 and 38/40 (zero common points in the country) - the network = the sum of 6 layers; abolished ones and labels omitted; a single `FeatureLayer.code` names several layers (the registry test allows a repeated code with `selection="level"`). (4) A collection product may have only an ATOM channel when the feed has one dataset (QGZU; `atom.single_dataset`); the sheet and voivodeship feeds stay in `download_data`. (5) An option value available only in another choice names that choice (`--teryt` + `--network gravity` -> area), and a PL+CZ task gives the values of the other country and the common ones. (6) Quasi-geoids: sidecar without `vertical_crs` (the model is not heights; the CRS in the name and segment `evrf2007`), control network archives: the sidecar CRS = the CRS of the sheet grid (EPSG:2180).
 
 **Erratum 4 (2026-10-19, E2E test 0.8.0):** the area limit from erratum 3 (1)
 covers BDOT10k (`LandCoverManager._bdot_volume`, current packages,
@@ -3912,7 +3881,7 @@ with their own results (`LandCoverAreaResult`, `LandCoverResult`,
 functions (`download_data`, `download_collection`) with reports
 `UnitFile`/`UnitFailure`; next to `download_image_cutout` there is the wrapper
 `download_orto_cutout`, and `project_status` is a noun among
-verbs. User decisions 2026-10-16: `--product` in all
+verbs. Decided 2026-10-16: `--product` in all
 groups (no alias; `--source` = error with a hint), `soil hsg
 --summary`, full API unification (functions in the style of `download_data`/
 `download_collection`, consistent result types and names, no unnecessary
@@ -3924,7 +3893,7 @@ directories of the products new in 0.8.0 without a single convention: key
 `cadastre/cz_km_<format>` (`km` reads like kilometres), token `package`
 instead of a format token, `cz_qgzu2013` without a vertical CRS token (next to
 `pl_geoid2021_evrf2007`), mesh zone directories `s7`/`pl1992` next to tokens
-`1992`/`2000` and thousands of ZTM sheets flat in one directory. User decision
+`1992`/`2000` and thousands of ZTM sheets flat in one directory. Decided
 2026-10-16: one convention before the release, without migration
 (products new in 0.8.0).
 
@@ -3934,7 +3903,7 @@ instead of a format token, `cz_qgzu2013` without a vertical CRS token (next to
   and reports shaped like `CollectionReport`; classes as an internal
   layer.
 
-**Decision:** B (user decision 2026-10-16), without aliases:
+**Decision:** B (decided 2026-10-16), without aliases:
 - D1. `landcover download` and `landcover list-layers` select the product
   with the `--product` flag (no short form, values from the registry: `bdot10k`, `bdoo`,
   `corine`, `zabaged`, `data50`, `data250`), the CHOICE column of `landcover
@@ -4026,8 +3995,7 @@ downloaded by the development version under the former names are not migrated
 (the next download goes to the new directories). A new descriptor passes the
 convention test or does not enter the registry.
 
-**Erratum 1 (2026-10-17, live test of release 0.8.0, coordinator
-decision):** the API unification (D3, D5) covers all download
+**Erratum 1 (2026-10-17, live test of release 0.8.0):** the API unification (D3, D5) covers all download
 and check functions from `kartograf.__all__`: keyword-only arguments
 (`*` at the start), like `download_data` - also `download_pl_cutout`/
 `check_pl_cutout`, `download_cz_cutout`/`check_cz_cutout`,
@@ -4153,8 +4121,7 @@ A missing or unavailable `output_dir` is an `OSError` (error code `io_error`, ex
 `InvalidSidecarError` is `invalid_sidecar`, invalid arguments are a `ValidationError` with
 `option` (`segment`, `units`).
 
-**Erratum 2 (2026-10-19, Archiwista v0.1 measurement `docs/raporty/v0.1-pomiary.md`,
-coordinator decision; still 0.8.0):** an incremental scan of a store of 50 thousand
+**Erratum 2 (2026-10-19, Archiwista v0.1 measurement; still 0.8.0):** an incremental scan of a store of 50 thousand
 slots on an SMB share took 342 s (target 180 s): the largest segment
 (`nmt/pl_1992_1m_evrf2007`, 43% of entries) was read by one thread, and refreshing the
 view listed every known version directory of a flat slot (`bbox/`: 4850).
@@ -4231,8 +4198,7 @@ exceptions have no stable codes or hints, and exit codes (0, 1, 2, 130) are not
 written down anywhere; the names, kinds and allowed values of options are repeated by hand in argparse
 (36 commands, 38 thousand characters of help), in the project's `COMMANDS` and in the
 `*_task_arguments` functions; there is no command catalog (Archiwista KB requirement, SPEC 12.2); there is no
-`py.typed`, `llms.txt` or a single gate command. The scope (8 items) was set by the coordinator
-on 2026-10-18; design: [`docs/superpowers/specs/2026-10-18-agent-interface-design.md`](superpowers/specs/2026-10-18-agent-interface-design.md).
+`py.typed`, `llms.txt` or a single gate command. The scope (8 items) was set on 2026-10-18.
 
 **Options considered:**
 - A) Only documentation and `--help` for agents; CLI text parsed on the agent side.
@@ -4267,8 +4233,8 @@ on 2026-10-18; design: [`docs/superpowers/specs/2026-10-18-agent-interface-desig
   via `report_progress`, absolute paths, no default values affecting
   data, `--tools` and `--allow-dir`.
 - D6. `py.typed` (PEP 561), `llms.txt`, `scripts/gate.sh`, `python -m kartograf` and a rule
-  in `CLAUDE.md` for agents from other repositories (branch from `develop`, no merge, tags
-  and release entries without consent, review before a tag).
+  in `CLAUDE.md` for agents from other repositories (branch from `develop`; merges, tags
+  and release entries stay with the maintainer; review before a tag).
 
 **Consequences:** Breaking change in 0.8.0-dev ([CHANGELOG](CHANGELOG.md) [0.8.0], "Co zrobic"): an input error
 ends the CLI with code 2 (not 1); `schema` is the first key of `kartograf-availability/1` and
@@ -4279,13 +4245,13 @@ ends the CLI with code 2 (not 1); `schema` is the first key of `kartograf-availa
 moved from the CLI according to Z1). Hydrograf unchanged (library; exception attributes
 additive); Archiwista gets KB-1..KB-5 and keeps `Notice(level, code, text)`.
 Extension of DEVELOPMENT_STANDARDS rules: 7.3 (Z8-Z11), 6.3 (`scripts/gate.sh`), 11.1
-(error codes), 17.2 (a new command via the catalog). Issues O1-O9 of the specification were settled by the
-coordinator on 2026-10-18 (section 16 of the specification: among others one `check_updates` tool,
+(error codes), 17.2 (a new command via the catalog). Issues O1-O9 of the specification were settled
+on 2026-10-18 (among others one `check_updates` tool,
 `CommandInfo.supports_check` instead of `check_tool`, exit code 2 for input errors).
 
 **Erratum 1 (2026-10-18, implementation and integration):** discrepancies relative to the decision and measurements
-established in the implementation (specification: 9.4, 16.2-16.4):
-- D22. Agent context budget (coordinator decision during implementation): the first version of the
+established in the implementation:
+- D22. Agent context budget (decided during implementation): the first version of the
   tools gave `tools/list` 65,893 characters and `get_catalog()` 47,807 characters. Now
   `get_catalog()` returns an overview (`view: "overview"`: 7,315 characters, CLI `kartograf catalog
   --json` 7,629), and parameters, constraints and examples on request (`group=`, `command=`,
@@ -4314,12 +4280,11 @@ established in the implementation (specification: 9.4, 16.2-16.4):
   Przyklad: ...`); `format_command(run=)` validates run flags, and `parse_command`
   rejects a lone `--bbox-crs`.
 - Installing `mcp` in `.venv` (O7) raised `idna` 3.11 -> 3.20 (requirement of `httpx2`), so it was
-  not purely additive: coordinator's approval; the remaining 20 packages were added without upgrades.
+  not purely additive; the upgrade was accepted, and the remaining 20 packages were added without upgrades.
 
-**Erratum 2 (2026-10-18, live verification T9):** report
-[`docs/research/2026-10-18-agent-interface-e2e/raport.md`](research/2026-10-18-agent-interface-e2e/raport.md) (wheel and sdist with `py.typed`, `--json`
-in 37 leaf commands, availability, download, MCP server over stdio, Claude Code):
-- Result: code ready for release 0.8.0, no blockers; spec criteria 1-12 met
+**Erratum 2 (2026-10-18, live verification):** wheel and sdist with `py.typed`, `--json`
+in 37 leaf commands, availability, download, MCP server over stdio, Claude Code:
+- Result: code ready for release 0.8.0, no blockers; acceptance criteria 1-12 met
   (after the documentation merge the code table in [USAGE](USAGE.md), the rule in `CLAUDE.md` and the documentation entries
   landed on the branch). Agreement of the three paths (CLI `--json`, library `to_dict()`, MCP tool)
   confirmed apart from `checked_at`, the status label and the store path. Gate: 7070 passed,
@@ -4328,12 +4293,12 @@ in 37 leaf commands, availability, download, MCP server over stdio, Claude Code)
   could not be created (read-only `HOME`, `--cache-file` under a regular file),
   while the CLI and the library warn and work without cache. `_open_cache` catches `OSError`,
   logs one warning and the server runs without cache; regression test in `tests/test_mcp_server.py`.
-- Discrepancies of the plan relative to the services (code consistent with the spec): `elevation download` has 30 parameters
+- Discrepancies of the expectations relative to the services (code consistent with the design): `elevation download` has 30 parameters
   (29 with a CLI flag and `update`), not 28; sheet `N-34-130-D-d-2-4` has no NMT 5 m; the status
   of a repeated run is `local`; a missing area is reported before a missing `output_dir`
   (`details.options`); `--help` differs from the reference by the examples from the catalog and exit
   code 2 for `parse` with an invalid sheet code (intended, decisions O2 and D7).
-- Minor items O1-O5 from the report (coordinator's decision: fixed in 0.8.0, because it is ergonomics for
+- Minor items O1-O5 from the verification (fixed in 0.8.0, because it is ergonomics for
   agents): the `hint` of an error from `options` (e.g. missing area) is `Opcje: <flags>.` and `Przyklad:
   <command line>` from the catalog instead of `null`; `parse_command` accepts a line with a
   leading `kartograf ` (the round trip `parse_command(format_command(...))` works without
@@ -4382,8 +4347,7 @@ report. The report returned only `complete`, `uncovered_m2`
 (upper bound) and `campaigns` (all records, including incomplete ones
 and ones not selected by the download), so the share of full sheets, the records
 that Kartograf will download, and the completeness of campaigns could not be computed without a
-copy of Kartograf's rules. Spec:
-[`docs/superpowers/specs/2026-10-19-availability-sheet-details-design.md`](superpowers/specs/2026-10-19-availability-sheet-details-design.md).
+copy of Kartograf's rules.
 
 **Options:**
 - A) New fields in `AvailabilityCombination` computed from the same records
@@ -4452,9 +4416,9 @@ without a download hint; the rejected alternative `complete = false` for
 **Status:** Accepted; supersedes [ADR-009](#adr-009-expanding-development_standards-and-implementation_prompt) (the deleted `docs/DEVELOPMENT_STANDARDS.md`)
 
 **Context:** Kartograf follows the Nogat standard 1.0 before the data-output
-work. The agent-doable items of phase 2 of the adoption plan (structure and
+work. The items of phase 2 of the adoption (structure and
 tooling) are done here; the interface items (phase 4) and the user environment
-are listed in [`docs/PROGRESS.md`](PROGRESS.md).
+are decided in [ADR-049](decisions/0049-nogat-error-registry-mapping.md) to [ADR-052](decisions/0052-command-catalog-documents-and-mcp-server.md).
 
 **Options:** keep the flat layout and the local gate (no change); adopt the
 templates of Nogat `standards/ci/` unchanged (chosen); write project-specific
@@ -4482,7 +4446,7 @@ the tag `v0.8.0` exists (`kartograf>=0.8.0` rejects a development version).
 Phases 3 and 4 of the adoption change codes, exit codes and JSON documents
 (ERR §4, AGI-4.2) and are breaking changes of the unreleased 0.8.0 (ECO-020).
 
-**Erratum 1 (2026-10-25, step e3 of the adoption):** `README.md` follows the order of DOC-2.1
+**Erratum 1 (2026-10-25, adoption of the standard):** `README.md` follows the order of DOC-2.1
 in English and `CLAUDE.md` follows DOC-3.1 in English, with a `Deviations` section (DEV-1.2);
 `tests/contract/test_readme.py` runs the examples of the README (DOC-2.6). The file
 `docs/DEVELOPMENT_STANDARDS.md` is deleted because DEV-1.3 forbids a copy of the standard in a

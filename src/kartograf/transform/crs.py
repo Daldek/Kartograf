@@ -1,8 +1,7 @@
 """
 Strict CRS transformation policy.
 
-Four safety rules (each follows from a measured pitfall, see spec
-section 6.4 and docs/research/2026-08-10-*):
+Four safety rules (each follows from a pitfall measured on 2026-08-10, ADR-022):
 1. The Transformer is built ONLY through TransformerGroup(..., allow_ballpark=False,
    always_xy=True) - Transformer.from_crs can silently return the identity.
 2. An empty list of operations = TransformUnavailableError, never a fallback.

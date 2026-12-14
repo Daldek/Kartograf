@@ -31,7 +31,7 @@ the location of the cache without a migration (ECO-020); the cache holds lookups
    replaces the direct read in the CLI, and `0`, `false`, `no` and `off` now mean off). `root` is
    not a shared key. Until the data-output change the commands still take the store from
    `--output`: `root` is reported and nothing else. `lang` is validated and reported; the
-   human-readable output stays Polish until the message catalogue lands ([PROGRESS](../PROGRESS.md#next) Next item 25).
+   human-readable output stays Polish until the message catalogue lands.
 3. **Unusable settings.** A file that cannot be read, is not UTF-8 text (the
    `UnicodeDecodeError` is caught), is not valid TOML, has a section that is not a table, or is
    named by `NOGAT_CONFIG` and missing, and a `lang` other than `pl` or `en`, are a `ConfigError`:

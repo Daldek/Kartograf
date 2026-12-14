@@ -121,7 +121,7 @@ class TestCorineEdition:
         session.get.assert_not_called()
 
     def test_uids_match_catalogue(self):
-        """docs/research/2026-10-12-plan3-spec-check/raport.md, UID table."""
+        """The UIDs of the CLMS catalogue checked 2026-10-12."""
         assert CorineProvider.CLMS_DATASET_UIDS == {
             2018: "0407d497d3c44bcd93ce8fd5bf78596a",
             2012: "a5ee71470be04d66bcff498f94ceb5dc",

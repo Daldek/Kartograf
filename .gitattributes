@@ -4,4 +4,3 @@
 # Byte-exact files keep their bytes, line endings included: recorded server
 # responses and fixtures that tests compare byte for byte.
 tests/fixtures/** -text
-docs/research/**/gfi/*.body -text

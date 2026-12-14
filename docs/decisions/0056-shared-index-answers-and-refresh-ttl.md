@@ -1,7 +1,7 @@
 # ADR-056: One cached index answer for the report and the plans; the TTL of refresh mode
 
 **Date:** 2026-10-26
-**Status:** Accepted (the author's problem of 2026-10-26: the plan of a download asks the source again
+**Status:** Accepted (2026-10-26; the problem: the plan of a download asks the source again
 for what the availability report has just learned); amends [ADR-036](../DECISIONS.md#adr-036-versioned-store) (a refreshing cache reads the
 answers younger than its `refresh_ttl_seconds`) and [ADR-041](../DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) (the index answers of the report serve the
 sheet download, the archive sheets and the LAZ tiles)

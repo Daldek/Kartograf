@@ -216,8 +216,8 @@ def _wfs_index(service: str, prefix: str) -> dict[str, IndexRef]:
     }
 
 
-# Sheet indexes of the PL elevation products (inventory 2026-10-15,
-# docs/research/2026-10-15-plan-a-b/raport.md 1): one service per height system.
+# Sheet indexes of the PL elevation products (inventory 2026-10-15): one service
+# per height system.
 _PL_INDEX = {
     "nmt": _wfs_index("NumerycznyModelTerenu", "SkorowidzNMT"),
     "nmpt": _wfs_index("NumerycznyModelPokryciaTerenu", "SkorowidzNMPT"),
@@ -732,7 +732,7 @@ _CZ_HYNET = SourceDescriptor(
 # share one national grid with a 0.1 m step, the true orthophotomap has a
 # 0.05 m grid; the cutout pixel is a choice (SCALEFACTOR). One GetCoverage
 # reads at most 4 Mpx of coverage = 200 x 200 m at 0.1 m (64 s live
-# 2026-10-15, docs/research/2026-10-15-plan-c-d/raport.md).
+# 2026-10-15).
 _ORTO_WCS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS"
 _ORTO_PIXELS = ("0.1", "0.25", "0.5", "1")
 

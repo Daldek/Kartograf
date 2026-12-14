@@ -285,7 +285,7 @@ class CorineProvider(LandCoverProvider):
     CLMS_API_BASE = "https://land.copernicus.eu/api"
 
     # Dataset UIDs and RASTER download ids of the CLMS catalogue (checked
-    # 2026-10-12, docs/research/2026-10-12-plan3-spec-check/raport.md)
+    # 2026-10-12)
     CLMS_DATASET_UIDS = {
         2018: "0407d497d3c44bcd93ce8fd5bf78596a",
         2012: "a5ee71470be04d66bcff498f94ceb5dc",

@@ -47,17 +47,19 @@ def test_client_address_of_a_peer_and_its_forwarded_for(peer, forwarded, expecte
 
 
 def test_client_address_every_hop_trusted_takes_the_left_most():
-    trusted = networks(["10.0.0.0/8"])
+    trusted = networks(["203.0.113.0/24"])
 
-    address = client_address("10.0.0.1", "10.1.1.1, 10.2.2.2, 10.3.3.3", trusted)
+    forwarded = "203.0.113.11, 203.0.113.12, 203.0.113.13"
 
-    assert address == "10.1.1.1"
+    address = client_address("203.0.113.1", forwarded, trusted)
+
+    assert address == "203.0.113.11"
 
 
 def test_client_address_trusts_a_cidr_network_and_ipv6():
-    trusted = networks(["10.0.0.0/8", "::1", "fd00::/8"])
+    trusted = networks(["203.0.113.0/24", "::1", "fd00::/8"])
 
-    from_network = client_address("10.20.30.40", "198.51.100.7, 10.9.9.9", trusted)
+    from_network = client_address("203.0.113.40", "198.51.100.7, 203.0.113.9", trusted)
     from_ipv6 = client_address("::1", "2001:db8::5, fd00::2", trusted)
     outside = client_address("2001:db8::9", "198.51.100.7", trusted)
 

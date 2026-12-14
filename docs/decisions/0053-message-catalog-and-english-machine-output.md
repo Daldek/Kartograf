@@ -114,7 +114,7 @@ message (`reason(exc)`), a function names the bounds of a year by the names its 
 messages too. The MCP server is outside the first test: everything it says is English
 (decision 4), so its texts stay plain English.
 
-**Amendment 1 (2026-11-25, the coordinator's decision for the GUI of [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md)):** The page of
+**Amendment 1 (2026-11-25, decided for the GUI of [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md)):** The page of
 `kartograf gui serve` is Polish (ADR-063 decision 9, DEV-15.2) and shows the catalog's Polish
 texts (`i18n.pl` of `commands schema --form`, ADR-063 decision 1), so the form read „Gorna
 granica” beside the page's own words with their diacritics. The ASCII of decisions 1 and 6

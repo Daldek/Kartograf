@@ -1,14 +1,11 @@
 # ADR-057: Projects move to Archiwista
 
 **Date:** 2026-10-31
-**Status:** Accepted (the author approved option B of the Nogat plan and its recommended answers
-D1 to D7 on 2026-10-31); supersedes [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions); partly supersedes [ADR-051](0051-result-envelope-and-outcome-exit-codes.md) (decision 1: `check` of
+**Status:** Accepted (option B, 2026-10-31); supersedes [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions); partly supersedes [ADR-051](0051-result-envelope-and-outcome-exit-codes.md) (decision 1: `check` of
 `exit_code_of`; decision 3: the units of `download_project` and of the project checks) and [ADR-052](0052-command-catalog-documents-and-mcp-server.md)
 (decision 9: the family `project`, the hidden project tools and the paths nested in `project add`;
 erratum 3)
-**Standard:** Nogat 1.0: HUB-5.2, DEV-17.4, DEV-19.18, REL-5.3, REL-5.4, ECO-020; plan
-[`docs/plans/2026-10-31-archiwista-projects.md`](https://github.com/Daldek/Nogat/blob/main/docs/plans/2026-10-31-archiwista-projects.md)
-of Nogat (step 2)
+**Standard:** Nogat 1.0: HUB-5.2, DEV-17.4, DEV-19.18, REL-5.3, REL-5.4, ECO-020
 
 **Context:** A project records the work on one task: the area it covers, the store versions it uses,
 the activity on it and the exports for further work. In 0.8.0-dev the notion was split in three:
@@ -55,20 +52,19 @@ removal breaks no released user (ECO-020).
    it is not a project notion, so it moves to `kartograf.data_commands.DATA_COMMANDS` (`DataCommand`:
    `name`, `options`, `validate`, `download`, `check`) without the adapter of a result to the files a
    task pins. A new data command adds its declaration (kind `data`) and one entry there.
-4. **No migration** (decision D4 of the plan): a `kartograf-project.json` of 0.8.0-dev is not read by
+4. **No migration**: a `kartograf-project.json` of 0.8.0-dev is not read by
    any Kartograf function; Archiwista keeps projects in `archiwista-project.json`
    (`archiwista-project/1`) and pins any producer's stored versions there.
-5. **The command of a stored file** (KB-6, `command_for_file`) is the one function the plan adds for
+5. **The command of a stored file** (KB-6, `command_for_file`) is the one function added for
    Archiwista; it is decided below, in its own section.
 
 **Consequences:** Kartograf only downloads data and keeps the versioned store; the store, the
 sidecar, the read API and `kartograf.testing` (without project builders) are unchanged. Archiwista's
-`ProjectActionAdapter` (`adapter/kartograf/actions.py`) loses its target and is replaced in the plan's
-step 5; until then Archiwista keeps its pin of Kartograf. Reproducing a project with Kartograf's CLI
+`ProjectActionAdapter` (`adapter/kartograf/actions.py`) loses its target and is replaced by Archiwista;
+until then Archiwista keeps its pin of Kartograf. Reproducing a project with Kartograf's CLI
 alone is no longer possible: Archiwista's export writes the command lines (`polecenia.sh`) and its
 restore runs them. The MCP server offers no tool that writes without a check, so `hidden_tools` is empty
-in every mode; the rule stays for a future command of that kind. [`docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`](../superpowers/specs/2026-10-15-manifest-projektu-design.md)
-(the spec of [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions)) is superseded with it.
+in every mode; the rule stays for a future command of that kind.
 
 ## KB-6: command of a stored file
 
@@ -111,8 +107,8 @@ would need.
    `command_not_rebuildable`, a hint to pin the file as it is): `area` - land cover, soil and
    collection files chosen by a box (also CZ) or an index tile of an area (the units behind the
    area are not in the sidecar), and NMT 100 m voivodeship files (the command has no voivodeship
-   option); `hsg` - `soil hsg` (its SoilGrids inputs are not recorded as a command, decision D5 of
-   the plan); `cutout` - a PL WCS cutout reprojected to EPSG:5514/3045 (its grid is the envelope of
+   option); `hsg` - `soil hsg` (its SoilGrids inputs are not recorded as a command); `cutout` - a PL
+   WCS cutout reprojected to EPSG:5514/3045 (its grid is the envelope of
    the requested area, so rerunning it grows the grid); `unknown` - an unregistered dataset or a
    request without a selection; any family whose sidecar lacks a field the call needs
    (`details.field`, e.g. `extra.source.acquisition_year`). A field of a wrong form is
@@ -120,6 +116,6 @@ would need.
    `Sidecar` carries none). The reason is registered in `error_report.ERROR_CODES` ([USAGE 8.3](../USAGE.md#83-exit-codes-and-error-codes)).
 
 **Consequences:** Archiwista marks a pin whose call is refused as not checkable and not
-restorable with the reason (plan decision D5 a); a later sidecar field that records the inputs of
+restorable with the reason; a later sidecar field that records the inputs of
 derived data lifts `hsg` per family. `kartograf.testing.make_sidecar` takes `vertical_crs` so a
 consumer can build the sidecars of these families offline.

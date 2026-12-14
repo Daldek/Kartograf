@@ -1,13 +1,13 @@
 # ADR-060: The cell size of a downloaded grid against its index record: a failed unit `resolution_mismatch`
 
 **Date:** 2026-11-09
-**Status:** Accepted (the author's approval of the recommendations of [PROGRESS](../PROGRESS.md) item 28, 2026-11-09)
+**Status:** Accepted (2026-11-09)
 **Standard:** Nogat 1.0: ERR-1 (one registry code, the refinement in `details.reason`), DEV-10.1 (offline tests)
 
-**Context:** On 2026-11-07 the Hydroni store held 20 sheets of `nmt/pl_1992_5m_evrf2007` (records of the NMT
+**Context:** On 2026-11-07 a store held 20 sheets of `nmt/pl_1992_5m_evrf2007` (records of the NMT
 5 m index, `resolution_m` 5.0, sidecar `resolution` `5m`) whose files are `cellsize 1.00` grids, all of campaign
-75114 ([PROGRESS](../PROGRESS.md) item 28). Kartograf stored them without noticing, and Hydrograf's `-resolution highest` mosaic of
-the segment became a 1 m grid of 5.83 G cells. The live check of 2026-11-08 (item 28 (b)) found 81 such records
+75114. Kartograf stored them without noticing, and Hydrograf's `-resolution highest` mosaic of
+the segment became a 1 m grid of 5.83 G cells. The live check of 2026-11-08 found 81 such records
 in the whole 5 m index (campaigns 75114, 74964, 75108, 76742, 76597; years 2021 and 2022): each file is, byte
 for byte, the 1 m product of an earlier flight carrying the later date of the 5 m campaign, so "the newest
 flight" selects it over the genuine 5 m flights of 2020, 2023 or 2025. Nothing in the record tells it; the file
@@ -54,12 +54,12 @@ genuine).
    (`DownloadResult.resolution_mismatch`; such a sheet is not a `hard_failures` entry, which stays the transport
    failures). A unit carries only a message, so its message ends with the hint (`Remedy: ...`,
    `campaigns.failure_text`). The progress event of the sheet is `failed`.
-5. **Stores already filled** keep their grids: removing them is the store owner's step ([PROGRESS](../PROGRESS.md) item 28 (a)).
+5. **Stores already filled** keep their grids: removing them is the store owner's step.
 
 **Consequences:**
 - A request of the 5 m index that meets one of the 81 records fails that sheet with exit code 10 or 11 instead
   of storing a 1 m grid; `--max-year 2020` or `--year 2025` (or 2023 for some sheets) gets the 5 m grid.
 - One header read per sheet (`.asc`: six lines; `.tif`: the GeoTIFF header through rasterio).
 - A future source that declares one size and serves another fails loudly too, in every elevation variant.
-- GUGiK should still be told ([PROGRESS](../PROGRESS.md) item 28 (b), the author's step); Kartograf does not choose another
+- GUGiK should still be told; Kartograf does not choose another
   flight by itself.

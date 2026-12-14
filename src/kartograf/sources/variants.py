@@ -73,8 +73,8 @@ class FileFormat:
     source_file: bool
 
 
-# GUGiK formats of the NMT/NMPT indexes (full WFS inventory 2026-10-15,
-# docs/research/2026-10-15-plan-a-b/raport.md 1.1-1.2). The ASC grid is the
+# GUGiK formats of the NMT/NMPT indexes (full WFS inventory 2026-10-15). The ASC
+# grid is the
 # product format; the rest are archives published until 2020.
 FORMATS: tuple[FileFormat, ...] = (
     FileFormat(

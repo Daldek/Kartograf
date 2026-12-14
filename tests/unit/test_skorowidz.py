@@ -2,9 +2,7 @@
 Tests of the ``kartograf.providers.pl.skorowidz`` module (K3, K4, H1; D4, D5, D9).
 
 The samples in ``tests/fixtures/gugik_skorowidz/`` are raw GUGiK GetFeatureInfo
-responses from the 2026-09-29 live tests
-(``docs/research/2026-09-29-live-e2e-i-audyt-docs/``, the ``gfi/`` and
-``e2e-data/`` directories): an empty response (sea), a 5 m record, an
+responses from the 2026-09-29 live tests: an empty response (sea), a 5 m record, an
 upper-case ``.ASC`` record (Slubice), two Szczecin records (0.50 m before
 1.00 m), four Warsaw records in a collective layer (ascending by date,
 PL-1992 and PL-2000 sheet codes), orto CIR+RGB and an OGC exception report.

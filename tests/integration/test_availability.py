@@ -1303,7 +1303,7 @@ def test_auto_both_countries():
 
 
 def test_border_hint_plans_only_sheets_with_records(tmp_path):
-    """Coordinator decision 2026-10-16 (live E2E of plan B at Cieszyn): the
+    """Decided 2026-10-16 (live E2E of plan B at Cieszyn): the
     area command of the PL part also planned the grid sheet M-34-74-C-c-2-2
     in CZ without a GUGiK record - ``check_failed`` ("Brak danych"), exit 1.
     The hint commands plan exactly the sheets of the combination."""

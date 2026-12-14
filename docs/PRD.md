@@ -444,8 +444,8 @@ report = download_landcover(product="corine", root="./data",
 #### Available years
 - 1990, 2000, 2006, 2012, 2018 (WMS preview of each year: Kartograf reads the raster layer of the year
   from GetCapabilities; a fully transparent image = `no_coverage`, no version)
-- 2000 to 2018 also as GeoTIFF through the CLMS API (`CLMS_YEARS`); CLC 2024 is not read: it
-  waits for the author's CLMS account ([`docs/PROGRESS.md`](PROGRESS.md#next) Next 41)
+- 2000 to 2018 also as GeoTIFF through the CLMS API (`CLMS_YEARS`); CLC 2024 is not read yet: it
+  needs a CLMS account
 
 #### Data sources (priority)
 1. **CLMS API** - GeoTIFF with class codes (requires OAuth2)
@@ -1235,8 +1235,8 @@ kartograf hydro download --product pgw --country pl --layers PGW_WP --bbox 38000
 #### Description
 The catchment boundaries and the gauging stations of CAMELS-PL (Zenodo, concept DOI 10.5281/zenodo.20133182):
 the two GeoPackages of a release, the catchments of the 869 gauges of IMGW-PIB, made to IMGW-PIB's order, and
-their points (Nogat plan `docs/plans/2026-11-22-camels-pl.md` step 2, ECO-086). Obserwator reads them from the
-store to show a gauge's catchment (Nogat plan step 3).
+their points (ECO-086). Obserwator reads them from the
+store to show a gauge's catchment.
 
 #### Requirements
 - `--whole-country --country pl`: `hydro/pl_camels/country/pl_catchments.gpkg` and `pl_gauging-stations.gpkg`, the
@@ -1638,7 +1638,7 @@ from kartograf import (
     transform_bbox,
     parent_request_for,
 
-    # Download (command level: `kartograf elevation download` / `imagery download`, spec 4.1)
+    # Download (command level: `kartograf elevation download` / `imagery download`)
     download_data,
     check_data,
     DataReport,
@@ -1981,12 +1981,12 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
 - [ ] CZ cadastral map in VKM format (when CUZK extends the pilot)
 - [ ] MCP server HTTP transport, download cancellation (KC), download size estimate (KH)
 - [ ] BDOT10k of the whole of Poland in one command and `--whole-country` across groups
-      ([issue #5](https://github.com/Daldek/Kartograf/issues/5); [`docs/PROGRESS.md`](PROGRESS.md#next) Next 40)
-- [ ] CORINE Land Cover 2024 from CLMS, after the author's CLMS account ([`docs/PROGRESS.md`](PROGRESS.md#next) Next 41)
+      ([issue #5](https://github.com/Daldek/Kartograf/issues/5))
+- [ ] CORINE Land Cover 2024 from CLMS, which needs a CLMS account
 
 ### Version 1.0.0 — roadmap (order and rules: `docs/SCOPE.md` 3.3)
 
-Each item is a separate subproject with its own spec and ADR; the requirements below
+Each item is a separate subproject with its own ADR; the requirements below
 describe the result, not the solution.
 
 - [x] **Versioned store:** no product silently overwrites
@@ -1997,8 +1997,8 @@ describe the result, not the solution.
       pinned versions) are kept by Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md)); Kartograf keeps the versioned
       store, from which data already present is not downloaded again.
 - [x] **Complete public GUGiK data:** all products available
-      publicly and without login, as far as the services allow
-      (inventory in the subproject spec). Done in 0.8.0: plans A-E
+      publicly and without login, as far as the services allow.
+      Done in 0.8.0: plans A-E
       of the GUGiK and ČÚZK catalogue ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report), [ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data), [ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)); excluded: CZ cadastral
       map in VKM format and archival CUZK orthophoto (paid).
 - [ ] **Ready-to-use data:** for each product a result fitted to the area
@@ -2008,7 +2008,7 @@ describe the result, not the solution.
       the remaining products as 1:1 source files.
 - [ ] **QGIS plugin:** downloading from within QGIS through the library's
       public API, without its own download logic.
-- **Web GUI:** replaced by the separate Archiwista project (author's decision
+- **Web GUI:** replaced by the separate Archiwista project (decided
       2026-10-17): a local data manager over the store; Archiwista requires
       Kartograf ([`docs/SCOPE.md` 3.3](SCOPE.md#33-roadmap-to-v100), subproject 5).
 - [x] **English-only identifiers** in the API, CLI and sidecar ([ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100);

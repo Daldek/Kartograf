@@ -1,23 +1,20 @@
 # ADR-062: CAMELS-PL catchments and gauging stations: `hydro download --product camels`, the files of a release read from its ZIP
 
 **Date:** 2026-11-23
-**Status:** Accepted (the Nogat plan `docs/plans/2026-11-22-camels-pl.md`, approved by the author on 2026-11-22, step
-2; the store names by the decision of the coordinator of the plan; the author reviews it at the merge, DEV-3.3);
+**Status:** Accepted (2026-11-22);
 amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, chosen by
 `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes)
 and [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); amended by
 [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of
 every plain write)
 **Standard:** Nogat 1.2 (in preparation on Nogat `develop`; ECO-086): DEV-17.4, DEV-19.5, DEV §20 (DEV-20.4,
-DEV-20.5, DEV-20.12), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-1; plan
-[`docs/plans/2026-11-23-camels-pl-catchments.md`](../plans/2026-11-23-camels-pl-catchments.md); Nogat plan
-`docs/plans/2026-11-22-camels-pl.md`, step 2
+DEV-20.5, DEV-20.12), DEV-10.1, DEV-10.5, DEV-10.6, DEV-13.2, ERR-1
 
-**Context:** On 2026-11-22 the author approved the Nogat plan for CAMELS-PL (Brzezińska et al.; Zenodo, concept DOI
-10.5281/zenodo.20133182). The catchment boundaries of CAMELS-PL, made to the order of IMGW-PIB, are the boundaries of
-the gauges (decision 1); Kartograf, not Obserwator, fetches the geometry, the catchments and the points of the gauges,
-as a product of its group `hydro`, and Obserwator reads them from Kartograf's store (decision 6, ECO-086); a
-catchment carries the line of CAMELS-PL and S and P of IMGW-PIB (decision 3, DEV-20.12). The design of the plan:
+**Context:** On 2026-11-22 Nogat decided how CAMELS-PL (Brzezińska et al.; Zenodo, concept DOI
+10.5281/zenodo.20133182) enters its tools (ECO-086). The catchment boundaries of CAMELS-PL, made to the order of
+IMGW-PIB, are the boundaries of the gauges; Kartograf, not Obserwator, fetches the geometry, the catchments and the
+points of the gauges, as a product of its group `hydro`, and Obserwator reads them from Kartograf's store (ECO-086); a
+catchment carries the line of CAMELS-PL and S and P of IMGW-PIB (DEV-20.12). The design:
 each tool knows the releases it supports (record, version, DOI, checksums of the members it reads), takes the newest
 of them by default and another by `--version`; the concept DOI only tells that a newer release exists and is never
 adopted unchecked; a new release enters by a patch release after its layout is checked; members are found by their
@@ -58,11 +55,11 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
 
 **Options:**
 - A) Who fetches the geometry.
-  - A1) Obserwator, with the rest of CAMELS-PL: rejected by the author (decision 6; ECO-086, Rejected).
+  - A1) Obserwator, with the rest of CAMELS-PL: rejected (ECO-086, Rejected).
   - A2) Kartograf, a product of `hydro` (chosen).
 - B) How the two files are read.
   - B1) The whole ZIP (1.67 GB) for 96 MB of GeoPackages, on every read.
-  - B2) The shapefile that the release also holds (Nogat plan: `CAMELS_PL_catchments.gpkg` and `.shp`): several
+  - B2) The shapefile that the release also holds (`CAMELS_PL_catchments.gpkg` and `.shp`): several
     members for the same features, where the GeoPackage is one file with its CRS and layer.
   - B3) The two GeoPackages by HTTP range requests of the ZIP (its central directory, then the two members: 55.5 MB
     of transfer), the whole ZIP only when the server does not answer a range request with the range (chosen).
@@ -74,7 +71,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
 - D) A call without `--version`.
   - D1) An error that names the versions: the rule of no default that chooses data (`CLAUDE.md`, rules for code;
     [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)).
-  - D2) The newest release Kartograf supports, as the Nogat plan designs it and ECO-086 states ("takes the newest it
+  - D2) The newest release Kartograf supports, as ECO-086 states ("takes the newest it
     knows and cites the exact one") (chosen). The sidecar `request` names the release read, so the rebuilt command
     pins it.
 - E) The names of the files in the store.
@@ -82,7 +79,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
     rule 10 of [ARCHITECTURE 3.3](../ARCHITECTURE.md#33-canonical-data-layout) (lower case, `-` between the words of a token).
   - E2) Kartograf's unit names in the national slot, `country/pl_catchments.gpkg` and
     `country/pl_gauging-stations.gpkg`, the bytes as published and the published member path in the sidecar
-    (chosen; the coordinator's decision).
+    (chosen).
 - F) The version label.
   - F1) The version of the release read (`2.1.0`) or F2) its date: reading 2.0.0 and then 2.1.0 would give the
     same bytes two labels.
@@ -96,7 +93,7 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
 - H) The attribution of the files.
   - H1) Kartograf's own text in `license.attribution` and no `ATTRIBUTION.txt`, as for its other products (the
     deviation from DEV-20 in `CLAUDE.md`).
-  - H2) The provider lines S, P and L of the release (DEV-20.12, the author's decision 3) in the sidecar and in
+  - H2) The provider lines S, P and L of the release (DEV-20.12) in the sidecar and in
     `ATTRIBUTION.txt` of a plain write (DEV-20.5) (chosen).
 - I) A ZIP that differs from what the registry pins.
   - I1) Store what the path patterns find.
@@ -225,18 +222,18 @@ and the consumer fixtures of `kartograf.testing` (DEV-10.6). No file of Kartogra
 - Kartograf reads only the releases it checked. A new release that holds the same bytes is a registry row and no new
   version; one with other bytes is a new version under the date of that release; one with another layout is a
   `ReleaseLayoutError` until a Kartograf patch release checks it, and `newer_release` tells of it meanwhile (another
-  release is announced for December 2026, Nogat plan).
+  release is announced for December 2026).
 - The CAMELS-PL files are the first of Kartograf with the lines of DEV §20; the GUGiK, ISRIC and ČÚZK products keep
   the deviation of `CLAUDE.md`, and a plain directory written for both kinds holds the lines of CAMELS-PL only.
 - A version sidecar is never rewritten ([ADR-036](../DECISIONS.md#adr-036-versioned-store)): its `extra.release` and `extra.releases` name the release read and
   the releases the registry knew when the version was written.
-- Obserwator (Nogat plan step 3) reads the two files from the store and carries the lines on (DEV-20.6); the repair
-  of the 3 invalid geometries, the upstream gauges and the rest of CAMELS-PL (provider `CAMELS`, decision 7) are
+- Obserwator reads the two files from the store and carries the lines on (DEV-20.6); the repair
+  of the 3 invalid geometries, the upstream gauges and the rest of CAMELS-PL (provider `CAMELS`) are
   Obserwator's.
 - Out of scope: the shapefiles, the attributes, the signatures, the forcing and the simulations of CAMELS-PL, and
   release 1.0.0.
 
-**Erratum 1 (2026-11-24, the author's decisions on CAMELS-PL, 2 and 3):** what CAMELS-PL took from IMGW-PIB
+**Erratum 1 (2026-11-24, decisions on CAMELS-PL):** what CAMELS-PL took from IMGW-PIB
 (discharge, water levels, catchment boundaries) and what is derived from it carry the terms line RD of DEV-20.7 as
 well as S and P: CAMELS-PL's CC BY 4.0 cannot lift IMGW-PIB's terms, and the same series read straight from IMGW-PIB
 carry RD. Both files of a release therefore carry `Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations`

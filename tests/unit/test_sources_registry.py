@@ -142,7 +142,7 @@ _CAMELS_RECORD = json.loads(
 )
 
 
-# Signal inventory (docs/research/2026-10-12-signal-inventory/raport.md;
+# Signal inventory (2026-10-12;
 # NMT/NMPT sheets: WFS index since ADR-041, a new index record = new data).
 CHANNEL_SIGNALS = [
     *((key, TransportKind.WFS, "index") for key in PL_SHEET_KEYS),

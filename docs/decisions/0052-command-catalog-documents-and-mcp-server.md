@@ -112,7 +112,7 @@ migration (ECO-020).
    *The texts* of the MCP layer (instructions, descriptions, its own messages) are English; the
    instructions are built from the names of the catalog and the mode (`build_instructions`, about
    2,300 characters of the 4,096 allowed). The messages of the library and the hints that
-   `error_report` composes stay Polish until the message catalogue ([PROGRESS](../PROGRESS.md#next), Next item 25), so
+   `error_report` composes stay Polish until the message catalogue, so
    an invalid value has an English message and a Polish hint for now.
 
    *The budget.* The 30,000 characters of `tools/list` that [ADR-046](../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (D22) set no longer hold: the
@@ -204,7 +204,7 @@ CLI for every command that runs offline.
 the `call` of an example in `kartograf-commands/1` (the same line as the `--help` of the command and the
 hints) is the line `format_command` writes for the call `parse_command` reads from it, the order of the
 flags too, so a tool that exchanges command lines compares them as text. The flags of the data command
-of a `project add` example are declared as words, so their order is the author's: the HSG task had
+of a `project add` example are declared as words, so their order is the one the example was written in: the HSG task had
 `--sheet` before `--depth`, and the parameters of `soil hsg` put `--depth` first. A contract test
 (`tests/contract/test_commands_schema.py`) writes every example back and compares the text.
 

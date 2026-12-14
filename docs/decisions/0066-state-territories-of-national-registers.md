@@ -1,12 +1,11 @@
 # ADR-066: The state territories of national registers
 
 **Date:** 2026-12-08
-**Status:** Accepted (step K of Nogat's plan `docs/plans/2026-12-08-obserwator-national-services.md`, approved by
-the author on 2026-12-08: „chyba ze bedzie ostry konflikt z licencja”; developed on the branch
+**Status:** Accepted (2026-12-08; developed on the branch
 `feat/state-borders`, released in 0.12.0); amends [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds
 `gml` and `geojson`)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
-`transport/http.py`), DEV §20 (the registers' lines come with step N of the plan)
+`transport/http.py`), DEV §20 (no row names the registers yet)
 
 **Context:** Obserwator checks that each station lies in its country and draws the countries as its map's
 background from the official state borders it packages with `scripts/build_borders.py` (its [ADR-018](../DECISIONS.md#adr-018-threadpoolexecutor-for-parallel-downloads)) out of the
@@ -22,7 +21,7 @@ countries were PL and CZ only: `--country pl|cz|auto`, the envelopes of `--count
   countries no option has.
 - B) Countries of national files only (chosen): a country whose only selection is `--whole-country` of the
   product `admin`.
-- C) A third-party border (EuroGeographics, GISCO): not the registers the plan asks for.
+- C) A third-party border (EuroGeographics, GISCO): not the national registers.
 
 **Decision:** B.
 
@@ -55,12 +54,12 @@ countries were PL and CZ only: `--country pl|cz|auto`, the envelopes of `--count
    `EE-MTP-open-data` for Maa- ja Ruumiamet (its open data under the terms of use of its land operations platform:
    commercial use, derivatives and redistribution with the source and the data's date). No row of Nogat DEV §20
    names them yet (`line` None), so the sidecar carries the register's own words; the date a formula asks for is
-   the file's (`downloaded_at`, the Estonian `EKSPORT`). Step N of the plan adds their lines; a `line` then fills
+   the file's (`downloaded_at`, the Estonian `EKSPORT`). Once Nogat adds their rows, a `line` fills
    them.
-5. **Sweden and Denmark are not in this step.** Lantmäteriet's „Kommun, Län och Rike Nedladdning” is served only
+5. **Sweden and Denmark are not included.** Lantmäteriet's „Kommun, Län och Rike Nedladdning” is served only
    with HTTP Basic credentials of a Geotorget account holding the product's permission, and DAGI's `Danmark` only
    with an API key of a Datafordeler user; both answered 401 without them. Neither licence conflicts (CC BY 4.0),
-   but no download was possible without the author's accounts and no credential code is written blind: they come in
+   but no download was possible without such accounts and no credential code is written blind: they come in
    a follow-up with a live answer.
 
 **Consequences:** Obserwator reads the five files from a store built by `boundaries download --product admin

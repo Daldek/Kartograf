@@ -4,7 +4,7 @@ WCS ``image/x-aaigrid`` responses: multipart body -> ASC part -> float32 GeoTIFF
 GUGiK WCS serves NMT EVRF2007 and NMPT heights only as ``image/x-aaigrid``
 wrapped in ``multipart/related`` (``result.asc``, ``result.asc.aux.xml``,
 ``result.prj``); the ``image/tiff`` of those coverages is RGB uint8
-(``docs/research/2026-10-11-wcs-cutouts/raport.md``, point 1). The module
+(measured 2026-10-11). The module
 knows no services or URLs: the caller supplies the expected chunk geometry.
 
 The response lands on disk first (an ASC is ~20.5 B/px, a single

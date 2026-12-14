@@ -448,19 +448,21 @@ def test_trusted_proxies_come_from_a_variable_or_a_list_of_the_file(
 ):
     assert environment.trusted_proxies() == ("127.0.0.1",)
     write_config(
-        tmp_path, monkeypatch, '[kartograf]\ntrusted_proxies = ["::1", "10.0.0.0/8"]\n'
+        tmp_path,
+        monkeypatch,
+        '[kartograf]\ntrusted_proxies = ["::1", "192.0.2.0/24"]\n',
     )
-    assert environment.trusted_proxies() == ("::1", "10.0.0.0/8")
-    monkeypatch.setenv("KARTOGRAF_TRUSTED_PROXIES", "192.168.1.5, 172.16.0.0/12")
+    assert environment.trusted_proxies() == ("::1", "192.0.2.0/24")
+    monkeypatch.setenv("KARTOGRAF_TRUSTED_PROXIES", "198.51.100.5, 203.0.113.0/24")
 
-    assert environment.trusted_proxies() == ("192.168.1.5", "172.16.0.0/12")
+    assert environment.trusted_proxies() == ("198.51.100.5", "203.0.113.0/24")
     assert get_config().keys["trusted_proxies"].name == "KARTOGRAF_TRUSTED_PROXIES"
 
 
 @pytest.mark.parametrize(
     "line",
     [
-        'trusted_proxies = ["10.0.0.1", "proxy.local"]',
+        'trusted_proxies = ["192.0.2.1", "proxy.example.org"]',
         "trusted_proxies = [1]",
         "trusted_proxies = 5",
     ],
@@ -481,7 +483,7 @@ def test_trusted_proxies_that_are_no_addresses_are_dropped_with_their_message(
 
 
 def test_a_variable_with_an_address_that_is_not_valid_is_dropped(monkeypatch):
-    monkeypatch.setenv("KARTOGRAF_TRUSTED_PROXIES", "10.0.0.1, 10.0.0.300")
+    monkeypatch.setenv("KARTOGRAF_TRUSTED_PROXIES", "192.0.2.1, 192.0.2.300")
 
     with pytest.raises(ConfigError) as caught:
         environment.check_config()
