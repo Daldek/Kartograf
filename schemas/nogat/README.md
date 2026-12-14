@@ -11,9 +11,9 @@ Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
 - `commands-1.schema.json`, `command-list-1.schema.json` (Nogat `schemas/agent/`, tag
   `std-1.5`): the schemas of the command catalog and of its list, with the fields of a
   command form and the route `rest` (ADR-063).
-- `server-1.schema.json` (Nogat `schemas/exchange/`, commit `18a9f81`, the same file as
-  tag `std-1.9`): `nogat-server/1`, what a server answers at `GET /api/v1/server`
-  (ADR-063).
+- `server-1.schema.json` (Nogat `schemas/exchange/`, commit `0eb8fef`, standard 1.10, whose
+  description no longer refers to plans): `nogat-server/1`, what a server answers at
+  `GET /api/v1/server` (ADR-063).
 
 Standard 1.9 (Nogat `v0.9.0`) differs from these copies only in the registry's
 `standard_version` and in the optional `computation_version` of the computation tools

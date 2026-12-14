@@ -13,7 +13,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   repository and the documentation is neutral (Nogat ECO-116, DOC-1.9): `docs/PROGRESS.md`,
   `docs/plans/`, `docs/research/` and `docs/superpowers/` leave git, and the documentation, ADRs,
   comments and tests no longer refer to them, quote people or name private infrastructure; the
-  message of an invalid `trusted_proxies` gives `192.0.2.0/24` as its example network.
+  message of an invalid `trusted_proxies` gives `192.0.2.0/24` as its example network;
+  `schemas/nogat/server-1.schema.json` is copied again from Nogat `0eb8fef` (standard 1.10),
+  whose description no longer refers to plans, and validates the same documents.
 - Documentation: `README.md` is a short page (what Kartograf is, installation from the tag
   `v0.12.0`, first use, links), its details in [`docs/USAGE.md`](USAGE.md) (decision of
   2026-12-13, a deviation from DOC-2.1, listed in `CLAUDE.md`); the guide for agents (`AGENTS.md`,
