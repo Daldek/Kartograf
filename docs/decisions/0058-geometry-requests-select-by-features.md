@@ -1,11 +1,11 @@
 # ADR-058: A geometry request selects by its features, not their envelopes; GeoJSON area files
 
 **Date:** 2026-10-31
-**Status:** Accepted (request of the author through Archiwista); amends [ADR-015](../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) (feature geometry
+**Status:** Accepted (request of Archiwista); amends [ADR-015](../DECISIONS.md#adr-015-pyshp--sqlite3-instead-of-fiona-for-reading-geometry) (feature geometry
 read and compared, not only envelopes; GeoJSON read by GDAL)
 **Standard:** Nogat 1.0: DEV-10.1 (offline tests)
 
-**Context:** The author reported through Archiwista that downloading for a polygon behaves as if
+**Context:** Archiwista reported that downloading for a polygon behaves as if
 it were a rectangle. Measured by an Archiwista agent on a diagonal 11 km strip near Kraków
 (PL-2000 1:1000): the bbox gives 200 sheets, a GPKG with the polygon as one feature 200 too
 (1:5000 15 = 15, PL-1992 1:10000 25 = 25), while the polygon meets 32. `find_sheets_for_geometry`

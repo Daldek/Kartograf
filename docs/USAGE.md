@@ -1302,8 +1302,7 @@ and `--model` (for a sheet code — one per sheet); with more than
 KATALOG` to the command.
 
 Czechia (NMPT, 400 x 400 m bbox at Český Těšín; live output
-2026-10-16, approx. 1.3 s, 0.6 s from cache; E2E report:
-[`docs/research/2026-10-16-plan-b-e2e/raport.md`](research/2026-10-16-plan-b-e2e/raport.md)):
+2026-10-16, approx. 1.3 s, 0.6 s from cache):
 
 ```
 Dostepnosc NMPT CZ wg indeksu arkuszy i plikow CUZK: obszar 16,00 ha
@@ -1511,8 +1510,8 @@ of the area. The file is a GeoPackage in EPSG:2180 with the layers
 refreshed daily (the file is replaced without a signal; new content only
 with `--force`). The package is unpacked into one GPKG, and a missing one
 of the three layers is an `Error:` and no version. **Disk space:** unpacking
-and checking the layers happen in the system's local temporary directory (on the author's machine
-`/tmp` is RAM): county 1261 (302 MB in ZIP) unpacks to
+and checking the layers happen in the system's local temporary directory (where
+`/tmp` is a RAM file system, it takes memory): county 1261 (302 MB in ZIP) unpacks to
 approx. 1.1 GB, so for a voivodeship export (on the order of 1.8 GB) make sure there is space
 in the temporary directory (`TMPDIR`). Above 100 MiB a `Warning:`
 with the size appears before the download.
@@ -2092,7 +2091,7 @@ GUGiK) do, and an answer with a content coding is never taken as the length of a
 **Rights.** The portal names no licence; it reserves that the materials are auxiliary and that the
 legally binding plans are the regulations of the Minister of Infrastructure in Dziennik Ustaw. The
 sidecar carries that attribution (`license` id `PL-APGW`); whether the data may be redistributed is
-for the author of the project to decide (Kartograf stores, it does not redistribute).
+an open question (Kartograf stores, it does not redistribute).
 Out of scope: the plans in editable formats, the index of the files in Dziennik Ustaw, the set of
 measures and the water-body cards.
 
@@ -2103,7 +2102,7 @@ stations of CAMELS-PL, the data set of the 869 gauges of IMGW-PIB that its autho
 10.5281/zenodo.20133182): two GeoPackages in EPSG:2180, read out of the ZIP of a release and stored as published
 ([ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md)). The catchments were made to the order of
 IMGW-PIB and are nested (a catchment holds those of the gauges upstream). The rest of CAMELS-PL (attributes,
-signatures, forcing, simulations) is not Kartograf's: the Nogat plan gives it to Obserwator (provider `CAMELS`).
+signatures, forcing, simulations) is not Kartograf's: in the ecosystem it belongs to Obserwator (provider `CAMELS`).
 
 ```bash
 # the newest release Kartograf reads (2.1.0): 96 MB of GeoPackages read from the ZIP of 1.67 GB by range requests
@@ -3717,8 +3716,7 @@ the version label - and store paths). On each path the agent can:
 (2) **call** a command with explicit parameters and get a machine-readable result
 (`--json`, 8.2); (3) after an error **know what to fix**, without parsing
 text (`kartograf-error/1` with `code`, `hint` and `details.option`, 8.3).
-Contract and rationale: [ADR-046](DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server)
-and the specification [`docs/superpowers/specs/2026-10-18-agent-interface-design.md`](superpowers/specs/2026-10-18-agent-interface-design.md);
+Contract and rationale: [ADR-046](DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server);
 modules and dependencies: [ARCHITECTURE.md, sections 3.5 and 4.11](ARCHITECTURE.md#35-json-documents-kartograf-1).
 A short index for agents, read outside the repository, is `llms.txt` (8.7).
 
@@ -4463,7 +4461,7 @@ Results. A result is the envelope kartograf-result/1: status (ok, partial, faile
 - **`scripts/gate.sh`**: a single gate command before reporting readiness (ruff, ruff format,
   mypy, offline pytest; also works from a worktree; DEV-7.6).
 - Rules for agents from other repositories working on the Kartograf code (a branch from `develop`, no
-  merge, push or tags without consent, review before a tag): `CLAUDE.md`, section "Rules for agents of
+  merge, push or tags without the maintainer's approval, review before a tag): `CLAUDE.md`, section "Rules for agents of
   other repositories".
 
 ### 8.8 HTTP server (`kartograf server`)

@@ -1998,7 +1998,7 @@ def _download_hint(
     per scale), the variant, ``--year`` and ``--full-sheet`` when a sheet's newest
     record of the year is partial while a full one exists. A grid area or sheet code
     whose download would plan a sheet without a record of the combination
-    (coordinator decision 2026-10-16) gives one ``--sheet`` command per sheet
+    (decided 2026-10-16) gives one ``--sheet`` command per sheet
     instead.
     """
     sheets = sorted(by_sheet)

@@ -1,9 +1,8 @@
 # ADR-064: The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK in sidecars, documents and `ATTRIBUTION.txt`
 
 **Date:** 2026-11-25
-**Status:** Accepted (closes the deviation DEV-20 of `CLAUDE.md`, the open question „Nogat DEV-20 provider lines” of
-[`docs/PROGRESS.md`](../PROGRESS.md) and the release finding E2-04; on `feat/provider-lines`, the author reviews it at the merge,
-DEV-3.3); amends [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
+**Status:** Accepted (2026-11-25; closes the deviation DEV-20 of `CLAUDE.md`, the open question of the Nogat DEV-20
+provider lines and the release finding E2-04); amends [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
 entry in `files[]`), [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and the
 `ATTRIBUTION.txt` of CAMELS-PL goes through the generic plain write) and [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the
 direct script writes the plan's lines; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
@@ -35,9 +34,9 @@ Kartograf carried the lines for CAMELS-PL only: S, P, L and the terms line RD in
 of a plain write ([ADR-062](0062-camels-pl-catchments-and-gauging-stations.md), erratum 1). The GUGiK, ISRIC and ČÚZK files carried Kartograf's own ASCII text of the
 source in `license.attribution` (`sources/registry.py`, `messages/legal.py`: „Dane: Glowny Urzad Geodezji i
 Kartografii (www.geoportal.gov.pl), art. 40a …”), a plain directory of them had no `ATTRIBUTION.txt`, and no result
-document carried `attribution` or `terms_notice`. `CLAUDE.md` recorded this as the deviation DEV-20 and
-[`docs/PROGRESS.md`](../PROGRESS.md) as an open question. The Nogat integration run of `candidate-5` found it again (E2-04, [PROGRESS](../PROGRESS.md#next)
-Next 32): Archiwista indexes the `license.attribution` of a version, so its export and its version card carried
+document carried `attribution` or `terms_notice`. `CLAUDE.md` recorded this as the deviation DEV-20, an open
+question. The Nogat integration run of `candidate-5` found it again (E2-04): Archiwista indexes the
+`license.attribution` of a version, so its export and its version card carried
 Kartograf's ASCII text, not G, SG and Z. The direct script of [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) (c) merged the registry's texts into its
 `ATTRIBUTION.txt` for the same reason.
 
@@ -149,4 +148,4 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of [ADR-063](0063-gui
   `ATTRIBUTION.txt` already there is always `replace` in the plan of a GUGiK or ČÚZK write.
 - Limitation of the direct script: a rerun on another day adds its own G or Z line instead of joining it with the
   earlier one.
-- The deviation DEV-20 leaves `CLAUDE.md`, the open question of [PROGRESS](../PROGRESS.md) is closed and E2-04 is done.
+- The deviation DEV-20 leaves `CLAUDE.md`, the open question is closed and E2-04 is done.

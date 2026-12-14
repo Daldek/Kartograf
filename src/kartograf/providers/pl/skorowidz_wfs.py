@@ -7,7 +7,7 @@ yearly types from GetCapabilities and the features of an area with ONE
 answered as nested collections), ``BBOX`` and ``SRSNAME`` in the URN of
 EPSG:2180 with N,E axes, pages followed ONLY by the ``next`` attribute
 (the server ignores ``FILTER`` - every filter is on the client side,
-docs/research/2026-10-15-plan-a-b/raport.md 1). The server pages an answer
+measured 2026-10-15). The server pages an answer
 of several types inconsistently (repeats and omissions, recorded
 2026-10-15) and one type consistently, so an answer of several types that
 does not fit one page is dropped and every type is queried on its own.

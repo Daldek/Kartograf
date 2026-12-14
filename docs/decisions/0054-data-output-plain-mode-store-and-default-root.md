@@ -1,23 +1,22 @@
 # ADR-054: Data output: plain mode, the store and the default root
 
 **Date:** 2026-10-25
-**Status:** Accepted (the author approved the Nogat convention on 2026-10-24; this ADR applies it to
+**Status:** Accepted (2026-10-24; this ADR applies the Nogat convention to
 Kartograf); amended by [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan
 position) and [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
 entry in `files[]`); supersedes [ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) of the branch `claude/vigilant-faraday-finqvd` (documents only, never merged;
 its decisions D12 and D13 are adopted, see decision 15); amends [ADR-028](../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), [ADR-032](../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict), [ADR-033](../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet), [ADR-036](../DECISIONS.md#adr-036-versioned-store), [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions),
 [ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista), [ADR-050](0050-nogat-user-environment.md), [ADR-051](0051-result-envelope-and-outcome-exit-codes.md) and [ADR-052](0052-command-catalog-documents-and-mcp-server.md); erratum 1: the command layer takes every command; erratum 2:
 `store_state(root)`, and a marker that cannot be read is an `io_error`
-**Standard:** Nogat 1.0: DEV-19.1 to DEV-19.20, DEV-18.2, AGI-3.4, AGI-5.8, ERR-1, ECO-051; plan
-`docs/plans/2026-10-24-data-output.md` of Nogat (item 2)
+**Standard:** Nogat 1.0: DEV-19.1 to DEV-19.20, DEV-18.2, AGI-3.4, AGI-5.8, ERR-1, ECO-051
 
 **Context:** Since 0.8.0 every command that writes data writes the versioned store ([ADR-036](../DECISIONS.md#adr-036-versioned-store)), and `-o` /
 `--output` is the root of that store. A user cannot fetch one file into an ordinary directory, and on a file
 system without hard links (FAT, exFAT, the macOS SMB client) nothing can be fetched at all, while the library
 users (Hydrolog: `download_soil`, `calculate_hsg`) want plain files. The branch
 `claude/vigilant-faraday-finqvd` drafted an answer on 2026-10-23 ([ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions): `-o` is a plain directory, `--store`
-the store, one of them required, no flag to replace a file, Kartograf alone). On 2026-10-24 the author approved
-the Nogat convention ECO-051 / DEV §19, which gives every tool with a store the same two modes with the same
+the store, one of them required, no flag to replace a file, Kartograf alone). On 2026-10-24 Nogat adopted
+the convention ECO-051 / DEV §19, which gives every tool with a store the same two modes with the same
 names, defaults, errors and results (AGI-1.2), and rejected that variant (it gives `--output` to a directory
 and `--store` to the store against AGI-3.4, makes "neither" an error although the store has a default place,
 has no `--force`, and leaves IMGWTools with its own names). Kartograf 0.8.0 is untagged, so the breaking
@@ -27,7 +26,7 @@ changes land before the first release and no data is migrated (ECO-020).
 - (a) The variant of the branch ([ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions)): rejected by ECO-051 for the reasons above.
 - (b) One convention for every writing command, as DEV §19 says (chosen): `--output-dir` (`-o`), `--root`,
   the default store, `--force`, the markers, `files[]`.
-- (c) A store library shared with IMGWTools: rejected in the Nogat plan (a dependency between the projects; the
+- (c) A store library shared with IMGWTools: rejected (a dependency between the projects; the
   layouts differ, and a marker file name needs no import).
 - (d) Leave the store as the only target and add `--output-dir` to the library only: the same call would still
   mean different things in the two store tools.
@@ -202,7 +201,7 @@ now fails with a hint naming `--root` (a plain directory that is a store is `out
 change with the pin: Archiwista (`Project.root`, the read API names, `probe` and the marker, the manifest key),
 Retman (`root=` in the three commands and `DownloadManager`), Hydrolog (documents: `output_dir`, `files[].path`),
 Hydrograf (`DownloadManager(root=...)`) and Hydraulik (`--output-dir`, `files[].path`); the list is in the
-migration guide of the [CHANGELOG](../CHANGELOG.md) and in [PROGRESS](../PROGRESS.md). The first write into an existing 0.8.0-dev store fails with
+migration guide of the [CHANGELOG](../CHANGELOG.md). The first write into an existing 0.8.0-dev store fails with
 `no_marker` until `kartograf store init` is run on it.
 
 **Erratum 1 (2026-10-25, [ADR-052](0052-command-catalog-documents-and-mcp-server.md) erratum 1):** the gap to AGI-2.1 that decision 14 keeps open is closed in part:

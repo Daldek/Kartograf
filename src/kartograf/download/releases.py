@@ -27,8 +27,7 @@ lines of the release (``kartograf.attribution.release_lines``): its attribution
 lines (``extra.attribution``), its terms lines (``extra.terms_notice``, DEV-20.7) and
 both in that order, one per line (``license.attribution``, as in ``ATTRIBUTION.txt``):
 ``S``, ``P`` and ``L``, the citation the data description of the release asks for
-(ECO-100), and ``RD`` for CAMELS-PL (DEV-20.12, the author's decision 2 of
-2026-11-24).
+(ECO-100), and ``RD`` for CAMELS-PL (DEV-20.12, decided 2026-11-24).
 ``plan_release`` (``--check``) judges the same files without a transfer. Both ask
 the record of the concept DOI for the newest release (one request) and report a
 release newer than every one the registry knows (``NEWER_RELEASE``); a run asks it

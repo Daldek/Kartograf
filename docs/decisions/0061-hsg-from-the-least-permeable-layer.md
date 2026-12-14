@@ -1,7 +1,7 @@
 # ADR-061: HSG from the least permeable SoilGrids layer of 0-100 cm: `depth_rule="least-permeable"`
 
 **Date:** 2026-11-09
-**Status:** Accepted (the author's approval of the recommendations of [PROGRESS](../PROGRESS.md) item 29, 2026-11-09)
+**Status:** Accepted (2026-11-09)
 **Standard:** Nogat 1.0: DEV-10.1 (offline tests), DEV-10.5 (CLI = API parity)
 
 **Context:** `calculate_hsg(depth=...)` classifies one SoilGrids layer, in practice the topsoil `0-5cm`.
@@ -10,10 +10,10 @@ saturated hydraulic conductivity" and by the depth to a water impermeable layer 
 deeper than 100 cm to both, Table 7-1 uses the Ksat of the least transmissive layer within 0-100 cm: A > 10,
 B > 4.0 to <= 10, C > 0.40 to <= 4.0, D <= 0.40 µm/s (the 40/10/1 µm/s limits apply to the layer within 0-50 cm
 when an impermeable layer lies at 50-100 cm or the water table at 60-100 cm). Hydrograf asked on 2026-11-08 (its
-ADR-075, Hydroni area h07, SoilGrids 2.0 set h07/2026-2): the 0-5 cm layer gives HSG B 95.1 %, A 4.8 % by area,
+ADR-075, on a test area, SoilGrids 2.0): the 0-5 cm layer gives HSG B 95.1 %, A 4.8 % by area,
 while by the least permeable layer of 0-100 cm the area is B 98.5 %, C 1.5 % with the Ksat classes of Rawls,
 Brakensiek & Saxton (1982) and B 96.4 %, A 2.1 %, C 1.5 % with Saxton & Rawls (2006): the topsoil alone
-overstates group A where loamy sand lies only at the surface ([PROGRESS](../PROGRESS.md) item 29).
+overstates group A where loamy sand lies only at the surface.
 
 SoilGrids gives clay, sand and silt at 0-5, 5-15, 15-30, 30-60, 60-100 and 100-200 cm, no Ksat, no depth to a
 restrictive layer and no water table.
@@ -23,7 +23,7 @@ restrictive layer and no water table.
   NEH 630, and overstates A on sands over loams - rejected as the only behaviour; kept as the one-layer call.
 - (b) Saxton & Rawls (2006): a continuous Ksat from clay and sand (and organic matter) per layer, then the
   NEH 630 thresholds. It needs organic matter (SoilGrids `soc`, one more input per layer), its regression gives
-  for SoilGrids' smoothed textures a Ksat near the A/B limit (on h07 it moved 2.1 % of the area to A where the
+  for SoilGrids' smoothed textures a Ksat near the A/B limit (on the test area it moved 2.1 % of the area to A where the
   class approach keeps B), and its groups would no longer agree with the texture table of the one-layer call -
   rejected.
 - (c) Rawls, Brakensiek & Saxton (1982) class Ksat and the NEH 630 thresholds applied to it. One value per USDA
@@ -36,7 +36,7 @@ restrictive layer and no water table.
 - (d) Rawls (1982) class Ksat to find the limiting layer, its group from the texture table of [ADR-025](../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) (chosen).
   The order of the 1982 values never gives a lower Ksat a milder group of `TEXTURE_TO_HSG`, so the least
   permeable layer is also the layer of the strictest group, and a uniform profile has the group of its one-layer
-  call. This is the variant Hydrograf measured: B 98.5 % / C 1.5 % on h07.
+  call. This is the variant Hydrograf measured: B 98.5 % / C 1.5 % on the test area.
 - (e) The profile as the new default of `soil hsg`. The repository is frozen until 0.8.0 and every choice of
   data is explicit ([ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)); the existing calls (`depth="0-5cm"`, Hydrograf's bootstrap) keep their result -
   rejected.
@@ -70,6 +70,6 @@ restrictive layer and no water table.
   later calls reuse the versions).
 - The groups of the rule are never milder than those of any of its layers, and a sand over loam is B, not A.
 - Loam, silt loam and silt are B by the table of [ADR-025](../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) (b) but C by the NEH 630 > 100 cm limits
-  applied to the Rawls (1982) Ksat; changing that is a change of the table for both calls. Decided by
-  the coordinator on 2026-11-09: the ADR-025 table stays (consistency with the topsoil classification);
+  applied to the Rawls (1982) Ksat; changing that is a change of the table for both calls. Decided on
+  2026-11-09: the ADR-025 table stays (consistency with the topsoil classification);
   revisit with field data.

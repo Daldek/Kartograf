@@ -52,8 +52,8 @@ without a migration (ECO-020).
    no failed unit gets one synthetic `internal_error` item (the schema wants one).
 4. **A partial success that stays `ok`.** `--country auto` with one country down while the
    other succeeded is `ok: true` in the report (A3-2); its failed country is a notice, not an
-   item, and the status is `ok`. Making it `partial` is a decision for the author ([PROGRESS](../PROGRESS.md),
-   open question about the same case in a project).
+   item, and the status is `ok`. Whether it should be `partial` is an open question, as is the same case in
+   a project.
 5. **CLI.** `emit_result(command, document, check=)` prints the envelope and returns 0, 10
    or 11; text mode returns the same codes. `emit_error` writes the document as the last line
    of stderr, compact and ASCII (`error_line`: a character outside ASCII is a JSON escape,

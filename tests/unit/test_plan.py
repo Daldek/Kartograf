@@ -44,7 +44,7 @@ def _item(track="laz_tile", name="a.laz", status="missing", **kwargs) -> PlanIte
     return PlanItem(**fields)
 
 
-def _plan(*items: PlanItem, root="/magazyn") -> UpdatePlan:
+def _plan(*items: PlanItem, root="/srv/data") -> UpdatePlan:
     return UpdatePlan(root, "2026-10-12T08:00:00+00:00", "0.8.0", tuple(items))
 
 
@@ -275,7 +275,7 @@ def test_a_plan_of_a_plain_write_names_its_directory_and_the_action_of_each_targ
 
 
 def test_a_plan_of_0_8_dev_with_the_key_store_is_not_read():
-    old = {**_plan(_item()).to_dict(), "store": "/magazyn"}
+    old = {**_plan(_item()).to_dict(), "store": "/srv/data"}
     del old["root"]
 
     with pytest.raises(ValidationError, match="make a new plan") as caught:

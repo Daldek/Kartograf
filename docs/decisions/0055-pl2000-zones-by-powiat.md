@@ -1,7 +1,7 @@
 # ADR-055: PL-2000 zones are areas of powiats (§ 22), not longitude strips
 
 **Date:** 2026-10-25
-**Status:** Accepted (the author set the rule on 2026-10-25: a PL-2000 zone is the area of its powiats);
+**Status:** Accepted (2026-10-25: a PL-2000 zone is the area of its powiats);
 amends [ADR-017](../DECISIONS.md#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection)
 **Standard:** Nogat 1.0: DEV-6.4 (the new runtime dependency), DEV-10.1 (offline tests)
 

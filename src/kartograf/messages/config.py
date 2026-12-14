@@ -36,9 +36,9 @@ MESSAGES = {
         "wartość musi być liczbą całkowitą nie mniejszą niż 1",
     ),
     "not_addresses": Text(
-        "the value must be IP addresses or networks (127.0.0.1, 10.0.0.0/8), a TOML "
-        "list or joined by commas",
-        "wartość musi być adresami albo sieciami IP (127.0.0.1, 10.0.0.0/8), listą "
+        "the value must be IP addresses or networks (127.0.0.1, 192.0.2.0/24), a "
+        "TOML list or joined by commas",
+        "wartość musi być adresami albo sieciami IP (127.0.0.1, 192.0.2.0/24), listą "
         "TOML albo oddzielone przecinkami",
     ),
     "setting_error": Text("{name} {key}: {error}", "{name} {key}: {error}"),
