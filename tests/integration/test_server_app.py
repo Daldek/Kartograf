@@ -4,8 +4,9 @@ A ``TestClient`` of ``create_app`` with its files in ``tmp_path``: what the serv
 refuses (a run, a path, a local command), its problem documents in the language of
 ``Accept-Language``, the options of a query and of a body, the detached plan of a data
 command (``check_command`` replaced by a fake that returns a real plan), the limits
-per client and the daily totals, ``script generate``, a failure of the server and
-the access log. No request leaves the machine.
+per client and the daily totals, the uptime path ``/health`` (Nogat AGI-6.11),
+``script generate``, a failure of the server and the access log. No request leaves
+the machine.
 """
 
 import contextlib
@@ -18,9 +19,11 @@ from typing import Any, cast
 
 import pytest
 from starlette.applications import Starlette
+from starlette.routing import Mount
 from starlette.testclient import TestClient
 
 import kartograf
+from kartograf._version import build_version
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.envelope import CommandResult, wrap
 from kartograf.messages import message
@@ -722,6 +725,54 @@ def test_request_limit_counts_only_the_api(open_server):
     response = client.get("/api/v1/server")
 
     assert response.status_code == 200
+
+
+# --- the uptime path (Nogat AGI-6.11) ----------------------------------------------
+
+
+@pytest.mark.parametrize("prefix", ["", "/kartograf"])
+def test_health_answers_get_and_head_ok_never_stored(settings, prefix):
+    app = create_app(settings)
+    host = Starlette(routes=[Mount(prefix, app=app)]) if prefix else app
+
+    with TestClient(host, client=(VISITOR, 50000)) as client:
+        got = client.get(f"{prefix}/health")
+        head = client.head(f"{prefix}/health?probe=1")
+
+    for answer in (got, head):
+        assert answer.status_code == 200
+        assert answer.headers["cache-control"] == "no-store"
+        assert answer.headers["content-type"] == "application/json"
+    assert got.json() == {
+        "status": "ok",
+        "app": "kartograf",
+        "version": build_version(),
+    }
+    assert head.content == b""
+
+
+def test_health_is_neither_limited_nor_counted(open_server):
+    client = open_server({"request_limit": 1})
+
+    answers = [client.get("/health") for _ in range(50)]
+    answers += [client.head("/health") for _ in range(50)]
+    totals = _state(client).stats.snapshot()  # type: ignore[union-attr]
+    admitted = client.get("/api/v1/server")
+
+    assert {answer.status_code for answer in answers} == {200}
+    assert totals["visitors"] == 0
+    assert admitted.status_code == 200
+
+
+def test_health_reads_no_metadata_cache(open_server, tmp_path):
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("", encoding="utf-8")
+    client = open_server({"cache_path": blocker / "metadata.db"})
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
 
 
 # --- the daily totals ------------------------------------------------------------

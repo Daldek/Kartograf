@@ -2315,7 +2315,8 @@ or an unfilled regulamin is logged and the page goes without the menu or the reg
 Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
 /api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
-`page_views`. In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
+`page_views`. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
+In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
 
 ### 1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)
 
@@ -4506,6 +4507,7 @@ requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, rea
 | `POST /api/v1/script/generate` | the scripts for another machine (section 1.15) |
 | `GET /api/v1/server` | `nogat-server/1` (AGI-6.7), below |
 | `GET /api/v1/openapi.json` | the OpenAPI 3.1 document of the routes (AGI-6.2), below |
+| `GET /health` | the uptime path for a monitor (Nogat AGI-6.11, standard 1.11), below |
 
 A `GET` takes its options from the query by the names of `commands schema`: a whole number, a
 switch as `true` or `false` (also `1` and `0`), `bbox` as four numbers joined by `,`, a list as
@@ -4600,6 +4602,19 @@ out), its examples and the problems it answers. Its paths are relative to the ba
 and `servers` is the relative URL `../v1`, so the document reads right at
 `/api/v1/openapi.json` and behind a proxy that serves it at `/kartograf/v1/openapi.json`.
 
+**`GET /health`** (and `HEAD`) is the path of an uptime monitor (Nogat AGI-6.11, standard 1.11),
+at the root the server serves (`<prefix>/health` behind a proxy with a prefix), without
+authentication: `200`, `Cache-Control: no-store`, `application/json`
+`{"status": "ok", "app": "kartograf", "version": "<installed version>"}` (`HEAD`: the same
+headers, no body). It reads nothing (neither the metadata cache nor the settings' files) and asks
+no source, so it says only that the process answers. It is not under `/api/`: the request limit
+and the daily totals do not count it, the access log records it as any request, and it is not in
+the OpenAPI document. A monitor asks this path, not `/api/v1/server`, the discovery document:
+
+```bash
+curl -s http://127.0.0.1:8065/health
+```
+
 **Logs (DEV-12.4 to DEV-12.9, DEV-15.10).** Nogat's `nogat_logging.py`, copied byte for byte
 (`ServerLog`, `AccessLog`), writes `nogat-log/1` records to
 `<state_dir>/kartograf/logs/<kind>-YYYY-MM-DD.jsonl` (`access`, `app`, `lifecycle`; section 9)
@@ -4620,7 +4635,7 @@ shutdown (after a restart the day's line grows):
 | Key | What `kartograf server` counts |
 |---|---|
 | `date` | the UTC day, `YYYY-MM-DD` |
-| `visitors` | the distinct clients of the day's API requests: a client is the HMAC-SHA-256 of its address and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
+| `visitors` | the distinct clients of the day's API requests (not of `/health`): a client is the HMAC-SHA-256 of its address and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
 | `page_views` | the HTML pages of the GUI served; 0 from the server alone |
 | `stations_opened` | always 0: Kartograf has no stations |
 | `analyses_run` | the plans answered and the scripts generated |

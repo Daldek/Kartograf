@@ -232,6 +232,22 @@ def test_gui_app_counts_its_pages_not_its_files_and_refuses_a_page_over_the_limi
     assert views == 2
 
 
+def test_gui_app_health_is_no_page_view_and_no_visitor(tmp_path):
+    app = create_gui_app(_settings(tmp_path, request_limit=2), _site("openfreemap"))
+
+    with TestClient(app) as client:
+        answers = [client.get("/health") for _ in range(20)]
+        answers += [client.head("/health") for _ in range(20)]
+        totals = app.state.server.stats.snapshot()
+        pages = [client.get("/").status_code for _ in range(3)]
+
+    assert {answer.status_code for answer in answers} == {200}
+    assert answers[0].json()["status"] == "ok"
+    assert answers[0].headers["cache-control"] == "no-store"
+    assert (totals["visitors"], totals["page_views"]) == (0, 0)
+    assert pages == [200, 200, 429]
+
+
 def test_gui_site_refuses_a_basemap_the_catalogue_does_not_have(
     nogat_toml, monkeypatch
 ):

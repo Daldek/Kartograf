@@ -4644,7 +4644,10 @@ words after `server`) serves the catalog read only at `/api/v1`. Its routes are 
 option kinds from the declaration), `routes.local_commands()` the others, whose paths answer
 `forbidden`/`not_served`; `openapi.py` writes OpenAPI 3.1 and `nogat-server/1` from the same
 declarations (`servers` `../v1`, so the document reads right behind Latarnik's
-`/kartograf/v1/`). The flow of a request:
+`/kartograf/v1/`). Beside the API, `GET /health` answers an uptime monitor (Nogat AGI-6.11,
+standard 1.11): `{"status", "app", "version"}` built once at start, `Cache-Control: no-store`,
+no read of the cache or of anything else; it is not under `/api/`, so step 1 neither limits nor
+counts it, and it is not in the OpenAPI document. The flow of a request:
 
 1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_RequestLimit`:
    the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
