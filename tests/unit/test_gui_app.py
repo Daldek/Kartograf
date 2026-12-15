@@ -5,8 +5,9 @@ page and its Content-Security-Policy from the base maps offered (DEV-15.15), the
 settings of the page, the regulamin of a public GUI only (DEV-15.7), the start page's
 Open Graph tags with or without Kartograf's address in ``[nogat] gui`` (DEV-15.18), the
 GUI in ``nogat-server/1``, the request limit and the page views of its HTML pages
-(DEV-15.9, DEV-15.11); ``GuiSite.from_config`` refusing a base map setting; and
-``serve_gui`` serving the real application under uvicorn until a signal stops it.
+(DEV-15.9, DEV-15.11), the API page before the page's files under its own CSP (Nogat
+AGI-6.12); ``GuiSite.from_config`` refusing a base map setting; and ``serve_gui``
+serving the real application under uvicorn until a signal stops it.
 """
 
 import signal
@@ -14,6 +15,7 @@ import struct
 import threading
 import urllib.request
 from html.parser import HTMLParser
+from importlib import resources
 from pathlib import Path
 
 import pytest
@@ -246,6 +248,33 @@ def test_gui_app_health_is_no_page_view_and_no_visitor(tmp_path):
     assert answers[0].headers["cache-control"] == "no-store"
     assert (totals["visitors"], totals["page_views"]) == (0, 0)
     assert pages == [200, 200, 429]
+
+
+def test_gui_app_api_page_wins_over_the_files_under_its_own_csp(tmp_path):
+    app = create_gui_app(_settings(tmp_path), _site("openfreemap"))
+    packaged = resources.files("kartograf.server").joinpath("nogat")
+
+    with TestClient(app, follow_redirects=False) as client:
+        page = client.get("/api/v1/docs/")
+        script = client.get("/api/v1/docs/nogat-api-docs.js")
+        moved = client.get("/api/v1/docs")
+        other = client.get("/api/v1/docs/other")
+        raw = client.get("/nogat/nogat-api-docs.html")
+        start = client.get("/")
+
+    assert page.content == packaged.joinpath("nogat-api-docs.html").read_bytes()
+    assert script.content == packaged.joinpath("nogat-api-docs.js").read_bytes()
+    assert page.headers["content-type"] == "text/html; charset=utf-8"
+    assert script.headers["content-type"] == "text/javascript; charset=utf-8"
+    for answer in (page, script):
+        csp = answer.headers["content-security-policy"]
+        assert "default-src 'self'" in csp and "openfreemap" not in csp
+        assert answer.headers["x-content-type-options"] == "nosniff"
+    assert "openfreemap" in start.headers["content-security-policy"]
+    assert (moved.status_code, moved.headers["location"]) == (308, "docs/")
+    for missing in (other, raw):
+        assert missing.status_code == 404
+        assert missing.json()["details"]["reason"] == "unknown_route"
 
 
 def test_gui_site_refuses_a_basemap_the_catalogue_does_not_have(

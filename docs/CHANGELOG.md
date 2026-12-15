@@ -17,6 +17,20 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (neither a visitor nor a page view) do not count it; the access log records it as any request.
   `GET /api/v1/server` stays the discovery document, the OpenAPI document does not list
   `/health`, and no other path answers otherwise ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).
+- **`kartograf server` and `kartograf gui serve` show the OpenAPI document in Nogat's API page at
+  `/api/v1/docs/` (Nogat AGI-6.12, standard 1.11).** `GET` and `HEAD` `/api/v1/docs/` answer
+  the kit's `nogat-api-docs.html` (`text/html; charset=utf-8`), and
+  `/api/v1/docs/nogat-api-docs.js` and `.css` its two files (`text/javascript`, `text/css`),
+  which draw `../openapi.json`; `/api/v1/docs` answers `308` with `Location: docs/`. The three
+  files are kit 1.6.0's, copied byte for byte into the server package, `server/nogat/`
+  (DEV-15.6; the GUI's copy of kit 1.4.2 stays as it is), read once and answered from memory
+  with `Cache-Control: no-cache`, an `ETag` (`304` to a matching `If-None-Match`) and a
+  Content-Security-Policy that names no other origin, without authentication; the OpenAPI
+  document does not list them; `kartograf server --help` names the page and `/health`. Under
+  `gui serve` the page comes before the GUI's files and keeps its own Content-Security-Policy,
+  the GUI's other security headers added; an answer that carries one of the GUI's headers itself
+  keeps its own. Every address is relative, so the page reads right under a mount prefix and
+  behind Latarnik ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).
 
 ### Changed
 
