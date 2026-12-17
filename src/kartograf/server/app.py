@@ -1,10 +1,11 @@
 """
 The Starlette application of ``kartograf server`` (ADR-063 decisions 2, 7 and 8).
 
-``create_app`` serves ``GET /api/v1/server`` (``nogat-server/1``), ``GET
-/api/v1/openapi.json`` and the route of every command whose catalog entry has a
-``rest`` (``kartograf.server.routes``): a ``GET`` reads its options from the query,
-a ``POST`` from a JSON object (at most ``BODY_MAX_BYTES``), and a data command takes
+``create_app`` serves ``GET /health`` for an uptime monitor (Nogat AGI-6.11, standard
+1.11), ``GET /api/v1/server`` (``nogat-server/1``), ``GET /api/v1/openapi.json`` and
+the route of every command whose catalog entry has a ``rest``
+(``kartograf.server.routes``): a ``GET`` reads its options from the query, a ``POST``
+from a JSON object (at most ``BODY_MAX_BYTES``), and a data command takes
 ``?check=true``. The answer is the envelope ``kartograf-result/1`` as ``--json``
 prints it, ``Content-Language: en`` (AGI-9.2); an error is
 ``application/problem+json`` in the language of ``Accept-Language``
@@ -13,6 +14,17 @@ prints it, ``Content-Language: en`` (AGI-9.2); an error is
 (``not_served``) for a command of the user's own store, cache or settings, ``500
 internal_error`` with a fixed text for a failure of the server, whose cause goes to
 the application log.
+
+``/health`` answers ``200`` with ``{"status": "ok", "app": "kartograf", "version":
+...}`` and ``Cache-Control: no-store``, without authentication; it reads neither the
+metadata cache nor anything else of the server, asks no provider, and is neither
+limited nor counted (it is not under ``/api/`` nor a page); the access log records it
+as any request. It is not an ``/api/v1`` route, so the OpenAPI document leaves it out.
+
+``/api/v1/docs/`` is the kit's API page, which draws ``/api/v1/openapi.json`` (Nogat
+AGI-6.12, standard 1.11): its three files, the kit's copies in ``server/nogat/``, read
+once and answered from memory with their own Content-Security-Policy, ``/api/v1/docs``
+a ``308`` to it. Like ``/health``, the OpenAPI document leaves them out.
 
 Every request under ``/api/`` is a request of its client (the address of the
 connection, or of ``X-Forwarded-For`` from a trusted proxy, AGI-6.9): it counts its
@@ -25,7 +37,8 @@ The daily totals are written every ``FLUSH_S`` and at shutdown, when the metadat
 cache is closed too.
 
 With a ``Page`` (``kartograf gui serve``, ADR-063 decision 9) the application also
-serves a GUI: its routes after the API's, its headers on every answer, its HTML pages
+serves a GUI: its routes after the API's, its headers on every answer that does not
+carry its own (the API page keeps its Content-Security-Policy), its HTML pages
 counted like the requests of the API and, when served, as page views (DEV-15.9,
 DEV-15.11; a page over the limit gets the page's own ``429``), and its address and
 regulamin in ``nogat-server/1``.
@@ -33,10 +46,12 @@ regulamin in ``nogat-server/1``.
 
 import contextlib
 import functools
+import hashlib
 import json
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
+from importlib import resources
 from typing import Any, Final
 
 import anyio
@@ -45,11 +60,11 @@ from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import BaseRoute, Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from kartograf._version import build_version
+from kartograf._version import PRODUCER, build_version
 from kartograf.catalog.spec import CHECK_OPTION
 from kartograf.exceptions import (
     ForbiddenError,
@@ -75,6 +90,7 @@ from kartograf.server.problems import (
     problem,
 )
 from kartograf.server.routes import (
+    API_BASE,
     LocalCommand,
     ServedCommand,
     local_commands,
@@ -89,12 +105,24 @@ __all__ = ["BODY_MAX_BYTES", "Page", "create_app"]
 BODY_MAX_BYTES: Final = 4 * 1024 * 1024
 """The largest body of a request (a saved plan of ``script generate`` among them)."""
 _COUNTED_PREFIX: Final = "/api/"
+_HEALTH_PATH: Final = "/health"
 _JSON: Final = "application/json"
 _ALL_METHODS: Final = ("GET", "POST", "PUT", "PATCH", "DELETE")
 _TRUE: Final = frozenset({"true", "1"})
 _FALSE: Final = frozenset({"false", "0"})
 _PAGE_VIEWS: Final = "page_views"
 _OK: Final = 200
+_NOT_MODIFIED: Final = 304
+_API_DOCS_PATH: Final = f"{API_BASE}/docs/"
+_API_DOCS_CSP: Final = (
+    "default-src 'self'; object-src 'none'; base-uri 'none'; "
+    "form-action 'none'; frame-ancestors 'none'"
+)
+_API_DOCS_FILES: Final = (
+    ("", "nogat-api-docs.html", "text/html; charset=utf-8"),
+    ("nogat-api-docs.js", "nogat-api-docs.js", "text/javascript; charset=utf-8"),
+    ("nogat-api-docs.css", "nogat-api-docs.css", "text/css; charset=utf-8"),
+)
 
 Endpoint = Callable[[Request], Awaitable[Response]]
 
@@ -383,7 +411,11 @@ class _RequestLimit:
 
 
 class _Headers:
-    """ASGI middleware: the headers of a ``Page`` on every answer (CSP and others)."""
+    """ASGI middleware: the headers of a ``Page`` on every answer (CSP and others).
+
+    An answer that carries one of them itself keeps its own: the API page's
+    Content-Security-Policy names no origin of the base maps (Nogat AGI-6.12).
+    """
 
     def __init__(self, app: ASGIApp, headers: Mapping[str, str]) -> None:
         self.app = app
@@ -391,22 +423,21 @@ class _Headers:
             (name.lower().encode("latin-1"), value.encode("latin-1"))
             for name, value in headers.items()
         ]
-        self.names = {name for name, _ in self.headers}
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Add the headers to the start of every HTTP answer."""
+        """Add the headers the answer does not carry to the start of every answer."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
         async def headed(message: Message) -> None:
             if message["type"] == "http.response.start":
-                kept = [
-                    (name, value)
-                    for name, value in message.get("headers", [])
-                    if name.lower() not in self.names
+                own = list(message.get("headers", []))
+                carried = {name.lower() for name, _ in own}
+                message["headers"] = [
+                    *own,
+                    *((n, v) for n, v in self.headers if n not in carried),
                 ]
-                message["headers"] = [*kept, *self.headers]
             await send(message)
 
         await self.app(scope, receive, headed)
@@ -424,6 +455,43 @@ def _encoded(document: Mapping[str, Any]) -> bytes:
     return json.dumps(
         document, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     ).encode("utf-8")
+
+
+def _matches(request: Request, etag: str) -> bool:
+    """Return whether ``If-None-Match`` names ``etag`` (weakly) or ``*``."""
+    header = request.headers.get("if-none-match")
+    if header is None:
+        return False
+    tags = {tag.strip().removeprefix("W/") for tag in header.split(",")}
+    return etag in tags or "*" in tags
+
+
+def _api_docs_file(name: str, media_type: str) -> Endpoint:
+    """Return the endpoint of a file of the API page, read once (Nogat AGI-6.12).
+
+    Nogat's kit 1.6.0 file, copied byte for byte into ``server/nogat/``, answered
+    from memory with ``Cache-Control: no-cache``, an ``ETag`` (``304`` to a matching
+    ``If-None-Match``) and a Content-Security-Policy that names no other origin.
+    """
+    body = resources.files("kartograf.server").joinpath("nogat", name).read_bytes()
+    etag = f'"{hashlib.sha256(body).hexdigest()}"'
+    headers = {
+        "Cache-Control": "no-cache",
+        "ETag": etag,
+        "Content-Security-Policy": _API_DOCS_CSP,
+    }
+
+    async def endpoint(request: Request) -> Response:
+        if _matches(request, etag):
+            return Response(status_code=_NOT_MODIFIED, headers=headers)
+        return Response(body, headers={**headers, "Content-Type": media_type})
+
+    return endpoint
+
+
+async def _to_api_docs(request: Request) -> Response:
+    """Answer ``/api/v1/docs``: ``308`` to the page, relative so a prefix stays."""
+    return RedirectResponse("docs/", status_code=308)
 
 
 def create_app(
@@ -462,6 +530,10 @@ def create_app(
         if page is None
         else server_document(version, gui=page.gui, terms=page.terms)
     )
+    health = _encoded({"status": "ok", "app": PRODUCER, "version": version})
+
+    async def answer_health(request: Request) -> Response:
+        return Response(health, media_type=_JSON, headers={"Cache-Control": "no-store"})
 
     async def describe_server(request: Request) -> Response:
         return _document_response(server)
@@ -470,8 +542,16 @@ def create_app(
         return _document_response(openapi)
 
     routes: list[BaseRoute] = [
+        Route(_HEALTH_PATH, answer_health, methods=["GET"]),
         Route(SERVER_PATH, describe_server, methods=["GET"]),
         Route(OPENAPI_PATH, describe_api, methods=["GET"]),
+        Route(_API_DOCS_PATH.removesuffix("/"), _to_api_docs, methods=["GET"]),
+        *(
+            Route(
+                f"{_API_DOCS_PATH}{path}", _api_docs_file(name, type_), methods=["GET"]
+            )
+            for path, name, type_ in _API_DOCS_FILES
+        ),
         *(
             Route(
                 served.rest.path,
