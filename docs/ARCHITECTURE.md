@@ -699,12 +699,14 @@ kartograf/
 │   │                    # refusals, validate_command, the detached plan or run_command, plan_max_units
 │   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
 │   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), server_document (nogat-server/1)
-│   ├── app.py           # create_app: Starlette routes, request-limit middleware, 404/405/500 handlers
+│   ├── app.py           # create_app: Starlette routes, the API page /api/v1/docs/, request-limit middleware,
+│   │                    # 404/405/500 handlers
 │   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
 │   ├── settings.py      # ServerSettings.from_config: the limits, trusted_proxies, the files
 │   ├── limits.py        # RateLimiter (window per client), client_address (X-Forwarded-For, AGI-6.9)
 │   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
-│   └── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
+│   ├── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
+│   └── nogat/           # Nogat's API page nogat-api-docs.html, .js, .css (kit 1.6.0), byte for byte
 ├── gui/                 # kartograf gui serve (extra `gui`, ADR-063 decision 9, section 4.11): the page
 │   │                    # of plans and scripts with the server's /api/v1 in one process
 │   ├── __init__.py      # serve_gui -> GuiServed (kartograf-gui/1): settings first, run_app, browser
@@ -4647,7 +4649,13 @@ declarations (`servers` `../v1`, so the document reads right behind Latarnik's
 `/kartograf/v1/`). Beside the API, `GET /health` answers an uptime monitor (Nogat AGI-6.11,
 standard 1.11): `{"status", "app", "version"}` built once at start, `Cache-Control: no-store`,
 no read of the cache or of anything else; it is not under `/api/`, so step 1 neither limits nor
-counts it, and it is not in the OpenAPI document. The flow of a request:
+counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat's API page
+(Nogat AGI-6.12, standard 1.11): the kit's `nogat-api-docs.html`, `.js` and `.css` from
+`server/nogat/` (kit 1.6.0, byte for byte), read once with `importlib.resources`, at
+`/api/v1/docs/` with `Cache-Control: no-cache`, an `ETag` and their own Content-Security-Policy
+(`default-src 'self'`); `/api/v1/docs` is a `308` to `docs/`. Under `gui serve` the routes come
+before the GUI's mount of `/`, and `_Headers` adds the GUI's headers only where an answer carries
+none of its own, so the page keeps its policy. The flow of a request:
 
 1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_RequestLimit`:
    the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address

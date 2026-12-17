@@ -2316,6 +2316,8 @@ Content-Security-Policy naming no remote origin but those of the base maps offer
 /api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
 `page_views`. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
+The API page `/api/v1/docs/` (section 8.8) is the server's too, before the page's files and under its own
+Content-Security-Policy, which names no base map.
 In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
 
 ### 1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)
@@ -4508,6 +4510,7 @@ requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, rea
 | `GET /api/v1/server` | `nogat-server/1` (AGI-6.7), below |
 | `GET /api/v1/openapi.json` | the OpenAPI 3.1 document of the routes (AGI-6.2), below |
 | `GET /health` | the uptime path for a monitor (Nogat AGI-6.11, standard 1.11), below |
+| `GET /api/v1/docs/` | the API page that draws the OpenAPI document (Nogat AGI-6.12, standard 1.11), below |
 
 A `GET` takes its options from the query by the names of `commands schema`: a whole number, a
 switch as `true` or `false` (also `1` and `0`), `bbox` as four numbers joined by `,`, a list as
@@ -4601,6 +4604,24 @@ options (the query of a `GET`, the JSON body of a `POST`; the options the server
 out), its examples and the problems it answers. Its paths are relative to the base of the API
 and `servers` is the relative URL `../v1`, so the document reads right at
 `/api/v1/openapi.json` and behind a proxy that serves it at `/kartograf/v1/openapi.json`.
+
+**`GET /api/v1/docs/`** (and `HEAD`) is the page that draws that document for a person, Nogat's
+API page (Nogat AGI-6.12, standard 1.11): the kit's `nogat-api-docs.html` (`text/html;
+charset=utf-8`), its two files beside it, `nogat-api-docs.js` (`text/javascript; charset=utf-8`)
+and `nogat-api-docs.css` (`text/css; charset=utf-8`), byte for byte as kit 1.6.0 has them
+(packaged in `kartograf/server/nogat/`). The page lists the operations by tag; a line
+opens to its parameters, body, answers and schemas; it calls no operation. The three files need
+no authentication and are answered with `Cache-Control: no-cache`, an `ETag` (`304` to a
+matching `If-None-Match`) and a Content-Security-Policy that names no other origin
+(`default-src 'self'`); they are not in the OpenAPI document, and under `/api/` they count in the
+request limit and the visitors like the API. `GET /api/v1/docs` answers `308` with the relative
+`Location: docs/`; another path under `/api/v1/docs/` is `404 not_found`. The page reads
+`../openapi.json` and its files by relative addresses, so it reads right under a prefix and behind
+Latarnik at `/kartograf/v1/docs/`:
+
+```bash
+xdg-open http://127.0.0.1:8065/api/v1/docs/
+```
 
 **`GET /health`** (and `HEAD`) is the path of an uptime monitor (Nogat AGI-6.11, standard 1.11),
 at the root the server serves (`<prefix>/health` behind a proxy with a prefix), without

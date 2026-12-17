@@ -136,17 +136,18 @@ MESSAGES = {
     # ``kartograf server`` on the command line (``kartograf.cli.server_cmd``).
     "cli_description": Text(
         "Serve the command catalog, the plans and the scripts over HTTP, read only "
-        "(ADR-063): GET /api/v1/server, /api/v1/openapi.json and the route of every "
-        "command (rest of kartograf commands list). It runs no download, writes no "
-        "data and takes no path from a client; its plans are plans of a plain write "
-        "into a new directory. Needs the extra server. Settings (limits, trusted "
-        "proxies): kartograf config show.",
+        "(ADR-063): GET /api/v1/server, /api/v1/openapi.json, the API page "
+        "/api/v1/docs/, /health and the route of every command (rest of kartograf "
+        "commands list). It runs no download, writes no data and takes no path from a "
+        "client; its plans are plans of a plain write into a new directory. Needs the "
+        "extra server. Settings (limits, trusted proxies): kartograf config show.",
         "Udostępnij katalog komend, plany i skrypty przez HTTP, tylko do odczytu "
-        "(ADR-063): GET /api/v1/server, /api/v1/openapi.json i ścieżka każdej komendy "
-        "(rest z kartograf commands list). Niczego nie pobiera, nie zapisuje danych i "
-        "nie przyjmuje ścieżek od klienta; jego plany to plany zapisu zwykłych plików "
-        "do nowego katalogu. Wymaga dodatku server. Ustawienia (limity, zaufane "
-        "proxy): kartograf config show.",
+        "(ADR-063): GET /api/v1/server, /api/v1/openapi.json, strona API "
+        "/api/v1/docs/, /health i ścieżka każdej komendy (rest z kartograf commands "
+        "list). Niczego nie pobiera, nie zapisuje danych i nie przyjmuje ścieżek od "
+        "klienta; jego plany to plany zapisu zwykłych plików do nowego katalogu. "
+        "Wymaga dodatku server. Ustawienia (limity, zaufane proxy): kartograf config "
+        "show.",
     ),
     "cli_host": Text(
         "address to listen on (default 127.0.0.1: this computer only; behind a proxy "
