@@ -1,10 +1,11 @@
 """
 The Starlette application of ``kartograf server`` (ADR-063 decisions 2, 7 and 8).
 
-``create_app`` serves ``GET /api/v1/server`` (``nogat-server/1``), ``GET
-/api/v1/openapi.json`` and the route of every command whose catalog entry has a
-``rest`` (``kartograf.server.routes``): a ``GET`` reads its options from the query,
-a ``POST`` from a JSON object (at most ``BODY_MAX_BYTES``), and a data command takes
+``create_app`` serves ``GET /health`` for an uptime monitor (Nogat AGI-6.11, standard
+1.11), ``GET /api/v1/server`` (``nogat-server/1``), ``GET /api/v1/openapi.json`` and
+the route of every command whose catalog entry has a ``rest``
+(``kartograf.server.routes``): a ``GET`` reads its options from the query, a ``POST``
+from a JSON object (at most ``BODY_MAX_BYTES``), and a data command takes
 ``?check=true``. The answer is the envelope ``kartograf-result/1`` as ``--json``
 prints it, ``Content-Language: en`` (AGI-9.2); an error is
 ``application/problem+json`` in the language of ``Accept-Language``
@@ -13,6 +14,12 @@ prints it, ``Content-Language: en`` (AGI-9.2); an error is
 (``not_served``) for a command of the user's own store, cache or settings, ``500
 internal_error`` with a fixed text for a failure of the server, whose cause goes to
 the application log.
+
+``/health`` answers ``200`` with ``{"status": "ok", "app": "kartograf", "version":
+...}`` and ``Cache-Control: no-store``, without authentication; it reads neither the
+metadata cache nor anything else of the server, asks no provider, and is neither
+limited nor counted (it is not under ``/api/`` nor a page); the access log records it
+as any request. It is not an ``/api/v1`` route, so the OpenAPI document leaves it out.
 
 Every request under ``/api/`` is a request of its client (the address of the
 connection, or of ``X-Forwarded-For`` from a trusted proxy, AGI-6.9): it counts its
@@ -49,7 +56,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from kartograf._version import build_version
+from kartograf._version import PRODUCER, build_version
 from kartograf.catalog.spec import CHECK_OPTION
 from kartograf.exceptions import (
     ForbiddenError,
@@ -89,6 +96,7 @@ __all__ = ["BODY_MAX_BYTES", "Page", "create_app"]
 BODY_MAX_BYTES: Final = 4 * 1024 * 1024
 """The largest body of a request (a saved plan of ``script generate`` among them)."""
 _COUNTED_PREFIX: Final = "/api/"
+_HEALTH_PATH: Final = "/health"
 _JSON: Final = "application/json"
 _ALL_METHODS: Final = ("GET", "POST", "PUT", "PATCH", "DELETE")
 _TRUE: Final = frozenset({"true", "1"})
@@ -462,6 +470,10 @@ def create_app(
         if page is None
         else server_document(version, gui=page.gui, terms=page.terms)
     )
+    health = _encoded({"status": "ok", "app": PRODUCER, "version": version})
+
+    async def answer_health(request: Request) -> Response:
+        return Response(health, media_type=_JSON, headers={"Cache-Control": "no-store"})
 
     async def describe_server(request: Request) -> Response:
         return _document_response(server)
@@ -470,6 +482,7 @@ def create_app(
         return _document_response(openapi)
 
     routes: list[BaseRoute] = [
+        Route(_HEALTH_PATH, answer_health, methods=["GET"]),
         Route(SERVER_PATH, describe_server, methods=["GET"]),
         Route(OPENAPI_PATH, describe_api, methods=["GET"]),
         *(

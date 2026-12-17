@@ -7,6 +7,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`kartograf server` and `kartograf gui serve` answer `GET` and `HEAD` `/health` for an uptime
+  monitor (Nogat AGI-6.11, standard 1.11).** `200` with
+  `{"status": "ok", "app": "kartograf", "version": "<version>"}`, `Cache-Control: no-store`,
+  without authentication; it reads neither the metadata cache nor anything else and asks no
+  source. It is not under `/api/`, so the request limit and the daily totals of `stats.jsonl`
+  (neither a visitor nor a page view) do not count it; the access log records it as any request.
+  `GET /api/v1/server` stays the discovery document, the OpenAPI document does not list
+  `/health`, and no other path answers otherwise ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).
+
 ### Changed
 
 - The working documents (progress note, plans, specs, research reports) are kept outside the
