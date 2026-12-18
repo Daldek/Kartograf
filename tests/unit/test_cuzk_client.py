@@ -393,7 +393,7 @@ class TestExportImage:
         assert params["noData"] == ["-9999"]
         assert params["noDataInterpretation"] == ["esriNoDataMatchAny"]
         # CRS overwritten unconditionally (reconnaissance: to_epsg() is useless for
-        # both SRs returned by CUZK - see docs/research/...step 4-5).
+        # both SRs returned by CUZK).
         # The fixture BEFORE the overwrite had to_epsg()==None (_UNRESOLVABLE_CRS_WKT
         # sanity-checked above) - so this assertion really proves that
         # _overwrite_crs worked, rather than just rewriting an already-correct CRS.

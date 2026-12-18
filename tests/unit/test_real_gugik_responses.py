@@ -9,8 +9,7 @@ the unedited recording of exactly that query; a case the round did not
 record builds its answer with ``wfs_record``/``render_wfs_body`` from the
 values of the live round of 2026-10-06. Orthophoto fixtures in
 ``tests/fixtures/gugik_skorowidz/real_2026_10_06/orto`` are unedited WMS
-bodies from the live E2E round of 2026-10-06
-(``docs/research/2026-10-06-e2e-brzegowe-i-review/``, requirement E18), each
+bodies from the live E2E round of 2026-10-06 (requirement E18), each
 index layer returned from a file of its name (layer order: newest -> oldest);
 ``tests/fixtures/gugik_laz/real_2026_10_10/`` (LAZ WFS) holds unedited bodies
 recorded 2026-10-10 for exactly ``W2_BBOX`` and ``WRO_BBOX``.

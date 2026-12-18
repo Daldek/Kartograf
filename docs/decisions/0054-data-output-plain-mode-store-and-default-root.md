@@ -1,33 +1,32 @@
 # ADR-054: Data output: plain mode, the store and the default root
 
 **Date:** 2026-10-25
-**Status:** Accepted (the author approved the Nogat convention on 2026-10-24; this ADR applies it to
-Kartograf); amended by ADR-062 (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan
-position) and ADR-064 (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
-entry in `files[]`); supersedes ADR-048 of the branch `claude/vigilant-faraday-finqvd` (documents only, never merged;
-its decisions D12 and D13 are adopted, see decision 15); amends ADR-028, ADR-032, ADR-033, ADR-036, ADR-040,
-ADR-045, ADR-050, ADR-051 and ADR-052; erratum 1: the command layer takes every command; erratum 2:
+**Status:** Accepted (2026-10-24; this ADR applies the Nogat convention to
+Kartograf); amended by [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan
+position) and [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
+entry in `files[]`); supersedes [ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) of the branch `claude/vigilant-faraday-finqvd` (documents only, never merged;
+its decisions D12 and D13 are adopted, see decision 15); amends [ADR-028](../DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource), [ADR-032](../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict), [ADR-033](../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet), [ADR-036](../DECISIONS.md#adr-036-versioned-store), [ADR-040](../DECISIONS.md#adr-040-project-manifest-and-pinned-versions),
+[ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista), [ADR-050](0050-nogat-user-environment.md), [ADR-051](0051-result-envelope-and-outcome-exit-codes.md) and [ADR-052](0052-command-catalog-documents-and-mcp-server.md); erratum 1: the command layer takes every command; erratum 2:
 `store_state(root)`, and a marker that cannot be read is an `io_error`
-**Standard:** Nogat 1.0: DEV-19.1 to DEV-19.20, DEV-18.2, AGI-3.4, AGI-5.8, ERR-1, ECO-051; plan
-`docs/plans/2026-10-24-data-output.md` of Nogat (item 2)
+**Standard:** Nogat 1.0: DEV-19.1 to DEV-19.20, DEV-18.2, AGI-3.4, AGI-5.8, ERR-1, ECO-051
 
-**Context:** Since 0.8.0 every command that writes data writes the versioned store (ADR-036), and `-o` /
+**Context:** Since 0.8.0 every command that writes data writes the versioned store ([ADR-036](../DECISIONS.md#adr-036-versioned-store)), and `-o` /
 `--output` is the root of that store. A user cannot fetch one file into an ordinary directory, and on a file
 system without hard links (FAT, exFAT, the macOS SMB client) nothing can be fetched at all, while the library
 users (Hydrolog: `download_soil`, `calculate_hsg`) want plain files. The branch
-`claude/vigilant-faraday-finqvd` drafted an answer on 2026-10-23 (ADR-048: `-o` is a plain directory, `--store`
-the store, one of them required, no flag to replace a file, Kartograf alone). On 2026-10-24 the author approved
-the Nogat convention ECO-051 / DEV §19, which gives every tool with a store the same two modes with the same
+`claude/vigilant-faraday-finqvd` drafted an answer on 2026-10-23 ([ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions): `-o` is a plain directory, `--store`
+the store, one of them required, no flag to replace a file, Kartograf alone). On 2026-10-24 Nogat adopted
+the convention ECO-051 / DEV §19, which gives every tool with a store the same two modes with the same
 names, defaults, errors and results (AGI-1.2), and rejected that variant (it gives `--output` to a directory
 and `--store` to the store against AGI-3.4, makes "neither" an error although the store has a default place,
 has no `--force`, and leaves IMGWTools with its own names). Kartograf 0.8.0 is untagged, so the breaking
 changes land before the first release and no data is migrated (ECO-020).
 
 **Options considered:**
-- (a) The variant of the branch (ADR-048): rejected by ECO-051 for the reasons above.
+- (a) The variant of the branch ([ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions)): rejected by ECO-051 for the reasons above.
 - (b) One convention for every writing command, as DEV §19 says (chosen): `--output-dir` (`-o`), `--root`,
   the default store, `--force`, the markers, `files[]`.
-- (c) A store library shared with IMGWTools: rejected in the Nogat plan (a dependency between the projects; the
+- (c) A store library shared with IMGWTools: rejected (a dependency between the projects; the
   layouts differ, and a marker file name needs no import).
 - (d) Leave the store as the only target and add `--output-dir` to the library only: the same call would still
   mean different things in the two store tools.
@@ -55,7 +54,7 @@ changes land before the first release and no data is migrated (ECO-020).
    it exists and its size). The store commands that only read (`store overview` and `store entries`) use it
    too. A project has the root of its manifest: `project init` without `--root` writes
    the resolved default root, as an absolute path, into the manifest, and every other project command reads
-   it from there. The metadata cache stays in `<cache_dir>/kartograf` (ADR-050): no command writes into the
+   it from there. The metadata cache stays in `<cache_dir>/kartograf` ([ADR-050](0050-nogat-user-environment.md)): no command writes into the
    current directory.
 3. **Plain mode (DEV-19.4 to DEV-19.9).** One engine, `kartograf.output`, written once and used by every
    track at the seam `fetch_version` (a `FileSlot` of a plain target answers to the same call as a store
@@ -80,11 +79,11 @@ changes land before the first release and no data is migrated (ECO-020).
    or `unchanged`, nothing is overwritten). The API spelling of `--force` stays `update="force"` in both modes.
 4. **Selection (DEV-19.4).** In plain mode a command selects what it selects in the store, with one declared
    exception, the PL sheets (NMT, NMPT, orthophotomaps): decision 5. The year options `--year`,
-   `--min-year` and `--max-year` filter the admissible flights exactly as in the store (ADR-032), including the
+   `--min-year` and `--max-year` filter the admissible flights exactly as in the store ([ADR-032](../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)), including the
    error of a sheet whose data lie only outside the range. LAZ, CZ sheets and tiles, cutouts, collections,
    land cover, soil and HSG select as in the store.
-5. **PL sheets in plain mode (adopted from ADR-048 D12 and D13).** One file per sheet, the newest FULL flight
-   (`full_sheet is True` of the index record, ADR-033; a record that does not declare it is not full) within
+5. **PL sheets in plain mode (adopted from [ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) D12 and D13).** One file per sheet, the newest FULL flight
+   (`full_sheet is True` of the index record, [ADR-033](../DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet); a record that does not declare it is not full) within
    the year bounds, not the newest flight: a file in a plain directory has no sidecar that says it is partial.
    A sheet without a full flight in the range is skipped: a warning notice `skipped_incomplete` names the sheet
    and its newest partial flight and the hint `--root` (the store takes the newest flight, partial or not),
@@ -92,14 +91,14 @@ changes land before the first release and no data is migrated (ECO-020).
    `skipped_incomplete`. The skip does not stop the task: the other sheets are written. When every sheet is
    skipped the request fails: each sheet is a failed unit with the code `no_data` and the reason
    `skipped_incomplete` (the status `failed`, exit 11, as for a request with no coverage). The rule applies
-   only to plain mode and is written in USAGE, ARCHITECTURE 4.1, the `--help` and the catalog description of
+   only to plain mode and is written in [USAGE](../USAGE.md), [ARCHITECTURE 4.1](../ARCHITECTURE.md#41-pl-sheet-code-nmtnmptorthophoto), the `--help` and the catalog description of
    `--output-dir`, and the docstrings of the library functions. `--full-sheet` is accepted with `--output-dir`
    and has no effect (plain mode takes the full flight anyway): one `info` notice `full_sheet_redundant`.
    `--all-campaigns` (several flights of one sheet would be several files of one name) is store-only
    (decision 11).
 6. **Plan (DEV-19.10, AGI-3.4).** `--check` replaces `--check-updates` (the API option and the MCP argument
    are `check`); it is the only plan, in both modes, and `check_command` returns the same plan as the CLI.
-   In the store it is the plan of ADR-036 (`current`, `newer`, `missing`, `unverifiable`, `check_failed`).
+   In the store it is the plan of [ADR-036](../DECISIONS.md#adr-036-versioned-store) (`current`, `newer`, `missing`, `unverifiable`, `check_failed`).
    In plain mode each target is an item with `action` (`write`, `replace` with `--force`, `conflict`), `path`
    and, for a conflict, `reason` (`duplicate_output_name`, `output_exists`, `output_in_store`); the `status` is
    `missing` for `write` and `unverifiable` for the others, as in IMGWTools. A plan that lists conflicts is a
@@ -169,17 +168,17 @@ changes land before the first release and no data is migrated (ECO-020).
     3). The catalog says which command is store-only in its description and rules.
 12. **HSG (DEV-19.18).** `calculate_hsg` supports both modes: in the store the SoilGrids inputs are versions
     as before; in plain mode they are fetched into the staging directory (nothing of them is kept) and only
-    the HSG GeoTIFF is written to `output_dir` under its slot name. ADR-048 D11 (HSG outside plain mode) is
+    the HSG GeoTIFF is written to `output_dir` under its slot name. [ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) D11 (HSG outside plain mode) is
     not adopted.
 13. **MCP (DEV-19.3, AGI-5.8).** The server writes only inside its `--allow-dir` directories and only with
-    `--allow-writes` (ADR-052). The default root is a path of every writing call: when the call names neither
+    `--allow-writes` ([ADR-052](0052-command-catalog-documents-and-mcp-server.md)). The default root is a path of every writing call: when the call names neither
     `output_dir` nor `root`, the root of decision 2 must lie inside an allowed directory, otherwise
     `forbidden` with `details.reason` `outside_allowed_dirs`. `output_dir` has `path_role` output and `root`
     `path_role` root, and both are checked like every path option. Kartograf has no REST server.
 14. **Calling convention.** `validate_command`, `check_command` and `run_command` keep `(command, options, *,
-    ...)` of ADR-052 (decision 6 there, the gap to AGI-2.1 stays open) and take `output_dir` and `root`
+    ...)` of [ADR-052](0052-command-catalog-documents-and-mcp-server.md) (decision 6 there, the gap to AGI-2.1 stays open) and take `output_dir` and `root`
     keyword-only (neither: the default root); `check_command` and `run_command` return the envelope as before.
-15. **What was adopted from ADR-048 of the branch.** D1 (two exclusive targets; names differ: DEV-19.1) and
+15. **What was adopted from [ADR-048](../DECISIONS.md#adr-048-adoption-of-the-nogat-standard-10-layout-tooling-and-versions) of the branch.** D1 (two exclusive targets; names differ: DEV-19.1) and
     D2 (a directory, never a file name; adopted for `output_dir`) in part; D3 (the full list first, then the
     check, then the transfer; refusal before the first byte naming every colliding name) adopted, with the
     staging directory instead of `<name>.part` (the plan itself noted that the work files of mosaics and
@@ -202,10 +201,10 @@ now fails with a hint naming `--root` (a plain directory that is a store is `out
 change with the pin: Archiwista (`Project.root`, the read API names, `probe` and the marker, the manifest key),
 Retman (`root=` in the three commands and `DownloadManager`), Hydrolog (documents: `output_dir`, `files[].path`),
 Hydrograf (`DownloadManager(root=...)`) and Hydraulik (`--output-dir`, `files[].path`); the list is in the
-migration guide of the CHANGELOG and in PROGRESS. The first write into an existing 0.8.0-dev store fails with
+migration guide of the [CHANGELOG](../CHANGELOG.md). The first write into an existing 0.8.0-dev store fails with
 `no_marker` until `kartograf store init` is run on it.
 
-**Erratum 1 (2026-10-25, ADR-052 erratum 1):** the gap to AGI-2.1 that decision 14 keeps open is closed in part:
+**Erratum 1 (2026-10-25, [ADR-052](0052-command-catalog-documents-and-mcp-server.md) erratum 1):** the gap to AGI-2.1 that decision 14 keeps open is closed in part:
 `validate_command`, `check_command` and `run_command` take every command of the catalog, and `store init` has a
 `--check` (`check_store`).
 

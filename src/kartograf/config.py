@@ -420,7 +420,7 @@ def _addresses(raw: object) -> tuple[str, ...] | None:
     """Return ``trusted_proxies`` as addresses or networks, or ``None`` when invalid.
 
     A list of texts (``nogat.toml``) or the texts joined by ``,`` (a variable);
-    each is an IPv4 or IPv6 address or network (``127.0.0.1``, ``10.0.0.0/8``).
+    each is an IPv4 or IPv6 address or network (``127.0.0.1``, ``192.0.2.0/24``).
     """
     if isinstance(raw, str):
         items: list[object] = [part.strip() for part in raw.split(",") if part.strip()]

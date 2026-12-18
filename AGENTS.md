@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus (CORINE land cover), ISRIC (SoilGrids soils) and EMODnet (the bathymetry and coastline of the European seas): digital elevation models (DEM, Polish NMT) and surface models (NMPT), LAZ point clouds, orthophotos, land cover (BDOT10k, CORINE), soils and hydrologic soil groups (HSG), administrative boundaries, cadastre, 3D models and more. Every file is saved as an immutable version in a store, next to a `kartograf-meta/1` sidecar with its CRS, source and licence. Interfaces: a Python library, a CLI and an MCP server, all from one command catalog.
+Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus (CORINE land cover), ISRIC (SoilGrids soils), EMODnet (the bathymetry and coastline of the European seas) and the national registers of Estonia, Finland, Lithuania, Latvia and Slovakia (their state territories): digital elevation models (DEM, Polish NMT) and surface models (NMPT), LAZ point clouds, orthophotos, land cover (BDOT10k, CORINE), soils and hydrologic soil groups (HSG), administrative boundaries, cadastre, 3D models and more. Every file is saved as an immutable version in a store, next to a `kartograf-meta/1` sidecar with its CRS, source and licence. Interfaces: a Python library, a CLI and an MCP server, all from one command catalog.
 
 Use it to get the data of an area (a sheet code, a bbox, a geometry file, a TERYT code or a whole country) and to read what it has already downloaded. Command groups: `boundaries`, `cadastre`, `elevation`, `geodesy`, `hydro`, `imagery`, `landcover`, `maps`, `models3d`, `names`, `sea`, `sheet`, `soil`, `store`, `cache`, `commands`, `config`, `gui`, `script`.
 
@@ -32,7 +32,7 @@ Discover, check, run, read: find the command with `kartograf commands list` and 
 Rules:
 
 1. **Discover, do not guess:** `kartograf commands list` lists the commands and `kartograf commands schema` (option `command`) gives the options of one, with allowed values and their meanings, rules, examples and errors; in MCP use `kartograf_commands_list` and `kartograf_commands_schema`.
-2. **Select the data explicitly:** `product`, `resolution`, `vertical_crs` and the area: `sheet`, `bbox` with `bbox_crs`, or `geometry`, exactly one; `country` goes with a bbox or a geometry. Nothing is guessed: a missing argument is an error with a hint.
+2. **Select the data explicitly:** `product` and, where the source requires them, `resolution` and `vertical_crs`; choose an area by `sheet`, `bbox` or `geometry`, or a unit or country file where the command offers it. With a bbox, set `bbox_crs` when it is not EPSG:2180 (the CLI default); for country-specific data, `country` is required with a bbox or geometry. A missing required argument gives a hint.
 3. **Absolute paths, outside the repository and /tmp:** `output_dir` (CLI `-o`) writes plain files, `root` (CLI `--root`) the versioned store, at most one; neither: the default store. A store never overwrites a version; a plain rerun is a `conflict` until `--force`.
 4. **Check, then run:** `--check` (MCP: `check`) plans without fetching; `--upgrade` fetches newer content, `--force` fetches again, and `--plan` runs a saved plan.
 5. **Decide by codes:** `status` of the envelope (`ok`, `partial`, `failed`), `code`, `details.option` and `details.reason`, or the exit code; `partial` and `failed` (exit 10 and 11) are results: read `items` and retry only the failed units.

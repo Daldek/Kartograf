@@ -1,11 +1,10 @@
 # ADR-064: The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK in sidecars, documents and `ATTRIBUTION.txt`
 
 **Date:** 2026-11-25
-**Status:** Accepted (closes the deviation DEV-20 of `CLAUDE.md`, the open question „Nogat DEV-20 provider lines” of
-`docs/PROGRESS.md` and the release finding E2-04; on `feat/provider-lines`, the author reviews it at the merge,
-DEV-3.3); amends ADR-054 (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
-entry in `files[]`), ADR-062 (decisions 8 and 9 and erratum 1: the result documents carry the lines, and the
-`ATTRIBUTION.txt` of CAMELS-PL goes through the generic plain write) and ADR-063 (decision 5 (c) and erratum 1: the
+**Status:** Accepted (2026-11-25; closes the deviation DEV-20 of `CLAUDE.md`, the open question of the Nogat DEV-20
+provider lines and the release finding E2-04); amends [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its
+entry in `files[]`), [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and the
+`ATTRIBUTION.txt` of CAMELS-PL goes through the generic plain write) and [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the
 direct script writes the plan's lines; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
 `terms_notice`)
 **Standard:** Nogat 1.3: DEV §20 (DEV-20.4 to DEV-20.7, DEV-20.9 to DEV-20.11), DEV-19.1, DEV-19.16, DEV-19.19;
@@ -32,13 +31,13 @@ view with the short forms GK, SK and ZK. DEV-20.6 keeps a field a project alread
 `license.attribution` (DEV-19.16). DEV-20.7 gives GUGiK, ISRIC and ČÚZK no terms line.
 
 Kartograf carried the lines for CAMELS-PL only: S, P, L and the terms line RD in the sidecar and in `ATTRIBUTION.txt`
-of a plain write (ADR-062, erratum 1). The GUGiK, ISRIC and ČÚZK files carried Kartograf's own ASCII text of the
+of a plain write ([ADR-062](0062-camels-pl-catchments-and-gauging-stations.md), erratum 1). The GUGiK, ISRIC and ČÚZK files carried Kartograf's own ASCII text of the
 source in `license.attribution` (`sources/registry.py`, `messages/legal.py`: „Dane: Glowny Urzad Geodezji i
 Kartografii (www.geoportal.gov.pl), art. 40a …”), a plain directory of them had no `ATTRIBUTION.txt`, and no result
-document carried `attribution` or `terms_notice`. `CLAUDE.md` recorded this as the deviation DEV-20 and
-`docs/PROGRESS.md` as an open question. The Nogat integration run of `candidate-5` found it again (E2-04, PROGRESS
-Next 32): Archiwista indexes the `license.attribution` of a version, so its export and its version card carried
-Kartograf's ASCII text, not G, SG and Z. The direct script of ADR-063 (c) merged the registry's texts into its
+document carried `attribution` or `terms_notice`. `CLAUDE.md` recorded this as the deviation DEV-20, an open
+question. The Nogat integration run of `candidate-5` found it again (E2-04): Archiwista indexes the
+`license.attribution` of a version, so its export and its version card carried
+Kartograf's ASCII text, not G, SG and Z. The direct script of [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) (c) merged the registry's texts into its
 `ATTRIBUTION.txt` for the same reason.
 
 **Options:**
@@ -93,7 +92,7 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of ADR-063 (c) merged
    text of a G, Z or W line before and after its `<date>` value (`None` for another line).
 4. **The sidecar.** `build_metadata` writes the filled line as `license.attribution` of a GUGiK, SoilGrids or ČÚZK
    file (one line); the HSG raster, whose descriptor is SoilGrids, carries SG. CAMELS-PL is unchanged (S, P, L and RD
-   in `license.attribution`, `extra.attribution` and `extra.terms_notice`, ADR-062). CORINE (CLMS) and PGW keep the
+   in `license.attribution`, `extra.attribution` and `extra.terms_notice`, [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md)). CORINE (CLMS) and PGW keep the
    registry's text: the table holds no row for them. `file_lines(meta)` gives the lines of a file from its sidecar:
    the line of its source filled from its metadata, else the lines of its `license.attribution`.
 5. **Reports.** The five reports of `kartograf-download/1` (`DataReport`, `CollectionReport`, `LandCoverReport`,
@@ -122,13 +121,13 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of ADR-063 (c) merged
    has none); an existing file is `replace` whenever a line names years or days (G, Z), as the run fills them. A
    merged plan (`--country auto`) keeps one such position. `ATTRIBUTION.txt` is no unit of the request: the `items`
    of the envelope (`kartograf-result/1`) leave out both its file in a report and its position in a plan. The code
-   of `download/releases.py` that wrote and planned the `ATTRIBUTION.txt` of CAMELS-PL alone (ADR-062 decision 9)
+   of `download/releases.py` that wrote and planned the `ATTRIBUTION.txt` of CAMELS-PL alone ([ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) decision 9)
    gives way to this path.
-8. **The direct script** (`kartograf script generate --direct`, ADR-063 decision 5 (c)). The `ATTRIBUTION.txt` of
+8. **The direct script** (`kartograf script generate --direct`, [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) decision 5 (c)). The `ATTRIBUTION.txt` of
    its target gets the plan's lines of the files it downloads, with `<date>` the UTC day the script runs: bash
    `date -u +%F`, PowerShell the UTC date in the invariant culture, put between the two parts of `date_parts`. Each
    line the file lacks is appended, as before.
-9. **The GUI** (`kartograf gui serve`, ADR-063 decision 9). The kit's `<nogat-sources>` strip of the plan is fed from
+9. **The GUI** (`kartograf gui serve`, [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) decision 9). The kit's `<nogat-sources>` strip of the plan is fed from
    the plan's `attribution` and `terms_notice`: the kit shows the short forms GK, SK and ZK on the strip and the full
    lines in its dialog. The GUI declares as `screenLines` only the lines equal to a source's registry text (CLMS,
    PGW: providers the table holds no row for). The position of `ATTRIBUTION.txt` has no footprint on the map.
@@ -139,7 +138,7 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of ADR-063 (c) merged
   `terms_notice` of a sidecar, which Kartograf never writes, and adds SG itself: nothing changes for it. Hydrograf
   fills its own G from Kartograf's metadata (`data_year`, `downloaded_at`, `extra.http.last_modified`) with the same
   `b.d.` (its ADR-085), so both write the same line for the same files.
-- A version sidecar is never rewritten (ADR-036): versions written before keep Kartograf's ASCII text in
+- A version sidecar is never rewritten ([ADR-036](../DECISIONS.md#adr-036-versioned-store)): versions written before keep Kartograf's ASCII text in
   `license.attribution`, and so does what Archiwista indexed of them. The reports recompute the line of a listed
   version from its sidecar's metadata (`file_lines`), so a report over old versions carries G, SG and Z all the same.
 - The registry's texts stay: `list-sources` and the plan's `sources[]` show the ASCII text of each source, which the
@@ -149,4 +148,4 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of ADR-063 (c) merged
   `ATTRIBUTION.txt` already there is always `replace` in the plan of a GUGiK or ČÚZK write.
 - Limitation of the direct script: a rerun on another day adds its own G or Z line instead of joining it with the
   earlier one.
-- The deviation DEV-20 leaves `CLAUDE.md`, the open question of PROGRESS is closed and E2-04 is done.
+- The deviation DEV-20 leaves `CLAUDE.md`, the open question is closed and E2-04 is done.

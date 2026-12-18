@@ -4,23 +4,30 @@ A ``TestClient`` of ``create_app`` with its files in ``tmp_path``: what the serv
 refuses (a run, a path, a local command), its problem documents in the language of
 ``Accept-Language``, the options of a query and of a body, the detached plan of a data
 command (``check_command`` replaced by a fake that returns a real plan), the limits
-per client and the daily totals, ``script generate``, a failure of the server and
-the access log. No request leaves the machine.
+per client and the daily totals, the uptime path ``/health`` (Nogat AGI-6.11), the
+kit's API page at ``/api/v1/docs/`` (Nogat AGI-6.12), ``script generate``, a failure
+of the server and the access log. No request leaves the machine.
 """
 
 import contextlib
 import dataclasses
+import hashlib
 import io
 import json
+import re
 from collections.abc import Callable, Iterator
+from importlib import resources
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urljoin
 
 import pytest
 from starlette.applications import Starlette
+from starlette.routing import Mount
 from starlette.testclient import TestClient
 
 import kartograf
+from kartograf._version import build_version
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.envelope import CommandResult, wrap
 from kartograf.messages import message
@@ -36,6 +43,32 @@ PROBLEM = "application/problem+json"
 PROXY = "127.0.0.1"
 VISITOR = "198.51.100.23"
 DOWNLOAD = "/api/v1/elevation/download"
+PACKAGED = resources.files("kartograf.server").joinpath("nogat")
+# SHA-256 of the API page's files in Nogat's design/kit/nogat-kit.json, kit 1.6.0
+API_PAGE_KIT = {
+    "nogat-api-docs.html": (
+        "fe84984972658377323e05506081d3f30555bf9e57d3e20cc94930ae85e15c21"
+    ),
+    "nogat-api-docs.js": (
+        "2997cc3b81eb13c6d32a8fa8900e25b3bc5a505f6c9b1ad172b378fb1dfbe236"
+    ),
+    "nogat-api-docs.css": (
+        "7591bfb94d0e336a727fbfc3c4227f49846323290891aa5497d3e8fee2dc5500"
+    ),
+}
+API_PAGE = (
+    ("/api/v1/docs/", "nogat-api-docs.html", "text/html; charset=utf-8"),
+    (
+        "/api/v1/docs/nogat-api-docs.js",
+        "nogat-api-docs.js",
+        "text/javascript; charset=utf-8",
+    ),
+    (
+        "/api/v1/docs/nogat-api-docs.css",
+        "nogat-api-docs.css",
+        "text/css; charset=utf-8",
+    ),
+)
 CHECK = f"{DOWNLOAD}?check=true"
 SCRIPT = "/api/v1/script/generate"
 SHEET = "N-34-130-D-d-2-4"
@@ -309,7 +342,16 @@ def test_local_command_route_is_forbidden_not_served(client, path):
 
 
 @pytest.mark.parametrize(
-    "path", ["/api/v1/nothing", "/api/v2/server", "/api/v1/elevation/download/x"]
+    "path",
+    [
+        "/api/v1/nothing",
+        "/api/v2/server",
+        "/api/v1/elevation/download/x",
+        "/api/v1/docs/other",
+        "/api/v1/docs/index.html",
+        "/docs",
+        "/redoc",
+    ],
 )
 def test_unknown_route_is_not_found_unknown_route(client, path):
     response = client.get(path)
@@ -722,6 +764,121 @@ def test_request_limit_counts_only_the_api(open_server):
     response = client.get("/api/v1/server")
 
     assert response.status_code == 200
+
+
+# --- the uptime path (Nogat AGI-6.11) ----------------------------------------------
+
+
+@pytest.mark.parametrize("prefix", ["", "/kartograf"])
+def test_health_answers_get_and_head_ok_never_stored(settings, prefix):
+    app = create_app(settings)
+    host = Starlette(routes=[Mount(prefix, app=app)]) if prefix else app
+
+    with TestClient(host, client=(VISITOR, 50000)) as client:
+        got = client.get(f"{prefix}/health")
+        head = client.head(f"{prefix}/health?probe=1")
+
+    for answer in (got, head):
+        assert answer.status_code == 200
+        assert answer.headers["cache-control"] == "no-store"
+        assert answer.headers["content-type"] == "application/json"
+    assert got.json() == {
+        "status": "ok",
+        "app": "kartograf",
+        "version": build_version(),
+    }
+    assert head.content == b""
+
+
+def test_health_is_neither_limited_nor_counted(open_server):
+    client = open_server({"request_limit": 1})
+
+    answers = [client.get("/health") for _ in range(50)]
+    answers += [client.head("/health") for _ in range(50)]
+    totals = _state(client).stats.snapshot()  # type: ignore[union-attr]
+    admitted = client.get("/api/v1/server")
+
+    assert {answer.status_code for answer in answers} == {200}
+    assert totals["visitors"] == 0
+    assert admitted.status_code == 200
+
+
+def test_health_reads_no_metadata_cache(open_server, tmp_path):
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("", encoding="utf-8")
+    client = open_server({"cache_path": blocker / "metadata.db"})
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+# --- the API page (Nogat AGI-6.12) -------------------------------------------------
+
+
+def _api_page_csp_is_self_only(csp: str) -> bool:
+    """Whether a CSP names no other origin, scheme or inline code."""
+    return "default-src 'self'" in csp and not re.search(r"[:*]|unsafe-", csp)
+
+
+@pytest.mark.parametrize("prefix", ["", "/kartograf"])
+def test_api_page_serves_the_kits_three_files_as_they_are(settings, prefix):
+    app = create_app(settings)
+    host = Starlette(routes=[Mount(prefix, app=app)]) if prefix else app
+    packaged = {path.name for path in PACKAGED.iterdir() if path.is_file()}
+
+    with TestClient(host, client=(VISITOR, 50000)) as client:
+        answers = [
+            (client.get(f"{prefix}{path}"), client.head(f"{prefix}{path}"), name, type_)
+            for path, name, type_ in API_PAGE
+        ]
+        document = client.get(urljoin(f"{prefix}/api/v1/docs/", "../openapi.json"))
+
+    assert packaged == set(API_PAGE_KIT)
+    for got, head, name, type_ in answers:
+        assert (got.status_code, head.status_code) == (200, 200)
+        assert got.content == PACKAGED.joinpath(name).read_bytes()
+        assert hashlib.sha256(got.content).hexdigest() == API_PAGE_KIT[name]
+        assert head.content == b""
+        for answer in (got, head):
+            assert answer.headers["content-type"] == type_
+            assert answer.headers["cache-control"] == "no-cache"
+            assert answer.headers["etag"] == got.headers["etag"]
+            assert _api_page_csp_is_self_only(answer.headers["content-security-policy"])
+    assert document.status_code == 200
+    assert not [path for path in document.json()["paths"] if "/docs" in path]
+
+
+@pytest.mark.parametrize("prefix", ["", "/kartograf"])
+def test_api_page_without_its_slash_is_a_relative_308(settings, prefix):
+    app = create_app(settings)
+    host = Starlette(routes=[Mount(prefix, app=app)]) if prefix else app
+
+    with TestClient(host, client=(VISITOR, 50000), follow_redirects=False) as client:
+        moved = [
+            client.get(f"{prefix}/api/v1/docs"),
+            client.head(f"{prefix}/api/v1/docs"),
+        ]
+
+    for answer in moved:
+        assert answer.status_code == 308
+        assert answer.headers["location"] == "docs/"
+        target = urljoin(str(answer.url), answer.headers["location"])
+        assert target == f"http://testserver{prefix}/api/v1/docs/"
+
+
+def test_api_page_file_is_revalidated_by_its_etag(client):
+    path = "/api/v1/docs/nogat-api-docs.js"
+    first = client.get(path)
+
+    kept = client.get(path, headers={"If-None-Match": first.headers["etag"]})
+    changed = client.get(path, headers={"If-None-Match": '"an-older-release"'})
+
+    assert (kept.status_code, kept.content) == (304, b"")
+    assert kept.headers["etag"] == first.headers["etag"]
+    assert kept.headers["cache-control"] == "no-cache"
+    assert (changed.status_code, changed.content) == (200, first.content)
 
 
 # --- the daily totals ------------------------------------------------------------

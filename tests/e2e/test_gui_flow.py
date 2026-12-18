@@ -182,10 +182,13 @@ def test_gui_sheet_picked_on_the_map_becomes_the_area(open_page):
 
     page.get_by_role("button", name="Arkusze widoku").click()
     expect(page.locator("#map-hint")).to_have_text("Kliknij arkusz, aby go wybrać.")
+    # The sheet itself under the click: its tile loaded, not only some tile of the view
     _until(
         page,
-        "window.kartograf.view.map"
-        ".queryRenderedFeatures({layers: ['sheets-fill']}).length",
+        "(() => { const map = window.kartograf.view.map;"
+        f" const point = map.project({SHEET_CENTRE});"
+        " return map.queryRenderedFeatures(point, {layers: ['sheets-fill']})"
+        f".some((feature) => feature.properties.unit === '{SHEET}'); }})()",
     )
     x, y = page.evaluate(
         "(() => { const map = window.kartograf.view.map;"

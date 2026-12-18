@@ -1,22 +1,23 @@
 # Kartograf: instructions for Claude Code
 
-Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE, ISRIC SoilGrids and EMODnet's bathymetry and coastline of the European seas (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG, the sea DTM and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
+Kartograf downloads official spatial data of Poland (GUGiK) and Czechia (CUZK), with Copernicus CORINE, ISRIC SoilGrids, EMODnet's bathymetry and coastline of the European seas and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their national registers (NMT/NMPT, orthophoto, LAZ, BDOT10k, SoilGrids, HSG, the sea DTM and more), and saves every file as a version in a store with a metadata sidecar. One command catalog drives the CLI `kartograf`, the Python library and the MCP server `kartograf-mcp`.
 
-Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/SCOPE.md](docs/SCOPE.md). Requirements are cited by ID (DEV, DOC, AGI, ERR, REL) from the [Nogat standard 1.0](https://github.com/Daldek/Nogat/tree/main/standards); this repository holds no copy of it (DEV-1.3).
+Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/SCOPE.md](docs/SCOPE.md). Requirements are cited by ID (DEV, DOC, AGI, ERR, REL, ECO) from the [Nogat standard](https://github.com/Daldek/Nogat/tree/main/standards) (1.9 with Nogat `v0.9.0`; the copies of its registry and schemas and their commits: [schemas/nogat/README.md](schemas/nogat/README.md)); this repository holds no copy of the text (DEV-1.3).
 
 ## Critical rules
 
-- **`v0.12.0` (2026-12-11) is released.** `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`); `v0.8.1`, `v0.8.2` (2026-11-18), `v0.9.0` (2026-11-25), with the catchments and gauging stations of CAMELS-PL (ADR-062), `v0.10.0` (2026-12-01), a member of Nogat `v0.7.0` with the GUI, plans and scripts of the plan `docs/plans/2026-11-24-kartograf-gui.md` (ADR-063: `script generate`, `kartograf server`, `kartograf gui serve`) and the provider lines G, SG and Z (ADR-064), `v0.10.1` (2026-12-03), a patch of Nogat `v0.7.1` with the regulamin at `terms.html` and the start page's Open Graph tags (ADR-063 errata 3 and 4), `v0.11.0` (2026-12-07), with the footprints of unit files as the boundaries of their units for Archiwista's map (ADR-065, a breaking change of the `file_footprint` cache), and `v0.12.0`, the member of Nogat `v0.8.0` with the group `sea` of EMODnet (ADR-067) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia (ADR-066), followed. The version of `develop` is still `0.12.0`, and opening the next `.dev0` is a release step for the author (REL-1.1).
+- **`v0.12.0` (2026-12-11) is released.** `v0.8.0` (2026-11-16) is a member of the first joint release of the ecosystem (Nogat release set `candidate-6`); `v0.8.1`, `v0.8.2` (2026-11-18), `v0.9.0` (2026-11-25), with the catchments and gauging stations of CAMELS-PL (ADR-062), `v0.10.0` (2026-12-01), a member of Nogat `v0.7.0` with the GUI, plans and scripts (ADR-063: `script generate`, `kartograf server`, `kartograf gui serve`) and the provider lines G, SG and Z (ADR-064), `v0.10.1` (2026-12-03), a patch of Nogat `v0.7.1` with the regulamin at `terms.html` and the start page's Open Graph tags (ADR-063 errata 3 and 4), `v0.11.0` (2026-12-07), with the footprints of unit files as the boundaries of their units for Archiwista's map (ADR-065, a breaking change of the `file_footprint` cache), and `v0.12.0`, the member of Nogat `v0.8.0` with the group `sea` of EMODnet (ADR-067) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia (ADR-066), followed. The version of `develop` is still `0.12.0`, and opening the next `.dev0` is a release step (REL-1.1).
+- Nogat `v0.9.0` (2026-12-13, release set `v0.9.0`, standard 1.9) takes `v0.12.0` unchanged as its member.
 - Python only from the project environment: `uv sync --locked --all-extras`, then `uv run ...` or `.venv/bin/python` (DEV-6.2, DEV-6.3).
 - `scripts/gate.sh` (ruff format, ruff check, mypy, offline tests with coverage, commit checks; also works from a worktree) is green before every commit (DEV-7.6). Tests are offline (`-m "not live"`, no network: `tests/conftest.py` fails a test that opens a socket); `live` tests only on purpose (DEV-10.1 to DEV-10.3).
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
-- Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the author's approval in the session: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
+- Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the maintainer's explicit approval: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
 - English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`, which folds the Polish letters to ASCII for the terminal (ADR-053 amendment 1); an f-string or a Polish literal outside the catalog is a defect.
 - Secrets only from environment variables. CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
 - Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`) and the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`). After a change of the catalog, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
-- A decision with alternatives is an ADR (`docs/decisions/NNNN-slug.md`, indexed in `docs/DECISIONS.md`). The change goes into `docs/CHANGELOG.md` in the same commit (DOC-7.2); `docs/PROGRESS.md` is updated before the last commit of a session (DEV-17.3).
+- A decision with alternatives is an ADR (`docs/decisions/NNNN-slug.md`, indexed in `docs/DECISIONS.md`). The change goes into `docs/CHANGELOG.md` in the same commit (DOC-7.2); the progress note, kept outside the repository (ECO-116), is updated at the end of a session (DEV-17.3).
 
 ## Rules for code
 
@@ -39,15 +40,15 @@ uv run ruff format . && uv run ruff check . && uv run mypy src tests
 uv run kartograf commands list --json     # run the CLI (python -m kartograf works too)
 ```
 
-Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): README, "Settings, directories and backup", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
+Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
 ## Rules for agents of other repositories
 
 For agents of Hydrograf, Archiwista, Retman, Obserwator and others that edit Kartograf:
 
 - change it only on a branch from `develop` (`feat/<topic>`, `fix/<topic>`), never on `develop` or `main`; no merge into them, no push to them, no tag;
-- no release entry (a new `## [x.y.z] - date` heading in `docs/CHANGELOG.md`, a new `__version__`, a tag) without the author's approval; describe the change under `## [Unreleased]` and in the commit;
-- before a tag the review is mandatory: `git log develop..<branch>`, the author reads the diff and `scripts/gate.sh` is green; the tag comes only after the author agrees;
+- no release entry (a new `## [x.y.z] - date` heading in `docs/CHANGELOG.md`, a new `__version__`, a tag) without the maintainer's approval; describe the change under `## [Unreleased]` and in the commit;
+- before a tag the review is mandatory: `git log develop..<branch>`, the maintainer reads the diff and `scripts/gate.sh` is green; the tag comes only after the maintainer agrees;
 - the machine interface of Kartograf: `AGENTS.md` and `llms.txt` (the guide for agents), `kartograf commands list --json` (commands, options, allowed values, examples), `--json` on every command (documents `kartograf-*/1`, errors `kartograf-error/1`, exit codes of the Nogat error registry) and the MCP server `kartograf-mcp` (`kartograf[mcp]`); described in `docs/USAGE.md` 8;
 - `AGENTS.md` and `llms.txt` are generated (`kartograf commands guide --format agents`, `--format llms`): do not edit them by hand; the rules for work on the code are in this file.
 
@@ -97,7 +98,6 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 
 | You need | Read |
 |---|---|
-| State, backlog, last session | `docs/PROGRESS.md` |
 | Scope, limits, roadmap to 1.0, dependencies | `docs/SCOPE.md` 2, 3, 4 |
 | Product requirements (BDOT10k layers, SoilGrids parameters, CORINE years) | `docs/PRD.md` |
 | Modules and layers; source descriptors and sidecar `kartograf-meta/1` | `docs/ARCHITECTURE.md` 2, 3.1, 3.2, 3.4 |
@@ -107,7 +107,7 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 | Command catalog, errors, MCP server; adding a command | ARCHITECTURE 4.11; ADR-046, ADR-049, ADR-052 |
 | Adding a source, a country, a provider or a collection product | ARCHITECTURE 5 |
 | Examples, results, campaigns, CLMS, known problems | `docs/USAGE.md` 1 to 7 |
-| Environment, variables, `nogat.toml`, MCP configuration | README; `.env.example`; USAGE 8.6, 9 |
+| Environment, variables, `nogat.toml`, MCP configuration | `.env.example`; USAGE 8.6, 9 |
 | Decisions and their errata (index at the top) | `docs/DECISIONS.md`, `docs/decisions/` |
 | Changes per release | `docs/CHANGELOG.md` |
 | The full list of options; the public API | `kartograf <group> <command> --help`, `kartograf commands list --json`; `kartograf.__all__` |
@@ -115,11 +115,11 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 
 ## Session workflow
 
-1. Start: read this file and `docs/PROGRESS.md`; `git status` and `git log --oneline -10`; confirm the branch; find the sections of SCOPE, ARCHITECTURE and PRD that the task touches; ask when something is unclear (DEV-17.1).
-2. A change of a public interface, or across several modules, starts with a plan in `docs/plans/YYYY-MM-DD-slug.md` that the author approves (DEV-17.4).
+1. Start: this file, the progress note, `git status`, `git log --oneline -10`. The progress note and the plans are kept outside the repository (ECO-116); the host's local agent configuration says where. Work on a topic branch from `develop` (DEV-3.1); confirm the branch; find the sections of SCOPE, ARCHITECTURE and PRD that the task touches; ask when something is unclear (DEV-17.1).
+2. A change of a public interface, or across several modules, starts with an approved plan (DEV-17.4); the plan is kept outside the repository (ECO-116).
 3. Write the test first for a defect (offline, a recorded answer as the fixture), then fix it; run the offline suite, because nothing else may break. A download defect: find the provider, then the shared transport (`transport/http.py`), not a retry in the provider.
 4. Commit in small steps, each with its documentation, after `scripts/gate.sh` is green; the CHANGELOG entry goes under `## [Unreleased]`.
-5. End: update `docs/PROGRESS.md` (state, what is in progress with file and context, the next steps) and commit it (DEV-17.3).
+5. End: update the progress note (state, what is in progress with file and context, the next steps; DEV-17.3) and the CHANGELOG (DOC-7.2).
 6. A need in another project is a GitHub issue there, labelled `request`; change only this repository (DEV-17.5).
 
 ## Cross-project context
@@ -129,10 +129,9 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 ## Deviations
 
 - DEV-7.3: mypy checks `tests/` with an override that allows unannotated test functions (`[[tool.mypy.overrides]]` for `tests.*` in `pyproject.toml`).
-- AGI-3.8, AGI-5.1: no `kartograf mcp`; the console script `kartograf-mcp` starts the server (ADR-052, decision 10; PROGRESS, Next 6).
-- AGI-4.1: the domain JSON Schemas are not published in `src/kartograf/schemas` (PROGRESS, Next 6).
+- AGI-3.8, AGI-5.1: no `kartograf mcp`; the console script `kartograf-mcp` starts the server (ADR-052, decision 10).
+- AGI-4.1: the domain JSON Schemas are not published in `src/kartograf/schemas`.
 - DEV-12.2: no `--verbose` and no `KARTOGRAF_LOG_LEVEL`; `--quiet`/`-q` drops the progress bar and the status lines of stdout, and `KARTOGRAF_DEBUG=1` lets every library record through and prints the traceback of an unexpected error.
 - DEV-12.4 to DEV-12.9: `kartograf server` keeps the logs of DEV-12 (`kartograf.server`, Nogat's `nogat_logging.py`); the CLMS Auth Proxy (`python -m kartograf.auth.proxy`, started by `kartograf.auth.AuthProxyClient` for a CORINE GeoTIFF download on 127.0.0.1) does not: it writes no `nogat-log/1` files and logs plain text to its stderr (`logging.basicConfig`), with the client address in its request lines.
-- DEV-2.1, ECO-005: `docs/research` and `docs/superpowers` are Polish records (PROGRESS, Next 26).
-- DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are the author's steps (PROGRESS, Next 3).
-- REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet (PROGRESS, Next 5).
+- DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are not in place yet.
+- REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet.

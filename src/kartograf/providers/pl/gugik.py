@@ -117,7 +117,7 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
     # WCS endpoints for NMT data (by vertical CRS) - 1m grid variants only.
     # KRON86 heights come as float32 GeoTIFF from the TIFF endpoint; EVRF2007
     # heights only as image/x-aaigrid from DigitalTerrainModel (its image/tiff is
-    # RGB) - docs/research/2026-10-11-wcs-cutouts/raport.md, point 1.
+    # RGB) - measured 2026-10-11.
     WCS_ENDPOINTS = {
         "KRON86": f"{BASE_URL}/wss/service/PZGIK/NMT/GRID1/WCS/"
         "DigitalTerrainModelFormatTIFF",
@@ -139,8 +139,7 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
     WCS_HEIGHT_FORMAT = {"KRON86": HEIGHT_GTIFF, "EVRF2007": HEIGHT_AAIGRID}
 
     # NMT 1 m sheet grid: step 1 m, pixel edges at k + 0.5 m - measured in 9
-    # regions of Poland and identical to the OpenData sheets
-    # (docs/research/2026-10-10-wcs-limits/raport.md, points 4 and 7).
+    # regions of Poland on 2026-10-10 and identical to the OpenData sheets.
     WCS_GRID: GridSpec | None = GridSpec(step=1.0, origin_x=0.5, origin_y=0.5)
     WCS_NATIVE_STEP: float | None = 1.0
 

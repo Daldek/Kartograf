@@ -4,9 +4,8 @@ Area requests go through ``transport/chunks.py`` (ADR-034) when the provider
 declares its result grid (``WCS_GRID``): the bbox is aligned OUTWARD to that grid
 and split into chunks above the chunk limits of the request format. Heights the
 server sends only as ``image/x-aaigrid`` (NMT EVRF2007, NMPT) are converted to
-float32 GeoTIFF per chunk (``transport/aaigrid.py``). Measurements:
-``docs/research/2026-10-10-wcs-limits/raport.md``,
-``docs/research/2026-10-11-wcs-cutouts/raport.md``.
+float32 GeoTIFF per chunk (``transport/aaigrid.py``). The limits below were
+measured live on 2026-10-10 and 2026-10-11.
 """
 
 from dataclasses import replace
@@ -73,7 +72,7 @@ class GugikWcsMixin:
     # image/x-aaigrid: ~20.5 B/px and ~20 s/Mpx, and the server stays silent before
     # the first byte longer for larger requests (1 Mpx: ~7 s, 4 Mpx: ~25 s) while
     # DEFAULT_TIMEOUT (30 s) is a read timeout - 1 Mpx keeps the first byte well
-    # within it (docs/research/2026-10-11-wcs-cutouts/raport.md, point 5). The
+    # within it (measured 2026-10-11). The
     # budget counts COVERAGE pixels: a result step coarser than the coverage
     # (NMPT 1 m from 0.5 m) reads (step / native)^2 coverage pixels per result
     # pixel. NMPT overrides the budget (GugikNmptProvider).
@@ -85,7 +84,7 @@ class GugikWcsMixin:
     # 2026-10-11 the first byte of NMPT (SCALEFACTOR, 1 Mpx of coverage) came after
     # 19-106 s and NMT 1 Mpx went past 30 s under load, while hangs without a byte
     # last 600-1200 s - an ASC chunk waits at least this long (s) for data, which
-    # still cuts a hang (report docs/research/2026-10-11-wcs-cutouts-live).
+    # still cuts a hang.
     WCS_ASC_READ_TIMEOUT = 120
 
     # Provided by the concrete providers.
@@ -139,8 +138,8 @@ class GugikWcsMixin:
         limits of the height format (ASC: ``WCS_CHUNK_LIMITS_AAIGRID``), counted
         in coverage pixels: when the server resamples (NMPT ``SCALEFACTOR``,
         NMT 1 m over a 0.5 m flight), an odd-sized request takes its middle row
-        and column from the neighbouring source pixel (live 2026-10-11,
-        ``docs/research/2026-10-11-wcs-cutouts-live``); even sizes give the
+        and column from the neighbouring source pixel (live 2026-10-11); even
+        sizes give the
         sheet content bit for bit. The orthophotomap at 0.25 m needs them too:
         an even number of 0.25 m pixels is a whole number of 0.1 m coverage
         pixels, and a fractional one gives a wrong grid or HTTP 400 (live

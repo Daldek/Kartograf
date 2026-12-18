@@ -3,8 +3,8 @@ Area requests split into chunks: align -> plan -> fetch and stitch (ADR-034).
 
 Consumers: CZ exportImage (``providers/cuzk/client.py``, budget 4 Mpx below the
 measured ~8 Mpx limit) and GUGiK WCS NMT 1 m (``providers/pl/wcs.py``, budget
-16 Mpx - a reliability budget, the server has no limit up to 100 Mpx;
-``docs/research/2026-10-10-wcs-limits/raport.md``). The module knows no services,
+16 Mpx - a reliability budget, the server has no limit up to 100 Mpx, measured
+2026-10-10). The module knows no services,
 URLs or CRSs: the caller supplies ``fetch(chunk, path)``.
 
 Chunks share one grid anchored at the NW corner of the aligned bbox and are cut on

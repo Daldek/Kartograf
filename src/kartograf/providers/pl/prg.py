@@ -9,8 +9,7 @@ without features (sea, abroad).
 Land mask (WCS cutouts, ADR-035): ``A00_Granice_panstwa`` minus
 ``W02_Morze_terytorialne_RP`` and ``W03_Morskie_wody_wewnetrzne``. ``BBOX``
 does not clip geometries (A00 is always the whole country, ~2 MB); W02/W03
-return no features away from the coast
-(``docs/research/2026-10-11-wcs-cutouts/raport.md``, point 6).
+return no features away from the coast (measured 2026-10-11).
 """
 
 import logging

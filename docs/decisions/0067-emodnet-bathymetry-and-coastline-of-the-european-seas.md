@@ -1,17 +1,16 @@
 # ADR-067: EMODnet's bathymetry and coastline of the European seas: the group `sea`
 
 **Date:** 2026-12-10
-**Status:** Accepted (step K1 of Nogat's plan `docs/plans/2026-12-09-koga.md`, approved by the author on 2026-12-10,
-decision 14: „EMODnet only, without national depth data”; the basin outline dropped for good by the author's
-decision 15 of the same day; developed on the branch `feat/emodnet`, released in 0.12.0)
+**Status:** Accepted (2026-12-10: the depth from EMODnet only, without national depth data; the basin outline dropped
+for good the same day; developed on the branch `feat/emodnet`, released in 0.12.0)
 **Standard:** Nogat 1.x: DEV-10.1 (offline tests on recorded answers), DEV-13.2 (every request through
-`transport/http.py`), DEV §20 (no `emodnet` line yet: decision 10), ADR-044 (no default that chooses the data),
-ADR-062 (the release default of a published data set)
+`transport/http.py`), DEV §20 (no `emodnet` line yet: decision 10), [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (no default that chooses the data),
+[ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (the release default of a published data set)
 
-**Context:** Koga, the regional hydrodynamic model of the Baltic (D-Flow FM) of the Nogat plan, needs the depth of
+**Context:** Koga, Nogat's regional hydrodynamic model of the Baltic (D-Flow FM), needs the depth of
 the sea and the coastline. Kartograf had neither: its sources were national (PL, CZ and the state territories of
-ADR-066) or global soil and land cover. The author decided (plan decision 14) that the depth comes from EMODnet
-only, without national depth data, and on 2026-12-10 (plan decision 15) that the outline of the Baltic's drainage
+[ADR-066](0066-state-territories-of-national-registers.md)) or global soil and land cover. It was decided that the depth comes from EMODnet
+only, without national depth data, and on 2026-12-10 that the outline of the Baltic's drainage
 basin is dropped: E-HYPE gives Koga the discharge at every river mouth, and a later comparison with Polish gauges
 uses the CAMELS-PL or PGW catchments. EMODnet Bathymetry publishes, read live on 2026-12-10:
 
@@ -70,7 +69,7 @@ tile would add GTSM's LAT-to-MSL offset to both.
 **Options:**
 
 1. Engine.
-   - A) Collection products (`download_collection`, a channel with parameters, ADR-042): the collection engines
+   - A) Collection products (`download_collection`, a channel with parameters, [ADR-042](../DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)): the collection engines
      select by country and unit, while a sea product is selected by a release, a vertical reference, a format and
      one of an area, a tile or a region; none of their channel kinds is an ERDDAP subset or a pinned ZIP member.
    - B) An own engine `download/sea.py` (chosen) that reuses the shared parts (`fetch` slots and versions,
@@ -98,7 +97,7 @@ tile would add GTSM's LAT-to-MSL offset to both.
 **Decision:**
 
 1. **The group `sea`** (`sea download`, `sea list-sources`; `download_sea`, `check_sea`, `validate_sea_request`;
-   keyword-only, ADR-044), two products of EMODnet only (plan decision 14): `bathymetry` (`eu.emodnet.bathymetry`,
+   keyword-only, [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)), two products of EMODnet only: `bathymetry` (`eu.emodnet.bathymetry`,
    `sea/eu_bathymetry`) and `coastline` (`eu.emodnet.coastline`, `sea/eu_coastline`), both under CC BY 4.0 with
    EMODnet's terms of use as the licence URL. One request writes one file. Engine option 1 B.
 2. **Releases pinned in a registry** (`kartograf.sources.sea`: `DTM_RELEASES`, `COASTLINE_RELEASES`). DTM 2024:
@@ -106,7 +105,7 @@ tile would add GTSM's LAT-to-MSL offset to both.
    `https://downloads.emodnet-bathymetry.eu/v12/{tile}_2024.{suffix}.zip`, the 58 European tiles, the files (LAT
    `nc`, `tif`, `asc`; MSL `msl`) and the lines. Coastline 2022: the URL, the ZIP's length and each member's path,
    size and CRC-32; coastline 2024 has a `refusal`. `--version` reads the newest release the registry reads
-   without it, as CAMELS-PL (ADR-062): the one exception to ADR-044 is extended to these releases, and the sidecar
+   without it, as CAMELS-PL ([ADR-062](0062-camels-pl-catchments-and-gauging-stations.md)): the one exception to [ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) is extended to these releases, and the sidecar
    names the release read. No request asks EMODnet for a newer release: a new release is a registry row, after its
    layout is checked.
 3. **A cutout** (`--bbox` or `--geometry`, option 2 B): the area's envelope in EPSG:4326 snapped out to the edges
@@ -124,7 +123,7 @@ tile would add GTSM's LAT-to-MSL offset to both.
    the range is a `DownloadError` `RANGE_UNSUPPORTED`: there is no whole-ZIP fallback (CAMELS-PL's), since the
    whole ZIP is 813 MB for one member of 189-200 MB. Release 2024 is refused with its reason (option 4 A); the
    OSM-derived coastline is not offered (option 4 C).
-6. **The vertical reference** (option 5): `--vertical-crs` is required (ADR-044), LAT, MSL or HAT by product and
+6. **The vertical reference** (option 5): `--vertical-crs` is required ([ADR-044](../DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)), LAT, MSL or HAT by product and
    selection. LAT is EPSG:5861 (EPSG has LAT only as a depth: the sidecar's `extra.vertical_reference` says the
    values are elevations, negative below it), MSL EPSG:5714, HAT EPSG:5872. A cutout is LAT, the reference of the
    ERDDAP grid. For Koga the bathymetry to use is the LAT grid, read knowing that in the Baltic its sources are
@@ -144,9 +143,9 @@ tile would add GTSM's LAT-to-MSL offset to both.
    and `read: range` of a coastline) and `extra.parent_request` for a cutout.
 10. **The lines.** Each sidecar's `license.attribution` (and `extra.attribution`, plans, reports and
     `ATTRIBUTION.txt` of a plain write) carries the release's citation and EMODnet's acknowledgement of data
-    products, until Nogat DEV §20 has an `emodnet` line (the author's decision; then the line replaces them).
-11. **No basin outline** (option 6, dropped for good by the author's decision of 2026-12-10, Nogat plan decision
-    15). No code, descriptor or licence of HydroBASINS or any basin product is added.
+    products, until Nogat DEV §20 has an `emodnet` line (then the line replaces them).
+11. **No basin outline** (option 6, dropped for good on 2026-12-10). No code, descriptor or licence of HydroBASINS
+    or any basin product is added.
 
 **Smoke, 2026-12-10.** Drogden cutout 12.55-12.85 E, 55.45-55.65 N: 288 x 192 cells, 1,394,220 B, label
 `2024-12-31`. Szczecin Lagoon 13.9-14.8 E, 53.6-54.0 N: 864 x 384 cells, 8,312,364 B. The coastline MSL by range
@@ -161,5 +160,5 @@ into the NetCDF's `history`, so two cutouts of one area differ in those bytes an
 at one of three levels, each file naming its release, DOI and vertical reference. A cutout is LAT only; MSL comes
 only as the 80 MB ESRI ASCII tiles, whose shift in the Baltic Koga has to judge (the German part of the Szczecin
 Lagoon needs BSH's datum before the parts are mixed). A new release of the DTM or the coastline is a registry row
-(and the cutout's ERDDAP id), with its citation; a new layout of the coastline ZIP is refused until then. Open,
-the author's: the `emodnet` line of Nogat DEV §20.
+(and the cutout's ERDDAP id), with its citation; a new layout of the coastline ZIP is refused until then. Open:
+the `emodnet` line of Nogat DEV §20.

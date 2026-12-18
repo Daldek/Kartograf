@@ -35,7 +35,7 @@ yllcorner/cellsize`, bez `NODATA_value`.
 
 Referencje z arkuszy OpenData (`*_sheet_values.npy`, float32 20 x 20,
 wiersze N->S), wyciete z arkuszy pobranych w pomiarze 2026-10-11
-(`docs/research/2026-10-11-wcs-cutouts/raport.md`) z tych samych okien:
+z tych samych okien:
 
 | Plik | Arkusz |
 |---|---|

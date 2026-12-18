@@ -1,8 +1,8 @@
 # ADR-051: Result envelope kartograf-result/1, outcome exit codes 10 and 11, error document on stderr
 
 **Date:** 2026-10-24
-**Status:** Accepted — amended by ADR-054 (`files[]` and `skipped[]` of the download reports); partly
-superseded by ADR-057 (decision 1: `check` of `exit_code_of`; decision 3: the units of
+**Status:** Accepted — amended by [ADR-054](0054-data-output-plain-mode-store-and-default-root.md) (`files[]` and `skipped[]` of the download reports); partly
+superseded by [ADR-057](0057-projects-move-to-archiwista.md) (decision 1: `check` of `exit_code_of`; decision 3: the units of
 `download_project` and of the project checks)
 
 **Context:** The Nogat standard 1.0 gives every tool one answer shape (AGI-4.2): the
@@ -20,7 +20,7 @@ without a migration (ECO-020).
   and two project documents would each carry the envelope keys, and the schema of the
   envelope (`schemas/nogat/result-1.schema.json`) could not be validated as one document.
 - One envelope module that wraps the unchanged domain documents (chosen): the documents of
-  ADR-046 keep their schemas and keys, the envelope is built from them in one place.
+  [ADR-046](../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) keep their schemas and keys, the envelope is built from them in one place.
 
 **Decision:**
 1. **Module `kartograf.envelope`.** `CommandResult` is a `Document` (`kartograf-result/1`,
@@ -30,7 +30,7 @@ without a migration (ECO-020).
    check=)` builds it, `exit_code_of(document, check=)` is the exit code of the CLI.
 2. **Status.** It follows the verdict `ok` of the domain document: `ok`; `partial` when
    `ok` is false and a unit succeeded; `failed` when `ok` is false and none did. The exit
-   codes are `kartograf._errors.OUTCOMES` (0, 10, 11), now in the table of USAGE 9.3. A
+   codes are `kartograf._errors.OUTCOMES` (0, 10, 11), now in the table of [USAGE](../USAGE.md) 9.3. A
    document with no verdict is `ok` with no items; a document with a verdict that has no
    reader in `envelope._READERS` is a `TypeError` (dispatch is by type, and a test checks that
    every document of the package with `ok` has a reader). `cancelled` is never produced: a
@@ -52,8 +52,8 @@ without a migration (ECO-020).
    no failed unit gets one synthetic `internal_error` item (the schema wants one).
 4. **A partial success that stays `ok`.** `--country auto` with one country down while the
    other succeeded is `ok: true` in the report (A3-2); its failed country is a notice, not an
-   item, and the status is `ok`. Making it `partial` is a decision for the author (PROGRESS,
-   open question about the same case in a project).
+   item, and the status is `ok`. Whether it should be `partial` is an open question, as is the same case in
+   a project.
 5. **CLI.** `emit_result(command, document, check=)` prints the envelope and returns 0, 10
    or 11; text mode returns the same codes. `emit_error` writes the document as the last line
    of stderr, compact and ASCII (`error_line`: a character outside ASCII is a JSON escape,
@@ -69,11 +69,11 @@ without a migration (ECO-020).
 **Consequences:** Consumers read the document of a command from `result` (Retman and
 Archiwista read `run_command(...).result`), branch on `status` and the exit codes 10 and 11
 instead of `ok` and 1, and read the error document from the last line of stderr instead of
-stdout (and from `structuredContent` with `isError` in MCP). The documents of ADR-046 are
+stdout (and from `structuredContent` with `isError` in MCP). The documents of [ADR-046](../DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) are
 unchanged except for the notice key (`text` is `message`), `TaskResult.code` and `.reason`,
 and `failed` in `kartograf-availability/1`. `notices` are in the envelope and in the result
 (the same list). AGI-2.1 asks `run`, `check` and `validate` for every command; they stay
 data commands only (the twelve of `kartograf.commands`), a known gap for the catalog step.
 
-**Erratum 1 (2026-10-25, ADR-052 erratum 1):** the gap is closed in part: `run_command`, `check_command`
+**Erratum 1 (2026-10-25, [ADR-052](0052-command-catalog-documents-and-mcp-server.md) erratum 1):** the gap is closed in part: `run_command`, `check_command`
 and `validate_command` take every command of the catalog.

@@ -1,19 +1,19 @@
 # ADR-065: Unit files are outlined by their unit
 
 **Date:** 2026-12-06
-**Status:** Accepted (requested by the author on 2026-12-06 for Archiwista's map; developed on the branch
-`feat/unit-outlines`, merged into `develop` and released in 0.11.0 on the author's approval of 2026-12-06); amends ADR-045 (`file_footprint`: `Footprint.unit` and
+**Status:** Accepted (2026-12-06, for Archiwista's map; developed on the branch
+`feat/unit-outlines`, merged into `develop` and released in 0.11.0); amends [ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista) (`file_footprint`: `Footprint.unit` and
 `Footprint.outline`, a cache of `UnitExtent`, the store's boundary packages)
 **Standard:** Nogat 1.x: AGI-7.1 (the consumer reads `kartograf.__all__` only), DEV-10.1 (offline tests on recorded
 answers), DEV-13.2 (the index queries go through `transport/http.py`)
 
-**Context:** Archiwista draws the footprint of each file of a store on its map from `file_footprint` (ADR-045), which
+**Context:** Archiwista draws the footprint of each file of a store on its map from `file_footprint` ([ADR-045](../DECISIONS.md#adr-045-public-store-reading-api-for-archiwista)), which
 gives envelopes only: `Footprint(native, wgs84, source)`. A file of one administrative unit - a BDOT10k GeoPackage of a
 county (slot `teryt/<code>.gpkg`, its envelope from the GeoPackage header, `gpkg_contents`), the other `teryt/` packages
 of GUGiK, a ČÚZK file of a cadastral territory (slot `ku/`) - is drawn as a rectangle, which on a map of neighbouring
-counties covers parts of its neighbours. On 2026-12-06 the author asked that such files show the boundary of their
+counties covers parts of its neighbours. Such files should show the boundary of their
 unit. Archiwista may not compute footprints itself (it uses `kartograf.__all__` only), so the boundary has to come from
-`file_footprint`. Archiwista's agent measured on the author's store (56 BDOT10k counties, the 377 MB PRG package on a
+`file_footprint`. Archiwista's agent measured on a test store (56 BDOT10k counties, the 377 MB PRG package on a
 share): the header envelopes of the GeoPackages match the PRG county envelopes within about 13 m (IoU ≥ 0.999); reading
 all 380 counties of `A02_Granice_powiatow` takes 0.25 s, one county by an attribute filter 0.29 s, simplifying a county
 about 8 ms; RUIAN's `KATUZE_P` holds 13,073 KUs in 119 MB.
@@ -63,7 +63,7 @@ about 8 ms; RUIAN's `KATUZE_P` holds 13,073 KUs in 119 MB.
    the store do not know also when the header gives the envelope, and its `DownloadError` and `ParseError` propagate as
    before.
 5. **The store's package.** The root of the entry's store follows from the depth of its path (kind, segment and
-   hierarchy; ARCHITECTURE 3.3). The packages are the standard paths `boundaries/pl_prg_shp/country/pl.zip` (member
+   hierarchy; [ARCHITECTURE 3.3](../ARCHITECTURE.md#33-canonical-data-layout)). The packages are the standard paths `boundaries/pl_prg_shp/country/pl.zip` (member
    `A02_Granice_powiatow.shp` for a 4-digit code, `A01_Granice_wojewodztw.shp` for a 2-digit one, field `JPT_KOD_JE`,
    EPSG:4258 by its `.prj`) and `boundaries/cz_ruian_shp/country/cz.zip` (`1/KATUZE_P.shp`, field `KOD`, EPSG:5514), read
    through GDAL's `/vsizip/` (pyogrio), never extracted. A PRG layer is read whole once; of `KATUZE_P` the codes are
@@ -83,9 +83,8 @@ about 8 ms; RUIAN's `KATUZE_P` holds 13,073 KUs in 119 MB.
    nothing on it.
 
 **Consequences:**
-- Archiwista draws a county or a KU as its boundary. On the author's store every entry of the 56 BDOT10k counties gets
-  its county from the store's PRG package without network (the plan `docs/plans/2026-12-06-unit-outlines.md`,
-  Results).
+- Archiwista draws a county or a KU as its boundary. On the test store every entry of the 56 BDOT10k counties gets
+  its county from the store's PRG package without network.
 - `Footprint` grows two fields with defaults, and its equality compares the outline. `cache` holds `UnitExtent`: a
   consumer's cache of `BBox` is dropped (Archiwista starts a new cache file).
 - With `network=True` a unit file whose header gives the envelope may query the index for its outline (once per unit,
