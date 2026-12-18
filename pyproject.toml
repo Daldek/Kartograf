@@ -66,6 +66,7 @@ kartograf = [
     "_data/release_citations.json",
     "_data/camels_fixture.json",
     "gui/web/**/*",
+    "server/nogat/*",
 ]
 
 [tool.setuptools.dynamic]
