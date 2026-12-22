@@ -1,0 +1,3654 @@
+{
+  "programs": [
+    {
+      "commands": [
+        {
+          "name": "boundaries",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "boundaries download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "ee",
+                "fi",
+                "lt",
+                "lv",
+                "pl",
+                "sk"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--level",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "addresses",
+                "admin",
+                "geomorphology",
+                "special"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "boundaries list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "addresses",
+                "admin",
+                "geomorphology",
+                "special"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cache",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cache clear",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cache path",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cache stats",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cadastre",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "cadastre download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--ku",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "map",
+                "prices"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "cadastre list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "map",
+                "prices"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands format",
+          "options": [
+            {
+              "default": null,
+              "name": "--command",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands guide",
+          "options": [
+            {
+              "choices": [
+                "agents",
+                "agents-md-block",
+                "llms"
+              ],
+              "default": "agents",
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inject",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands parse",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--line",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands schema",
+          "options": [
+            {
+              "default": null,
+              "name": "--command",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--form",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "config",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "config show",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "elevation",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "elevation availability",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--details",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--max-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--min-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "choices": [
+                "laz",
+                "nmpt",
+                "nmt"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "elevation download",
+          "options": [
+            {
+              "default": false,
+              "name": "--all-campaigns",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--cutout",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--full-sheet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--horizontal-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--max-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--min-density",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--min-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--model",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "contours",
+                "laz",
+                "nmpt",
+                "nmt"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1992",
+                "2000"
+              ],
+              "default": null,
+              "name": "--sheet-system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--vertical-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 4,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "elevation list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "contours",
+                "laz",
+                "nmpt",
+                "nmt"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "geodesy",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "geodesy download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--network",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "control",
+                "geoid"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "geodesy list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "control",
+                "geoid"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "gui",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "gui serve",
+          "options": [
+            {
+              "default": "127.0.0.1",
+              "name": "--host",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-browser",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 8065,
+              "name": "--port",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "hydro",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "hydro download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layers",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "camels",
+                "network",
+                "pgw"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "hydro list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "camels",
+                "network",
+                "pgw"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "imagery",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "imagery download",
+          "options": [
+            {
+              "default": false,
+              "name": "--all-campaigns",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--coverage",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--cutout",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--direction",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--full-sheet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2180"
+              ],
+              "default": null,
+              "name": "--horizontal-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--max-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--min-year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "intensity",
+                "oblique-orto",
+                "orto",
+                "true-orto"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1992",
+                "2000"
+              ],
+              "default": null,
+              "name": "--sheet-system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 4,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "imagery list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "intensity",
+                "oblique-orto",
+                "orto",
+                "true-orto"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "kartograf",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "landcover",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "landcover download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "GML",
+                "GPKG",
+                "SHP"
+              ],
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:3045",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--horizontal-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--keep-raw",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layers",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bdoo",
+                "bdot10k",
+                "corine",
+                "data250",
+                "data50",
+                "zabaged"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "landcover list-layers",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bdoo",
+                "bdot10k",
+                "corine",
+                "data250",
+                "data50",
+                "zabaged"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "landcover list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bdoo",
+                "bdot10k",
+                "corine",
+                "data250",
+                "data50",
+                "zabaged"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "maps",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "maps download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "topographic"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet-system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "maps list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "topographic"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "models3d",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "models3d download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lod",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "buildings",
+                "mesh",
+                "trees"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "models3d list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "buildings",
+                "mesh",
+                "trees"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "names",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "names download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "auto",
+                "cz",
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--horizontal-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "geographic",
+                "world"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 1,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "names list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "geographic",
+                "world"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "script",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "script generate",
+          "options": [
+            {
+              "default": null,
+              "name": "--command",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--direct",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bash",
+                "powershell"
+              ],
+              "default": null,
+              "name": "--shell",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--target",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sea",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sea download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bathymetry",
+                "coastline"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--region",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--tile",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--vertical-crs",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sea list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bathymetry",
+                "coastline"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "server",
+          "options": [
+            {
+              "default": "127.0.0.1",
+              "name": "--host",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 8065,
+              "name": "--port",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sheet",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sheet find",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:4326"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1992",
+                "2000"
+              ],
+              "default": null,
+              "name": "--sheet-system",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sheet parse",
+          "options": [
+            {
+              "default": false,
+              "name": "--children",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--descendants",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--hierarchy",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "sheet",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "soil",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "soil download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--depth",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--property",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--stat",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "soil hsg",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": "EPSG:2180",
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--depth",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--depth-rule",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--summary",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--upgrade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "soil list-layers",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "soil list-sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "soil"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store",
+          "options": [
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store entries",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--segment",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store init",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store overview",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store sidecar",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "kartograf"
+    },
+    {
+      "commands": [
+        {
+          "name": "kartograf-mcp",
+          "options": [
+            {
+              "default": [],
+              "name": "--allow-dir",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--allow-writes",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cache-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-cache",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--tools",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "kartograf-mcp"
+    }
+  ],
+  "schema": "kartograf-cli/1"
+}
