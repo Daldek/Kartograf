@@ -1,0 +1,62 @@
+{
+  "keys": {
+    "CLMS_CREDENTIALS": {
+      "secret": true
+    },
+    "cache_dir": {
+      "default": "<cache_dir>",
+      "secret": false
+    },
+    "data_dir": {
+      "default": "<data_dir>",
+      "secret": false
+    },
+    "debug": {
+      "default": false,
+      "secret": false
+    },
+    "index_max_age": {
+      "default": 86400,
+      "secret": false
+    },
+    "lang": {
+      "default": "pl",
+      "secret": false
+    },
+    "plan_limit": {
+      "default": 20,
+      "secret": false
+    },
+    "plan_max_units": {
+      "default": 500,
+      "secret": false
+    },
+    "plan_window": {
+      "default": 600,
+      "secret": false
+    },
+    "request_limit": {
+      "default": 300,
+      "secret": false
+    },
+    "request_window": {
+      "default": 60,
+      "secret": false
+    },
+    "root": {
+      "default": "<data_dir>/kartograf",
+      "secret": false
+    },
+    "state_dir": {
+      "default": "<state_dir>",
+      "secret": false
+    },
+    "trusted_proxies": {
+      "default": [
+        "127.0.0.1"
+      ],
+      "secret": false
+    }
+  },
+  "schema": "kartograf-config/1"
+}
