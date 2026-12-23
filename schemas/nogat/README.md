@@ -15,7 +15,7 @@ Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
   description no longer refers to plans): `nogat-server/1`, what a server answers at
   `GET /api/v1/server` (ADR-063).
 - `scripts/nogat_interface.py` (Nogat `standards/reference/nogat_interface.py`, commit
-  `91251e6` of Nogat's stage-3 plan branch): the readers and the writer of `interface/`
+  `cbc2ece` of Nogat's stage-3 plan branch): the readers and the writer of `interface/`
   (AGI-4.5) that `scripts/generate_interface.py` uses.
 
 Standard 1.9 (Nogat `v0.9.0`) differs from these copies only in the registry's
