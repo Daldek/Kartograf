@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from typing import Final, Literal, Protocol, get_args
 from urllib.parse import urlsplit
 
+from kartograf._install import requirement
 from kartograf._version import build_version
 from kartograf.attribution import ATTRIBUTION_FILE, date_parts
 from kartograf.cache.metadata import MetadataCache
@@ -71,8 +72,6 @@ SHELLS: Final[tuple[Shell, ...]] = get_args(Shell)
 """The shells a script is written for (``--shell``)."""
 ScriptKind = Literal["kartograf", "direct"]
 
-REPOSITORY: Final = "https://github.com/Daldek/Kartograf.git"
-"""The repository whose released tag a Kartograf script installs."""
 UV_GUIDE: Final = "https://docs.astral.sh/uv/getting-started/installation/"
 """The installation guide of uv, which a Kartograf script names when uv is missing."""
 PLANNED_LINES: Final[Mapping[str, tuple[str, str]]] = {
@@ -481,7 +480,7 @@ def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
     text = writer.kartograf(
         header,
         version=version,
-        pin=f"kartograf @ git+{REPOSITORY}@v{version}",
+        pin=requirement(version),
         keys=keys,
         arguments=_arguments(call, line),
     )

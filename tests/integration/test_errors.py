@@ -288,7 +288,8 @@ def test_missing_dependency_error_names_the_install_command():
         "code": "missing_dependency",
         "title": "Missing optional dependency",
         "message": "the MCP server needs the mcp package",
-        "hint": 'uv add "kartograf[mcp]"',
+        "hint": 'uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git'
+        f'@v{kartograf.__version__}"',
         "details": {"extra": "mcp"},
         "exit_code": 6,
     }

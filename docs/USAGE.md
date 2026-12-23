@@ -3994,7 +3994,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --max-year) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
-| `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint names the install command (uv add "kartograf[mcp]") |
+| `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option) and a command it does not serve (not_served) |
 | `not_found` | - | `NotFoundError` | 3 | kartograf server has no route of that path (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
@@ -4019,9 +4019,11 @@ stays empty.
 `forbidden` and `missing_dependency` belong to the MCP server: `ForbiddenError` is a path
 outside the directories of `--allow-dir` (`details.option`, `details.path` and
 `details.allowed` name it) and `MissingDependencyError` is a missing `mcp` package
-(`details.extra` is `mcp`, the hint is `uv add "kartograf[mcp]"`; `kartograf-mcp` ends with
-exit code 6 and the document as the last line of stderr). The library functions and the CLI
-never raise them.
+(`details.extra` is `mcp`, the hint is the command that installs it from the release tag of
+the running version,
+`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
+`kartograf-mcp` ends with exit code 6 and the document as the last line of stderr). The
+library functions and the CLI never raise them.
 
 **Cancellation in the CLI (Ctrl-C, SIGTERM).** Both signals act the same way: the command
 stops the transfer, removes the working directory of its write
@@ -4245,8 +4247,8 @@ pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.
 checkout: `uv sync --locked --all-extras` includes `mcp`). `import kartograf` and the CLI work
 without `mcp`; the script `kartograf-mcp` is always installed, and without the SDK it ends with
 the exit code 6 (`missing_dependency`):
-the last line of stderr is the `kartograf-error/1` document with the hint
-`uv add "kartograf[mcp]"`, stdout stays empty.
+the last line of stderr is the `kartograf-error/1` document with the command that installs the
+extra as its hint, stdout stays empty.
 
 **Client configuration.** Claude Code:
 

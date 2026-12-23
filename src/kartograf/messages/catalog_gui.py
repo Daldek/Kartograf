@@ -18,8 +18,8 @@ MESSAGES = {
         "127.0.0.1:8065 do Ctrl+C albo SIGTERM i otwiera stronę w przeglądarce, chyba "
         "że podano --no-browser. Strona składa komendę danych, pokazuje jej plan i "
         "daje jej linię oraz skrypty; planuje przez sieć i nigdy nie zapisuje danych. "
-        "Wymaga dodatku gui (pip install 'kartograf[gui]'). Rekord start na stderr "
-        "podaje adres; --json: dokument kartograf-gui/1 po zatrzymaniu.",
+        "Wymaga dodatku gui. Rekord start na stderr podaje adres; --json: dokument "
+        "kartograf-gui/1 po zatrzymaniu.",
     ),
     "serve_rule": Text(
         "On an address beyond this computer, anyone who reaches it can use the page "
