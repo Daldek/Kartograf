@@ -31,6 +31,11 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and a log record written with `exc_info=False` is no longer lost. No document changes.
 - The examples of the catalog, the OpenAPI document, the MCP server and the guide for agents name
   stores under `/srv/data` (DOC-1.9).
+- Install commands are exact (Nogat REL-5.1): the hint of `missing_dependency` gives the Git address
+  with the release tag of the running version,
+  `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`, and
+  `AGENTS.md` and `llms.txt` ask for a release tag instead of the default branch.
+  `tests/contract/test_install_commands.py` reads every install command.
 
 ## [0.14.0] - 2026-12-23
 

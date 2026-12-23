@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from kartograf._errors import BY_CODE
+from kartograf._install import install_command
 from kartograf.messages import Lang, localize, message
 from kartograf.serialization import encode
 
@@ -818,8 +819,8 @@ class MissingDependencyError(KartografError):
     Attributes
     ----------
     extra : str, optional
-        Name of the extra (``mcp``); without a ``hint`` the hint is ``uv add
-        "kartograf[<extra>]"``.
+        Name of the extra (``mcp``); without a ``hint`` the hint is the command that
+        installs it from the release tag of this version.
 
     Examples
     --------
@@ -833,7 +834,7 @@ class MissingDependencyError(KartografError):
         self, message: str, *, extra: str | None = None, hint: str | None = None
     ) -> None:
         if hint is None and extra is not None:
-            hint = f'uv add "kartograf[{extra}]"'
+            hint = install_command(extra)
         super().__init__(message, hint=hint)
         self.extra = extra
 

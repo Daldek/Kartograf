@@ -487,6 +487,7 @@ from `kartograf`; a signature change = a breaking change in the [CHANGELOG](CHAN
 ```
 kartograf/
 ├── __init__.py          # Public API (BBox, SheetParser, DownloadManager, providers, ...)
+├── _install.py         # install_command() — the exact command of an extra, by release tag
 ├── _version.py         # build_version() — dev version identifier (git, lazy)
 ├── __main__.py          # `python -m kartograf` = the `kartograf` script (cli.commands.main)
 ├── py.typed             # PEP 561 marker: the consumer's mypy sees the library's types

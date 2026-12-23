@@ -199,7 +199,7 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         6,
         "an optional extra is not installed (kartograf[mcp] for the MCP server); "
-        'the hint names the install command (uv add "kartograf[mcp]")',
+        "the hint is the install command, with the release tag of this version",
     ),
     ErrorCodeSpec(
         "ForbiddenError",

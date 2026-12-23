@@ -800,7 +800,7 @@ def create_server(
         ``cache=True`` or a relative directory in ``allow_dirs``
         (``option`` names the argument).
     MissingDependencyError
-        The ``mcp`` package is not installed (hint: ``uv add "kartograf[mcp]"``).
+        The ``mcp`` package is not installed (the hint is the install command).
     """
     check_config()  # unusable settings stop the server instead of being ignored
     chosen = None if families is None else check_families(families)
