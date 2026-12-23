@@ -35,7 +35,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with the release tag of the running version,
   `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`, and
   `AGENTS.md` and `llms.txt` ask for a release tag instead of the default branch.
-  `tests/contract/test_install_commands.py` reads every install command.
+  The README and USAGE install the release 0.14.0, no longer 0.12.0.
+  `tests/contract/test_install_commands.py` reads every install command and compares the tag of
+  both documents with the version.
 
 ## [0.14.0] - 2026-12-23
 

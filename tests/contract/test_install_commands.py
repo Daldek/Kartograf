@@ -113,3 +113,11 @@ def test_the_hint_of_a_missing_extra_is_an_exact_command(extra: str) -> None:
         f'@v{kartograf.__version__}"'
     )
     assert problems(hint) == []
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/USAGE.md"])
+def test_a_document_installs_the_running_release(name: str) -> None:
+    """A release raises the tag here with ``__version__``."""
+    tags = re.findall(r"/Daldek/Kartograf\.git@v([\d.]+)", _text(ROOT / name))
+
+    assert set(tags) == {kartograf.__version__}
