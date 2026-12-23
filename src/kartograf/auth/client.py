@@ -21,6 +21,9 @@ import requests
 
 logger = logging.getLogger(__name__)
 
+# The header of a POST that carries the key of the running proxy
+KEY_HEADER = "X-Kartograf-Proxy-Key"
+
 # Proxy startup timeout
 PROXY_STARTUP_TIMEOUT = 10  # seconds
 PROXY_HEALTH_CHECK_INTERVAL = 0.2  # seconds
@@ -58,6 +61,8 @@ class AuthProxyClient:
     # already running child instead of starting a second proxy.
     _proxy_process: subprocess.Popen[str] | None = None
     _proxy_port: int | None = None
+    # The key of the running child, which it asks of every POST.
+    _proxy_key: str | None = None
     # Why the proxy has no credentials although a source is configured (the
     # ``credentials_error`` of its last health check: a text, never a secret).
     _credentials_error: str | None = None
@@ -151,21 +156,24 @@ class AuthProxyClient:
             )
             AuthProxyClient._stderr_thread.start()
 
-            # Read the port in a thread: a child that never prints it (and
-            # never exits) would otherwise block this call forever.
-            port_line: list[str] = []
+            # Read the port and the key in a thread: a child that never prints
+            # them (and never exits) would otherwise block this call forever.
+            first_lines: list[str] = []
             reader = threading.Thread(
-                target=lambda: port_line.append(stdout.readline()),
+                target=lambda: first_lines.extend(
+                    (stdout.readline(), stdout.readline())
+                ),
                 daemon=True,
             )
             reader.start()
             reader.join(PROXY_STARTUP_TIMEOUT)
 
-            if reader.is_alive() or not port_line or not port_line[0].strip():
+            if reader.is_alive() or len([x for x in first_lines if x.strip()]) < 2:
                 self._fail_proxy("Proxy did not output port number")
                 return False
 
-            AuthProxyClient._proxy_port = int(port_line[0].strip())
+            AuthProxyClient._proxy_port = int(first_lines[0].strip())
+            AuthProxyClient._proxy_key = first_lines[1].strip()
             logger.info(f"Auth proxy started on port {self._proxy_port}")
 
             # Wait for proxy to be ready
@@ -252,6 +260,11 @@ class AuthProxyClient:
         if self._proxy_port:
             return f"http://127.0.0.1:{self._proxy_port}"
         return None
+
+    @staticmethod
+    def _key_header() -> dict[str, str]:
+        """Return the header with the key of the running proxy."""
+        return {KEY_HEADER: AuthProxyClient._proxy_key or ""}
 
     def is_available(self) -> bool:
         """
@@ -340,6 +353,7 @@ class AuthProxyClient:
                     "headers": headers or {},
                     "payload": payload,
                 },
+                headers=self._key_header(),
                 timeout=120,
             )
             if resp.status_code == 200:
@@ -391,6 +405,7 @@ class AuthProxyClient:
             resp = self._session.post(
                 f"{self.proxy_url}/download",
                 json={"url": url},
+                headers=self._key_header(),
                 timeout=300,
                 stream=True,
             )

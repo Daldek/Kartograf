@@ -41,6 +41,12 @@ MESSAGES = {
         "wartość musi być adresami albo sieciami IP (127.0.0.1, 192.0.2.0/24), listą "
         "TOML albo oddzielone przecinkami",
     ),
+    "not_names": Text(
+        "the value must be host names (kartograf.example.org), a TOML list or joined "
+        "by commas",
+        "wartość musi być nazwami hostów (kartograf.example.org), listą TOML albo "
+        "oddzielone przecinkami",
+    ),
     "setting_error": Text("{name} {key}: {error}", "{name} {key}: {error}"),
     "file_unusable": Text(
         "The settings file {path} cannot be used: {error}",

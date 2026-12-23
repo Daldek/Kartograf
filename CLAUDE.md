@@ -78,6 +78,7 @@ hydrology/         hsg.py: hydrologic soil groups from SoilGrids
 store.py           read API of the store (iter_store, read_sidecar, ...); store_*.py documents
 stored_command.py  command_for_file: the command that selects a stored file again (KB-6)
 script.py          generate_script: the bash/PowerShell script of a data command (ADR-063 decision 5)
+bounds.py          what one call of the server may use (sheets, requests, time); answers in memory
 cache/  auth/      metadata cache (SQLite WAL); CLMS Auth Proxy
 mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGENTS.md, llms.txt
 server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,

@@ -19,10 +19,14 @@ import math
 import threading
 import time
 from collections.abc import Callable, Iterable
+from typing import Final
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
-__all__ = ["RateLimiter", "client_address", "networks"]
+_IPV6_PREFIX: Final = 64
+"""The network of an IPv6 address counted as one client: what one subscriber gets."""
+
+__all__ = ["RateLimiter", "client_address", "client_key", "networks"]
 
 
 def networks(addresses: Iterable[str]) -> tuple[Network, ...]:
@@ -68,8 +72,27 @@ def client_address(
     return hops[0] if hops else address
 
 
+def client_key(address: str) -> str:
+    """Return who a limit counts: an IPv4 address, or the /64 of an IPv6 one.
+
+    An IPv4 address written as IPv6 (``::ffff:192.0.2.1``) is that IPv4 address; a
+    text that is no address stays as it is.
+    """
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(ip, ipaddress.IPv4Address):
+        return str(ip)
+    if ip.ipv4_mapped is not None:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((int(ip), _IPV6_PREFIX), strict=False))
+
+
 class RateLimiter:
-    """A window of ``window_s`` per client address, from its first counted request.
+    """A window of ``window_s`` per client, from its first counted request.
+
+    A client is what ``client_key`` makes of its address.
 
     An address that has made ``limit`` requests in its window waits for the window's
     end. Addresses are forgotten as soon as their window ends (the oldest first), so
@@ -116,12 +139,13 @@ class RateLimiter:
             ``None`` when the request is within the limit; else the whole seconds
             until the address's window ends (at least 1), the ``Retry-After``.
         """
+        client = client_key(address)
         with self._lock:
             now = self._clock()
             self._purge(now)
-            window = self._windows.get(address)
+            window = self._windows.get(client)
             if window is None:
-                self._windows[address] = [now, 1]
+                self._windows[client] = [now, 1]
                 return None
             if window[1] >= self.limit:
                 return max(1, math.ceil(window[0] + self.window_s - now))

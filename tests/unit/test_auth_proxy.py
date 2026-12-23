@@ -17,7 +17,10 @@ import pytest
 import requests
 import urllib3
 
+from kartograf.auth.client import KEY_HEADER
 from kartograf.auth.proxy import CLMSCredentials, ProxyHandler, run_server
+
+KEY = "key-of-this-start"
 
 
 @pytest.fixture(autouse=True)
@@ -270,12 +273,13 @@ class TestProxyHandlerEndpoints:
         """Create a mock ProxyHandler for testing."""
         handler = Mock(spec=ProxyHandler)
         handler.path = path
-        handler.headers = {}
+        handler.key = KEY
+        handler.headers = {KEY_HEADER: KEY}
         handler.wfile = BytesIO()
 
         if body is not None:
             handler.rfile = BytesIO(body)
-            handler.headers = {"Content-Length": str(len(body))}
+            handler.headers["Content-Length"] = str(len(body))
 
         if credentials is None:
             credentials = Mock()
@@ -334,6 +338,47 @@ class TestProxyHandlerEndpoints:
         assert handler._sent[0]["status"] == 403
         mock_get.assert_not_called()
         mock_post.assert_not_called()
+        creds.get_access_token.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://attacker.invalid\\@land.copernicus.eu/steal",
+            "https://attacker.invalid\\.copernicus.eu/steal",
+            "https://user@land.copernicus.eu/steal",
+            "https://land.copernicus.eu@attacker.invalid/steal",
+            "https://attacker.invalid#.copernicus.eu",
+            "https://attacker.invalid?.copernicus.eu",
+            "http://land.copernicus.eu/api",
+            "https://",
+        ],
+    )
+    def test_the_token_goes_only_to_the_host_the_request_is_sent_to(self, url):
+        """The host is judged as ``requests`` reads the URL, not as text."""
+        creds = Mock()
+        body = json.dumps({"url": url}).encode()
+        handler = self._make_handler("POST", "/proxy", body=body, credentials=creds)
+
+        with patch("requests.get") as mock_get:
+            ProxyHandler.do_POST(handler)
+
+        assert handler._sent[0]["status"] == 403
+        mock_get.assert_not_called()
+        creds.get_access_token.assert_not_called()
+
+    @pytest.mark.parametrize("path", ["/proxy", "/download"])
+    @pytest.mark.parametrize("given", [{}, {KEY_HEADER: "other"}, {KEY_HEADER: "ż"}])
+    def test_a_post_without_the_key_of_this_start_is_refused(self, path, given):
+        creds = Mock()
+        body = json.dumps({"url": "https://land.copernicus.eu/api"}).encode()
+        handler = self._make_handler("POST", path, body=body, credentials=creds)
+        handler.headers = {"Content-Length": str(len(body)), **given}
+
+        with patch("requests.get") as mock_get:
+            ProxyHandler.do_POST(handler)
+
+        assert [answer["status"] for answer in handler._sent] == [403]
+        mock_get.assert_not_called()
         creds.get_access_token.assert_not_called()
 
     def test_proxy_rejects_lookalike_host(self):
@@ -524,7 +569,7 @@ class TestRunServer:
 
     @patch("kartograf.auth.proxy.HTTPServer")
     def test_run_server_starts(self, mock_httpserver_cls, capsys):
-        """run_server creates server and prints port."""
+        """run_server creates server and prints the port and the key of this start."""
         mock_server = Mock()
         mock_server.server_address = ("127.0.0.1", 54321)
         mock_server.serve_forever.side_effect = KeyboardInterrupt
@@ -532,8 +577,9 @@ class TestRunServer:
 
         run_server(port=0)
 
-        captured = capsys.readouterr()
-        assert "54321" in captured.out
+        first, second = capsys.readouterr().out.splitlines()
+        assert first == "54321"
+        assert second == ProxyHandler.key and len(second) >= 32
 
     @patch("kartograf.auth.proxy.argparse.ArgumentParser")
     @patch("kartograf.auth.proxy.run_server")
@@ -588,6 +634,7 @@ class TestDownloadFramingEndToEnd:
         creds = Mock()
         creds.get_access_token.return_value = "tok123"
         ProxyHandler.credentials = creds
+        ProxyHandler.key = KEY
 
         server = HTTPServer(("127.0.0.1", 0), ProxyHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -612,6 +659,7 @@ class TestDownloadFramingEndToEnd:
         return session.post(
             proxy_url,
             json={"url": "https://land.copernicus.eu/api/download/clc.tif"},
+            headers={KEY_HEADER: KEY},
             timeout=10,
             stream=True,
         )

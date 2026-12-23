@@ -8,7 +8,7 @@ seconds to the window's end (DEV-15.9, ADR-063 decision 8).
 
 import pytest
 
-from kartograf.server.limits import RateLimiter, client_address, networks
+from kartograf.server.limits import RateLimiter, client_address, client_key, networks
 
 PROXY = networks(["127.0.0.1"])
 
@@ -123,3 +123,27 @@ def test_rate_limiter_forgets_an_address_when_its_window_ends():
 
     # 60 s: a's window ends (b, c left); 90 s: b's ends (c left)
     assert sizes == [2, 1]
+
+
+@pytest.mark.parametrize(
+    ("address", "key"),
+    [
+        ("198.51.100.1", "198.51.100.1"),
+        ("::ffff:198.51.100.1", "198.51.100.1"),
+        ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::9", "2001:db8:1:3::/64"),
+        ("unknown", "unknown"),
+    ],
+)
+def test_client_key_is_an_ipv4_address_or_a_64_bit_network(address, key):
+    assert client_key(address) == key
+
+
+def test_the_addresses_of_one_network_share_a_window():
+    limiter = RateLimiter(2, 60, Clock())
+
+    waits = [limiter.hit(f"2001:db8:1:2::{i:x}") for i in range(4)]
+
+    assert waits == [None, None, 60, 60]
+    assert limiter.hit("2001:db8:1:3::1") is None
+    assert len(limiter) == 2

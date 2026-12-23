@@ -693,6 +693,7 @@ kartograf/
 │                        # the URLs of its plan (direct script); writes text only
 ├── mcp_server.py        # MCP server (stdio; extra `mcp`, script kartograf-mcp): create_server,
 │                        # main, build_instructions, INSTRUCTIONS; the only module touching the SDK
+├── bounds.py            # CallBounds of one call of the server: sheets, requests, time, answers in memory
 ├── server/              # kartograf server (extra `server`, ADR-063 decisions 2, 7, 8): the read-only
 │   │                    # HTTP API /api/v1 of the catalog (section 4.11); only app.py and serving.py
 │   │                    # touch Starlette and uvicorn
@@ -703,10 +704,11 @@ kartograf/
 │   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
 │   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), server_document (nogat-server/1)
 │   ├── app.py           # create_app: Starlette routes, the API page /api/v1/docs/, request-limit middleware,
-│   │                    # 404/405/500 handlers
+│   │                    # 404/405/500 handlers, the names it answers to (_Guard)
 │   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
 │   ├── settings.py      # ServerSettings.from_config: the limits, trusted_proxies, the files
-│   ├── limits.py        # RateLimiter (window per client), client_address (X-Forwarded-For, AGI-6.9)
+│   ├── limits.py        # RateLimiter (window per client), client_key (an IPv6 /64), client_address
+│   │                    # (X-Forwarded-For, AGI-6.9)
 │   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
 │   ├── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
 │   └── nogat/           # Nogat's API page nogat-api-docs.html, .js, .css (kit 1.6.0), byte for byte
@@ -4660,19 +4662,23 @@ counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat
 before the GUI's mount of `/`, and `_Headers` adds the GUI's headers only where an answer carries
 none of its own, so the page keeps its policy. The flow of a request:
 
-1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_RequestLimit`:
-   the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
+1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_Guard`: another
+   `Host` than `ServerSettings.hosts` or an IP address is `forbidden`/`invalid_host` (not `/health`),
+   a `POST` of another site's page `forbidden`/`cross_site`; then `_RequestLimit`: the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
    that is no trusted proxy) is a visitor of the daily totals and a hit of the request limit
-   (`429 rate_limited`, `Retry-After`).
+   (`429 rate_limited`, `Retry-After`); a limit counts an IPv6 address by its /64 (`client_key`).
 2. Starlette's routing: no route is `404 not_found`, another method `405 method_not_allowed`
    with `Allow` (`app._http_error`).
 3. The endpoint reads the options: the query of a `GET` (`routes.query_options`), the JSON body
-   of a `POST` (at most 4 MiB) and its only query parameter `check`.
+   of a `POST` (`application/json`, at most 4 MiB, within 60 s) and its only query parameter `check`.
 4. `calls.prepare` in a worker thread, without network: the refusals (`path_option`,
    `writes_disabled`, an input file of the line of a direct script), then `validate_command`, so
    a mistake costs no plan; the result is a `Call`.
-5. A call that plans hits the plan limit; `Call.run` runs in a worker thread, at most four with
-   the network at once: `check_command(..., detached=True, cache=...)` of a data command, else
+5. A call that plans, or asks a source (`elevation availability`), hits the plan limit; `Call.run`
+   runs in a worker thread, at most four with the network and two searches of sheets at once, two of
+   one client (`ServerState.turn`), within the bounds of `kartograf.bounds` (`call_bounds`): the
+   sheets a search may collect (`check_sheets`, before any request), the requests to the sources
+   (`count_request`, in `transport.http` before each) and the size of an answer in memory: `check_command(..., detached=True, cache=...)` of a data command, else
    `run_command`; a plan or direct script of more than `plan_max_units` units is
    `too_many_units`. The server's `MetadataCache` has `refresh_ttl_seconds` = `index_max_age`, so
    an index answer younger than that is reused.

@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
-from kartograf.auth.client import AuthProxyClient
+from kartograf.auth.client import KEY_HEADER, AuthProxyClient
 
 
 @pytest.fixture(autouse=True)
@@ -109,12 +109,18 @@ class TestStartProxy:
         """Successful proxy start reads port and waits for health."""
         client = AuthProxyClient()
         mock_proc = Mock()
-        mock_proc.stdout.readline.return_value = "12345\n"
+        mock_proc.stdout.readline.side_effect = ["12345\n", "key-of-this-start\n"]
         mock_popen.return_value = mock_proc
 
         with patch.object(client, "_wait_for_proxy", return_value=True):
             assert client._start_proxy() is True
         assert AuthProxyClient._proxy_port == 12345
+
+        client._session = Mock()
+        with patch.object(client, "_ensure_proxy", return_value=True):
+            client.proxy_request("https://land.copernicus.eu/api")
+        sent = client._session.post.call_args.kwargs["headers"]
+        assert sent == {KEY_HEADER: "key-of-this-start"}
 
     @patch("kartograf.auth.client.atexit")
     @patch("kartograf.auth.client.subprocess.Popen")

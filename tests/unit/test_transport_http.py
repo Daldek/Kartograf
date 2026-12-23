@@ -1,5 +1,6 @@
 """Tests of the canonical downloader (kartograf.transport.http)."""
 
+import gzip
 import io
 import os
 import threading
@@ -10,8 +11,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
+from urllib3 import HTTPResponse
 
-from kartograf.exceptions import DownloadError
+from kartograf.bounds import CallBounds, call_bounds
+from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.interrupt import current_stop
 from kartograf.transport.http import (
     MAX_RETRY_AFTER,
@@ -512,3 +515,83 @@ class TestStoppedPool:
 
         assert type(error) is KeyboardInterrupt
         assert session.method_calls == []
+
+
+class TestAnswersInMemory:
+    """An answer read into memory is bounded by what it decodes to, and in time."""
+
+    @staticmethod
+    def _response(body: bytes, **headers: str) -> requests.Response:
+        with make_gugik_session() as session:
+            request = session.prepare_request(
+                requests.Request("GET", "https://example.test/index")
+            )
+            raw = HTTPResponse(
+                body=io.BytesIO(body),
+                headers=headers,
+                status=200,
+                preload_content=False,
+            )
+            adapter = session.get_adapter("https://example.test/")
+            assert isinstance(adapter, requests.adapters.HTTPAdapter)
+            return adapter.build_response(request, raw)
+
+    @pytest.mark.parametrize("packed", [False, True])
+    def test_a_body_is_read_up_to_the_bound_as_it_decodes(self, packed):
+        bounds = CallBounds(1, 1, 60, answer_max_bytes=2 * 1024**2)
+
+        def given(size: int) -> requests.Response:
+            body = b"a" * size
+            if packed:
+                return self._response(
+                    gzip.compress(body), **{"Content-Encoding": "gzip"}
+                )
+            return self._response(body)
+
+        with call_bounds(bounds):
+            assert len(given(2 * 1024**2).content) == 2 * 1024**2
+            with pytest.raises(DownloadError) as caught:
+                _ = given(2 * 1024**2 + 1).text
+
+        assert caught.value.reason == "answer_too_large"
+        assert "2 MB" in str(caught.value)
+        assert len(given(3 * 1024**2).content) == 3 * 1024**2  # no call_bounds
+
+    def test_a_body_that_keeps_coming_is_a_timeout(self):
+        with (
+            call_bounds(CallBounds(1, 1, 60, answer_seconds=-1)),
+            pytest.raises(requests.ReadTimeout),
+        ):
+            _ = self._response(b"a").content
+
+    def test_a_file_is_streamed_without_the_bound(self):
+        with call_bounds(CallBounds(1, 1, 60, answer_max_bytes=10)):
+            pieces = self._response(b"a" * 5000).iter_content(1000)
+
+            assert sum(map(len, pieces)) == 5000
+
+    @pytest.mark.parametrize("function", [get_with_retry, head_signal])
+    def test_every_request_and_retry_counts(self, function):
+        session = MagicMock(spec=requests.Session)
+        session.get.side_effect = session.head.side_effect = requests.Timeout("late")
+
+        with (
+            call_bounds(CallBounds(1, 2, 60)),
+            patch("kartograf.transport.http.time.sleep"),
+            pytest.raises(ValidationError) as caught,
+        ):
+            function(session, "https://example.test/index", timeout=1)
+
+        assert caught.value.reason == "too_many_requests"
+        assert session.get.call_count + session.head.call_count == 2
+
+    def test_a_call_past_its_time_makes_no_request(self):
+        session = MagicMock(spec=requests.Session)
+
+        with (
+            call_bounds(CallBounds(1, 100, -1)),
+            pytest.raises(ValidationError),
+        ):
+            get_with_retry(session, "https://example.test/index", timeout=1)
+
+        assert session.get.call_count == 0

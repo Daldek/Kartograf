@@ -278,6 +278,11 @@ MESSAGES = {
     ),
     # ``transport.http``.
     "no_attempt": Text("no attempt made", "bez próby"),
+    "answer_too_large": Text(
+        "{url}: the answer is larger than {maximum} MB, the most read into memory",
+        "{url}: odpowiedź jest większa niż {maximum} MB, tyle najwyżej trafia do "
+        "pamięci",
+    ),
     "response_timeout": Text("response timed out", "przekroczony czas odpowiedzi"),
     "dns_failure": Text(
         "network down or DNS failure (unknown host name)",

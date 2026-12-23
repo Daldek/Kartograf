@@ -29,6 +29,7 @@ from typing import Any
 import requests
 from urllib3.exceptions import NameResolutionError
 
+from kartograf.bounds import answer_bounds, count_request
 from kartograf.exceptions import DownloadError
 from kartograf.interrupt import Stopped, check_stop, current_stop
 from kartograf.messages import message, reason
@@ -137,17 +138,66 @@ def http_failure(
     return DownloadError(message, status_code=status, **kwargs)
 
 
+class _BoundedResponse(requests.Response):
+    """A response whose body in memory (``content``) is bounded in size and time.
+
+    The size is counted as the body is decoded (a compressed one by what it unpacks
+    to). ``iter_content``, which writes a file, is not bounded. A body that is too
+    large is a ``DownloadError`` at once: a retry would bring it again.
+    """
+
+    @property
+    def content(self) -> bytes | Any:
+        if self._content is False:
+            max_bytes, seconds = answer_bounds()
+            until = time.monotonic() + seconds
+            body = bytearray()
+            for piece in self.iter_content(requests.models.CONTENT_CHUNK_SIZE):
+                body += piece
+                if len(body) > max_bytes:
+                    self.close()
+                    raise DownloadError(
+                        message(
+                            "transport.answer_too_large",
+                            url=self.url,
+                            maximum=max_bytes // 1024**2,
+                        ),
+                        reason="answer_too_large",
+                    )
+                if time.monotonic() > until:
+                    self.close()
+                    raise requests.ReadTimeout(message("transport.response_timeout"))
+            self._content = bytes(body)
+            self._content_consumed = True
+        return self._content
+
+
+class _BoundedAdapter(requests.adapters.HTTPAdapter):
+    """``HTTPAdapter`` whose responses are ``_BoundedResponse``."""
+
+    def build_response(self, req: Any, resp: Any) -> requests.Response:
+        response = super().build_response(req, resp)
+        response.__class__ = _BoundedResponse
+        return response
+
+
+def bounded(session: requests.Session, **pool: Any) -> requests.Session:
+    """Return ``session`` with its answers in memory bounded (``bounds``).
+
+    ``pool``: the options of its ``HTTPAdapter``.
+    """
+    for scheme in ("http://", "https://"):
+        session.mount(scheme, _BoundedAdapter(**pool))
+    return session
+
+
 def make_gugik_session() -> requests.Session:
     """Create a GUGiK keep-alive session; the application handles retries."""
     from kartograf import __version__
 
     session = requests.Session()
     session.headers["User-Agent"] = f"kartograf/{__version__}"
-    for scheme in ("http://", "https://"):
-        session.mount(
-            scheme, requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=8)
-        )
-    return session
+    return bounded(session, pool_connections=4, pool_maxsize=8)
 
 
 class SessionPerThread:
@@ -221,6 +271,7 @@ def get_with_retry(
     last_error: requests.RequestException | None = None
     for attempt in range(retries):
         check_stop()
+        count_request()
         try:
             response = session.get(url, timeout=timeout, **extra)
             response.raise_for_status()
@@ -355,6 +406,7 @@ def fetch_range(
     last_error: requests.RequestException | None = None
     for attempt in range(retries):
         check_stop()
+        count_request()
         try:
             response = session.get(url, timeout=timeout, headers=headers, stream=True)
             response.raise_for_status()
@@ -464,6 +516,7 @@ def head_signal(
     last_error: requests.RequestException | None = None
     for attempt in range(retries):
         check_stop()
+        count_request()
         try:
             response = session.head(
                 url, timeout=timeout, allow_redirects=True, **coding
@@ -572,6 +625,7 @@ def download_to(
     last_error: requests.RequestException | None = None
     for attempt in range(retries):
         check_stop()
+        count_request()
         try:
             logger.debug(f"Downloading {context} (attempt {attempt + 1}/{retries})")
             extra: dict[str, Any] = {"headers": headers} if headers is not None else {}
