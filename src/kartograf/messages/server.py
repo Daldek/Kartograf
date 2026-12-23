@@ -55,6 +55,29 @@ MESSAGES = {
         "Podziel obszar albo zaplanuj na swoim komputerze: kartograf <grupa> download "
         "... --check.",
     ),
+    # ``bounds``: what one call of the server may use.
+    "too_many_sheets": Text(
+        "the area or the sheet has more than {limit} sheets, the most this server "
+        "takes at once",
+        "obszar albo arkusz ma więcej niż {limit} arkuszy, tyle ten serwer przyjmuje "
+        "naraz",
+    ),
+    "too_many_requests": Text(
+        "the call needs more than {limit} requests to the sources or more than "
+        "{seconds} s, the most this server gives it",
+        "wywołanie wymaga ponad {limit} żądań do źródeł albo ponad {seconds} s, tyle "
+        "ten serwer mu daje",
+    ),
+    "force_option": Text(
+        "{option} asks the source again, which this server does not do for a client: "
+        "its answers are at most {seconds} s old",
+        "{option} pyta źródło ponownie, czego ten serwer nie robi dla klienta: jego "
+        "odpowiedzi mają najwyżej {seconds} s",
+    ),
+    "force_option_hint": Text(
+        "Leave out {option}, or run the command on your own machine.",
+        "Pomiń {option} albo uruchom komendę na swoim komputerze.",
+    ),
     "query_repeated": Text(
         "{name} is given {count} times in the query: give it once (an array as its "
         "values joined by ',')",
@@ -81,6 +104,20 @@ MESSAGES = {
         "--check.",
     ),
     # ``server.app``: the routes and the bodies.
+    "other_host": Text(
+        "this server does not answer at the name {host}",
+        "ten serwer nie odpowiada pod nazwą {host}",
+    ),
+    "other_host_hint": Text(
+        "Use its own address. The operator names it in [nogat] gui of nogat.toml or "
+        "in allowed_hosts (KARTOGRAF_ALLOWED_HOSTS).",
+        "Użyj jego adresu. Operator podaje go w [nogat] gui pliku nogat.toml albo w "
+        "allowed_hosts (KARTOGRAF_ALLOWED_HOSTS).",
+    ),
+    "cross_site": Text(
+        "a page of another site may not send this request",
+        "strona innej witryny nie może wysłać tego żądania",
+    ),
     "not_served": Text(
         "{command} works on the store, cache or settings of its own machine: kartograf "
         "server does not serve it",
@@ -114,6 +151,20 @@ MESSAGES = {
     "body_not_json": Text(
         "the body of the request is not JSON: {error}",
         "treść żądania nie jest JSON: {error}",
+    ),
+    "body_too_deep": Text(
+        "the body of the request is nested too deep",
+        "treść żądania jest zbyt głęboko zagnieżdżona",
+    ),
+    "body_not_json_type": Text(
+        "the body of POST {route} is JSON: send it with Content-Type: "
+        "application/json, not {given}",
+        "treść POST {route} to JSON: wyślij ją z Content-Type: application/json, nie "
+        "{given}",
+    ),
+    "body_timeout": Text(
+        "the body of the request did not arrive in {seconds} s",
+        "treść żądania nie dotarła w {seconds} s",
     ),
     "body_not_object": Text(
         "the body of POST {route} must be a JSON object of the options of {command}",

@@ -16,15 +16,19 @@ Usage:
     python -m kartograf.auth.proxy --port 0  # Auto-select port
     python -m kartograf.auth.proxy --port 9876  # Specific port
 
-The server prints the actual port to stdout for the parent process.
+The server prints the actual port and then a random key to stdout for the parent
+process, a line each. A POST must carry the key (``KEY_HEADER``), so only the process
+that started the proxy, which alone reads its stdout, can use it.
 """
 
 import argparse
+import hmac
 import json
 import logging
 import os
 import platform
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -32,6 +36,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 from urllib.parse import urlparse
 
+from kartograf.auth.client import KEY_HEADER
 from kartograf.messages import message, reason
 
 # Configure logging to stderr (stdout reserved for port number)
@@ -53,12 +58,25 @@ ALLOWED_HOST_SUFFIXES = ("copernicus.eu", "eea.europa.eu")
 
 
 def _host_allowed(url: str) -> bool:
-    """Check whether the token may be forwarded to this URL (https + allowlist)."""
-    parsed = urlparse(url)
-    if parsed.scheme != "https":
+    """Check whether the token may be forwarded to this URL (https + allowlist).
+
+    The host is read from the URL as ``requests`` would send it. A URL with a user
+    name or a backslash is no address of the CLMS API.
+    """
+    import requests
+    from urllib3.exceptions import LocationParseError
+    from urllib3.util import parse_url
+
+    if "\\" in url:
+        return False
+    try:
+        sent = parse_url(requests.Request("GET", url).prepare().url or "")
+    except (requests.RequestException, LocationParseError):
+        return False
+    if sent.scheme != "https" or sent.auth is not None:
         return False
 
-    hostname = (parsed.hostname or "").lower()
+    hostname = (sent.host or "").lower()
     return any(
         hostname == suffix or hostname.endswith("." + suffix)
         for suffix in ALLOWED_HOST_SUFFIXES
@@ -226,6 +244,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
     """HTTP request handler for the auth proxy."""
 
     credentials: CLMSCredentials  # Set by run_server() before serving
+    key: str  # Set by run_server() before serving
 
     def log_message(self, format: str, *args: Any) -> None:
         """Log to stderr instead of stdout."""
@@ -266,10 +285,16 @@ class ProxyHandler(BaseHTTPRequestHandler):
         ``/download`` streams a file body back to the client: an allowlisted
         host gets the token, any other **https** host is forwarded WITHOUT
         the Authorization header (presigned CLMS DownloadURLs may live on a
-        CDN), and a non-https URL is refused with 403.
+        CDN), and a non-https URL is refused with 403. A request without the key
+        of this start (``KEY_HEADER``) is refused with 403 before its body is read.
         """
         import requests
         import urllib3
+
+        given = self.headers.get(KEY_HEADER, "")
+        if not hmac.compare_digest(given.encode(), self.key.encode()):
+            self.send_json({"error": f"{KEY_HEADER} missing or wrong"}, 403)
+            return
 
         parsed = urlparse(self.path)
 
@@ -445,12 +470,13 @@ def run_server(port: int = 0) -> None:
     """Run the proxy server."""
     credentials = CLMSCredentials()
     ProxyHandler.credentials = credentials
+    ProxyHandler.key = secrets.token_urlsafe(32)
 
     server = HTTPServer(("127.0.0.1", port), ProxyHandler)
     actual_port = server.server_address[1]
 
-    # Print port to stdout for parent process (MUST be first line)
-    print(actual_port, flush=True)
+    # Print port and key to stdout for parent process (MUST be the first lines)
+    print(actual_port, ProxyHandler.key, sep="\n", flush=True)
 
     logger.info(f"CLMS Auth Proxy listening on 127.0.0.1:{actual_port}")
 

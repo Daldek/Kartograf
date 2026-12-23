@@ -16,14 +16,28 @@ disk), or the function of a read-only command (``run_command``), ``script genera
 among them, which plans a direct script of a line. A plan, and a script that plans,
 is counted by the plan limit before it runs (the caller's ``ServerState.hit_plan``)
 and refused after it when it has more than ``plan_max_units`` units
-(``validation_error``, ``too_many_units``).
+(``validation_error``, ``too_many_units``). It is refused before its first request when
+its area has more than ``SHEETS_PER_UNIT`` times as many sheets, and it ends when it has
+made ``plan_max_requests`` requests to the sources (``too_many_requests``) or run for
+``CALL_SECONDS``; a search of sheets ends past ``search_max_sheets``
+(``kartograf.bounds``). A read-only command that asks a source (``elevation
+availability``) is counted by the plan limit and has the same bound of requests; its
+option that asks the source again (``FRESH_OPTION``) is ``forbidden``
+(``force_option``): the answers come through the index cache.
+
+``ServerState.turn`` gives a client ``CLIENT_CALLS`` calls that use the network or
+search sheets at a time; its further ones wait.
 """
 
+import contextlib
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
+import anyio
+
+from kartograf.bounds import CallBounds, call_bounds
 from kartograf.cache.metadata import MetadataCache
 from kartograf.catalog.commands import declared_commands
 from kartograf.catalog.kinds import convert_arguments
@@ -41,7 +55,12 @@ from kartograf.exceptions import ForbiddenError, RateLimitedError, ValidationErr
 from kartograf.messages import message
 from kartograf.script import PLANNED_LINES, ScriptResult
 from kartograf.serialization import Document
-from kartograf.server.limits import RateLimiter, client_address, networks
+from kartograf.server.limits import (
+    RateLimiter,
+    client_address,
+    client_key,
+    networks,
+)
 from kartograf.server.routes import ServedCommand
 from kartograf.server.settings import ServerSettings
 from kartograf.server.stats import DailyStats
@@ -50,6 +69,23 @@ __all__ = ["Call", "ServerState", "prepare"]
 
 NETWORK_CALLS: Final = 4
 """At most this many calls that use the network run at once (as the MCP server's)."""
+SEARCH_CALLS: Final = 2
+"""At most this many searches of sheets (``SEARCH_GROUP``) run at once."""
+SEARCH_GROUP: Final = "sheet"
+"""The group of the commands that search sheets."""
+CLIENT_CALLS: Final = 2
+"""Calls of one client that use the network or search sheets at a time; others wait."""
+CALL_SECONDS: Final = 900.0
+"""How long after its start a call may still ask a source [s]."""
+ANSWER_MAX_BYTES: Final = 128 * 1024 * 1024
+"""The largest answer of a source in a call [bytes] (the ORTOFOTO feed: 23.7 MB)."""
+ANSWER_SECONDS: Final = 120.0
+"""The longest an answer of a source may take to arrive in a call [s]."""
+SHEETS_PER_UNIT: Final = 2
+"""A plan searches at most this many sheets per unit of ``plan_max_units``: the sheets
+of an area without data are no units."""
+FRESH_OPTION: Final = "force"
+"""The option of a read-only command that asks the source again."""
 ANALYSES: Final = "analyses_run"
 """The daily total of the plans answered and the scripts generated (DEV-15.11)."""
 
@@ -84,6 +120,8 @@ class ServerState:
         )
         self.plans = RateLimiter(settings.plan_limit, settings.plan_window, clock)
         self._trusted = networks(settings.trusted_proxies)
+        # client -> [its turns, the calls that hold or wait for one]
+        self._turns: dict[str, tuple[anyio.Semaphore, int]] = {}
 
     def client(self, peer: str | None, forwarded_for: str | None) -> str:
         """Return the address of a client (AGI-6.9; ``limits.client_address``)."""
@@ -131,6 +169,32 @@ class ServerState:
                 hint=message("server.plan_limit_hint"),
             )
 
+    @contextlib.asynccontextmanager
+    async def turn(self, address: str) -> AsyncIterator[None]:
+        """Give a call one of the ``CLIENT_CALLS`` turns of its client, or wait."""
+        client = client_key(address)
+        turns, calls = self._turns.get(client, (anyio.Semaphore(CLIENT_CALLS), 0))
+        self._turns[client] = (turns, calls + 1)
+        try:
+            async with turns:
+                yield
+        finally:
+            calls = self._turns[client][1] - 1
+            if calls:
+                self._turns[client] = (turns, calls)
+            else:
+                del self._turns[client]
+
+    def bounds(self, max_sheets: int) -> CallBounds:
+        """Return the bounds of a call that starts now (``kartograf.bounds``)."""
+        return CallBounds(
+            max_sheets=max_sheets,
+            max_requests=self.settings.plan_max_requests,
+            seconds=CALL_SECONDS,
+            answer_max_bytes=ANSWER_MAX_BYTES,
+            answer_seconds=ANSWER_SECONDS,
+        )
+
     def count_analysis(self) -> None:
         """Count a plan answered or a script generated in the daily totals."""
         if self.stats is not None:
@@ -151,22 +215,25 @@ class Call:
     ----------
     command : str
         The catalog id of the command.
-    plans : bool
-        The call plans (a data command, or a direct script of a line): the plan limit
-        counts it and ``plan_max_units`` bounds it.
+    limited : bool
+        The plan limit counts the call: it plans (a data command, or a direct script of
+        a line) or asks a source (``elevation availability``).
     counted : bool
         The call counts as ``analyses_run`` when it succeeds: a plan or a script.
     network : bool
         The call may use the network (its command's ``effects``).
+    searches : bool
+        The call searches sheets (``SEARCH_GROUP``).
     run : callable
         The call: the envelope ``kartograf-result/1`` of the command, or an error of
         the library.
     """
 
     command: str
-    plans: bool
+    limited: bool
     counted: bool
     network: bool
+    searches: bool
     run: Callable[[], CommandResult[Any]]
 
 
@@ -252,10 +319,15 @@ def _plan_call(
     max_units = state.settings.plan_max_units
 
     def run() -> CommandResult[Any]:
-        plan = check_command(command, call_options, detached=True, cache=state.cache)
+        with call_bounds(state.bounds(SHEETS_PER_UNIT * max_units)):
+            plan = check_command(
+                command, call_options, detached=True, cache=state.cache
+            )
         return _bounded(plan, max_units)
 
-    return Call(command, plans=True, counted=True, network=True, run=run)
+    return Call(
+        command, limited=True, counted=True, network=True, searches=False, run=run
+    )
 
 
 def _planned_line(
@@ -301,6 +373,18 @@ def _query_call(
 ) -> Call:
     """Return the call of a read-only command (``run_command``)."""
     command = served.command.id
+    network = served.entry.effects.network
+    if network and options.get(FRESH_OPTION) is True and FRESH_OPTION in served.kinds:
+        raise ForbiddenError(
+            message(
+                "server.force_option",
+                option=FRESH_OPTION,
+                seconds=state.settings.index_max_age,
+            ),
+            option=FRESH_OPTION,
+            hint=message("server.force_option_hint", option=FRESH_OPTION),
+            reason="force_option",
+        )
     planned = _planned_line(served, options)
     plans = planned is not None and options.get("plan") is None
     if planned is not None and plans:
@@ -318,15 +402,24 @@ def _query_call(
     )
     max_units = state.settings.plan_max_units
 
+    max_sheets = (
+        SHEETS_PER_UNIT * max_units if plans else state.settings.search_max_sheets
+    )
+
     def run() -> CommandResult[Any]:
-        result = run_command(command, call_options, cache=state.cache, **run_arguments)
+        with call_bounds(state.bounds(max_sheets)):
+            result = run_command(
+                command, call_options, cache=state.cache, **run_arguments
+            )
         return _bounded(result, max_units) if plans else result
 
+    counted = command in PLANNED_LINES
     return Call(
         command,
-        plans=plans,
-        counted=command in PLANNED_LINES,
-        network=served.entry.effects.network,
+        limited=plans or (network and not counted),
+        counted=counted,
+        network=network,
+        searches=served.command.group == SEARCH_GROUP,
         run=run,
     )
 
@@ -362,7 +455,7 @@ def prepare(
     ForbiddenError
         An option with a ``path_role`` or an input file of a planned line
         (``path_option``); the run of a data command or an option of its run
-        (``writes_disabled``).
+        (``writes_disabled``); asking a source again (``force_option``).
     ValidationError
         The options, as ``validate_command`` checks them.
     """

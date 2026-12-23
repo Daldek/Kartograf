@@ -56,6 +56,7 @@ from kartograf.transform.bbox import envelope_from_2180
 from kartograf.transport.http import (
     MAX_RETRIES,
     SessionPerThread,
+    bounded,
     download_to,
     get_with_retry,
     reject_error_document,
@@ -228,7 +229,7 @@ class CLMSAuth:
             ) from e
 
         # Exchange for access token
-        sess = session or requests.Session()
+        sess = session or bounded(requests.Session())
         try:
             response = sess.post(
                 self.token_uri or "",
@@ -350,7 +351,9 @@ class CorineProvider(LandCoverProvider):
             The proxy isolates credentials in a separate subprocess.
             Set to False to use direct mode (requires clms_credentials).
         """
-        self._sessions = SessionPerThread(session, factory=requests.Session)
+        self._sessions = SessionPerThread(
+            session, factory=lambda: bounded(requests.Session())
+        )
         self._use_proxy = use_proxy and clms_credentials is None
         self._clms_auth: CLMSAuth | None = None
         # EEA raster layer name per year (GetCapabilities read once per provider)

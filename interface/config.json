@@ -3,6 +3,10 @@
     "CLMS_CREDENTIALS": {
       "secret": true
     },
+    "allowed_hosts": {
+      "default": [],
+      "secret": false
+    },
     "cache_dir": {
       "default": "<cache_dir>",
       "secret": false
@@ -27,6 +31,10 @@
       "default": 20,
       "secret": false
     },
+    "plan_max_requests": {
+      "default": 2500,
+      "secret": false
+    },
     "plan_max_units": {
       "default": 500,
       "secret": false
@@ -45,6 +53,10 @@
     },
     "root": {
       "default": "<data_dir>/kartograf",
+      "secret": false
+    },
+    "search_max_sheets": {
+      "default": 25000,
       "secret": false
     },
     "state_dir": {

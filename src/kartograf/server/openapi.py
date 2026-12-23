@@ -26,6 +26,7 @@ from kartograf.catalog.excerpts import EXCERPTS
 from kartograf.catalog.spec import CHECK_OPTION, RUN_OPTIONS
 from kartograf.catalog.tools import option_schema
 from kartograf.script import PLANNED_LINES
+from kartograf.server.calls import FRESH_OPTION
 from kartograf.server.problems import PROBLEM_MEDIA_TYPE, REGISTRY_PAGE, http_status
 from kartograf.server.routes import API_BASE, ServedCommand, served_commands
 
@@ -55,7 +56,9 @@ _DESCRIPTION: Final = (
     "`application/problem+json` in the language of `Accept-Language` (en, pl). "
     "Limits per client: `request_limit` requests per `request_window` and "
     "`plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), "
-    "`plan_max_units` units per plan (400 `too_many_units`)."
+    "`plan_max_units` units per plan and `search_max_sheets` sheets per search (400 "
+    "`too_many_units`), `plan_max_requests` requests to the sources per plan (400 "
+    "`too_many_requests`). A `POST` is `application/json`."
 )
 _SERVERS_DESCRIPTION: Final = (
     "The base of the API, relative to this document: /api/v1 on the server, the "
@@ -78,6 +81,10 @@ _SCRIPT_NOTE: Final = (
     "A direct script of a line (`direct` with `command`) is planned on the server: "
     "counted by `plan_limit` and bounded by `plan_max_units`; a line with `--geometry` "
     "is refused (403 `path_option`)."
+)
+_SOURCE_NOTE: Final = (
+    "Asks the source through the server's cache: counted by `plan_limit` and bounded "
+    "by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`)."
 )
 _CHECK_PARAMETER: Final = {
     "name": CHECK_OPTION,
@@ -278,6 +285,8 @@ def _offered(served: ServedCommand) -> list[tuple[str, dict[str, Any], bool]]:
     refused = set(served.paths)
     if served.plans:
         refused |= {CHECK_OPTION, *RUN_OPTIONS}
+    elif served.entry.effects.network:
+        refused.add(FRESH_OPTION)
     command = served.command
     return [
         (param.name, option_schema(command, param, option), option.required)
@@ -316,6 +325,8 @@ def _description(served: ServedCommand) -> str:
         parts.append(_PATH_NOTE.format(names=", ".join(sorted(served.paths))))
     if served.command.id in PLANNED_LINES:
         parts.append(_SCRIPT_NOTE)
+    elif not served.plans and served.entry.effects.network:
+        parts.append(_SOURCE_NOTE)
     return "\n\n".join(part for part in parts if part)
 
 

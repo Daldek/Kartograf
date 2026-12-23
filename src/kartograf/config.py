@@ -28,10 +28,15 @@ The settings are:
   ``index_max_age`` (seconds an index answer of the metadata cache is reused by a
   plan, default 86400), ``plan_limit`` per ``plan_window`` (plans of one client per
   that many seconds, default 20 per 600), ``plan_max_units`` (units of one plan,
-  default 500) and ``request_limit`` per ``request_window`` (requests of one client,
-  default 300 per 60, DEV-15.9); and ``trusted_proxies``, the addresses or networks
+  default 500), ``plan_max_requests`` (requests to the sources of one plan or
+  availability report, default 2500), ``search_max_sheets`` (sheets of one search,
+  default 25000) and ``request_limit`` per ``request_window`` (requests of one client,
+  default 300 per 60, DEV-15.9); ``trusted_proxies``, the addresses or networks
   whose ``X-Forwarded-For`` the server believes (AGI-6.9), a TOML list or the
-  addresses joined by ``,`` in the variable, default ``127.0.0.1``.
+  addresses joined by ``,`` in the variable, default ``127.0.0.1``; and
+  ``allowed_hosts``, the names the server answers to beside ``localhost``, IP
+  addresses and the hosts of ``[nogat] gui``, a list written the same way, default
+  none.
 
 The command-line options of a call (there are none for these keys yet) go
 before every layer here; ``get_config`` reports what the environment and the
@@ -52,6 +57,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal
+from urllib.parse import urlsplit
 
 import platformdirs
 
@@ -72,10 +78,12 @@ __all__ = [
     "data_dir",
     "debug",
     "get_config",
+    "host_name",
     "human_language",
     "limit",
     "resolve",
     "resolve_root",
+    "served_hosts",
     "state_dir",
     "store_root",
     "trusted_proxies",
@@ -94,11 +102,16 @@ INT_KEYS: Final[Mapping[str, int]] = {
     "plan_limit": 20,
     "plan_window": 600,
     "plan_max_units": 500,
+    "plan_max_requests": 2500,
+    "search_max_sheets": 25000,
     "request_limit": 300,
     "request_window": 60,
 }
 """The limits of ``kartograf server`` with their defaults (ADR-063 decision 8)."""
-LIST_KEYS: Final[Mapping[str, tuple[str, ...]]] = {"trusted_proxies": ("127.0.0.1",)}
+LIST_KEYS: Final[Mapping[str, tuple[str, ...]]] = {
+    "trusted_proxies": ("127.0.0.1",),
+    "allowed_hosts": (),
+}
 """Settings that are lists of texts, with their defaults (AGI-6.9)."""
 KEYS: Final[tuple[str, ...]] = (
     "root",
@@ -422,22 +435,27 @@ def _addresses(raw: object) -> tuple[str, ...] | None:
     A list of texts (``nogat.toml``) or the texts joined by ``,`` (a variable);
     each is an IPv4 or IPv6 address or network (``127.0.0.1``, ``192.0.2.0/24``).
     """
-    if isinstance(raw, str):
-        items: list[object] = [part.strip() for part in raw.split(",") if part.strip()]
-    elif isinstance(raw, list):
-        items = list(raw)
-    else:
-        return None
-    found: list[str] = []
-    for item in items:
-        if not isinstance(item, str):
-            return None
+    found = _texts(raw)
+    for item in found or ():
         try:
-            ipaddress.ip_network(item.strip(), strict=False)
+            ipaddress.ip_network(item, strict=False)
         except ValueError:
             return None
-        found.append(item.strip())
-    return tuple(found)
+    return found
+
+
+def _texts(raw: object) -> tuple[str, ...] | None:
+    """Return a list of texts, or the texts a variable joins by ``,``, stripped."""
+    if isinstance(raw, str):
+        return tuple(part.strip() for part in raw.split(",") if part.strip())
+    if isinstance(raw, list) and all(isinstance(item, str) for item in raw):
+        return tuple(item.strip() for item in raw)
+    return None
+
+
+def _list(key: str, raw: object) -> tuple[str, ...] | None:
+    """Return the value of a key of ``LIST_KEYS``, or ``None`` when it is invalid."""
+    return _addresses(raw) if key == "trusted_proxies" else _texts(raw)
 
 
 def _invalid(key: str, raw: object) -> Message | None:
@@ -447,7 +465,11 @@ def _invalid(key: str, raw: object) -> Message | None:
     if key in INT_KEYS:
         return None if _number(raw) is not None else message("config.not_positive")
     if key in LIST_KEYS:
-        return None if _addresses(raw) is not None else message("config.not_addresses")
+        if _list(key, raw) is not None:
+            return None
+        if key == "trusted_proxies":
+            return message("config.not_addresses")
+        return message("config.not_names")
     if key == "lang":
         value = raw.strip().lower() if isinstance(raw, str) else raw
         if value not in LANGUAGES:
@@ -518,7 +540,7 @@ def resolve(key: str) -> Setting:
     elif key in INT_KEYS:
         value = _number(found.value)
     elif key in LIST_KEYS:
-        value = _addresses(found.value)
+        value = _list(key, found.value)
     elif key == "lang":
         value = found.value.strip().lower()
     else:
@@ -566,6 +588,29 @@ def trusted_proxies() -> tuple[str, ...]:
     value = resolve("trusted_proxies").value
     assert isinstance(value, tuple)  # LIST_KEYS resolve to tuples
     return value
+
+
+def served_hosts() -> frozenset[str]:
+    """Return the names ``kartograf server`` answers to, beside IP addresses.
+
+    ``localhost``, the hosts of the addresses in ``[nogat] gui`` and those of the
+    setting ``allowed_hosts``, in lower case and without a port.
+    """
+    table = config_file().sections.get(APP, {}).get("gui")
+    addresses = table.values() if isinstance(table, Mapping) else ()
+    named = [a.partition("//")[2].partition("/")[0] for a in map(str, addresses)]
+    allowed = resolve("allowed_hosts").value
+    assert isinstance(allowed, tuple)  # LIST_KEYS resolve to tuples
+    found = {host_name(host) for host in (*named, *allowed)}
+    return frozenset({"localhost", *found} - {""})
+
+
+def host_name(host: str) -> str:
+    """Return the name of a ``Host`` header: lower case, no port, no brackets."""
+    try:
+        return urlsplit(f"//{host.strip()}").hostname or ""
+    except ValueError:
+        return ""
 
 
 def store_root() -> StoreRoot:

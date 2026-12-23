@@ -647,7 +647,9 @@ class ForbiddenError(KartografError):
     not write (``--allow-writes``). Raised by ``kartograf server`` before anything is
     read (ADR-063 decision 7): the run of a data command (``writes_disabled``), an
     option with a ``path_role`` (``path_option``), a command the server does not
-    serve (``not_served``). The library functions never raise it.
+    serve (``not_served``), an option that asks a source again (``force_option``), a
+    request under another name (``invalid_host``) or a ``POST`` of another site's page
+    (``cross_site``). The library functions never raise it.
 
     Attributes
     ----------

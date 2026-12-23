@@ -525,9 +525,12 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "plan_limit",
         "plan_window",
         "plan_max_units",
+        "plan_max_requests",
+        "search_max_sheets",
         "request_limit",
         "request_window",
         "trusted_proxies",
+        "allowed_hosts",
     ]
     assert report["keys"]["trusted_proxies"]["value"] == ["127.0.0.1"]
     assert report["keys"]["lang"] == {
@@ -556,3 +559,28 @@ def test_config_show_text_and_a_store_that_does_not_exist_yet(capsys, user_envir
     assert "  CLMS_CREDENTIALS: brak" in out
     assert f"Magazyn: {root}  [domyslnie]  brak katalogu" in out
     assert get_config().store.size_bytes is None
+
+
+def test_served_hosts_are_localhost_the_deployments_guis_and_allowed_hosts(
+    tmp_path, monkeypatch
+):
+    write_config(
+        tmp_path,
+        monkeypatch,
+        "[nogat.gui]\n"
+        'kartograf = "https://Kartograf.example:8443/gui/"\n'
+        'archiwista = "/archiwista/"\n'
+        "[kartograf]\n"
+        'allowed_hosts = ["data.lan:8065"]\n',
+    )
+
+    assert environment.served_hosts() == {"localhost", "kartograf.example", "data.lan"}
+    monkeypatch.setenv("KARTOGRAF_ALLOWED_HOSTS", "a.lan, b.lan")
+    assert environment.resolve("allowed_hosts").value == ("a.lan", "b.lan")
+
+
+def test_allowed_hosts_that_are_no_texts_are_an_error(tmp_path, monkeypatch):
+    write_config(tmp_path, monkeypatch, "[kartograf]\nallowed_hosts = [1]\n")
+
+    assert environment.resolve("allowed_hosts").error is not None
+    assert environment.served_hosts() == {"localhost"}

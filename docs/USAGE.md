@@ -2308,7 +2308,7 @@ the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit 
 | `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
 | `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
 | `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
-| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18) |
+| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18); the server answers at the hosts of these addresses (section 8.8) |
 | `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/terms.html` (DEV-15.7); its former path `/regulamin.html` answers `308` to it |
 
 A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
@@ -3574,7 +3574,8 @@ security add-generic-password -a "$USER" -s "clms-token" -w '{ ... the same JSON
 of its parent. The main application never sees private keys or the token —
 the proxy downloads the data itself, and the token goes only to the hosts `*.copernicus.eu`
 and `*.eea.europa.eu` (a presigned download link on another `https` host
-is forwarded without the token, an `http` address is rejected). Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
+is forwarded without the token, an `http` address is rejected). It serves only the process that
+started it: every `POST` carries a key that the proxy draws at its start. Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
 CLAUDE.md (critical rules).
 
 **Without configuration:** CORINE automatically downloads a PNG preview via WMS
@@ -3995,7 +3996,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
-| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option) and a command it does not serve (not_served) |
+| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
 | `not_found` | - | `NotFoundError` | 3 | kartograf server has no route of that path (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
 | `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
@@ -4541,7 +4542,8 @@ A `GET` takes its options from the query by the names of `commands schema`: a wh
 switch as `true` or `false` (also `1` and `0`), `bbox` as four numbers joined by `,`, a list as
 its values joined by `,`, a value per country as on the command line (`resolution=pl=1m,cz=2m`);
 a name given twice is a `validation_error`. A `POST` takes a JSON object (an empty body: no
-options) of at most 4 MiB (`validation_error`, reason `body_too_large`), and its query holds
+options) as `Content-Type: application/json` (reason `content_type`) of at most 4 MiB
+(`validation_error`, reason `body_too_large`), received within 60 s (`body_timeout`), and its query holds
 nothing but `check` of a data command. A plan is the detached plan of the line
 (`check_command(..., detached=True)`, section 1.15): `output_dir` `"."`, the path of each item
 relative to it, every file `write`, with `fetch` and `sources`, so it tells nothing of the
@@ -4562,6 +4564,12 @@ curl -s -X POST 'http://127.0.0.1:8065/api/v1/elevation/download?check=true' \
 | `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`update`, `plan`, `workers`, `summary`) |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
+| `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
+| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, at any IP address, at the hosts of the addresses in `[nogat.gui]` and at those of `allowed_hosts` (section 9); `/health` answers at every name |
+| `cross_site` | a `POST` that a page of another site sends (`Sec-Fetch-Site` `cross-site` or `same-site`) |
+
+A public server or one behind a proxy that passes the visitor's `Host` needs its name in `[nogat.gui]` (its own GUI's
+or the front's address) or in `allowed_hosts`; the hint of `invalid_host` says so.
 
 A path that is no route is `404 not_found` (reason `unknown_route`, `details.route`); a route
 asked with another method is `405 method_not_allowed` with `Allow` (`details.method`,
@@ -4599,19 +4607,23 @@ line ends with them, so the exit code table leaves them out, and `error_report` 
 **Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its IP
 address: the address of the connection, or, when that is a trusted proxy (`trusted_proxies`,
 `127.0.0.1` by default), the right-most address of `X-Forwarded-For` that is no trusted proxy
-(AGI-6.9). An address stays in memory for its window only and is written nowhere.
+(AGI-6.9). The limits count an IPv6 address by its /64 network. An address stays in memory
+for its window only and is written nowhere.
 
 | Limit | Default | Over it |
 |---|---|---|
 | `request_limit` per `request_window`: every request under `/api/` | 300 per 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, and each direct script of a line (it plans) | 20 per 600 s | `429 rate_limited`, reason `plan_limit` |
-| `plan_max_units`: the units of one plan or direct script | 500 | `400 validation_error`, reason `too_many_units` |
+| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 per 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
+| `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
+| `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
 
 A `429` carries `Retry-After` in seconds and `details` `retry_after_s`, `limit` and `window_s`.
 The options of a plan are checked before the plan limit counts it, so a mistake costs no plan.
 The plans read the sources' indexes through the server's metadata cache
 (`<cache_dir>/kartograf/metadata.db`), whose index answers younger than `index_max_age` (1 day)
-are reused without a request; at most four calls use the network at once. The data bytes never
+are reused without a request. At most four calls use the network and two search sheets at once, two
+of one client; its further ones wait. An answer of a source is read up to 128 MB. The data bytes never
 pass through the server: a URL of a plan is the source's.
 
 **`GET /api/v1/server`** answers `nogat-server/1` (AGI-6.7), the one request with which a page
@@ -4718,8 +4730,11 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
 | `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
 | `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
+| `plan_max_requests` | `KARTOGRAF_PLAN_MAX_REQUESTS` | `2500` | `kartograf server`: requests to the sources of one plan or availability report |
+| `search_max_sheets` | `KARTOGRAF_SEARCH_MAX_SHEETS` | `25000` | `kartograf server`: sheets of one search |
 | `request_limit`, `request_window` | `KARTOGRAF_REQUEST_LIMIT`, `KARTOGRAF_REQUEST_WINDOW` | `300`, `60` | `kartograf server`: requests of one client per that many seconds (DEV-15.9) |
 | `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9); a TOML list, or the addresses joined by `,` in the variable |
+| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server` and `kartograf gui serve`: the names they answer to beside `localhost`, any IP address and the hosts of `[nogat.gui]` (section 8.8); a TOML list, or the names joined by `,` in the variable |
 
 The limits of the server are whole numbers of at least 1; another value, like an address that is not one,
 is refused as every invalid setting is (`invalid_config`) and `config show` reports it.

@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import shapely
 
+from kartograf.bounds import check_sheets
 from kartograf.core import parser_registry
 
 # BBox is re-exported: Hydrograf, Hydrolog, Retman and the tests import it from here.
@@ -655,17 +656,18 @@ class SheetParser:
             )
 
         # Collect the descendants recursively
-        def collect_descendants(parser: SheetParser) -> list[SheetParser]:
+        found: list[SheetParser] = []
+
+        def collect_descendants(parser: SheetParser) -> None:
             if parser.scale == target_scale:
-                return [parser]
-
-            all_descendants = []
+                found.append(parser)
+                check_sheets(len(found))
+                return
             for child in parser.get_children():
-                all_descendants.extend(collect_descendants(child))
+                collect_descendants(child)
 
-            return all_descendants
-
-        return collect_descendants(self)
+        collect_descendants(self)
+        return found
 
     # =========================================================================
     # Bounding box computation methods
@@ -1194,6 +1196,7 @@ def find_sheets_for_bbox(
         next_sheets = []
         for sheet in current_sheets:
             next_sheets.extend(_find_children_intersecting(sheet, wgs_bbox))
+            check_sheets(len(next_sheets))
         current_sheets = next_sheets
         current_scale_idx += 1
 

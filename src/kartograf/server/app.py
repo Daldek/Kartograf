@@ -5,7 +5,8 @@ The Starlette application of ``kartograf server`` (ADR-063 decisions 2, 7 and 8)
 1.11), ``GET /api/v1/server`` (``nogat-server/1``), ``GET /api/v1/openapi.json`` and
 the route of every command whose catalog entry has a ``rest``
 (``kartograf.server.routes``): a ``GET`` reads its options from the query, a ``POST``
-from a JSON object (at most ``BODY_MAX_BYTES``), and a data command takes
+from a JSON object (``application/json``, at most ``BODY_MAX_BYTES``, received in
+``BODY_SECONDS``), and a data command takes
 ``?check=true``. The answer is the envelope ``kartograf-result/1`` as ``--json``
 prints it, ``Content-Language: en`` (AGI-9.2); an error is
 ``application/problem+json`` in the language of ``Accept-Language``
@@ -29,9 +30,15 @@ a ``308`` to it. Like ``/health``, the OpenAPI document leaves them out.
 Every request under ``/api/`` is a request of its client (the address of the
 connection, or of ``X-Forwarded-For`` from a trusted proxy, AGI-6.9): it counts its
 visitor in the daily totals and the request limit (``429 rate_limited`` with
-``Retry-After``). A plan, and a script that plans, also counts by the plan limit; a
-plan answered and a script generated count as ``analyses_run``. The library calls
-run in worker threads, at most ``NETWORK_CALLS`` of them with the network at once.
+``Retry-After``). A plan, a script that plans and a query that asks a source also
+count by the plan limit; a plan answered and a script generated count as
+``analyses_run``. The library calls run in worker threads, at most ``NETWORK_CALLS`` of
+them with the network and ``SEARCH_CALLS`` searches of sheets at once, and of one client
+``CLIENT_CALLS`` of both, its further ones waiting (``kartograf.server.calls``).
+
+A request for a name that is not the server's, and a ``POST`` that a page of another
+site sends, are ``403 forbidden`` (``_Guard``: ``invalid_host``, ``cross_site``) before
+they are counted.
 With a ``ServerLog`` the outermost middleware is Nogat's ``AccessLog`` (DEV-12.8).
 The daily totals are written every ``FLUSH_S`` and at shutdown, when the metadata
 cache is closed too.
@@ -47,6 +54,7 @@ regulamin in ``nogat-server/1``.
 import contextlib
 import functools
 import hashlib
+import ipaddress
 import json
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
@@ -66,6 +74,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from kartograf._version import PRODUCER, build_version
 from kartograf.catalog.spec import CHECK_OPTION
+from kartograf.config import host_name
 from kartograf.exceptions import (
     ForbiddenError,
     KartografError,
@@ -75,7 +84,12 @@ from kartograf.exceptions import (
     ValidationError,
 )
 from kartograf.messages import message, reason
-from kartograf.server.calls import NETWORK_CALLS, ServerState, prepare
+from kartograf.server.calls import (
+    NETWORK_CALLS,
+    SEARCH_CALLS,
+    ServerState,
+    prepare,
+)
 from kartograf.server.nogat_logging import AccessLog, ServerLog
 from kartograf.server.openapi import (
     OPENAPI_PATH,
@@ -104,6 +118,11 @@ __all__ = ["BODY_MAX_BYTES", "Page", "create_app"]
 
 BODY_MAX_BYTES: Final = 4 * 1024 * 1024
 """The largest body of a request (a saved plan of ``script generate`` among them)."""
+BODY_SECONDS: Final = 60.0
+"""The longest the body of a request may take to arrive [s]."""
+_UNSAFE: Final = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_OTHER_SITES: Final = frozenset({"cross-site", "same-site"})
+"""``Sec-Fetch-Site`` of a request that a page of another origin sends."""
 _COUNTED_PREFIX: Final = "/api/"
 _HEALTH_PATH: Final = "/health"
 _JSON: Final = "application/json"
@@ -236,8 +255,9 @@ async def _body(request: Request, served: ServedCommand) -> dict[str, object]:
     Raises
     ------
     ValidationError
-        A body larger than ``BODY_MAX_BYTES`` (``body_too_large``), no JSON, or JSON
-        that is no object.
+        A body larger than ``BODY_MAX_BYTES`` (``body_too_large``) or not received in
+        ``BODY_SECONDS`` (``body_timeout``), another ``Content-Type`` than
+        ``application/json`` (``content_type``), no JSON, or JSON that is no object.
     """
     declared = request.headers.get("content-length", "")
     too_large = ValidationError(
@@ -246,12 +266,29 @@ async def _body(request: Request, served: ServedCommand) -> dict[str, object]:
     if declared.isdigit() and int(declared) > BODY_MAX_BYTES:
         raise too_large
     data = bytearray()
-    async for chunk in request.stream():
-        data += chunk
-        if len(data) > BODY_MAX_BYTES:
-            raise too_large
+    try:
+        with anyio.fail_after(BODY_SECONDS):
+            async for chunk in request.stream():
+                data += chunk
+                if len(data) > BODY_MAX_BYTES:
+                    raise too_large
+    except TimeoutError as error:
+        raise ValidationError(
+            message("server.body_timeout", seconds=round(BODY_SECONDS)),
+            reason="body_timeout",
+        ) from error
     if not data.strip():
         return {}
+    given = request.headers.get("content-type", "").partition(";")[0].strip()
+    if given.lower() != _JSON:
+        raise ValidationError(
+            message(
+                "server.body_not_json_type",
+                route=request.url.path,
+                given=given or "-",
+            ),
+            reason="content_type",
+        )
     try:
         value = json.loads(bytes(data))
     except ValueError as error:
@@ -270,7 +307,10 @@ async def _body(request: Request, served: ServedCommand) -> dict[str, object]:
 
 
 def _command_endpoint(
-    served: ServedCommand, state: ServerState, network: anyio.CapacityLimiter
+    served: ServedCommand,
+    state: ServerState,
+    network: anyio.CapacityLimiter,
+    searches: anyio.CapacityLimiter,
 ) -> Endpoint:
     """Return the endpoint of the route of a served command."""
     location: Location = "query" if served.rest.method == "GET" else "body"
@@ -290,16 +330,22 @@ def _command_endpoint(
             call = await anyio.to_thread.run_sync(
                 functools.partial(prepare, served, options, check=check, state=state)
             )
-            if call.plans:
-                state.hit_plan(_client(request, state))
+            address = _client(request, state)
+            if call.limited:
+                state.hit_plan(address)
 
             def answer() -> bytes:
                 return call.run().to_json(indent=None).encode("utf-8")
 
-            body = await anyio.to_thread.run_sync(
-                answer, limiter=network if call.network else None
-            )
-        except KartografError as error:
+            limiter = network if call.network else searches if call.searches else None
+            turn = state.turn(address) if limiter else contextlib.nullcontext()
+            async with turn:
+                body = await anyio.to_thread.run_sync(answer, limiter=limiter)
+        except (KartografError, RecursionError) as failure:
+            if isinstance(failure, KartografError):
+                error = failure
+            else:
+                error, options = ValidationError(message("server.body_too_deep")), {}
             return _problem_response(
                 error,
                 request,
@@ -361,6 +407,51 @@ async def _http_error(request: Request, error: Exception) -> Response:
 async def _defect(request: Request, error: Exception) -> Response:
     """Answer a failure of the server: ``internal_error``, the cause in the log."""
     return _problem_response(error, request)
+
+
+class _Guard:
+    """ASGI middleware: the names the server answers to and the pages that may write.
+
+    A request for another ``Host`` than ``localhost``, an IP address or one of
+    ``ServerSettings.hosts`` is ``forbidden`` (``invalid_host``), but for ``/health``:
+    a page of another site whose name leads here cannot read the server's answers. A
+    ``POST``, ``PUT``, ``PATCH`` or ``DELETE`` that a page of another origin sends
+    (``Sec-Fetch-Site``) is ``forbidden`` (``cross_site``).
+    """
+
+    def __init__(self, app: ASGIApp, hosts: frozenset[str]) -> None:
+        self.app = app
+        self.hosts = hosts
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Refuse a request of another name or another site; pass on the rest."""
+        error = self._refusal(Request(scope)) if scope["type"] == "http" else None
+        if error is None:
+            await self.app(scope, receive, send)
+            return
+        await _problem_response(error, Request(scope))(scope, receive, send)
+
+    def _refusal(self, request: Request) -> ForbiddenError | None:
+        host = request.headers.get("host", "")
+        if request.url.path != _HEALTH_PATH and not self._answers(host_name(host)):
+            return ForbiddenError(
+                message("server.other_host", host=host or "-"),
+                hint=message("server.other_host_hint"),
+                reason="invalid_host",
+            )
+        site = request.headers.get("sec-fetch-site", "").strip().lower()
+        if request.method in _UNSAFE and site in _OTHER_SITES:
+            return ForbiddenError(message("server.cross_site"), reason="cross_site")
+        return None
+
+    def _answers(self, name: str) -> bool:
+        if name in self.hosts:
+            return True
+        try:
+            ipaddress.ip_address(name)
+        except ValueError:
+            return False
+        return True
 
 
 class _RequestLimit:
@@ -523,6 +614,7 @@ def create_app(
     settings = ServerSettings.from_config() if settings is None else settings
     state = ServerState(settings, stats=DailyStats(settings.stats_path), clock=clock)
     network = anyio.CapacityLimiter(NETWORK_CALLS)
+    searches = anyio.CapacityLimiter(SEARCH_CALLS)
     version = build_version()
     openapi = _encoded(openapi_document(version))
     server = _encoded(
@@ -555,7 +647,7 @@ def create_app(
         *(
             Route(
                 served.rest.path,
-                _command_endpoint(served, state, network),
+                _command_endpoint(served, state, network, searches),
                 methods=[served.rest.method],
             )
             for served in served_commands()
@@ -582,7 +674,10 @@ def create_app(
         HTTPException: _http_error,
         Exception: _defect,
     }
-    middleware = [Middleware(_RequestLimit, state=state, page=page)]
+    middleware = [
+        Middleware(_Guard, hosts=settings.hosts),
+        Middleware(_RequestLimit, state=state, page=page),
+    ]
     if page is not None:
         middleware.insert(0, Middleware(_Headers, headers=page.headers))
     app = Starlette(

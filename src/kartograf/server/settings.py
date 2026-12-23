@@ -31,10 +31,16 @@ class ServerSettings:
         Plans (and scripts that plan) of one client per that many seconds.
     plan_max_units : int
         Units of one plan.
+    plan_max_requests : int
+        Requests to the sources of one plan or availability report.
+    search_max_sheets : int
+        Sheets of one search (``sheet find``, the descendants of ``sheet parse``).
     request_limit, request_window : int
         Requests of one client per that many seconds (DEV-15.9).
     trusted_proxies : tuple of str
         The addresses and networks whose ``X-Forwarded-For`` counts (AGI-6.9).
+    hosts : frozenset of str
+        The names the server answers to (``config.served_hosts``).
     cache_path : Path
         The metadata cache, the server's index cache.
     log_dir : Path
@@ -47,9 +53,12 @@ class ServerSettings:
     plan_limit: int
     plan_window: int
     plan_max_units: int
+    plan_max_requests: int
+    search_max_sheets: int
     request_limit: int
     request_window: int
     trusted_proxies: tuple[str, ...]
+    hosts: frozenset[str]
     cache_path: Path
     log_dir: Path
     stats_path: Path
@@ -65,9 +74,12 @@ class ServerSettings:
             plan_limit=config.limit("plan_limit"),
             plan_window=config.limit("plan_window"),
             plan_max_units=config.limit("plan_max_units"),
+            plan_max_requests=config.limit("plan_max_requests"),
+            search_max_sheets=config.limit("search_max_sheets"),
             request_limit=config.limit("request_limit"),
             request_window=config.limit("request_window"),
             trusted_proxies=config.trusted_proxies(),
+            hosts=config.served_hosts(),
             cache_path=default_cache_path(),
             log_dir=config.state_dir() / config.TOOL / "logs",
             stats_path=config.data_dir() / config.TOOL / STATS_FILE,
@@ -83,6 +95,8 @@ class ServerSettings:
             "plan_limit": self.plan_limit,
             "plan_window": self.plan_window,
             "plan_max_units": self.plan_max_units,
+            "plan_max_requests": self.plan_max_requests,
+            "search_max_sheets": self.search_max_sheets,
             "request_limit": self.request_limit,
             "request_window": self.request_window,
         }

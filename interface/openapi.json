@@ -474,7 +474,7 @@
     }
   },
   "info": {
-    "description": "The read-only HTTP server of Kartograf (ADR-063): the command catalog, the queries without paths, the plans of the data commands and the scripts of a request for the user's own machine. It runs no download and writes no data; the data bytes go between the user and the source. A route of a command is the `rest` of its entry in `GET /commands/list`; its answer is the envelope `kartograf-result/1`, as `kartograf ... --json` prints it, and an error is `application/problem+json` in the language of `Accept-Language` (en, pl). Limits per client: `request_limit` requests per `request_window` and `plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), `plan_max_units` units per plan (400 `too_many_units`).",
+    "description": "The read-only HTTP server of Kartograf (ADR-063): the command catalog, the queries without paths, the plans of the data commands and the scripts of a request for the user's own machine. It runs no download and writes no data; the data bytes go between the user and the source. A route of a command is the `rest` of its entry in `GET /commands/list`; its answer is the envelope `kartograf-result/1`, as `kartograf ... --json` prints it, and an error is `application/problem+json` in the language of `Accept-Language` (en, pl). Limits per client: `request_limit` requests per `request_window` and `plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), `plan_max_units` units per plan and `search_max_sheets` sheets per search (400 `too_many_units`), `plan_max_requests` requests to the sources per plan (400 `too_many_requests`). A `POST` is `application/json`.",
     "license": {
       "identifier": "MIT",
       "name": "MIT"
@@ -2155,7 +2155,7 @@
     },
     "/elevation/availability": {
       "get": {
-        "description": "Read only. PL: the years, grids, CRSs and formats for which the area has full sheets (LAZ: tiles) in the GUGiK index; CZ: which SM5 sheets and TM33 tiles have CUZK files, with date and size. Use it before `elevation download`; it fetches no data. `country=auto` reports both parts together.\n\nTake `year`, `resolution`, `vertical_crs` and `format` of a complete combination.\n\nAn option that is a path (geometry) is refused with 403 `forbidden` (`path_option`): the server reads no file of a client.",
+        "description": "Read only. PL: the years, grids, CRSs and formats for which the area has full sheets (LAZ: tiles) in the GUGiK index; CZ: which SM5 sheets and TM33 tiles have CUZK files, with date and size. Use it before `elevation download`; it fetches no data. `country=auto` reports both parts together.\n\nTake `year`, `resolution`, `vertical_crs` and `format` of a complete combination.\n\nAn option that is a path (geometry) is refused with 403 `forbidden` (`path_option`): the server reads no file of a client.\n\nAsks the source through the server's cache: counted by `plan_limit` and bounded by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`).",
         "operationId": "kartograf_elevation_availability",
         "parameters": [
           {
@@ -2292,17 +2292,6 @@
             "schema": {
               "description": "Upper bound of the year (inclusive).",
               "type": "integer"
-            }
-          },
-          {
-            "description": "Skip the metadata cache: query the indexes, PRG and CUZK files again and overwrite the cache entries.",
-            "in": "query",
-            "name": "force",
-            "required": false,
-            "schema": {
-              "default": false,
-              "description": "Skip the metadata cache: query the indexes, PRG and CUZK files again and overwrite the cache entries.",
-              "type": "boolean"
             }
           }
         ],
