@@ -92,6 +92,9 @@ class Parser2000:
     'EPSG:2177'
     """
 
+    # Scale hierarchy (from largest to smallest), as SheetParser.SCALE_HIERARCHY
+    SCALE_HIERARCHY = SCALE_HIERARCHY_2000
+
     # Sheet code patterns for each scale ([0-9]: ASCII digits only, not \d)
     PATTERNS_2000 = {
         "1:10000": r"^([5-8])\.([0-9]{1,3})\.([0-9]{1,2})$",

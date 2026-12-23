@@ -28,7 +28,7 @@ Claude Code::
 
 Other clients (``mcpServers``)::
 
-    {"command": "kartograf-mcp", "args": ["--allow-dir", "/home/ola/data"]}
+    {"command": "kartograf-mcp", "args": ["--allow-dir", "/srv/data"]}
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ INSTRUCTIONS_MAX = 4096
 # conversations do not flood GUGiK and CUZK with parallel jobs.
 MAX_NETWORK_CALLS = 4
 
-_PATH_HINT = "Give an absolute path, for example /home/ola/data/kartograf."
+_PATH_HINT = "Give an absolute path, for example /srv/data/kartograf."
 _WRITES_HINT = (
     "Start kartograf-mcp with --allow-writes and --allow-dir DIR to run and write; "
     "check=true plans without writing."
@@ -909,7 +909,7 @@ def _allowed_directory(directory: str | Path) -> Path:
             f"--allow-dir needs an absolute path, got {str(directory)!r} (a relative "
             "one would depend on the working directory of the server)",
             option="allow_dirs",
-            hint="Give an absolute directory, for example --allow-dir /home/ola/data.",
+            hint="Give an absolute directory, for example --allow-dir /srv/data.",
         )
     return path.resolve()
 

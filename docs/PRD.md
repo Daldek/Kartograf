@@ -1726,6 +1726,7 @@ from kartograf import (
     BaseProvider,
     GugikProvider,
     GugikNmptProvider,
+    GugikImageProvider,         # every GUGiK image product; GugikOrtoProvider is one
     GugikOrtoProvider,
     GugikLazProvider,
     LazTile,
@@ -1739,6 +1740,14 @@ from kartograf import (
     CuzkRasterProvider,
     create_cz_raster_provider,
     CuzkLazProvider,
+
+    # The GUGiK sheet index: records and the parts to read it on one's own
+    SkorowidzRecord,            # what `resolve_campaigns` returns and `download_record` takes
+    query_skorowidz_layer,      # the records of one WMS index layer at a point
+    record_year,
+    resolution_label,           # Decimal("0.5") -> "0.5m"
+    sheet_frame_2180,           # the frame of a sheet code in EPSG:2180
+    overlaps_area,              # whether a frame meets an area by more than an edge sliver
 
     # TERYT (PRG)
     discover_teryts_for_bbox,
@@ -1754,6 +1763,7 @@ from kartograf import (
     # Transport and mosaic (stable since 0.7.1)
     get_with_retry,
     make_gugik_session,
+    SessionPerThread,           # one session per thread, or the caller's own
     mosaic_and_crop,
     check_source_grid,
 
@@ -1858,9 +1868,15 @@ from kartograf import (
 )
 ```
 
+Beside the top level one module is public (Nogat AGI-7.1), with an `__all__` of its own:
+`kartograf.testing`, the offline fixtures of the formats Kartograf writes, for the tests of
+the projects that read them ([USAGE 2](USAGE.md#2-python-library)). `interface/library.json`
+lists the names of both with their signatures. Every other module is private: it changes or
+moves without notice.
+
 The registry of NMT/NMPT/LAZ variants ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)) is a data module outside
 `__all__`: `from kartograf.sources.variants import variants` (also
-`ProductVariant`, `IndexRef`, `resolution_label`, `parse_resolution`).
+`ProductVariant`, `IndexRef`, `parse_resolution`).
 It replaces the symbols removed in 0.8.0 (BREAKING, no aliases):
 `kartograf.providers.pl.nmt_vertical_crs`, `require_nmt_vertical_crs`,
 `NMT_5M_VERTICAL_CRS`, `GugikProvider.SUPPORTED_RESOLUTIONS`,

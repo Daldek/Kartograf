@@ -56,7 +56,7 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 
 ## Typical flows
 
-CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/data/` are examples: give your own, absolute.
+CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/srv/data/` are examples: give your own, absolute.
 
 <!-- kartograf:flows -->
 

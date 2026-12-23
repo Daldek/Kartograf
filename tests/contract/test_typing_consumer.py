@@ -1,8 +1,9 @@
 """Public API typing contract (PEP 561, ``py.typed``).
 
 A consumer type-checking its adapter with ``mypy --strict`` must see complete,
-precise annotations on everything in ``kartograf.__all__``: no unannotated
-parameter or return and no bare generic (``tuple``, ``dict``, ``list``, ...).
+precise annotations on everything in the ``__all__`` of ``kartograf`` and of
+``kartograf.testing``, its public module (AGI-7.1): no unannotated parameter or
+return and no bare generic (``tuple``, ``dict``, ``list``, ...).
 Two checks guard that: an ``inspect`` walk over the public callables and
 dataclass fields, and a real mypy run over a small consumer module that uses
 the API the way the Archiwista adapter does (explicitly typed variables, so a
@@ -20,6 +21,7 @@ import pytest
 from mypy import api as mypy_api
 
 import kartograf
+import kartograf.testing
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,11 +32,18 @@ _GENERATED = {"_make", "__new__"}
 _BARE_CONTAINERS = {tuple, dict, list, set, frozenset}
 
 
+# Every public name with its object: the top level's and the public module's.
+_PUBLIC = [
+    (name, getattr(module, name))
+    for module in (kartograf, kartograf.testing)
+    for name in module.__all__
+]
+
+
 def _public_callables() -> list[tuple[str, typing.Callable[..., object]]]:
-    """Functions and public methods of ``kartograf.__all__``: ``(label, function)``."""
+    """Functions and public methods of the public API: ``(label, function)``."""
     found: list[tuple[str, typing.Callable[..., object]]] = []
-    for name in kartograf.__all__:
-        obj = getattr(kartograf, name)
+    for name, obj in _PUBLIC:
         if inspect.isclass(obj):
             for member_name, member in vars(obj).items():
                 if member_name in _GENERATED:
@@ -119,8 +128,7 @@ def test_public_api_has_no_bare_generics() -> None:
     for label, fn in _public_callables():
         for annotated, tp in _hints(fn).items():
             bare.extend(f"{label}: {annotated} -> bare {b}" for b in _bare_generics(tp))
-    for name in kartograf.__all__:
-        obj = getattr(kartograf, name)
+    for name, obj in _PUBLIC:
         if not inspect.isclass(obj):
             continue
         for field_name, tp in _hints(obj).items():
@@ -146,19 +154,25 @@ _CLEAN_CONSUMER = textwrap.dedent(
     from kartograf import (
         AvailabilityReport,
         BBox,
+        CommandCall,
+        CommandCatalog,
+        CommandList,
         DataReport,
+        Edition,
+        Footprint,
+        GugikOrtoProvider,
+        GugikProvider,
         MetadataCache,
         Notice,
         PinnedTransform,
         SegmentInfo,
+        SessionPerThread,
         Sidecar,
+        SkorowidzRecord,
         StoreEntry,
         UnitExtent,
     )
-    from kartograf.catalog.model import CommandCatalog, CommandList
-    from kartograf.commands import CommandCall
-    from kartograf.providers.pl import GugikProvider, create_nmt_provider
-    from kartograf.store_geometry import Footprint
+    from kartograf.testing import PL_SEGMENT, FixtureStore, build_fixture_store
 
 
     def store(root: Path, cache: dict[tuple[str, str], UnitExtent]) -> None:
@@ -212,7 +226,9 @@ _CLEAN_CONSUMER = textwrap.dedent(
 
 
     def services(root: Path, cache: MetadataCache | None) -> None:
-        provider: GugikProvider = create_nmt_provider("EVRF2007", "1m", cache=cache)
+        provider: GugikProvider = GugikProvider(
+            vertical_crs="EVRF2007", resolution="1m", cache=cache
+        )
         print(provider.name)
         report: AvailabilityReport = kartograf.check_availability(
             product="nmt", sheet="N-34-130-D-d-2-4", cache=False
@@ -227,6 +243,38 @@ _CLEAN_CONSUMER = textwrap.dedent(
             product="nmt", root=root, sheet="N-34-130-D-d-2-4"
         )
         print(ok, notices, listing, schema, line, result)
+
+
+    def index(sheet: str, area: BBox) -> list[SkorowidzRecord]:
+        orto: GugikOrtoProvider = GugikOrtoProvider(color="RGB")
+        campaigns: list[SkorowidzRecord] = orto.resolve_campaigns(sheet)
+        sessions: SessionPerThread = SessionPerThread()
+        found: list[SkorowidzRecord] = kartograf.query_skorowidz_layer(
+            sessions.get(),
+            orto.WMS_INDEX_ENDPOINT,
+            "SkorowidzeOrtofotomapy2024",
+            query_bbox="0,0,20,20",
+            sheet=sheet,
+            timeout=30,
+        )
+        corners = (
+            (area.min_x, area.min_y),
+            (area.max_x, area.min_y),
+            (area.max_x, area.max_y),
+            (area.min_x, area.max_y),
+        )
+        year: int | None = kartograf.record_year(campaigns[0])
+        inside: bool = kartograf.overlaps_area(
+            kartograf.sheet_frame_2180(found[0].sheet), corners
+        )
+        print(year, inside, orto.sheet_scale, orto.descriptor_key)
+        return found
+
+
+    def fixtures(root: Path) -> Edition:
+        built: FixtureStore = build_fixture_store(root)
+        print(built.root, PL_SEGMENT)
+        return Edition("2.0", "https://example.org/clay")
     '''
 )
 

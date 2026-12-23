@@ -57,7 +57,7 @@ BLOCK_END: Final = "<!-- END kartograf -->"
 _MARKER: Final = re.compile(r"<!--\s*kartograf:(?P<name>[^\s>]*)\s*-->")
 _PLACEHOLDER: Final = re.compile(r"\{(?P<kind>opt|cmd):(?P<name>[^{}]+)\}")
 _TEMPLATES: Final = ("_data", "agents")
-_STORE: Final = "/data/kartograf"
+_STORE: Final = "/srv/data/kartograf"
 _SHEET: Final = "N-34-130-D-d-2-4"
 
 # The rules of AGENTS.md. ``{opt:name}`` and ``{cmd:name}`` are checked against the

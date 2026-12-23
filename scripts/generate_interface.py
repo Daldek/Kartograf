@@ -12,7 +12,8 @@ DEV-15.6):
   defaults (no metadata cache);
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of ``kartograf server``
   and the routes of its app (``api``) and of ``kartograf gui serve`` (``gui``);
-* ``library.json``: the signatures of ``kartograf.__all__``;
+* ``library.json``: the signatures of ``kartograf.__all__`` and of the modules named
+  public (`PUBLIC_MODULES`, AGI-7.1);
 * ``config.json``: ``kartograf config show --json`` at its defaults, the default
   directories written ``<data_dir>``, ``<cache_dir>``, ``<state_dir>``, credentials
   without values;
@@ -32,6 +33,7 @@ Usage::
 import argparse
 import contextlib
 import filecmp
+import importlib
 import importlib.util
 import io
 import os
@@ -45,6 +47,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 DIRECTORY = ROOT / "interface"
 COMMAND = "uv run scripts/generate_interface.py"
+PUBLIC_MODULES = ("kartograf.testing",)
+"""The modules public beside the top level, each with its ``__all__`` (AGI-7.1)."""
 NO_CALLS = "Kartograf stores no calls of other tools"
 
 
@@ -186,7 +190,11 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
             dict(openapi_document(kartograf.__version__))
         ),
         "routes.json": lambda: _routes(reference),
-        "library.json": lambda: reference.read_library(kartograf, "kartograf"),
+        "library.json": lambda: reference.read_library(
+            kartograf,
+            "kartograf",
+            modules=[importlib.import_module(name) for name in PUBLIC_MODULES],
+        ),
         "config.json": lambda: _config(reference),
         "errors.json": _errors,
     }
