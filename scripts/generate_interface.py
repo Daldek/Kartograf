@@ -149,9 +149,9 @@ def _config(reference: ModuleType) -> dict[str, Any]:
         _run(["kartograf", "config", "show", "--json"]),
         "kartograf",
         placeholders={
-            str(config.default_data_dir()): "<data_dir>",
-            str(config.default_cache_dir()): "<cache_dir>",
-            str(config.default_state_dir()): "<state_dir>",
+            "<data_dir>": str(config.default_data_dir()),
+            "<cache_dir>": str(config.default_cache_dir()),
+            "<state_dir>": str(config.default_state_dir()),
         },
     )
     return snapshot

@@ -22,7 +22,7 @@
     },
     {
       "name": "AvailabilityReport",
-      "signature": "class (request: dict[str, typing.Any], checked_at: str, areas: tuple[kartograf.download.availability.AvailabilityArea, ...], combinations: tuple[kartograf.download.availability.AvailabilityCombination, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool)"
+      "signature": "class (request: dict[str, Any], checked_at: str, areas: tuple[kartograf.download.availability.AvailabilityArea, ...], combinations: tuple[kartograf.download.availability.AvailabilityCombination, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool)"
     },
     {
       "name": "BBox",
@@ -34,7 +34,7 @@
     },
     {
       "name": "Bdot10kPackage",
-      "signature": "class (path: pathlib.Path, teryt: str, url: str, format: str, http: dict[str, typing.Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, raw_path: pathlib.Path | None = None, classes: tuple[str, ...] | None = None, absent: tuple[str, ...] = ())"
+      "signature": "class (path: pathlib.Path, teryt: str, url: str, format: str, http: dict[str, Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, raw_path: pathlib.Path | None = None, classes: tuple[str, ...] | None = None, absent: tuple[str, ...] = ())"
     },
     {
       "name": "Bdot10kProvider",
@@ -82,7 +82,7 @@
     },
     {
       "name": "Config",
-      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: collections.abc.Mapping[str, typing.Literal['present', 'missing']], store: kartograf.config.StoreInfo)"
+      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: collections.abc.Mapping[str, Literal['present', 'missing']], store: kartograf.config.StoreInfo)"
     },
     {
       "name": "ConfigError",
@@ -318,7 +318,7 @@
     },
     {
       "name": "SheetOutline",
-      "signature": "class (sheet: str, zone: int | None, outline: dict[str, typing.Any], bbox: kartograf.core.bbox.BBox)"
+      "signature": "class (sheet: str, zone: int | None, outline: dict[str, Any], bbox: kartograf.core.bbox.BBox)"
     },
     {
       "name": "SheetParser",
@@ -326,7 +326,7 @@
     },
     {
       "name": "Sidecar",
-      "signature": "class (schema: str, producer: str | None, producer_version: str | None, dataset: str | None, dataset_key: str | None, country: str | None, product: str | None, provider: str | None, horizontal_crs: str | None, vertical_crs: str | None, vertical_source: str | None, resolution: str | None, nodata: float | None, request: dict[str, Any] | None, license: dict[str, Any] | None, downloaded_at: str | None, kartograf_version: str | None, transform: dict[str, Any] | None, extra: dict[str, Any] | None, sha256: str | None, size_bytes: int | None, data_year: int | None, data_date: str | None, campaign: dict[str, Any] | None, survey_work_id: str | None, edition: str | None, full_sheet: bool | None, coverage: float | None, unit: str | None, raw: dict[str, typing.Any])"
+      "signature": "class (schema: str, producer: str | None, producer_version: str | None, dataset: str | None, dataset_key: str | None, country: str | None, product: str | None, provider: str | None, horizontal_crs: str | None, vertical_crs: str | None, vertical_source: str | None, resolution: str | None, nodata: float | None, request: dict[str, Any] | None, license: dict[str, Any] | None, downloaded_at: str | None, kartograf_version: str | None, transform: dict[str, Any] | None, extra: dict[str, Any] | None, sha256: str | None, size_bytes: int | None, data_year: int | None, data_date: str | None, campaign: dict[str, Any] | None, survey_work_id: str | None, edition: str | None, full_sheet: bool | None, coverage: float | None, unit: str | None, raw: dict[str, Any])"
     },
     {
       "name": "SoilGridsProvider",
@@ -642,7 +642,7 @@
     },
     {
       "name": "hsg_statistics",
-      "signature": "(hsg_path: str | pathlib.Path) -> dict[str, typing.Any]"
+      "signature": "(hsg_path: str | pathlib.Path) -> dict[str, Any]"
     },
     {
       "name": "init_store",
@@ -690,7 +690,7 @@
     },
     {
       "name": "parent_request_for",
-      "signature": "(bbox: kartograf.core.bbox.BBox, countries: collections.abc.Sequence[str]) -> dict[str, typing.Any]"
+      "signature": "(bbox: kartograf.core.bbox.BBox, countries: collections.abc.Sequence[str]) -> dict[str, Any]"
     },
     {
       "name": "parse_command",
