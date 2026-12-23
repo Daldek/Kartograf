@@ -28,13 +28,13 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the browser page use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
-uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
+uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
 ```
 
-`kartograf --version` checks the installation (it prints `kartograf 0.12.0`).
+`kartograf --version` checks the installation (it prints `kartograf` and the version).
 The `server` extra adds the read-only HTTP server, and `gui` adds its page;
 the `mcp` extra adds the MCP SDK. The GUI is started with `kartograf gui serve`
 and opens `http://127.0.0.1:8065/` (section 1.16). For development, clone the repository and run
@@ -4227,7 +4227,7 @@ plan = check_command(call.command, call.options, root="/dane/kartograf")  # netw
 
 ### 8.6 MCP server
 
-The Model Context Protocol server runs over **stdio** (the transport in 0.12.0): the
+The Model Context Protocol server runs over **stdio**: the
 script `kartograf-mcp` (or `python -m kartograf.mcp_server`) offers one tool per command of
 the catalog, each calling one function of the library (AGI section 5). The name of a tool is
 the `operation_id` of its command (`kartograf_elevation_download`); its description, input
@@ -4241,10 +4241,10 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
 ```
 
-(the release 0.12.0 by its tag; without `@v0.12.0` the default branch `main`, which need not be a release; a development
+(a release by its tag; without one the default branch `main`, which need not be a release; a development
 checkout: `uv sync --locked --all-extras` includes `mcp`). `import kartograf` and the CLI work
 without `mcp`; the script `kartograf-mcp` is always installed, and without the SDK it ends with
 the exit code 6 (`missing_dependency`):
@@ -4261,8 +4261,8 @@ claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4281,12 +4281,12 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.12.0", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
 `"args": ["-m", "kartograf.mcp_server", ...]`. The server prints one line on stderr when it
-starts (`kartograf-mcp 0.12.0: stdio, writes off, allow-dir none, tools all`); a
+starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none, tools all`); a
 failure to start prints `Error: ...` and the `kartograf-error/1` document as the last line.
 
 **Server options:**
