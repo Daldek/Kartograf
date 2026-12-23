@@ -5,6 +5,19 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-23
+
+### Added
+
+- `interface/`, the snapshot of Kartograf's public interfaces in Nogat's format
+  `nogat-interface/1` (AGI-4.5), which Nogat's conformance checker reads: the catalog
+  (every command of `commands schema --command`), the command lines of `kartograf`
+  (with `server`) and `kartograf-mcp`, the MCP tools, the OpenAPI document, the routes
+  of `kartograf server` and `kartograf gui serve`, the signatures of `__all__`, the
+  defaults of `config show` and the error codes. `uv run scripts/generate_interface.py`
+  writes it with `scripts/nogat_interface.py`, a byte-for-byte copy of Nogat's
+  reference module; `tests/contract/test_interface_snapshot.py` fails while it is stale.
+
 ## [0.13.0] - 2026-12-18
 
 ### Added
@@ -5752,7 +5765,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Daldek/Kartograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Kartograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Kartograf/compare/v0.10.1...v0.11.0
