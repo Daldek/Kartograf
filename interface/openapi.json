@@ -126,6 +126,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -330,6 +335,10 @@
           },
           "command": {
             "$ref": "#/components/schemas/Result/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/components/schemas/Result/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -830,7 +839,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -1276,7 +1285,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -2360,7 +2369,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -2915,7 +2924,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -3417,7 +3426,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -3902,7 +3911,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -4494,7 +4503,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -4973,7 +4982,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -5567,7 +5576,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -6024,7 +6033,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -6487,7 +6496,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -6815,7 +6824,7 @@
                     "command": "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 -o ./dem",
                     "direct": true,
                     "shell": "powershell",
-                    "target": "C:/data/nmt"
+                    "target": "C:/data/dem"
                   }
                 }
               },
@@ -6912,7 +6921,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -7335,7 +7344,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -7812,7 +7821,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -8220,7 +8229,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",
@@ -8522,7 +8531,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials).",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
                   "instance": "/api/v1/...",
                   "status": 403,
                   "title": "Not allowed",

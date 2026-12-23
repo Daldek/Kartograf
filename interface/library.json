@@ -169,6 +169,10 @@
       "signature": "class (message: str, *, option: str | None = None, path: pathlib.Path | None = None, allowed: collections.abc.Sequence[str] | None = None, hint: str | None = None, reason: str | None = None)"
     },
     {
+      "name": "GugikImageProvider",
+      "signature": "class (source: str, session: requests.sessions.Session | None = None, cache: kartograf.cache.metadata.MetadataCache | None = None, *, direction: str | None = None, coverage: str | None = None, resolution: str | None = None)"
+    },
+    {
       "name": "GugikLazProvider",
       "signature": "class (session: requests.sessions.Session | None = None, *, vertical_crs: str, cache: kartograf.cache.metadata.MetadataCache | None = None)"
     },
@@ -309,6 +313,10 @@
       "signature": "class (segment: str, product: str | None, country: str | None, dataset_key: str | None, name: str, known: bool)"
     },
     {
+      "name": "SessionPerThread",
+      "signature": "class (injected: requests.sessions.Session | None = None, factory: collections.abc.Callable[[], requests.sessions.Session] | None = None)"
+    },
+    {
       "name": "SheetInfo",
       "signature": "class (sheet: str, system: str, country: str, sheet_system: str | None, scale: str | None, components: collections.abc.Mapping[str, str] | None, zone: int | None, crs: str, bounds: kartograf.core.bbox.BBox | None, commands: tuple[str, ...], hierarchy: tuple[kartograf.sheet_info.SheetLevel, ...] | None = None, children: tuple[kartograf.sheet_info.SheetLevel, ...] | None = None, descendants: kartograf.sheet_info.SheetDescendants | None = None)"
     },
@@ -327,6 +335,10 @@
     {
       "name": "Sidecar",
       "signature": "class (schema: str, producer: str | None, producer_version: str | None, dataset: str | None, dataset_key: str | None, country: str | None, product: str | None, provider: str | None, horizontal_crs: str | None, vertical_crs: str | None, vertical_source: str | None, resolution: str | None, nodata: float | None, request: dict[str, Any] | None, license: dict[str, Any] | None, downloaded_at: str | None, kartograf_version: str | None, transform: dict[str, Any] | None, extra: dict[str, Any] | None, sha256: str | None, size_bytes: int | None, data_year: int | None, data_date: str | None, campaign: dict[str, Any] | None, survey_work_id: str | None, edition: str | None, full_sheet: bool | None, coverage: float | None, unit: str | None, raw: dict[str, Any])"
+    },
+    {
+      "name": "SkorowidzRecord",
+      "signature": "class (url: str, sheet: str, aktualnosc: str, dt_pzgik: str | None, layer: str, system: str | None, zone: int | None, resolution_m: float | None, full_sheet: bool | None, raw: dict[str, str])"
     },
     {
       "name": "SoilGridsProvider",
@@ -689,6 +701,10 @@
       "signature": "(inputs: list[pathlib.Path], bbox: kartograf.core.bbox.BBox, output_path: pathlib.Path, *, nodata: float | None = None, dst_kwds: dict[str, Any] | None = None, dtype: str | None = None) -> pathlib.Path"
     },
     {
+      "name": "overlaps_area",
+      "signature": "(frame: tuple[tuple[float, float], ...], area: tuple[tuple[float, float], ...]) -> bool"
+    },
+    {
       "name": "parent_request_for",
       "signature": "(bbox: kartograf.core.bbox.BBox, countries: collections.abc.Sequence[str]) -> dict[str, Any]"
     },
@@ -699,6 +715,10 @@
     {
       "name": "pinned_transform",
       "signature": "(src_crs: str, dst_crs: str) -> kartograf.transform.crs.PinnedTransform"
+    },
+    {
+      "name": "query_skorowidz_layer",
+      "signature": "(session: requests.sessions.Session, endpoint: str, layer: str, *, query_bbox: str, sheet: str, timeout: float, retries: int = 3, label: str | None = None) -> list[kartograf.providers.pl.skorowidz.SkorowidzRecord]"
     },
     {
       "name": "read_command_line",
@@ -713,12 +733,24 @@
       "signature": "(path: str | pathlib.Path) -> kartograf.store_documents.StoreSidecar"
     },
     {
+      "name": "record_year",
+      "signature": "(record: kartograf.download.campaigns.IndexRecord) -> int | None"
+    },
+    {
+      "name": "resolution_label",
+      "signature": "(value: decimal.Decimal) -> str"
+    },
+    {
       "name": "run_command",
       "signature": "(command: str, options: collections.abc.Mapping[str, object], *, output_dir: str | pathlib.Path | None = None, root: str | pathlib.Path | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int | None = None, summary: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.envelope.CommandResult[kartograf.serialization.Document]"
     },
     {
       "name": "serve_gui",
       "signature": "(*, host: str = '127.0.0.1', port: int = 8065, no_browser: bool = False) -> kartograf.gui.GuiServed"
+    },
+    {
+      "name": "sheet_frame_2180",
+      "signature": "(sheet: str) -> tuple[tuple[float, float], ...]"
     },
     {
       "name": "split_bbox_by_country",
@@ -747,6 +779,105 @@
     {
       "name": "write_command_line",
       "signature": "(command: str, *, options: collections.abc.Mapping[str, object] | None = None) -> kartograf.commands.CommandLine"
+    }
+  ],
+  "modules": [
+    {
+      "exports": [
+        {
+          "name": "CAMELS_DATASET",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CAMELS_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CZ_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CZ_SHEET",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CamelsFixture",
+          "signature": "class (root: pathlib.Path, release: str, catchments: kartograf.testing.FixtureFile, gauging_stations: kartograf.testing.FixtureFile)"
+        },
+        {
+          "name": "FixtureFile",
+          "signature": "class (segment: str, unit: str, dataset: str, path: pathlib.Path, full_sheet_path: pathlib.Path | None, versions: tuple[kartograf.testing.FixtureVersion, ...])"
+        },
+        {
+          "name": "FixtureStore",
+          "signature": "class (root: pathlib.Path, variant: str, files: tuple[kartograf.testing.FixtureFile, ...], defective: kartograf.testing.FixtureFile | None = None)"
+        },
+        {
+          "name": "FixtureVersion",
+          "signature": "class (label: str, sha256: str, size_bytes: int, path: pathlib.Path, status: Literal['new', 'unchanged', 'relabeled'])"
+        },
+        {
+          "name": "PGW_ARCHIVE_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "PGW_AREA",
+          "signature": "constant: kartograf.core.bbox.BBox"
+        },
+        {
+          "name": "PGW_AREA_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "PGW_DATASET",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "PL_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "PL_SHEET",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "PgwFixture",
+          "signature": "class (root: pathlib.Path, archive: kartograf.testing.FixtureFile, area: kartograf.testing.FixtureFile)"
+        },
+        {
+          "name": "VARIANTS",
+          "signature": "constant: builtins.tuple"
+        },
+        {
+          "name": "Variant",
+          "signature": "(*args, **kwargs)"
+        },
+        {
+          "name": "build_camels_archive",
+          "signature": "(path: str | pathlib.Path, *, version: str | None = None) -> pathlib.Path"
+        },
+        {
+          "name": "build_camels_store",
+          "signature": "(root: str | pathlib.Path, *, version: str | None = None) -> kartograf.testing.CamelsFixture"
+        },
+        {
+          "name": "build_fixture_store",
+          "signature": "(root: str | pathlib.Path, *, variant: Literal['complete', 'unreadable_sidecar', 'unknown_schema', 'missing_sidecar', 'unknown_segment'] = 'complete') -> kartograf.testing.FixtureStore"
+        },
+        {
+          "name": "build_pgw_archive",
+          "signature": "(path: str | pathlib.Path) -> pathlib.Path"
+        },
+        {
+          "name": "build_pgw_store",
+          "signature": "(root: str | pathlib.Path) -> kartograf.testing.PgwFixture"
+        },
+        {
+          "name": "make_sidecar",
+          "signature": "(dataset: str = 'pl.gugik.nmt_1m', *, request: collections.abc.Mapping[str, Any] | None = None, name: str | None = None, data: bytes | None = None, label: str = '2025-01-30', label_source: Literal['campaign', 'edition', 'downloaded'] = 'edition', extra: collections.abc.Mapping[str, Any] | None = None, vertical_crs: str | None = None) -> dict[str, Any]"
+        }
+      ],
+      "name": "kartograf.testing"
     }
   ],
   "schema": "kartograf-library/1"

@@ -475,11 +475,13 @@ Notes that are easy to overlook:
 
 The tree lists every `.py` module of the package (`auth/`, `cli/` and `messages/` collectively,
 the `__init__.py` of subpackages only when they carry their own logic). Source of truth:
-the `.py` files under `kartograf/`; Public API: `src/kartograf/__init__.py` (`__all__`).
+the `.py` files under `kartograf/`; Public API: `src/kartograf/__init__.py` (`__all__`) and the
+module named public beside it, `kartograf.testing` (AGI-7.1; `PUBLIC_MODULES` of
+`scripts/generate_interface.py`).
 
 Stable transport and mosaic API (since 0.7.1): `get_with_retry` (any service
 URL, retry policy network/429/5xx/`Retry-After`, GET only),
-`make_gugik_session`, `mosaic_and_crop`, `check_source_grid` — exported
+`make_gugik_session`, `SessionPerThread`, `mosaic_and_crop`, `check_source_grid` — exported
 from `kartograf`; a signature change = a breaking change in the [CHANGELOG](CHANGELOG.md).
 
 ```

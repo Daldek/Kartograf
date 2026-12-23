@@ -20,7 +20,7 @@ Python 3.12 or newer: `pip install "kartograf @ git+https://github.com/Daldek/Ka
 
 ## Interfaces
 
-- Python: `kartograf.download_data(product="nmt", sheet="N-34-130-D-d-2-4", resolution="1m", vertical_crs="EVRF2007", root="/data/kartograf")` (keyword arguments are the options). Also `kartograf.list_commands`, `kartograf.command_schema`, `kartograf.validate_command`, `kartograf.check_command` and `kartograf.run_command`. Results are documents with `to_dict()` and `to_json()`; errors raise `KartografError` subclasses (`code`, `exit_code`, `hint`, `details`).
+- Python: `kartograf.download_data(product="nmt", sheet="N-34-130-D-d-2-4", resolution="1m", vertical_crs="EVRF2007", root="/srv/data/kartograf")` (keyword arguments are the options). Also `kartograf.list_commands`, `kartograf.command_schema`, `kartograf.validate_command`, `kartograf.check_command` and `kartograf.run_command`. Results are documents with `to_dict()` and `to_json()`; errors raise `KartografError` subclasses (`code`, `exit_code`, `hint`, `details`).
 - CLI: `kartograf <group> <command> --option value --json`, e.g. `kartograf sheet parse N-34-130-D-d-2-4 --json`. A flag is `--` and the option name with `-` for `_`. `--json` prints the result envelope as one document on stdout; logs and progress go to stderr. `--root DIR` is the store of a data command.
 - MCP: `kartograf-mcp [--allow-writes] [--allow-dir DIR] [--tools FAMILIES]` (extra `mcp`). A tool is named like the `operation_id` (`kartograf_elevation_download`) and its arguments are the options. The server reads and plans by default: a data tool only plans (`check` is true) until `--allow-writes` is given, and that needs `--allow-dir`. `--tools core` keeps the ten tools of the main tasks.
 - Settings: `kartograf config show` prints the effective settings (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) and their sources.
@@ -121,7 +121,7 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 
 ## Typical flows
 
-CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/data/` are examples: give your own, absolute.
+CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/srv/data/` are examples: give your own, absolute.
 
 ### 1. The elevation model (NMT) of a sheet
 
@@ -129,23 +129,23 @@ A sheet code (PL-1992 or PL-2000, CZ SM5, TM33 or ZTM) is the shortest way to na
 
 1. `kartograf sheet parse N-34-130-D-d-2-4 --json` - properties of the sheet, no network.
 2. `kartograf elevation availability --product nmt --sheet N-34-130-D-d-2-4 --json` - what the area has (years, grids, vertical CRSs); nothing is fetched.
-3. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /data/kartograf --check --json` - the plan (`kartograf-plan/1`): what a run would fetch; nothing is written.
-4. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /data/kartograf --json` - the run: `kartograf-download/1`, `files[].path` of the versions written below the store.
+3. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --check --json` - the plan (`kartograf-plan/1`): what a run would fetch; nothing is written.
+4. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --json` - the run: `kartograf-download/1`, `files[].path` of the versions written below the store.
 
 ### 2. An area given as a bounding box, and the point cloud
 
 A bbox needs its CRS (`--bbox-crs`, default EPSG:2180) and a country; an area gets one request per sheet.
 
-1. `kartograf elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --root /data/kartograf --json` - the elevation model of the sheets that cover the area.
-2. `kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --vertical-crs KRON86 --root /data/kartograf --json` - LAZ point clouds of the area.
+1. `kartograf elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --json` - the elevation model of the sheets that cover the area.
+2. `kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --vertical-crs KRON86 --root /srv/data/kartograf --json` - LAZ point clouds of the area.
 
 ### 3. Land cover, soils and hydrologic soil groups (HSG)
 
 Sources and layers (offline): `kartograf landcover list-layers --product bdot10k`, `kartograf soil list-sources`.
 
-1. `kartograf landcover download --product bdot10k --teryt 1465 --root /data/kartograf --json` - BDOT10k of a county (TERYT code).
-2. `kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --root /data/kartograf --json` - a SoilGrids layer for an area.
-3. `kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --root /data/kartograf --summary --json` - the HSG raster from the texture layers, with the share of each group in `result.summary`.
+1. `kartograf landcover download --product bdot10k --teryt 1465 --root /srv/data/kartograf --json` - BDOT10k of a county (TERYT code).
+2. `kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --root /srv/data/kartograf --json` - a SoilGrids layer for an area.
+3. `kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --root /srv/data/kartograf --summary --json` - the HSG raster from the texture layers, with the share of each group in `result.summary`.
 
 ## Things not to do
 

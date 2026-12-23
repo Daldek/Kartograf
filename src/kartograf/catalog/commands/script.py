@@ -110,7 +110,7 @@ COMMANDS = (
                     "shell": "powershell",
                     "command": _LINE,
                     "direct": True,
-                    "target": "C:/data/nmt",
+                    "target": "C:/data/dem",
                 },
                 title=message("catalog_script.example_direct_powershell"),
             ),

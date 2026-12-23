@@ -56,7 +56,7 @@ For agents of Hydrograf, Archiwista, Retman, Obserwator and others that edit Kar
 ## Code map (`src/kartograf/`)
 
 ```
-__init__.py        public API (__all__): the only supported import surface (AGI-7.1)
+__init__.py        public API (__all__): with kartograf.testing the only supported import surface (AGI-7.1)
 cli/               argparse front end; handlers translate flags to library calls
 catalog/           command declarations (commands/<group>.py), parser, documents, MCP tools
 commands.py        parse_command, validate_command, format_command, run_command, check_command of ANY
@@ -90,7 +90,8 @@ attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; 
                    _data/line_products.json; the citations of CAMELS-PL's L in _data/release_citations.json):
                    sidecars, reports, plans, ATTRIBUTION.txt (ADR-062 erratum 2, ADR-064)
 _errors.py  _output_schema.py   generated; _data/agents/ holds the guide templates
-testing.py         producer fixtures for consumers (DEV-10.6)
+testing.py         producer fixtures for consumers (DEV-10.6); a module named public (AGI-7.1):
+                   PUBLIC_MODULES of scripts/generate_interface.py
 ```
 
 Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/integration`, `tests/contract` (interfaces, generated files, registry), `tests/support`, `tests/fixtures`.

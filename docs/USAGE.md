@@ -7,7 +7,8 @@ scope and limitations — [SCOPE.md](SCOPE.md), architecture, `data/` layout
 and sidecar schema — [ARCHITECTURE.md](ARCHITECTURE.md), rationale —
 [DECISIONS.md](DECISIONS.md). Full list of CLI options: `kartograf <group> <command> --help`
 or, machine-readable, `kartograf commands list --json` and `kartograf commands schema --command ... --json` (section 8.4);
-list of the public API: `src/kartograf/__init__.py` (`__all__`).
+list of the public API: `src/kartograf/__init__.py` (`__all__`) and `kartograf.testing`
+(section 2).
 
 
 For GIS and hydrology work, Kartograf downloads spatial data with its CRS, licence and
@@ -2204,7 +2205,7 @@ kartograf script generate --shell bash \
 kartograf script generate --shell bash --direct --target ~/dem \
   --command "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007" > nmt-direct.sh
 # (c) of a saved plan, for Windows: the file of --check --plan FILE (a store plan) or UpdatePlan.to_json() of the library
-kartograf script generate --shell powershell --direct --plan plan.json --target C:/dane/nmt > nmt.ps1
+kartograf script generate --shell powershell --direct --plan plan.json --target C:/data/dem > nmt.ps1
 ```
 
 **The Kartograf script** (`kind` `kartograf`) pins the running release, `kartograf @
@@ -2871,6 +2872,28 @@ for PL LAZ, `CuzkRasterProvider`/`create_cz_raster_provider` for CZ rasters,
 `CuzkLazProvider`/`download_cz_laz` for CZ LAZ, `Parser2000`,
 `ParserTM33`, `FileStorage`) — exports in `src/kartograf/__init__.py`, described
 in [SCOPE 2.10](SCOPE.md#210-python-api---in-scope) and [PRD 5](PRD.md#5-public-api).
+
+**The GUGiK sheet index.** `resolve_campaigns` of a sheet provider returns `SkorowidzRecord`s
+(sheet, date, resolution, file URL, whether the sheet is full), which `download_record` takes; a
+test that stands in for the provider builds them. For a view of the index that no command gives,
+`query_skorowidz_layer` reads the records of a WMS index layer at a point,
+`record_year` and `resolution_label` give the year of a record and the label of its pixel,
+`sheet_frame_2180` the frame of a sheet code in EPSG:2180, `overlaps_area` says whether a frame meets
+an area by more than an edge sliver, and `SessionPerThread` holds one session per thread.
+`GugikImageProvider(source)` serves every image product; `GugikOrtoProvider` is the orthophotomap.
+
+**The public module `kartograf.testing` (Nogat AGI-7.1).** Offline fixtures of the formats
+Kartograf writes, for the tests of a project that reads them: `build_fixture_store` (a small
+store with sidecars and versions, also defective ones), `make_sidecar`, `build_pgw_store` and
+`build_camels_store` with their archives. They come from the real writers, without the network
+and byte-identical at each build. `import kartograf` does not load the module. Every module
+that is neither the top level nor this one is private.
+
+```python
+from kartograf.testing import PL_SEGMENT, build_fixture_store
+
+store = build_fixture_store("<empty-dir>")
+```
 
 **Store reading (since 0.8.0, [ADR-045](DECISIONS.md#adr-045-public-store-reading-api-for-archiwista)).** The library functions index files
 without modifying them, also from an SMB share mounted read-only. `list_segments`
@@ -3945,7 +3968,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 9 | `io_error` | Reading or writing files failed: permissions, no space, path missing. |
 | 10 | `partial` | Batch operation completed for some units; per-unit status in items[]. |
 | 11 | `failed` | Batch operation ran but no unit succeeded; per-unit codes in items[]. |
-| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials). |
+| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only). |
 | 13 | `calculation_error` | Input is valid but no result can be computed: no convergence, series too short, numerical failure, transformation failed. |
 | 14 | `no_data` | Request is valid but the source has no data for the area, period or product requested. |
 | 15 | `unsupported` | Request is valid but this combination is not supported: no safe CRS transformation, product not offered for the country, operation outside the tool's scope. |
@@ -4229,7 +4252,7 @@ the last line of stderr is the `kartograf-error/1` document with the hint
 
 ```bash
 claude mcp add kartograf -- kartograf-mcp                  # reads and plans only
-claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /data/kartograf
+claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /srv/data/kartograf
 ```
 
 To let a client run the pinned release without a prior tool install:
@@ -4246,7 +4269,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
   "mcpServers": {
     "kartograf": {
       "command": "kartograf-mcp",
-      "args": ["--allow-writes", "--allow-dir", "/data/kartograf", "--tools", "core"]
+      "args": ["--allow-writes", "--allow-dir", "/srv/data/kartograf", "--tools", "core"]
     }
   }
 }
@@ -4359,7 +4382,7 @@ them with the meaning of every allowed value. The same task, run and then planne
     "sheet": "N-34-130-D-d-2-4",
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
-    "root": "/data/kartograf"
+    "root": "/srv/data/kartograf"
   }
 }
 ```
@@ -4372,7 +4395,7 @@ them with the meaning of every allowed value. The same task, run and then planne
     "sheet": "N-34-130-D-d-2-4",
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
-    "root": "/data/kartograf",
+    "root": "/srv/data/kartograf",
     "check": true
   }
 }
@@ -4721,7 +4744,7 @@ value and source, each credential as present or missing, and the store root with
   "schema": "kartograf-config/1",
   "tool": "kartograf",
   "version": "0.8.0.dev0",
-  "config_file": {"path": "/home/ola/.config/nogat/nogat.toml", "source": "default",
+  "config_file": {"path": "/srv/nogat/nogat.toml", "source": "env",
                   "exists": true, "error": null, "ignored": []},
   "keys": {
     "root": {"value": "/srv/nogat/kartograf", "source": "default", "name": null, "error": null},

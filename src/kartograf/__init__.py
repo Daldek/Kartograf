@@ -51,6 +51,10 @@ reports of the document family: ``describe_sheet``, ``find_sheets``, ``list_sour
 without reading the store), ``describe_store``, ``list_store_entries`` and
 ``read_store_sidecar``.
 
+The public API is ``__all__`` of this package and of the modules it names public
+(Nogat AGI-7.1): ``kartograf.testing``, the offline fixtures for the tests of a
+consumer, which importing ``kartograf`` does not load. Every other module is private.
+
 Example usage::
 
     from kartograf import (
@@ -155,7 +159,7 @@ from kartograf.download.availability import (
     AvailabilityReport,
     check_availability,
 )
-from kartograf.download.campaigns import CampaignRef
+from kartograf.download.campaigns import CampaignRef, record_year
 from kartograf.download.collections import (
     CollectionReport,
     check_collection,
@@ -277,8 +281,10 @@ from kartograf.providers.pl.gugik_laz import (
     SupersededLazTile,
 )
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
-from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
+from kartograf.providers.pl.gugik_orto import GugikImageProvider, GugikOrtoProvider
 from kartograf.providers.pl.prg import discover_teryts_for_bbox, teryt_for_point
+from kartograf.providers.pl.skorowidz import SkorowidzRecord, query_skorowidz_layer
+from kartograf.providers.pl.skorowidz_wfs import overlaps_area, sheet_frame_2180
 from kartograf.providers.soilgrids import SoilGridsProvider
 from kartograf.script import ScriptResult, generate_script
 from kartograf.sheet_info import SheetInfo, SheetList, describe_sheet, find_sheets
@@ -289,6 +295,7 @@ from kartograf.source_info import (
     list_sources,
 )
 from kartograf.sources.edition import Edition
+from kartograf.sources.variants import resolution_label
 from kartograf.store import (
     SegmentInfo,
     Sidecar,
@@ -316,7 +323,11 @@ from kartograf.store_geometry import (
 )
 from kartograf.stored_command import command_for_file
 from kartograf.transform.crs import PinnedTransform
-from kartograf.transport.http import get_with_retry, make_gugik_session
+from kartograf.transport.http import (
+    SessionPerThread,
+    get_with_retry,
+    make_gugik_session,
+)
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
 __version__ = "0.14.0"
@@ -418,6 +429,7 @@ __all__ = [
     "BaseProvider",
     "GugikProvider",
     "GugikNmptProvider",
+    "GugikImageProvider",
     "GugikOrtoProvider",
     "GugikLazProvider",
     "LazTile",
@@ -431,6 +443,14 @@ __all__ = [
     "CuzkRasterProvider",
     "CuzkLazProvider",
     "create_cz_raster_provider",
+    # The GUGiK sheet index: its records, which the sheet providers take and return
+    # (`resolve_campaigns`, `download_record`), and the parts to read it on one's own
+    "SkorowidzRecord",
+    "query_skorowidz_layer",
+    "record_year",
+    "resolution_label",
+    "sheet_frame_2180",
+    "overlaps_area",
     # TERYT (PRG)
     "discover_teryts_for_bbox",
     "teryt_for_point",
@@ -443,6 +463,7 @@ __all__ = [
     # Transport and mosaic (stable since 0.7.1)
     "get_with_retry",
     "make_gugik_session",
+    "SessionPerThread",
     "mosaic_and_crop",
     "check_source_grid",
     # Store reading, without writing to it (Archiwista, ADR-045)

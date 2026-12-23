@@ -495,17 +495,21 @@ from kartograf import (
     download_landcover, check_landcover, LandCoverReport,
     download_soil, check_soil, SoilReport, Edition,
     # Providers
-    BaseProvider, GugikProvider, GugikNmptProvider, GugikOrtoProvider,
+    BaseProvider, GugikProvider, GugikNmptProvider, GugikImageProvider, GugikOrtoProvider,
     GugikLazProvider, LazTile, LazTileSelection, SupersededLazTile,
     LandCoverProvider, Bdot10kProvider, Bdot10kPackage, CorineProvider,
     SoilGridsProvider, CuzkRasterProvider, create_cz_raster_provider,
     CuzkLazProvider,
+    # The GUGiK sheet index: records and the parts to read it on one's own
+    SkorowidzRecord, query_skorowidz_layer, record_year, resolution_label,
+    sheet_frame_2180, overlaps_area,
     # TERYT (PRG)
     discover_teryts_for_bbox, teryt_for_point,
     # Hydrology
     calculate_hsg, check_hsg, HsgReport, hsg_statistics, hsg_from_rasters,
     # Transport and mosaic (stable since 0.7.1)
-    get_with_retry, make_gugik_session, mosaic_and_crop, check_source_grid,
+    get_with_retry, make_gugik_session, SessionPerThread, mosaic_and_crop,
+    check_source_grid,
     # Store reading without writing (Archiwista, ADR-045, ARCHITECTURE 3.3.1)
     list_segments, list_partitions, iter_store, StoreEntry, read_sidecar, Sidecar,
     describe_segment, SegmentInfo, file_footprint, Footprint, UnitExtent, link_target,
@@ -531,6 +535,8 @@ from kartograf import (
     # Version
     __version__,
 )
+# The one public module beside the top level (AGI-7.1): offline fixtures for consumers' tests:
+# from kartograf.testing import build_fixture_store, make_sidecar
 # Registry of NMT/NMPT/LAZ variants (ADR-041) — data module outside __all__:
 # from kartograf.sources.variants import variants, ProductVariant, IndexRef
 ```

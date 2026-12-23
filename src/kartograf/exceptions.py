@@ -663,7 +663,7 @@ class ForbiddenError(KartografError):
     ...     "root lies outside the allowed directories",
     ...     option="root",
     ...     path=Path("/tmp/x"),
-    ...     allowed=["/data"],
+    ...     allowed=["/srv/data"],
     ... )
     """
 
