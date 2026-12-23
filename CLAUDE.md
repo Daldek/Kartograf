@@ -16,7 +16,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 - Secrets only from environment variables. CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
-- Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`) and the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`). After a change of the catalog, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
+- Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`), the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`) and `interface/`, the snapshot of the public interfaces of Nogat AGI-4.5 (`uv run scripts/generate_interface.py`, with Nogat's `scripts/nogat_interface.py` copied byte for byte: never edit it). After a change of the catalog, the CLI, the server, the GUI's routes, `kartograf.__all__`, the settings, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
 - A decision with alternatives is an ADR (`docs/decisions/NNNN-slug.md`, indexed in `docs/DECISIONS.md`). The change goes into `docs/CHANGELOG.md` in the same commit (DOC-7.2); the progress note, kept outside the repository (ECO-116), is updated at the end of a session (DEV-17.3).
 
 ## Rules for code
@@ -38,6 +38,7 @@ uv run pytest tests -m "not live" -q      # offline tests; scope them with a pat
 uv run pytest tests -m live               # network tests, on purpose only
 uv run ruff format . && uv run ruff check . && uv run mypy src tests
 uv run kartograf commands list --json     # run the CLI (python -m kartograf works too)
+uv run scripts/generate_interface.py      # interface/ (AGI-4.5); --check: stale?
 ```
 
 Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).

@@ -5,6 +5,19 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `interface/`, the snapshot of Kartograf's public interfaces in Nogat's format
+  `nogat-interface/1` (AGI-4.5), which Nogat's conformance checker reads: the catalog
+  (every command of `commands schema --command`), the command lines of `kartograf`
+  (with `server`) and `kartograf-mcp`, the MCP tools, the OpenAPI document, the routes
+  of `kartograf server` and `kartograf gui serve`, the signatures of `__all__`, the
+  defaults of `config show` and the error codes. `uv run scripts/generate_interface.py`
+  writes it with `scripts/nogat_interface.py`, a byte-for-byte copy of Nogat's
+  reference module; `tests/contract/test_interface_snapshot.py` fails while it is stale.
+
 ## [0.13.0] - 2026-12-18
 
 ### Added
