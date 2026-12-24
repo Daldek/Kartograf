@@ -142,7 +142,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `extra.coverage` `0.0` and the `warning` `all_nodata`. A later run keeps it so: a `full_sheet/`
   link to an older flight with heights stays there. Sheets stored before keep their sidecars.
 - `landcover download --product bdot10k --layers BUIB` takes GUGiK's misspelt table `OT_BIUB_L`
-  too; it was left out without a word.
+  too; it was left out without a word. A package stored before keeps the gap, also with
+  `--upgrade`: download it again with `--force`. The powiat 2472 is known to have that table.
 - The documentation and the catalog give the cell of a SoilGrids file, about 155 x 266 m in
   EPSG:4326; they gave the 250 m of ISRIC's own grid.
 - `kartograf server`: a whole number of thousands of digits in the query and a body nested too deep
