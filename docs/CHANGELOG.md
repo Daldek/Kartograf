@@ -103,6 +103,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   preview there.
 - The CLMS Auth Proxy keeps the logs of a Nogat server in `<state_dir>/kartograf/logs`, without the
   client's address, which its request lines on stderr had.
+- `kartograf gui serve` warns at its start of a key file of the server's clients
+  (`keys/kartograf-front.key`): a browser sends no such key, so every visitor gets `401`.
 - **`credentials` of `config show --json` gives an object for each credential**, `{state, files,
   source, hidden}` (Nogat DEV-18.6), where it gave `present` or `missing`: read `state`.
 - `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,
