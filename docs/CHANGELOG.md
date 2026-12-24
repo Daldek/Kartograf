@@ -5,6 +5,14 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `kartograf gui serve` on Windows: the page opens whatever types the registry gives. Its scripts
+  and styles are always `text/javascript` and `text/css`; where the registry has no script type for
+  `.mjs`, the map's module came as `text/plain`, the browser refused it and the page stayed empty.
+
 ## [0.14.0] - 2026-12-23
 
 ### Added
