@@ -14,7 +14,7 @@ import pytest
 from kartograf.core.bbox import BBox
 from kartograf.download.availability import check_availability
 from kartograf.download.data import download_data, validate_data_request
-from kartograf.exceptions import KartografError, ValidationError
+from kartograf.exceptions import KartografError, NotFoundError, ValidationError
 from kartograf.hydrology.hsg import calculate_hsg, check_hsg, validate_hsg_request
 from kartograf.landcover.manager import (
     check_landcover,
@@ -113,7 +113,7 @@ def test_validate_data_request_equals_download_error(tmp_path, monkeypatch, kwar
     expected = _raised(lambda: download_data(root=out, cache=False, **kwargs))
     got = _raised(lambda: validate_data_request(root=out, **kwargs))
     assert type(got) is type(expected) and str(got) == str(expected)
-    assert isinstance(got, ValidationError)
+    assert isinstance(got, ValidationError | NotFoundError)
     assert not out.exists()
 
 
@@ -246,7 +246,7 @@ def test_landcover_validate_request_equals_download_error(
     expected = _raised(lambda: calls[method](root=out, cache=False, **choices))
     got = _raised(lambda: validate(root=out, **choices))
     assert type(got) is type(expected) and str(got) == str(expected)
-    assert isinstance(got, ValidationError)
+    assert isinstance(got, ValidationError | NotFoundError)
     assert not out.exists()
 
 

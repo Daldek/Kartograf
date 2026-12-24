@@ -442,7 +442,7 @@
             "PUT"
           ],
           "name": "endpoint",
-          "path": "/api/v1/store/entries"
+          "path": "/api/v1/store/init"
         },
         {
           "kind": "http",
@@ -455,7 +455,7 @@
             "PUT"
           ],
           "name": "endpoint",
-          "path": "/api/v1/store/init"
+          "path": "/api/v1/store/list"
         },
         {
           "kind": "http",
@@ -949,7 +949,7 @@
             "PUT"
           ],
           "name": "endpoint",
-          "path": "/api/v1/store/entries"
+          "path": "/api/v1/store/init"
         },
         {
           "kind": "http",
@@ -962,7 +962,7 @@
             "PUT"
           ],
           "name": "endpoint",
-          "path": "/api/v1/store/init"
+          "path": "/api/v1/store/list"
         },
         {
           "kind": "http",

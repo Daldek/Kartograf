@@ -110,6 +110,7 @@ def test_error_table_equals_the_spec():
         (0, "ok"),
         (1, "internal_error"),
         (2, "validation_error"),
+        (3, "not_found"),
         (4, "conflict"),
         (5, "source_unavailable"),
         (6, "missing_dependency"),
@@ -193,7 +194,7 @@ def test_validation_error_attributes_and_details():
     assert full.options == ("sheet", "bbox")
     assert full.allowed == ("EVRF2007", "KRON86")
     assert full.details() == {
-        "reason": "invalid_input",
+        "reason": "not_allowed",
         "option": "vertical_crs",
         "options": ["sheet", "bbox"],
         "allowed": ["EVRF2007", "KRON86"],
@@ -327,7 +328,7 @@ def test_error_report_document():
         "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data",
         "details": {
-            "reason": "invalid_input",
+            "reason": "not_allowed",
             "option": "vertical_crs",
             "allowed": ["EVRF2007", "KRON86"],
         },
@@ -349,14 +350,14 @@ def test_hint_sources_in_order():
         sheets={},
         min_year=None,
         max_year=None,
-        hints=("--min-year 2019", "--max-year 2020"),
+        hints=("--years 2019-", "--years -2020"),
     )
     remedy = TransformUnavailableError("m", remedy="Zainstaluj siatki PROJ")
     quiet = NoCoverageError("m")
 
     assert error_report(own).hint == "own hint"
     assert error_report(coverage).hint == "a; b"
-    assert error_report(years).hint == "--min-year 2019; --max-year 2020"
+    assert error_report(years).hint == "--years 2019-; --years -2020"
     assert error_report(remedy).hint == "Zainstaluj siatki PROJ"
     assert error_report(quiet).hint is None
     assert error_report(ValidationError("m")).hint is None
@@ -406,7 +407,7 @@ def test_validation_hint_has_flag_and_example_from_the_catalog():
     assert error_report(exc).hint == bare
     assert error_report(exc, command="no such command").hint == bare
     assert error_report(exc, command="sheet parse").hint == (
-        f"{bare} Example: kartograf sheet parse N-34-130-D-d-2-4"
+        f"{bare} Example: kartograf sheet parse --sheet N-34-130-D-d-2-4"
     )
 
 
@@ -441,7 +442,7 @@ def test_usage_error_command_and_hint_sources():
     # without a command of its own the error is about the command that was run
     assert error_report(UsageError("m"), command="sheet parse").hint == (
         'The options of the command: kartograf commands schema --command "sheet '
-        'parse". Example: kartograf sheet parse N-34-130-D-d-2-4'
+        'parse". Example: kartograf sheet parse --sheet N-34-130-D-d-2-4'
     )
     # a hint set where the error is raised wins, an unknown id is no command
     own = UsageError("m", command="elevation download", hint="Wlasna podpowiedz")
@@ -998,9 +999,9 @@ COLLECTION_OPTION_SCENARIOS = [
             "plan": object(),
         },
         None,
-        ("plan", "update"),
+        ("plan", "upgrade"),
         None,
-        "The update plan requires update='upgrade'",
+        "The update plan requires --upgrade",
     ),
     _row(
         kartograf.download_collection,
@@ -1193,9 +1194,9 @@ LANDCOVER_OPTION_SCENARIOS = [
             "plan": object(),
         },
         None,
-        ("plan", "update"),
+        ("plan", "upgrade"),
         None,
-        "The update plan requires update='upgrade'",
+        "The update plan requires --upgrade",
     ),
     _row(
         kartograf.download_soil,
@@ -1314,9 +1315,9 @@ LANDCOVER_OPTION_SCENARIOS = [
         kartograf.calculate_hsg,
         {"root": _STORE, "sheet": _SHEET, "depth": "0-5cm", "plan": object()},
         None,
-        ("plan", "update"),
+        ("plan", "upgrade"),
         None,
-        "The update plan requires update='upgrade'",
+        "The update plan requires --upgrade",
     ),
 ]
 
@@ -1604,11 +1605,11 @@ OPTION_SCENARIOS = [
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "min_year": 2025, "max_year": 2020},
+        {**_NMT, "years": "2025-2020"},
+        "years",
         None,
-        ("min_year", "max_year"),
         None,
-        "must not be greater",
+        "--years takes a year",
     ),
     _row(
         kartograf.download_data,
@@ -1628,19 +1629,19 @@ OPTION_SCENARIOS = [
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "max_year": 2100 + 1},
-        "max_year",
+        {**_NMT, "years": "-2101"},
+        "years",
         None,
         None,
-        "--max-year must be an integer",
+        "--years takes a year",
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "year": 2020, "min_year": 2019},
+        {**_NMT, "year": 2020, "years": "2019-"},
         None,
-        ("year", "min_year"),
+        ("year", "years"),
         None,
-        "--year excludes --min-year",
+        "--year excludes --years",
     ),
     _row(
         kartograf.download_data,
@@ -1652,11 +1653,11 @@ OPTION_SCENARIOS = [
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "min_density": "5"},
-        "min_density",
+        {**_NMT, "min_points_per_m2": "5"},
+        "min_points_per_m2",
         None,
         None,
-        "--min-density must be an integer",
+        "--min-points-per-m2 must be an integer",
     ),
     _row(
         kartograf.download_data,
@@ -1894,27 +1895,27 @@ OPTION_SCENARIOS = [
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "update": "bogus"},
-        "update",
+        {**_NMT, "upgrade": "yes"},
+        "upgrade",
         None,
-        ("upgrade", "force"),
-        "Unknown update mode",
+        None,
+        "--upgrade must be a switch",
     ),
     _row(
         kartograf.download_data,
-        {**_NMT, "update": "check"},
-        "update",
-        None,
+        {**_NMT, "upgrade": True, "force": True},
+        "force",
         ("upgrade", "force"),
-        "update='check' downloads nothing",
+        None,
+        "--upgrade and --force exclude each other",
     ),
     _row(
         kartograf.download_data,
         {**_NMT, "plan": object()},
         None,
-        ("plan", "update"),
+        ("plan", "upgrade"),
         None,
-        "The update plan requires update='upgrade'",
+        "The update plan requires --upgrade",
     ),
     _row(
         kartograf.download_data,
@@ -1997,10 +1998,10 @@ OPTION_SCENARIOS = [
             "sheet": "CTES96",
             "vertical_crs": "Bpv",
             "all_campaigns": True,
-            "min_year": 2020,
+            "years": "2020-",
         },
         None,
-        ("all_campaigns", "min_year"),
+        ("all_campaigns", "years"),
         None,
         "CZ (CUZK) has no campaigns",
     ),
@@ -2085,22 +2086,21 @@ OPTION_SCENARIOS = [
         {
             "product": "nmt",
             "sheet": _PL_SHEET,
-            "min_year": 2025,
-            "max_year": 2020,
+            "years": "2025-2020",
             "cache": False,
         },
+        "years",
         None,
-        ("min_year", "max_year"),
         None,
-        "must not be greater",
+        "--years takes a year",
     ),
     _row(
         kartograf.check_availability,
-        {"product": "nmt", "sheet": _PL_SHEET, "min_year": 1800, "cache": False},
-        "min_year",
+        {"product": "nmt", "sheet": _PL_SHEET, "years": "1800-", "cache": False},
+        "years",
         None,
         None,
-        "--min-year must be an integer",
+        "--years takes a year",
     ),
     _row(
         kartograf.check_availability,
@@ -2115,12 +2115,11 @@ OPTION_SCENARIOS = [
         {
             "product": "nmt",
             "sheet": "CTES96",
-            "min_year": 2020,
-            "max_year": 2021,
+            "years": "2020-2021",
             "cache": False,
         },
+        "years",
         None,
-        ("min_year", "max_year"),
         None,
         "CZ (CUZK) does not publish survey years",
     ),
@@ -2137,12 +2136,11 @@ OPTION_SCENARIOS = [
         {
             "product": "nmt",
             "sheet": _PL_SHEET,
-            "min_year": 1901,
-            "max_year": 1905,
+            "years": "1901-1905",
             "cache": False,
         },
+        "years",
         None,
-        ("min_year", "max_year"),
         None,
         "has no vintage",
     ),

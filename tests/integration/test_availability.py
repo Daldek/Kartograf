@@ -309,7 +309,7 @@ def test_failure_is_error_not_empty():
 
     with pytest.raises(DownloadError, match="PRG"):
         _check(
-            RecordedIndex(fail={PRG: wfs_response("<html>blad</html>")}),
+            RecordedIndex(fail={PRG: wfs_response("<html>błąd</html>")}),
             product="nmt",
             country="pl",
             bbox=KRAKOW,
@@ -330,7 +330,7 @@ def test_year_bounds_select_layers():
     assert {c.year for c in report.combinations} == {2025}
 
     with pytest.raises(ValidationError) as error:
-        _krakow(min_year=2030)
+        _krakow(years="2030-")
     text = str(error.value)
     assert "from 2030 onwards" in text
     assert "EVRF2007: 2026, 2025" in text and "KRON86: 2019, 2018" in text
@@ -346,11 +346,9 @@ def test_year_bounds_select_layers():
         ),
         pytest.param({"bbox": BBox(1, 2, 3, 4, "EPSG:9999")}, id="bbox-crs"),
         pytest.param(
-            {"bbox": KRAKOW, "year": 2025, "min_year": 2020}, id="year-and-min"
+            {"bbox": KRAKOW, "year": 2025, "years": "2020-"}, id="year-and-min"
         ),
-        pytest.param(
-            {"bbox": KRAKOW, "min_year": 2025, "max_year": 2020}, id="year-order"
-        ),
+        pytest.param({"bbox": KRAKOW, "years": "2025-2020"}, id="year-order"),
     ],
 )
 def test_input_errors_same_as_download_data(tmp_path, kwargs):
@@ -416,8 +414,9 @@ def test_hint_without_output_and_full_sheet():
     assert not any({"--root"} & set(shlex.split(h)) for h in hints)
     assert _combo(krakow, 2025, "PL-1992", "1m").download_hint == (
         "elevation download --product nmt --country pl --bbox "
-        "565000,242000,569000,246000 --sheet-system 1992 --resolution 1m "
-        "--vertical-crs EVRF2007 --year 2025",
+        "565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 "
+        "--resolution 1m --vertical-crs EVRF2007 "
+        "--year 2025",
     )
     # PL-2000: --scale of the sheets of the combination
     (pl2000,) = _combo(krakow, 2023, "PL-2000", "1m").download_hint
@@ -435,7 +434,8 @@ def test_hint_without_output_and_full_sheet():
     laz = _report("laz", "krakow")
     assert _combo(laz, 2025, "PL-1992", None, fmt="LAZ").download_hint == (
         "elevation download --product laz --country pl --bbox "
-        "565000,242000,569000,246000 --vertical-crs EVRF2007 --year 2025",
+        "565000,242000,569000,246000 --crs EPSG:2180 --vertical-crs EVRF2007 "
+        "--year 2025",
     )
 
 
@@ -560,7 +560,8 @@ def test_sheet_request_counts_its_own_frame():
     assert grid.sheets_full == ("M-34-64-D-d-2-1",)
     assert grid.download_hint == (
         "elevation download --product nmt --sheet M-34-64-D-d-2-1 --resolution 1m "
-        "--vertical-crs EVRF2007 --year 2025",
+        "--vertical-crs EVRF2007 "
+        "--year 2025",
     )
     # TBD of the 1:25000 frame M-34-64-D-d-2 covers the sheet too
     tbd = _combo(report, 2009, "PL-1992", "15m", "KRON86", "TBD")
@@ -898,7 +899,7 @@ def test_a_plan_from_the_reports_answers_keeps_their_age(tmp_path):
 
 CTES86_DMPOK = f"{OPENZU}/DMPOK-TIFF/epsg-5514/CTES86.zip"
 TILE_DMPOK = f"{OPENZU}/DMPOK-TIFF/epsg-3045/760_5516.zip"
-CIESZYN_AREA = "--bbox=-447000,-1114000,-446000,-1113000 --bbox-crs EPSG:5514"
+CIESZYN_AREA = "--bbox=-447000,-1114000,-446000,-1113000 --crs EPSG:5514"
 LAZ_MODELS = ("dmr5g", "dmr4g", "dmp1g", "dmpok")
 
 
@@ -1339,6 +1340,6 @@ def test_auto_one_country_failed():
     assert country.error and country.error.isascii()
 
     both = _Border("nmpt", _FailingHead(TILE_DMPOK))
-    both.pl = RecordedIndex(fail={PRG: wfs_response("<html>blad</html>")})
+    both.pl = RecordedIndex(fail={PRG: wfs_response("<html>błąd</html>")})
     with patch("time.sleep"), pytest.raises(DownloadError, match="PRG"):
         _check(both, product="nmpt", country="auto", bbox=CIESZYN)

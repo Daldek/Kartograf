@@ -401,7 +401,7 @@ def test_geoid_whole_country_only(tmp_path, router):
         country="pl",
         whole_country=True,
         root=tmp_path,
-        update="force",
+        force=True,
         cache=False,
     )
     (failure,) = broken.failed

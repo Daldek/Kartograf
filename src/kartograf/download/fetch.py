@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from kartograf.attribution import add_lines, file_lines, merge_lines
+from kartograf.download.arguments import require_bool
 from kartograf.download.links import ensure_link
 from kartograf.download.plan import Fetch, ItemStatus, PlanItem, Track, fetch_fields
 from kartograf.download.versions import (
@@ -70,6 +71,26 @@ Probe = Callable[[], dict[str, Any]]
 # ``DownloadError``. Memoized by the caller: one request per job (spec 4.1).
 EditionLookup = Callable[[], Edition]
 WriteSidecar = Callable[[Path, VersionRef, ContentDigest, dict[str, Any] | None], None]
+
+
+def update_mode(upgrade: bool, force: bool) -> UpdateMode | None:
+    """Return the update mode of ``--upgrade`` and ``--force`` (``None``: neither).
+
+    Raises
+    ------
+    ValidationError
+        Both are given (``exclusive_options``), or one is no ``bool``.
+    """
+    require_bool(upgrade, "--upgrade")
+    require_bool(force, "--force")
+    if upgrade and force:
+        raise ValidationError(
+            message("download.upgrade_force_exclusive"),
+            option="force",
+            options=("upgrade", "force"),
+            reason="exclusive_options",
+        )
+    return "upgrade" if upgrade else "force" if force else None
 
 
 def validate_update(update: object, *, check: str | None = None) -> None:

@@ -12,7 +12,7 @@ from kartograf import GuiServed, ValidationError, run_command, serve_gui
 from kartograf.cli import main
 from kartograf.envelope import wrap
 from kartograf.server.serving import url_of
-from tests.support.errors import error_document
+from tests.support.errors import error_document, json_line
 
 
 class _Served:
@@ -61,7 +61,7 @@ def test_gui_serve_flags_are_the_arguments_of_serve_gui(argv, options, served, c
     cli_call, api_call, layer_call = served.calls
     assert code == 0
     assert cli_call == api_call == layer_call
-    assert printed == wrap("gui serve", library).to_json() == layer.to_json()
+    assert printed == json_line(wrap("gui serve", library)) == json_line(layer)
     assert isinstance(library, GuiServed)
 
 

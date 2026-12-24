@@ -37,6 +37,11 @@ user had to split it by hand ([issue #5](https://github.com/Daldek/Kartograf/iss
    December 2026 have 18.2 GB and their GeoPackages 54.4 GB (1.9 to 4.1 in one county). Chosen layers make it an upper
    bound, so it is told and not enforced.
 
+**Erratum 1 (2026-12-24):** a public server, one with a file of its clients' keys or a GUI that names an operator, does not
+make the plan of decision 5: 380 requests to GUGiK for one call of a visitor. It answers `forbidden` with the reason
+`whole_country_plan` and the hint to run the command at home; a direct script of such a line is refused too. A server of
+one's own makes it.
+
 **Consequences:** `--check` of the whole country makes 380 `HEAD` requests, eight at a time. A plan of a server does not show the free
 space of its machine. A plain write (`--output-dir`) is not resumed, because its existing files are a conflict. A product
 that gains a national file or unit packages for the country changes its catalog declaration and this table of refusals, not

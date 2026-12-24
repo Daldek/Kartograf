@@ -96,7 +96,7 @@ def _run(argv: list[str]) -> str:
 
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
-    """Read ``kartograf`` (with ``server``) and ``kartograf-mcp``."""
+    """Read ``kartograf`` (with ``server`` and ``mcp``) and ``kartograf-mcp``."""
     from kartograf.cli._parser import create_parser
     from kartograf.cli.server_cmd import server_parser
     from kartograf.mcp_server import _parser as mcp_parser
@@ -108,12 +108,12 @@ def _cli(reference: ModuleType) -> dict[str, Any]:
             "kartograf-mcp": mcp_parser(),
         },
     )
-    server = reference.read_argparse(server_parser(), "kartograf", program="kartograf")
-    options = server["programs"][0]["commands"][0]["options"]
-    for program in snapshot["programs"]:
-        if program["name"] == "kartograf":
-            program["commands"].append({"name": "server", "options": options})
-            program["commands"].sort(key=lambda command: command["name"])
+    kartograf = next(p for p in snapshot["programs"] if p["name"] == "kartograf")
+    for name, parser in (("server", server_parser()), ("mcp", mcp_parser())):
+        read = reference.read_argparse(parser, "kartograf", program="kartograf")
+        options = read["programs"][0]["commands"][0]["options"]
+        kartograf["commands"].append({"name": name, "options": options})
+    kartograf["commands"].sort(key=lambda command: command["name"])
     return snapshot
 
 

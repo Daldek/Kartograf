@@ -78,6 +78,17 @@ MESSAGES = {
         "Leave out {option}, or run the command on your own machine.",
         "Pomiń {option} albo uruchom komendę na swoim komputerze.",
     ),
+    "whole_country_plan": Text(
+        "The plan of {product} for the whole country asks the source for the size of "
+        "every package, which a public server does not do",
+        "Plan {product} dla całego kraju pyta źródło o rozmiar każdej paczki, czego "
+        "serwer publiczny nie robi",
+    ),
+    "whole_country_plan_hint": Text(
+        "Run the command on your own machine (--check gives the plan), or give an "
+        "area.",
+        "Uruchom komendę na swoim komputerze (--check daje plan) albo podaj obszar.",
+    ),
     "query_repeated": Text(
         "{name} is given {count} times in the query: give it once (an array as its "
         "values joined by ',')",

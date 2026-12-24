@@ -93,6 +93,7 @@ from kartograf.download.fetch import (
     emit_file_notices,
     plain_file,
     refreshes_cache,
+    update_mode,
 )
 from kartograf.download.manager import (
     DownloadManager,
@@ -163,6 +164,7 @@ from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_laz import SupersededLazTile
 from kartograf.providers.pl.gugik_orto import image_directions, image_source
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.registry import horizontal_crs_for_sheet, sources_for
 from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
@@ -525,8 +527,35 @@ def _check_error(run: _Run) -> DownloadError:
     return DownloadError(failure.error)
 
 
+_SELECTION = (
+    "product",
+    "root",
+    "sheet",
+    "bbox",
+    "geometry",
+    "layer",
+    "whole_country",
+    "country",
+    "vertical_crs",
+    "model",
+    "resolution",
+    "format",
+    "sheet_system",
+    "scale",
+    "cutout",
+    "horizontal_crs",
+    "coverage",
+    "direction",
+    "year",
+    "years",
+    "all_campaigns",
+    "full_sheet",
+    "min_points_per_m2",
+)
+
+
 def _task(**kwargs: Any) -> SimpleNamespace:
-    task = SimpleNamespace(**kwargs)
+    task = SimpleNamespace(**kwargs, min_year=None, max_year=None)
     task.root = resolve_root(task.root)
     task.geometry = Path(task.geometry) if task.geometry is not None else None
     # enumerated values in any case: the spelling of the registry (UX-11)
@@ -591,13 +620,10 @@ def _start(
     on_progress: Callable[[DownloadProgress], None] | None,
     on_notice: Callable[[Notice], None] | None,
 ) -> tuple[_Run, int]:
-    from kartograf.download.fetch import validate_update
-
-    validate_update(update, check="check_data")
     require_workers(workers)
     if plan is not None and update != "upgrade":
         raise ValidationError(
-            message("hydrology.plan_requires_upgrade"), options=("plan", "update")
+            message("hydrology.plan_requires_upgrade"), options=("plan", "upgrade")
         )
     run = _Run(
         sink=NoticeSink(on_notice),
@@ -651,6 +677,7 @@ def _start(
     return run, rc
 
 
+@old_keywords(*_SELECTION, "upgrade", "force")
 def download_data(
     *,
     product: str | None,
@@ -673,12 +700,12 @@ def download_data(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
-    update: UpdateMode | None = None,
+    min_points_per_m2: int | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int = 4,
     cache: MetadataCache | bool = True,
@@ -718,14 +745,15 @@ def download_data(
     the sheet, ``<sheet>_<direction>.tif``); ``None`` = all four.
     ``bbox`` may be in any supported CRS; ``geometry`` is a SHP/GPKG file.
     ``whole_country`` is refused for every product (``UnsupportedError``).
-    ``update``/``plan``: modes of every track (``plan`` from ``check_data``
-    with ``update="upgrade"``). ``output_dir`` writes plain files, named as in the
-    store, into that directory instead of the store at ``root`` (the default root
-    when neither is given): no sidecar, no version, no link; ``update="force"``
-    replaces existing files, any other existing file or a name two files share is
-    a ``conflict`` before the first byte; it excludes ``root``,
-    ``update="upgrade"``, ``plan`` and ``all_campaigns``. ``cache``: ``True`` =
-    default metadata cache in the current directory, a ``MetadataCache`` = that
+    ``years``: ``"2022"``, ``"2018-2022"``, ``"2018-"`` or ``"-2022"``.
+    ``upgrade`` (newer content), ``force`` (fetch again) and ``plan`` (from
+    ``check_data``, with ``upgrade``): modes of every track.
+    ``output_dir`` writes plain files, named as in the store, into that directory
+    instead of the store at ``root`` (the default root when neither is given): no
+    sidecar, no version, no link; ``force`` replaces existing files, any other
+    existing file or a name two files share is a ``conflict`` before the first byte; it
+    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``cache``: ``True``
+    = default metadata cache in the current directory, a ``MetadataCache`` = that
     cache, ``False`` =
     none. ``on_notice`` receives each data notice when it is emitted (e.g.
     country clipping before the first download); ``on_progress`` receives
@@ -747,7 +775,7 @@ def download_data(
     run, rc = _start(
         _selection_kwargs(locals()),
         output_dir=output_dir,
-        update=update,
+        update=update_mode(upgrade, force),
         plan=plan,
         check=False,
         workers=workers,
@@ -768,6 +796,7 @@ def download_data(
     )
 
 
+@old_keywords(*_SELECTION)
 def check_data(
     *,
     product: str | None,
@@ -790,11 +819,10 @@ def check_data(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
+    min_points_per_m2: int | None = None,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
@@ -833,6 +861,7 @@ def check_data(
     return replace(merged, notices=run.sink.notices)
 
 
+@old_keywords(*_SELECTION)
 def validate_data_request(
     *,
     product: str | None,
@@ -854,11 +883,10 @@ def validate_data_request(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
+    min_points_per_m2: int | None = None,
 ) -> None:
     """Check a request completely before its first network access.
 
@@ -895,34 +923,6 @@ def _validate(task: SimpleNamespace) -> None:
         dry=True,
     )
     _execute(task, run)
-
-
-_SELECTION = (
-    "product",
-    "root",
-    "sheet",
-    "bbox",
-    "geometry",
-    "layer",
-    "whole_country",
-    "country",
-    "vertical_crs",
-    "model",
-    "resolution",
-    "format",
-    "sheet_system",
-    "scale",
-    "cutout",
-    "horizontal_crs",
-    "coverage",
-    "direction",
-    "year",
-    "min_year",
-    "max_year",
-    "all_campaigns",
-    "full_sheet",
-    "min_density",
-)
 
 
 def _selection_kwargs(values: dict[str, Any]) -> dict[str, Any]:
@@ -1086,10 +1086,9 @@ def _dispatch_area(
             task.format,
             task.coverage,
             year=task.year,
-            min_year=task.min_year,
-            max_year=task.max_year,
+            years=task.years,
             all_campaigns=task.all_campaigns,
-            min_density=task.min_density,
+            min_points_per_m2=task.min_points_per_m2,
         )
         if pl_only:
             run.sink.emit(
@@ -1213,6 +1212,7 @@ def _validate_cross_country(task: SimpleNamespace, countries: tuple[str, ...]) -
             message("download.area_reaches_cz_model", cz_model_text=cz_model_text()),
             option="model",
             allowed=cz_models(),
+            reason="missing_option",
         )
     for code in countries:
         if code == "PL":
@@ -2694,7 +2694,7 @@ def _download_pl_laz(
     selection = {
         "root": task.root,
         "vertical_crs": country_value(task.vertical_crs, "PL"),
-        "min_density": task.min_density,
+        "min_density": task.min_points_per_m2,
         "all_campaigns": task.all_campaigns,
         "min_year": task.min_year,
         "max_year": task.max_year,

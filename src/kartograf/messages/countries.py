@@ -5,9 +5,9 @@ from kartograf.messages import Text
 MESSAGES = {
     # ``download.countries``.
     "check_bbox_crs": Text(
-        "Check --bbox-crs (default EPSG:2180; S-JTSK coordinates: --bbox-crs "
+        "Check --crs (S-JTSK coordinates: --crs "
         "EPSG:5514) and the axis order (EPSG:4326: longitude,latitude)",
-        "Sprawdź --bbox-crs (domyślnie EPSG:2180; współrzędne S-JTSK: --bbox-crs "
+        "Sprawdź --crs (współrzędne S-JTSK: --crs "
         "EPSG:5514) i kolejność osi (EPSG:4326: długość,szerokość)",
     ),
     "lies_outside_epsg_4326": Text(

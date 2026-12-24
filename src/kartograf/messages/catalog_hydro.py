@@ -52,7 +52,7 @@ MESSAGES = {
         "--layers excludes --whole-country: the archive is stored as published",
         "--layers wyklucza --whole-country: archiwum jest zapisywane 1:1",
     ),
-    "version_description": Text(
+    "release_description": Text(
         "CAMELS-PL only: the release whose files are read (its Zenodo record); without "
         "it the newest the registry supports. A release the registry refuses (1.0.0) "
         "or does not know is an error that names the releases it reads.",
@@ -60,9 +60,9 @@ MESSAGES = {
         "opcji najnowsze obsługiwane. Wydanie odrzucone (1.0.0) albo nieznane to "
         "błąd, który podaje czytane wydania.",
     ),
-    "rule_version_applies_only_camels": Text(
-        "--version applies only to --product camels",
-        "--version dotyczy tylko --product camels",
+    "rule_release_applies_only_camels": Text(
+        "--release applies only to --product camels",
+        "--release dotyczy tylko --product camels",
     ),
     "whole_country_description": Text(
         "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045, "
@@ -73,7 +73,7 @@ MESSAGES = {
         "Plik krajowy: z --country cz HY-NET.zip z GeoPackage w EPSG:3045, z "
         "--country pl ZIP geobazy IIaPGW (File Geodatabase, EPSG:2180, wydanie "
         "2023-09-15) albo, dla --product camels, zlewnie i wodowskazy wydania "
-        "CAMELS-PL (dwa GeoPackage, EPSG:2180; --version); rozmiar w Warning przed "
+        "CAMELS-PL (dwa GeoPackage, EPSG:2180; --release); rozmiar w Warning przed "
         "pobraniem",
     ),
     "check_description": Text(

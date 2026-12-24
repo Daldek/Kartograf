@@ -119,7 +119,7 @@ def test_a_status_without_the_units_it_needs_does_not_validate():
         OSError(2, "No such file", "/nie/ma"),
         KeyboardInterrupt(),
         Terminated(),
-        RuntimeError("blad programu"),
+        RuntimeError("błąd programu"),
     ],
     ids=lambda error: type(error).__name__,
 )

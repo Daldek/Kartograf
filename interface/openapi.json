@@ -122,8 +122,8 @@
             ]
           },
           "command_name": {
-            "description": "`<group> <verb>` as typed in the CLI; `server` and `jobs` are reserved and never a group (AGI-6.1)",
-            "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `docs` are reserved and never a group; `jobs` is one of an `app` alone, which the checker's NC-CLI holds, since a document does not name its project's profile (AGI-6.1)",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
           "computation_version": {
@@ -529,8 +529,8 @@
                       590000,
                       270000
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "level": "gmina",
                     "product": "admin"
                   }
@@ -553,8 +553,8 @@
                       -440000,
                       -1100000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "level": "obec",
                     "product": "admin"
                   }
@@ -568,8 +568,8 @@
                       18.66,
                       49.76
                     ],
-                    "bbox_crs": "EPSG:4326",
                     "country": "auto",
+                    "crs": "EPSG:4326",
                     "level": {
                       "cz": "obec",
                       "pl": "gmina"
@@ -586,8 +586,8 @@
                       566250,
                       244700
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "product": "special"
                   }
                 },
@@ -600,8 +600,8 @@
                       -440000,
                       -1100000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "level": "celek",
                     "product": "geomorphology"
                   }
@@ -619,12 +619,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
                     "examples": [
                       [
                         565000,
@@ -640,20 +640,6 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-                    "enum": [
-                      "EPSG:2180",
-                      "EPSG:4326",
-                      "EPSG:2176",
-                      "EPSG:2177",
-                      "EPSG:2178",
-                      "EPSG:2179",
-                      "EPSG:5514",
-                      "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
                   "country": {
                     "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ. teryt implies pl. A sheet code implies its country. ee, fi, lt, lv, sk only with whole_country: the national file of their registers.",
                     "enum": [
@@ -665,6 +651,20 @@
                       "lv",
                       "sk",
                       "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
+                    "enum": [
+                      "EPSG:2180",
+                      "EPSG:4326",
+                      "EPSG:2176",
+                      "EPSG:2177",
+                      "EPSG:2178",
+                      "EPSG:2179",
+                      "EPSG:5514",
+                      "EPSG:3045"
                     ],
                     "type": "string"
                   },
@@ -893,7 +893,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -1199,12 +1199,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
                     "examples": [
                       [
                         565000,
@@ -1220,8 +1220,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. teryt implies pl. ku implies cz. A sheet code implies its country.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -1231,15 +1240,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. teryt implies pl. ku implies cz. A sheet code implies its country.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -1398,7 +1398,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -1688,7 +1688,7 @@
                     "type": "string"
                   },
                   "options": {
-                    "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `update` (`upgrade` or `force`), `plan` (a file), `workers`, `summary`.",
+                    "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `upgrade` or `force`, `plan` (a file), `workers`, `summary`.",
                     "examples": [
                       {
                         "product": "nmt",
@@ -2502,7 +2502,7 @@
             }
           },
           {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "example": [
               565000,
               242000,
@@ -2514,7 +2514,7 @@
             "name": "bbox",
             "required": false,
             "schema": {
-              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
               "examples": [
                 [
                   565000,
@@ -2533,13 +2533,13 @@
             "style": "form"
           },
           {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+            "description": "CRS of bbox, required with it.",
             "example": "EPSG:2180",
             "in": "query",
-            "name": "bbox_crs",
+            "name": "crs",
             "required": false,
             "schema": {
-              "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+              "description": "CRS of bbox, required with it.",
               "enum": [
                 "EPSG:2180",
                 "EPSG:4326",
@@ -2564,34 +2564,27 @@
             }
           },
           {
-            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `min_year` and `max_year`.",
+            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
             "in": "query",
             "name": "year",
             "required": false,
             "schema": {
-              "description": "Only this year (the yearly layer of the GUGiK index). Excludes `min_year` and `max_year`.",
+              "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
               "type": "integer"
             }
           },
           {
-            "description": "Lower bound of the year (inclusive).",
-            "example": 2020,
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "example": "2020-",
             "in": "query",
-            "name": "min_year",
+            "name": "years",
             "required": false,
             "schema": {
-              "description": "Lower bound of the year (inclusive).",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Upper bound of the year (inclusive).",
-            "in": "query",
-            "name": "max_year",
-            "required": false,
-            "schema": {
-              "description": "Upper bound of the year (inclusive).",
-              "type": "integer"
+              "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+              "examples": [
+                "2018-2022"
+              ],
+              "type": "string"
             }
           }
         ],
@@ -2705,7 +2698,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "429": {
             "content": {
@@ -2825,8 +2818,8 @@
                       533000,
                       386000
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "product": "laz",
                     "vertical_crs": "KRON86"
                   }
@@ -2840,8 +2833,8 @@
                       565500,
                       242500
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "product": "nmt",
                     "resolution": "5m",
                     "sheet_system": "1992",
@@ -2857,8 +2850,8 @@
                       566500,
                       243500
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "cutout": true,
                     "horizontal_crs": "EPSG:2180",
                     "product": "nmt",
@@ -2883,8 +2876,8 @@
                       -446000,
                       -1113000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "cutout": true,
                     "horizontal_crs": "EPSG:5514",
                     "product": "nmt",
@@ -2901,8 +2894,8 @@
                       -446000,
                       -1113000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "model": "dmr5g",
                     "product": "laz",
                     "vertical_crs": "Bpv"
@@ -2913,7 +2906,7 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
@@ -2923,7 +2916,7 @@
                     "type": "boolean"
                   },
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
                     "examples": [
                       [
                         565000,
@@ -2939,8 +2932,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with `bbox` or `geometry`, implied by a sheet code (a given value must agree). `auto` splits the area between PL and CZ.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -2950,15 +2952,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with `bbox` or `geometry`, implied by a sheet code (a given value must agree). `auto` splits the area between PL and CZ.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -3001,16 +2994,8 @@
                     "description": "GPKG layer of geometry (default: the first one).",
                     "type": "string"
                   },
-                  "max_year": {
-                    "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-                    "type": "integer"
-                  },
-                  "min_density": {
+                  "min_points_per_m2": {
                     "description": "LAZ PL only: keep the tiles with at least this point density (points per m2).",
-                    "type": "integer"
-                  },
-                  "min_year": {
-                    "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
                     "type": "integer"
                   },
                   "model": {
@@ -3164,8 +3149,15 @@
                     "type": "boolean"
                   },
                   "year": {
-                    "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+                    "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `years`; not with `cutout`.",
                     "type": "integer"
+                  },
+                  "years": {
+                    "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+                    "examples": [
+                      "2018-2022"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3283,7 +3275,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -3579,8 +3571,8 @@
                       575000,
                       250000
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "network": "vertical",
                     "product": "control"
                   }
@@ -3598,12 +3590,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
                     "examples": [
                       [
                         565000,
@@ -3619,8 +3611,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ. teryt implies pl. A sheet code implies its country.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -3630,15 +3631,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ. teryt implies pl. A sheet code implies its country.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -3839,7 +3831,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -4125,8 +4117,8 @@
                       -440000,
                       -1100000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "product": "network"
                   }
                 },
@@ -4147,8 +4139,8 @@
                       390000,
                       550000
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "layers": [
                       "PGW_WP"
                     ],
@@ -4176,7 +4168,7 @@
                   "value": {
                     "country": "pl",
                     "product": "camels",
-                    "version": "2.0.0",
+                    "release": "2.0.0",
                     "whole_country": true
                   }
                 }
@@ -4185,12 +4177,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
                     "examples": [
                       [
                         565000,
@@ -4206,8 +4198,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -4217,15 +4218,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -4249,7 +4241,7 @@
                     ],
                     "type": "string"
                   },
-                  "version": {
+                  "release": {
                     "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
                     "enum": [
                       "2.0.0",
@@ -4378,7 +4370,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -4672,9 +4664,9 @@
                       566500,
                       243500
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
                     "coverage": "standard",
+                    "crs": "EPSG:2180",
                     "cutout": true,
                     "horizontal_crs": "EPSG:2180",
                     "product": "orto",
@@ -4690,8 +4682,8 @@
                       566500,
                       243500
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "product": "orto",
                     "sheet_system": "1992"
                   }
@@ -4722,8 +4714,8 @@
                       -446000,
                       -1113000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "product": "orto"
                   }
                 }
@@ -4732,7 +4724,7 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
@@ -4742,7 +4734,7 @@
                     "type": "boolean"
                   },
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
                     "examples": [
                       [
                         565000,
@@ -4758,20 +4750,6 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-                    "enum": [
-                      "EPSG:2180",
-                      "EPSG:4326",
-                      "EPSG:2176",
-                      "EPSG:2177",
-                      "EPSG:2178",
-                      "EPSG:2179",
-                      "EPSG:5514",
-                      "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
                   "country": {
                     "description": "Country of the source; required with `bbox` or `geometry`, implied by a sheet code (a given value must agree). `auto` splits the area between PL and CZ; a cutout is PL only (with `auto` it covers the PL part).",
                     "enum": [
@@ -4786,6 +4764,20 @@
                     "enum": [
                       "standard",
                       "high"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
+                    "enum": [
+                      "EPSG:2180",
+                      "EPSG:4326",
+                      "EPSG:2176",
+                      "EPSG:2177",
+                      "EPSG:2178",
+                      "EPSG:2179",
+                      "EPSG:5514",
+                      "EPSG:3045"
                     ],
                     "type": "string"
                   },
@@ -4822,14 +4814,6 @@
                   "layer": {
                     "description": "GPKG layer of geometry (default: the first one).",
                     "type": "string"
-                  },
-                  "max_year": {
-                    "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-                    "type": "integer"
-                  },
-                  "min_year": {
-                    "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
-                    "type": "integer"
                   },
                   "product": {
                     "description": "Product.",
@@ -4910,8 +4894,15 @@
                     "type": "boolean"
                   },
                   "year": {
-                    "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+                    "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `years`; not with `cutout`.",
                     "type": "integer"
+                  },
+                  "years": {
+                    "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+                    "examples": [
+                      "2018-2022"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -5029,7 +5020,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -5347,7 +5338,7 @@
                       -450000,
                       -1110000
                     ],
-                    "bbox_crs": "EPSG:5514",
+                    "crs": "EPSG:5514",
                     "product": "zabaged"
                   }
                 }
@@ -5356,12 +5347,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
                     "examples": [
                       [
                         565000,
@@ -5377,8 +5368,8 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -5569,7 +5560,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -6033,8 +6024,8 @@
                       -450000,
                       -1110000
                     ],
-                    "bbox_crs": "EPSG:5514",
                     "country": "cz",
+                    "crs": "EPSG:5514",
                     "format": "PDF",
                     "product": "topographic",
                     "scale": "1:10000",
@@ -6046,12 +6037,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
                     "examples": [
                       [
                         565000,
@@ -6067,8 +6058,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. A sheet code implies its country.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -6078,15 +6078,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. A sheet code implies its country.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -6258,7 +6249,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -6552,8 +6543,8 @@
                       566250,
                       244700
                     ],
-                    "bbox_crs": "EPSG:2180",
                     "country": "pl",
+                    "crs": "EPSG:2180",
                     "product": "mesh"
                   }
                 },
@@ -6569,12 +6560,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
                     "examples": [
                       [
                         565000,
@@ -6590,8 +6581,16 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. teryt implies pl. A sheet code implies its country.",
+                    "enum": [
+                      "pl",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -6601,14 +6600,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry. auto splits the area between PL and CZ. teryt implies pl. A sheet code implies its country.",
-                    "enum": [
-                      "pl",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -6774,7 +6765,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -7061,8 +7052,8 @@
                       19.945,
                       50.065
                     ],
-                    "bbox_crs": "EPSG:4326",
                     "country": "pl",
+                    "crs": "EPSG:4326",
                     "product": "geographic"
                   }
                 },
@@ -7085,8 +7076,8 @@
                       -73.92,
                       40.79
                     ],
-                    "bbox_crs": "EPSG:4326",
                     "country": "pl",
+                    "crs": "EPSG:4326",
                     "product": "world"
                   }
                 }
@@ -7095,12 +7086,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
                     "examples": [
                       [
                         565000,
@@ -7116,8 +7107,17 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "country": {
+                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ. A sheet code implies its country.",
+                    "enum": [
+                      "pl",
+                      "cz",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -7127,15 +7127,6 @@
                       "EPSG:2179",
                       "EPSG:5514",
                       "EPSG:3045"
-                    ],
-                    "type": "string"
-                  },
-                  "country": {
-                    "description": "Country of the source; required with bbox or geometry and whole_country (auto is not allowed with it). auto splits the area between PL and CZ. A sheet code implies its country.",
-                    "enum": [
-                      "pl",
-                      "cz",
-                      "auto"
                     ],
                     "type": "string"
                   },
@@ -7291,7 +7282,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -7806,7 +7797,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -7935,7 +7926,7 @@
                       12.85,
                       55.65
                     ],
-                    "bbox_crs": "EPSG:4326",
+                    "crs": "EPSG:4326",
                     "product": "bathymetry",
                     "vertical_crs": "LAT"
                   }
@@ -7949,7 +7940,7 @@
                       14.8,
                       54.0
                     ],
-                    "bbox_crs": "EPSG:4326",
+                    "crs": "EPSG:4326",
                     "product": "bathymetry",
                     "vertical_crs": "LAT"
                   }
@@ -7959,8 +7950,8 @@
                   "value": {
                     "format": "NETCDF",
                     "product": "bathymetry",
+                    "release": "2024",
                     "tile": "D5",
-                    "version": "2024",
                     "vertical_crs": "LAT"
                   }
                 },
@@ -7986,12 +7977,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
                     "examples": [
                       [
                         565000,
@@ -8007,8 +7998,8 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -8046,6 +8037,14 @@
                     "description": "Coastline only: the region (the 2022 release has europe). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
                     "enum": [
                       "europe"
+                    ],
+                    "type": "string"
+                  },
+                  "release": {
+                    "description": "The release (DTM 2024, coastline 2022); default: the newest the registry reads. Another one (coastline 2024 is refused) is an error naming those read.",
+                    "enum": [
+                      "2024",
+                      "2022"
                     ],
                     "type": "string"
                   },
@@ -8110,14 +8109,6 @@
                       "H2",
                       "H3",
                       "H8"
-                    ],
-                    "type": "string"
-                  },
-                  "version": {
-                    "description": "The release (DTM 2024, coastline 2022); default: the newest the registry reads. Another one (coastline 2024 is refused) is an error naming those read.",
-                    "enum": [
-                      "2024",
-                      "2022"
                     ],
                     "type": "string"
                   },
@@ -8252,7 +8243,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -8625,7 +8616,7 @@
         "operationId": "kartograf_sheet_find",
         "parameters": [
           {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `bbox_crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
             "example": [
               565000,
               242000,
@@ -8637,7 +8628,7 @@
             "name": "bbox",
             "required": false,
             "schema": {
-              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `bbox_crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
+              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
               "items": {
                 "type": "number"
               },
@@ -8648,13 +8639,13 @@
             "style": "form"
           },
           {
-            "description": "CRS of `bbox`, required with it (the CLI defaults to EPSG:2180).",
+            "description": "CRS of `bbox`, required with it.",
             "example": "EPSG:2180",
             "in": "query",
-            "name": "bbox_crs",
+            "name": "crs",
             "required": false,
             "schema": {
-              "description": "CRS of `bbox`, required with it (the CLI defaults to EPSG:2180).",
+              "description": "CRS of `bbox`, required with it.",
               "enum": [
                 "EPSG:2180",
                 "EPSG:4326",
@@ -8802,6 +8793,24 @@
               }
             },
             "description": "`forbidden`: Not allowed"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "not_found",
+                  "detail": "Referenced file, resource, station, project or identifier does not exist; an ended job a server no longer keeps (details.reason job_expired).",
+                  "instance": "/api/v1/...",
+                  "status": 404,
+                  "title": "Not found",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`not_found`: Not found"
           },
           "429": {
             "content": {
@@ -9059,7 +9068,7 @@
                       628000,
                       482000
                     ],
-                    "bbox_crs": "EPSG:2180",
+                    "crs": "EPSG:2180",
                     "depth": "0-5cm",
                     "property": "clay",
                     "stat": "mean"
@@ -9079,12 +9088,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
                     "examples": [
                       [
                         565000,
@@ -9100,8 +9109,8 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -9286,7 +9295,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -9415,7 +9424,7 @@
                       628000,
                       482000
                     ],
-                    "bbox_crs": "EPSG:2180",
+                    "crs": "EPSG:2180",
                     "depth": "0-5cm"
                   }
                 },
@@ -9431,12 +9440,12 @@
                 "additionalProperties": false,
                 "dependentRequired": {
                   "bbox": [
-                    "bbox_crs"
+                    "crs"
                   ]
                 },
                 "properties": {
                   "bbox": {
-                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+                    "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
                     "examples": [
                       [
                         565000,
@@ -9452,8 +9461,8 @@
                     "minItems": 4,
                     "type": "array"
                   },
-                  "bbox_crs": {
-                    "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+                  "crs": {
+                    "description": "CRS of bbox, required with it.",
                     "enum": [
                       "EPSG:2180",
                       "EPSG:4326",
@@ -9606,7 +9615,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {

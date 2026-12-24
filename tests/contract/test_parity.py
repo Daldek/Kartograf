@@ -233,7 +233,7 @@ def test_cz_cutout(tmp_path):
                 "--product",
                 "nmt",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -320,7 +320,7 @@ def test_cz_dmp1g_cutout(tmp_path):
                 "--product",
                 "nmpt",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -380,7 +380,7 @@ def test_cz_laz_area(tmp_path):
                 "--vertical-crs",
                 "Bpv",
                 "--bbox=-449000,-1113500,-448000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "-q",
             ],
@@ -441,7 +441,7 @@ def test_auto_laz_split(tmp_path):
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-449000,-1113500,-448000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "-q",
             ],
@@ -493,10 +493,10 @@ def test_auto_laz_year_narrows_to_pl(tmp_path):
                 "auto",
                 "--vertical-crs",
                 "EVRF2007",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--bbox=-449000,-1113500,-448000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "-q",
             ],
@@ -506,7 +506,7 @@ def test_auto_laz_year_narrows_to_pl(tmp_path):
                 bbox=bbox,
                 country="auto",
                 vertical_crs="EVRF2007",
-                min_year=2020,
+                years="2020-",
                 cache=False,
             ),
             tmp_path,
@@ -539,7 +539,7 @@ def test_auto_partial_success(tmp_path):
                 "nmt",
                 "--bbox",
                 "18.60,49.73,18.66,49.76",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--country",
                 "auto",
@@ -648,7 +648,7 @@ def test_check_plan_upgrade(tmp_path):
                 "-q",
             ],
             lambda out: download_data(
-                root=out, update="upgrade", plan=api_plan, **selection
+                root=out, upgrade=True, plan=api_plan, **selection
             ),
             tmp_path,
         )
@@ -667,7 +667,7 @@ def test_check_plan_upgrade(tmp_path):
             {"sheet": G, "resolution": "3m", "vertical_crs": "EVRF2007"},
         ),
         (
-            ["--bbox", "2.0,40.0,2.1,40.1", "--bbox-crs", "EPSG:4326"]
+            ["--bbox", "2.0,40.0,2.1,40.1", "--crs", "EPSG:4326"]
             + ["--country", "auto", "--resolution", "1m", "--vertical-crs", "EVRF2007"],
             {
                 "bbox": BBox(2.0, 40.0, 2.1, 40.1, "EPSG:4326"),
@@ -716,7 +716,7 @@ def test_bbox_input_errors_match_cli_and_api(tmp_path, check, bbox_text, bbox):
         "--product",
         "nmt",
         f"--bbox={bbox_text}",
-        "--bbox-crs",
+        "--crs",
         bbox.crs,
         "--country",
         "pl",
@@ -820,7 +820,16 @@ def test_pl_area_sheet_system(tmp_path, sheet_system):
     run = _pl(
         tmp_path,
         AnySheetProvider(C14),
-        [_bbox_arg(bbox), "--country", "pl", "--sheet-system", sheet_system, *scale]
+        [
+            _bbox_arg(bbox),
+            "--crs",
+            "EPSG:2180",
+            "--country",
+            "pl",
+            "--sheet-system",
+            sheet_system,
+            *scale,
+        ]
         + PL_SHEET_ARGS,
         bbox=bbox,
         country="pl",
@@ -859,10 +868,10 @@ def test_pl_geometry(tmp_path):
     ("cli", "api"),
     [
         (["--all-campaigns"], {"all_campaigns": True}),
-        (["--min-year", "2020"], {"min_year": 2020}),
+        (["--years", "2020-"], {"years": "2020-"}),
         (["--full-sheet"], {"full_sheet": True}),
     ],
-    ids=["all-campaigns", "min-year", "full-sheet"],
+    ids=["all-campaigns", "years", "full-sheet"],
 )
 def test_campaign_options(tmp_path, cli, api):
     run = _pl(
@@ -904,6 +913,8 @@ def test_pl_cutout(tmp_path):
                 "--product",
                 "nmt",
                 _bbox_arg(BBOX),
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
             ]
@@ -975,6 +986,8 @@ def test_orto_cutout(tmp_path):
                 "--country",
                 "pl",
                 _bbox_arg(KRAKOW),
+                "--crs",
+                "EPSG:2180",
                 "--cutout",
                 "--horizontal-crs",
                 ORTO_CUTOUT["horizontal_crs"],
@@ -1025,7 +1038,7 @@ def test_cz_orto_check_plan_upgrade(tmp_path, monkeypatch):
     assert [(i.track, i.status) for i in api_plan.items] == [("cz_orto", "newer")] * 4
     upgraded = run_both(
         [*CZ_ORTO_ARGS, "--upgrade", "--plan", str(plan_file), "-q"],
-        lambda out: download_data(root=out, update="upgrade", plan=api_plan, **CZ_ORTO),
+        lambda out: download_data(root=out, upgrade=True, plan=api_plan, **CZ_ORTO),
         tmp_path,
     )
     _same(upgraded, upgraded.api_result, statuses=["relabeled"] * 3 + ["new"])
@@ -1046,6 +1059,8 @@ def test_auto_narrowed_to_pl(tmp_path):
                 "--product",
                 "nmt",
                 _bbox_arg(bbox),
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "auto",
             ]
@@ -1081,15 +1096,15 @@ def test_laz_bbox_4326_min_density(tmp_path):
                 "--bbox",
                 "18.60,49.73,18.66,49.76",
             ]
-            + ["--bbox-crs", "EPSG:4326", "--country", "pl"]
-            + ["--vertical-crs", "EVRF2007", "--min-density", "4", "-q"],
+            + ["--crs", "EPSG:4326", "--country", "pl"]
+            + ["--vertical-crs", "EVRF2007", "--min-points-per-m2", "4", "-q"],
             lambda out: download_data(
                 product="laz",
                 root=out,
                 bbox=bbox,
                 country="pl",
                 vertical_crs="EVRF2007",
-                min_density=4,
+                min_points_per_m2=4,
             ),
             tmp_path,
         )
@@ -1117,7 +1132,7 @@ def test_upgrade_with_stale_plan(tmp_path):
                 product="nmt",
                 root=out,
                 sheet=G,
-                update="upgrade",
+                upgrade=True,
                 plan=checked.api_result,
                 **PL_SHEET_KW,
             ),

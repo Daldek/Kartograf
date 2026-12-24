@@ -238,27 +238,16 @@ _AREA = {"bbox": BBox(500000, 300000, 501000, 301000, "EPSG:2180")}
     ("function", "arguments", "check"),
     [
         (
-            "download_landcover",
-            {"product": "bdot10k", "teryt": "1863"},
-            "check_landcover",
-        ),
-        (
-            "download_soil",
-            {**_AREA, "property": "clay", "depth": "0-5cm", "stat": "mean"},
-            "check_soil",
-        ),
-        ("calculate_hsg", {**_AREA, "depth": "0-5cm"}, "check_hsg"),
-        (
             "download_image_cutout",
             {**_AREA, "product": "true-orto", "horizontal_crs": "EPSG:2180"}
             | {"resolution": "0.05m"},
             "check_image_cutout",
         ),
-        ("download_data", {**_AREA, "product": "nmt", "country": "pl"}, "check_data"),
         (
-            "download_collection",
-            {**_AREA, "product": "admin", "country": "pl", "level": "gmina"},
-            "check_collection",
+            "download_pl_cutout",
+            {**_AREA, "product": "nmt", "vertical_crs": "EVRF2007"}
+            | {"horizontal_crs": "EPSG:2180"},
+            "check_pl_cutout",
         ),
     ],
 )

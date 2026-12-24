@@ -68,6 +68,9 @@ CZ_SERVICE_ONLY = "cz_service_only"
 # for lack of land to cover.
 NO_LAND = "no_land"
 
+# An old name of a command or an option was used (``kartograf.renames``, AGI-3.20).
+DEPRECATED = "deprecated"
+
 # A file above this size is announced (``DOWNLOAD_SIZE``) before its transfer
 # (K9): collection units and the image sheets of ``download_data``.
 LARGE_FILE_BYTES = 100 * 1024 * 1024
@@ -118,6 +121,13 @@ def cli_flag(name: str) -> str:
     names).
     """
     return "--" + name.replace("_", "-")
+
+
+def years_text(low: object, high: object) -> str:
+    """Return the value of ``--years`` between two years (``None``: open)."""
+    if low is not None and low == high:
+        return str(low)
+    return f"{'' if low is None else low}-{'' if high is None else high}"
 
 
 @dataclass(frozen=True)

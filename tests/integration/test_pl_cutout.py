@@ -10,6 +10,7 @@ from kartograf.download.cutout import _prepare_pl_cutout
 from kartograf.download.data import download_data
 from kartograf.exceptions import ValidationError
 from kartograf.transform.crs import TransformUnavailableError
+from tests.support.command_lines import last_of_each
 
 
 class TestPreparePlCutout:
@@ -201,7 +202,14 @@ class TestPreparePlCutout:
 class TestTargetCrsValidations:
     """Spec 6.3 through main() - readable errors, code 2."""
 
-    _BBOX = ["--bbox", "530010,382010,530190,382090", "--country", "pl"]
+    _BBOX = [
+        "--bbox",
+        "530010,382010,530190,382090",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
 
     def test_pl_sheet_rejected(self, tmp_path, capsys):
         rc = main(
@@ -210,8 +218,6 @@ class TestTargetCrsValidations:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -248,28 +254,28 @@ class TestTargetCrsValidations:
 
     def test_system_2000_rejected_with_remedy(self, tmp_path, capsys):
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *self._BBOX,
-                "--sheet-system",
-                "2000",
-                "--cutout",
-                "--horizontal-crs",
-                "EPSG:2180",
-                "--root",
-                str(tmp_path),
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *self._BBOX,
+                    "--sheet-system",
+                    "2000",
+                    "--cutout",
+                    "--horizontal-crs",
+                    "EPSG:2180",
+                    "--root",
+                    str(tmp_path),
+                ]
+            )
         )
         assert rc == 2
         assert "1992" in capsys.readouterr().err

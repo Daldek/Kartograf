@@ -82,7 +82,7 @@
     },
     {
       "name": "Config",
-      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: collections.abc.Mapping[str, kartograf.config.Credential], store: kartograf.config.StoreInfo)"
+      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: tuple[kartograf.config.Credential, ...], store: kartograf.config.StoreInfo)"
     },
     {
       "name": "ConfigError",
@@ -262,7 +262,7 @@
     },
     {
       "name": "NotFoundError",
-      "signature": "class (message: str, *, reason: str, route: str | None = None, hint: str | None = None)"
+      "signature": "class (message: str, *, reason: str, route: str | None = None, path: pathlib.Path | None = None, option: str | None = None, hint: str | None = None)"
     },
     {
       "name": "Notice",
@@ -414,7 +414,7 @@
     },
     {
       "name": "UsageError",
-      "signature": "class (message: str, *, command: str | None = None, option: str | None = None, options: collections.abc.Sequence[str] | None = None, allowed: collections.abc.Sequence[str] | None = None, hint: str | None = None)"
+      "signature": "class (message: str, *, command: str | None = None, option: str | None = None, options: collections.abc.Sequence[str] | None = None, allowed: collections.abc.Sequence[str] | None = None, hint: str | None = None, flag: str | None = None, reason: str | None = None)"
     },
     {
       "name": "ValidationError",
@@ -442,15 +442,15 @@
     },
     {
       "name": "calculate_hsg",
-      "signature": "(*, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: 'BBox | None' = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, depth: str | None = None, depth_rule: str | None = None, update: 'UpdateMode | None' = None, plan: 'UpdatePlan | None' = None, summary: bool = False, cache: 'MetadataCache | bool' = True, on_notice: 'Callable[[Notice], None] | None' = None) -> kartograf.hydrology.hsg.HsgReport"
+      "signature": "(*, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: 'BBox | None' = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, depth: str | None = None, depth_rule: str | None = None, upgrade: bool = False, force: bool = False, plan: 'UpdatePlan | None' = None, summary: bool = False, cache: 'MetadataCache | bool' = True, on_notice: 'Callable[[Notice], None] | None' = None) -> kartograf.hydrology.hsg.HsgReport"
     },
     {
       "name": "check_availability",
-      "signature": "(*, product: str | None, country: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, year: int | None = None, min_year: int | None = None, max_year: int | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, force: bool = False, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.availability.AvailabilityReport"
+      "signature": "(*, product: str | None, country: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, year: int | None = None, years: str | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, force: bool = False, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.availability.AvailabilityReport"
     },
     {
       "name": "check_collection",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, country: str | None = None, teryt: str | None = None, ku: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, level: str | collections.abc.Mapping[str, str] | None = None, lod: int | None = None, year: int | None = None, format: str | None = None, scale: str | None = None, sheet_system: str | None = None, network: str | collections.abc.Mapping[str, str] | None = None, horizontal_crs: str | None = None, layers: collections.abc.Sequence[str] | None = None, version: str | None = None, force: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, country: str | None = None, teryt: str | None = None, ku: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, level: str | collections.abc.Mapping[str, str] | None = None, lod: int | None = None, year: int | None = None, format: str | None = None, scale: str | None = None, sheet_system: str | None = None, network: str | collections.abc.Mapping[str, str] | None = None, horizontal_crs: str | None = None, layers: collections.abc.Sequence[str] | None = None, release: str | None = None, force: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
     },
     {
       "name": "check_command",
@@ -474,7 +474,7 @@
     },
     {
       "name": "check_data",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, country: str | None = None, vertical_crs: str | collections.abc.Mapping[str, str] | None = None, resolution: str | collections.abc.Mapping[str, str] | None = None, model: str | None = None, format: str | None = None, sheet_system: str | None = None, scale: str | None = None, cutout: bool = False, horizontal_crs: str | None = None, coverage: str | None = None, direction: str | collections.abc.Sequence[str] | None = None, year: int | None = None, min_year: int | None = None, max_year: int | None = None, all_campaigns: bool = False, full_sheet: bool = False, min_density: int | None = None, force: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, country: str | None = None, vertical_crs: str | collections.abc.Mapping[str, str] | None = None, resolution: str | collections.abc.Mapping[str, str] | None = None, model: str | None = None, format: str | None = None, sheet_system: str | None = None, scale: str | None = None, cutout: bool = False, horizontal_crs: str | None = None, coverage: str | None = None, direction: str | collections.abc.Sequence[str] | None = None, year: int | None = None, years: str | None = None, all_campaigns: bool = False, full_sheet: bool = False, min_points_per_m2: int | None = None, force: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
     },
     {
       "name": "check_hsg",
@@ -498,7 +498,7 @@
     },
     {
       "name": "check_sea",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, tile: str | None = None, region: str | None = None, whole_country: bool = False, vertical_crs: str | None = None, format: str | None = None, version: str | None = None, force: bool = False, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, tile: str | None = None, region: str | None = None, whole_country: bool = False, vertical_crs: str | None = None, format: str | None = None, release: str | None = None, force: bool = False, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.plan.UpdatePlan"
     },
     {
       "name": "check_soil",
@@ -550,7 +550,7 @@
     },
     {
       "name": "download_collection",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, country: str | None = None, teryt: str | None = None, ku: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, level: str | collections.abc.Mapping[str, str] | None = None, lod: int | None = None, year: int | None = None, format: str | None = None, scale: str | None = None, sheet_system: str | None = None, network: str | collections.abc.Mapping[str, str] | None = None, horizontal_crs: str | None = None, layers: collections.abc.Sequence[str] | None = None, version: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 1, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.collections.CollectionReport"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, country: str | None = None, teryt: str | None = None, ku: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, level: str | collections.abc.Mapping[str, str] | None = None, lod: int | None = None, year: int | None = None, format: str | None = None, scale: str | None = None, sheet_system: str | None = None, network: str | collections.abc.Mapping[str, str] | None = None, horizontal_crs: str | None = None, layers: collections.abc.Sequence[str] | None = None, release: str | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 1, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.collections.CollectionReport"
     },
     {
       "name": "download_cz_cutout",
@@ -570,7 +570,7 @@
     },
     {
       "name": "download_data",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, country: str | None = None, vertical_crs: str | collections.abc.Mapping[str, str] | None = None, resolution: str | collections.abc.Mapping[str, str] | None = None, model: str | None = None, format: str | None = None, sheet_system: str | None = None, scale: str | None = None, cutout: bool = False, horizontal_crs: str | None = None, coverage: str | None = None, direction: str | collections.abc.Sequence[str] | None = None, year: int | None = None, min_year: int | None = None, max_year: int | None = None, all_campaigns: bool = False, full_sheet: bool = False, min_density: int | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 4, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.data.DataReport"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, country: str | None = None, vertical_crs: str | collections.abc.Mapping[str, str] | None = None, resolution: str | collections.abc.Mapping[str, str] | None = None, model: str | None = None, format: str | None = None, sheet_system: str | None = None, scale: str | None = None, cutout: bool = False, horizontal_crs: str | None = None, coverage: str | None = None, direction: str | collections.abc.Sequence[str] | None = None, year: int | None = None, years: str | None = None, all_campaigns: bool = False, full_sheet: bool = False, min_points_per_m2: int | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 4, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.data.DataReport"
     },
     {
       "name": "download_image_cutout",
@@ -578,7 +578,7 @@
     },
     {
       "name": "download_landcover",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, teryt: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, year: int | None = None, format: str | None = None, layers: collections.abc.Sequence[str] | None = None, keep_raw: bool = False, horizontal_crs: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 1, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.landcover.manager.LandCoverReport"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, teryt: str | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, year: int | None = None, format: str | None = None, layers: collections.abc.Sequence[str] | None = None, keep_raw: bool = False, horizontal_crs: str | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int = 1, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.landcover.manager.LandCoverReport"
     },
     {
       "name": "download_laz_area",
@@ -590,11 +590,11 @@
     },
     {
       "name": "download_sea",
-      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, tile: str | None = None, region: str | None = None, whole_country: bool = False, vertical_crs: str | None = None, format: str | None = None, version: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.collections.CollectionReport"
+      "signature": "(*, product: str | None, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, tile: str | None = None, region: str | None = None, whole_country: bool = False, vertical_crs: str | None = None, format: str | None = None, release: str | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.collections.CollectionReport"
     },
     {
       "name": "download_soil",
-      "signature": "(*, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, property: str | None = None, depth: str | None = None, stat: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.landcover.manager.SoilReport"
+      "signature": "(*, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, sheet: str | None = None, bbox: kartograf.core.bbox.BBox | None = None, geometry: str | pathlib.Path | None = None, layer: str | None = None, whole_country: bool = False, property: str | None = None, depth: str | None = None, stat: str | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.landcover.manager.SoilReport"
     },
     {
       "name": "error_report",
@@ -734,7 +734,7 @@
     },
     {
       "name": "read_store_sidecar",
-      "signature": "(path: str | pathlib.Path) -> kartograf.store_documents.StoreSidecar"
+      "signature": "(data_file: str | pathlib.Path) -> kartograf.store_documents.StoreSidecar"
     },
     {
       "name": "record_year",
@@ -746,7 +746,7 @@
     },
     {
       "name": "run_command",
-      "signature": "(command: str, options: collections.abc.Mapping[str, object], *, output_dir: str | pathlib.Path | None = None, root: str | pathlib.Path | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int | None = None, summary: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.envelope.CommandResult[kartograf.serialization.Document]"
+      "signature": "(command: str, options: collections.abc.Mapping[str, object], *, output_dir: str | pathlib.Path | None = None, root: str | pathlib.Path | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int | None = None, summary: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.envelope.CommandResult[kartograf.serialization.Document]"
     },
     {
       "name": "serve_gui",

@@ -4,12 +4,12 @@ The command layer: a command as data (spec 8.7; KB-2..KB-5 of Archiwista; AGI-2.
 Every command of the catalog (``elevation download``, ``soil hsg``, ``sheet parse``,
 ``store init``, ...; ``kartograf commands list``) is called, read, checked and written
 from its *options*: the JSON form of the arguments of its library function (``bbox`` as
-four numbers with ``bbox_crs``, a path as a text, a per-country value as a text or
+four numbers with ``crs``, a path as a text, a per-country value as a text or
 ``{"pl": ..., "cz": ...}``, a list as a list, no ``null`` and no ``false``) - the form
 of the arguments of an MCP tool. The write targets (``root``, ``output_dir``) and the
-options of a run (``update``, ``plan``, ``workers``, ``summary``) are given by name
-beside the options, as the arguments of the function that are not options of a call
-(``Command.call_options``).
+options of a run (``upgrade``, ``force``, ``plan``, ``workers``, ``summary``) are given
+by name beside the options, as the arguments of the function that are not options of a
+call (``Command.call_options``).
 
 ``parse_command`` reads a command line with the parser of the command catalog (the
 parser of ``kartograf`` itself), ``validate_command`` checks the options against the
@@ -57,7 +57,6 @@ from kartograf.catalog.formatting import format_command_line
 from kartograf.catalog.kinds import convert_arguments
 from kartograf.catalog.spec import Command, Kind
 from kartograf.data_commands import DATA_COMMANDS
-from kartograf.download.fetch import UpdateMode
 from kartograf.download.manager import DownloadProgress
 from kartograf.download.plan import UpdatePlan, detached_directory, detached_plan
 from kartograf.envelope import CommandResult, wrap
@@ -65,11 +64,11 @@ from kartograf.exceptions import UsageError, ValidationError
 from kartograf.messages import message, reason
 from kartograf.notices import Notice
 from kartograf.output import resolve_target
+from kartograf.renames import new_command, old_keywords, renamed_line, renamed_options
 from kartograf.serialization import Document
 
 # Flags that print and exit: no part of a command that can be called. ``--help`` is one
-# anywhere; ``--version`` only before the group, where it is the program's: after it,
-# ``hydro download --version`` chooses a release (ADR-062).
+# anywhere; ``--version`` before the group.
 _HELP_FLAGS = ("-h", "--help")
 _VERSION_FLAG = "--version"
 _PROGRAM = "kartograf"
@@ -88,7 +87,7 @@ class CommandCall:
     options : dict
         The options of the call that the line gave, in the JSON form, in the order of
         the parameters of the command (``Command.call_options``); ``bbox`` always
-        comes with ``bbox_crs``.
+        comes with ``crs``.
     run : dict
         The other flags the line gave, by parameter name (``output_dir``, ``root``,
         ``upgrade``, ``force``, ``check``, ``plan``, ``workers``, ``quiet``,
@@ -117,7 +116,12 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _declaration(command: str) -> Command:
-    """Return the declaration of a command, by its name or its ``operation_id``.
+    """Return the declaration of a command, by its name or its ``operation_id``."""
+    return _named(command)[0]
+
+
+def _named(command: str) -> tuple[Command, tuple[Notice, ...]]:
+    """Return the declaration of a command and the notice of an old name.
 
     Raises
     ------
@@ -126,7 +130,9 @@ def _declaration(command: str) -> Command:
         ``allowed`` the names of the commands).
     """
     found = None
+    notices: tuple[Notice, ...] = ()
     if isinstance(command, str):
+        command, notices = new_command(command)
         found = next(
             (
                 c
@@ -137,7 +143,7 @@ def _declaration(command: str) -> Command:
         )
     if found is None:
         raise unknown_command(command)
-    return found
+    return found, notices
 
 
 def _words(tokens: Sequence[str]) -> str | None:
@@ -150,7 +156,7 @@ def _words(tokens: Sequence[str]) -> str | None:
 def _call(parsed: argparse.Namespace) -> CommandCall:
     """Return the ``CommandCall`` of the namespace of a parsed line."""
     command = declared_commands()[parsed._command_id]
-    options, run = parsed_options(command, parsed, given_only=True)
+    options, run = parsed_options(command, parsed)
     return CommandCall(command.id, options, run)
 
 
@@ -172,9 +178,8 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
     Returns
     -------
     CommandCall
-        The command, its options (JSON form; ``bbox`` with ``bbox_crs``, which is
-        ``EPSG:2180`` when the line gives only ``--bbox``) and the other flags of the
-        line.
+        The command, its options (JSON form; ``bbox`` with ``crs``) and the other flags
+        of the line, all by the names now (``kartograf.renames``).
 
     Raises
     ------
@@ -185,8 +190,8 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
         without a command
         (``command`` is the id of the command the line named, when it did).
     ValidationError
-        A ``--bbox`` that is not four numbers or a ``--bbox-crs`` without ``--bbox``
-        (``option="bbox_crs"``).
+        A ``--bbox`` that is not four numbers or a ``--crs`` without ``--bbox``
+        (``option="crs"``).
     """
     try:
         tokens = shlex.split(argv) if isinstance(argv, str) else list(argv)
@@ -201,6 +206,7 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
     removed = removed_command_error(tokens)
     if removed is not None:
         raise UsageError(removed)
+    tokens, _ = renamed_line(tokens, declared_commands())
     named = _words(tokens)
     leading = itertools.takewhile(lambda token: token.startswith("-"), tokens)
     if any(token in _HELP_FLAGS for token in tokens) or _VERSION_FLAG in leading:
@@ -296,6 +302,7 @@ def validate_command(
         rule of the command (``option`` names the option; ``allowed`` its values).
     """
     declaration = _declaration(command)
+    options, _ = renamed_options(declaration, options)
     if declaration.kind == "data":
         resolve_target(output_dir=output_dir, root=root)
         entry = DATA_COMMANDS[declaration.id]
@@ -314,15 +321,13 @@ def _run_kinds(declaration: Command) -> dict[str, Kind]:
     """Return the flags of a run that a command line can write, by name.
 
     The kinds are those a line gives the flags: a plan is a file (a path), not the
-    document of the API, and the argument ``update`` has no flag (``--upgrade``
-    and ``--force`` stand for it).
+    document of the API.
     """
     options = {param.name for param in declaration.call_options}
     return {
         param.name: "path" if param.kind == "plan" else param.kind
         for param in declaration.params
-        if param.name not in options
-        and (param.cli_flag is not None or param.positional)
+        if param.name not in options and param.cli_flag is not None
     }
 
 
@@ -336,9 +341,8 @@ def format_command(
 
     The line has the form ``kartograf <group> <command> <flags>``.
 
-    The flags follow the order of the parameters of the command; ``--bbox-crs`` is
-    left out when it is the default of the flag; ``run`` adds the other flags
-    (``root`` as ``--root``): ``root`` and ``plan`` are paths, ``workers``
+    The flags follow the order of the parameters of the command; ``run`` adds the
+    other flags (``root`` as ``--root``): ``root`` and ``plan`` are paths, ``workers``
     a whole number, ``upgrade``, ``force``, ``check``, ``quiet``, ``json``
     and ``summary`` are ``True`` (or left out). ``parse_command`` reads the line
     back into the same command, options and run.
@@ -348,12 +352,12 @@ def format_command(
     ValidationError
         An unknown command, an option the command does not have, one in both
         ``options`` and ``run``, a flag of ``run`` that is not a flag of a run (an
-        option of the call, the argument ``update``), or a value of a wrong form
+        option of the call), or a value of a wrong form
         (``option`` names it).
     """
     declaration = _declaration(command)
-    given_options = dict(options)
-    given_run = {} if run is None else dict(run)
+    given_options = dict(renamed_options(declaration, options)[0])
+    given_run = dict(renamed_options(declaration, run or {})[0])
     names = {param.name for param in declaration.params}
     for name in (*given_options, *given_run):
         if name not in names:
@@ -388,8 +392,8 @@ class CommandLine(Document):
         The options of the call (``Command.call_options``), in the JSON form.
     run : dict
         The other options of the call as ``commands schema`` names them: the write
-        targets (``output_dir``, ``root``) as typed, ``check``, ``update``
-        (``upgrade`` or ``force``), ``plan`` (a file), ``workers``, ``summary``.
+        targets (``output_dir``, ``root``) as typed, ``check``, ``upgrade``,
+        ``force``, ``plan`` (a file), ``workers``, ``summary``.
     line : str
         The canonical line (``format_command``); the flags of the CLI alone
         (``--json``, ``--quiet``, ``--inject``) are no part of a call and not in it.
@@ -401,10 +405,6 @@ class CommandLine(Document):
     options: Mapping[str, object]
     run: Mapping[str, object]
     line: str
-
-
-# The flags of a line that spell the option ``update`` of a call.
-_UPDATE_FLAGS = ("upgrade", "force")
 
 
 def _run_options(declaration: Command) -> tuple[str, ...]:
@@ -419,57 +419,6 @@ def _run_options(declaration: Command) -> tuple[str, ...]:
         for param in declaration.params
         if is_option(declaration, param) and param.name not in proper
     )
-
-
-def _catalog_run(declaration: Command, run: Mapping[str, object]) -> dict[str, object]:
-    """Return the flags of a line as the options of a call (``upgrade`` -> ``update``).
-
-    The flags of the CLI alone (``json``, ``quiet``, ``inject``) are left out.
-    """
-    names = _run_options(declaration)
-    found: dict[str, object] = {}
-    for name in names:
-        if name == "update":
-            flags = [flag for flag in _UPDATE_FLAGS if run.get(flag) is True]
-            if flags:
-                found["update"] = flags[-1]
-        elif name in run:
-            found[name] = run[name]
-    return found
-
-
-def _line_run(declaration: Command, run: Mapping[str, object]) -> dict[str, object]:
-    """Return the options of a run of a call as the flags of its line.
-
-    Raises
-    ------
-    ValidationError
-        ``update`` other than ``upgrade`` or ``force``, or ``plan`` given as a
-        document: on a line a plan is a file.
-    """
-    flags: dict[str, object] = {}
-    for name, value in run.items():
-        if name == "update":
-            if value not in _UPDATE_FLAGS:
-                raise ValidationError(
-                    message(
-                        "commands.value_not_allowed",
-                        name=name,
-                        value=value,
-                        allowed=", ".join(_UPDATE_FLAGS),
-                    ),
-                    option=name,
-                    allowed=list(_UPDATE_FLAGS),
-                )
-            flags[str(value)] = True
-        elif name == "plan" and not isinstance(value, str | Path):
-            raise ValidationError(
-                message("commands.plan_on_line", command=declaration.id),
-                option="plan",
-            )
-        else:
-            flags[name] = value
-    return flags
 
 
 def write_command_line(
@@ -488,8 +437,8 @@ def write_command_line(
     options : Mapping or None
         The options of the call as ``commands schema`` lists them, in the JSON form:
         the options of the call proper and beside them the write targets (as typed:
-        a path is text here, never resolved), ``check``, ``update``, ``plan`` (a
-        file), ``workers`` and ``summary``; ``None``: a call without options.
+        a path is text here, never resolved), ``check``, ``upgrade``, ``force``,
+        ``plan`` (a file), ``workers`` and ``summary``; ``None``: no options.
 
     Returns
     -------
@@ -501,15 +450,14 @@ def write_command_line(
     ------
     ValidationError
         An unknown command, an option the command does not have, a value of a wrong
-        form, ``update`` other than ``upgrade`` or ``force``, or ``plan`` given as a
-        document (``option`` names the option).
+        form, or ``plan`` given as a document (``option`` names the option).
     """
     declaration = _declaration(command)
     proper = {param.name for param in declaration.call_options}
     run_names = _run_options(declaration)
     call: dict[str, object] = {}
     run: dict[str, object] = {}
-    for name, value in (options or {}).items():
+    for name, value in renamed_options(declaration, options or {})[0].items():
         if name in proper:
             call[name] = value
         elif name in run_names:
@@ -521,7 +469,11 @@ def write_command_line(
                 ),
                 option=name,
             )
-    line = format_command(declaration.id, call, run=_line_run(declaration, run))
+    if not isinstance(run.get("plan", ""), str | Path):  # on a line it is a file
+        raise ValidationError(
+            message("commands.plan_on_line", command=declaration.id), option="plan"
+        )
+    line = format_command(declaration.id, call, run=run)
     return CommandLine(declaration.id, call, run, line)
 
 
@@ -552,10 +504,9 @@ def read_command_line(line: str) -> CommandLine:
     """
     call = parse_command(line)
     declaration = _declaration(call.command)
-    run = _catalog_run(declaration, call.run)
-    canonical = format_command(
-        call.command, call.options, run=_line_run(declaration, run)
-    )
+    names = _run_options(declaration)
+    run = {name: call.run[name] for name in names if name in call.run}
+    canonical = format_command(call.command, call.options, run=run)
     return CommandLine(call.command, call.options, run, canonical)
 
 
@@ -586,6 +537,15 @@ def _hooks(
     return hooks
 
 
+def _tell(
+    on_notice: Callable[[Notice], None] | None, notices: Sequence[Notice]
+) -> None:
+    """Give the notices of the call itself to ``on_notice``."""
+    if on_notice is not None:
+        for notice in notices:
+            on_notice(notice)
+
+
 def _summary_commands() -> str:
     """Return the commands that have the option ``summary``, for the message."""
     return ", ".join(
@@ -595,13 +555,15 @@ def _summary_commands() -> str:
     )
 
 
+@old_keywords("upgrade", "force")
 def run_command(
     command: str,
     options: Mapping[str, object],
     *,
     output_dir: str | Path | None = None,
     root: str | Path | None = None,
-    update: UpdateMode | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int | None = None,
     summary: bool = False,
@@ -629,16 +591,16 @@ def run_command(
         The options in the JSON form (``validate_command``).
     output_dir : str or Path, optional
         Write plain files, named as in the store, into this directory (no sidecar,
-        no version; ``update="force"`` replaces existing files). Excludes ``root``,
-        ``update="upgrade"`` and ``plan`` (``store_only_option``); a command that
+        no version; ``force`` replaces existing files). Excludes ``root``,
+        ``upgrade`` and ``plan`` (``store_only_option``); a command that
         works on a store only refuses it.
     root : str or Path, optional
         The store (default, when ``output_dir`` is not given either: the store root
         of the settings, DEV-19.2).
-    update : {"upgrade", "force"}, optional
-        The update mode of the function (``None``: local versions are kept).
+    upgrade, force : bool
+        Fetch newer content; fetch every file again (neither: local versions are kept).
     plan : UpdatePlan, optional
-        The plan of ``check_command`` (its ``result``) for ``update="upgrade"``.
+        The plan of ``check_command`` (its ``result``), with ``upgrade``.
     workers : int, optional
         Parallel transfers (``None``: the default of the function).
     summary : bool
@@ -653,13 +615,16 @@ def run_command(
     ------
     ValidationError
         As ``validate_command``; ``summary`` for a command that has no such option
-        (``option="summary"``); ``update``, ``plan`` or ``workers`` for a command that
+        (``option="summary"``); ``upgrade``, ``plan`` or ``workers`` for a command that
         has none of them; and the errors of the function.
     ConflictError
-        A plain target that exists without ``update="force"``, a name two files
+        A plain target that exists without ``force``, a name two files
         share, or a store as ``output_dir``: before the first byte.
     """
-    declaration = _declaration(command)
+    declaration, notices = _named(command)
+    options, old = renamed_options(declaration, options)
+    notices += old
+    _tell(on_notice, notices)
     if summary and not any(param.name == "summary" for param in declaration.params):
         raise ValidationError(
             message(
@@ -676,7 +641,8 @@ def run_command(
             None if root is None else Path(root),
             arguments,
             output_dir=None if output_dir is None else Path(output_dir),
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             workers=workers,
             summary=summary,
@@ -684,12 +650,13 @@ def run_command(
             on_progress=on_progress,
             on_notice=on_notice,
         )
-        return wrap(declaration.id, report)
+        return wrap(declaration.id, report).noting(notices)
     given = _targets(declaration, output_dir, root)
     given |= {
         name: value
         for name, value in (
-            ("update", update),
+            ("upgrade", upgrade),
+            ("force", force),
             ("plan", plan),
             ("workers", workers),
             ("summary", summary),
@@ -699,7 +666,8 @@ def run_command(
     arguments = check_call(declaration, options, given)
     function = _function(declaration.function)
     hooks = _hooks(function, cache=cache, on_progress=on_progress, on_notice=on_notice)
-    return wrap(declaration.id, function(**arguments, **hooks))
+    result = wrap(declaration.id, function(**arguments, **hooks))
+    return result.noting(notices)
 
 
 def check_command(
@@ -765,7 +733,10 @@ def check_command(
         ``no_check``); ``detached`` with ``output_dir`` or ``root`` (``option`` the
         target, ``details.reason`` ``exclusive_options``).
     """
-    declaration = _declaration(command)
+    declaration, notices = _named(command)
+    options, old = renamed_options(declaration, options)
+    notices += old
+    _tell(on_notice, notices)
     if declaration.check_function is None:
         raise ValidationError(
             message("commands.no_check", command=declaration.id),
@@ -806,4 +777,4 @@ def check_command(
     if detached:
         assert output_dir is not None  # the directory of the detached plan
         plan = detached_plan(plan, Path(output_dir))
-    return wrap(declaration.id, plan, check=True)
+    return wrap(declaration.id, plan, check=True).noting(notices)

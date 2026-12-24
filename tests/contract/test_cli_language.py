@@ -1,25 +1,19 @@
-"""Z5: help, messages and input errors in Polish, ASCII on the terminal.
-
-The Polish texts of the catalog have their diacritics; the CLI prints them folded to
-ASCII and the values they carry as they are (ADR-053 amendment 1).
-"""
+"""Z5: help, messages and input errors in Polish, with its letters (AGI-3.17)."""
 
 import argparse
 import contextlib
 import logging
-import string
-from functools import cache
 
 import pytest
 
-from kartograf import download_soil, messages
+from kartograf import download_soil
 from kartograf.cli._parser import create_parser
 from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.data import download_data
 from kartograf.exceptions import KartografError
-from kartograf.messages import Text, fold, message
+from kartograf.messages import message
 
 
 def _all_parsers(parser: argparse.ArgumentParser):
@@ -30,22 +24,35 @@ def _all_parsers(parser: argparse.ArgumentParser):
                 yield from _all_parsers(sub)
 
 
-def test_help_of_every_command_is_ascii():
-    parsers = list(_all_parsers(create_parser()))
-    # top, parse, cache x4 and the groups: elevation x3, imagery x3,
-    # landcover x4, soil x5
-    assert len(parsers) >= 21
-    for parser in parsers:
+def test_the_help_of_every_level_has_one_language_and_ends_with_examples():
+    """No English of argparse in the Polish help and no Polish in the English one."""
+    for parser in _all_parsers(create_parser(lang="pl")):
         text = parser.format_help()
-        assert text.isascii(), (parser.prog, [c for c in text if not c.isascii()])
+        assert text.startswith("użycie: kartograf"), parser.prog
+        assert "show this" not in text and "options:" not in text, parser.prog
+        assert text.rstrip().splitlines()[-1].startswith("  kartograf "), parser.prog
+    for parser in _all_parsers(create_parser(lang="en")):
+        text = parser.format_help()
+        assert text.startswith("usage: kartograf") and text.isascii(), parser.prog
 
 
 # (argv, expected Polish word) - representative input errors of the CLI
 _CLI_ERRORS = [
     (["elevation", "download", "--sheet", "X"], "wymagane"),
     (
-        ["elevation", "download", "--product", "nmt", "--bbox", "1,2,3", "--root", "o"],
-        "Nieprawidlowy",
+        [
+            "elevation",
+            "download",
+            "--product",
+            "nmt",
+            "--bbox",
+            "1,2,3",
+            "--crs",
+            "EPSG:2180",
+            "--root",
+            "o",
+        ],
+        "Nieprawidłowy",
     ),
     (["elevation", "download", "--product", "nmt", "--root", "o"], "Podaj"),
     (["landcover", "download", "--root", "o", "--teryt", "1465"], "wymagane"),
@@ -53,16 +60,17 @@ _CLI_ERRORS = [
     (["imagery", "download", "--sheet", "X", "--root", "o"], "wymagane"),
     (["soil", "download", "--sheet", "N-34-130-D"], "wymagane"),
     (["soil", "hsg", "--root", "o"], "Podaj"),
-    (["sheet", "parse", "Q-99"], "Nieprawidlowe"),
+    (["sheet", "parse", "--sheet", "Q-99"], "Nieprawidłowe"),
 ]
 
 
 @pytest.mark.parametrize(("argv", "word"), _CLI_ERRORS)
-def test_cli_error_paths_are_ascii_polish(argv, word, tmp_path, monkeypatch, capsys):
+def test_cli_error_paths_are_polish(argv, word, tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert main(argv) == 2
     err = capsys.readouterr().err
-    assert err.startswith("Error: ") and err.isascii() and word in err
+    assert err.startswith("Error: ") and word in err
+    assert err.splitlines()[-1].isascii()  # the document is English
 
 
 def _library_errors():
@@ -87,42 +95,23 @@ def test_library_error_paths_are_english_ascii_and_polish_on_request(
     monkeypatch.chdir(tmp_path)
     with pytest.raises(KartografError) as exc:
         call()
-    text = fold(exc.value.localized("pl"))
-    assert str(exc.value).isascii() and text.isascii(), text
+    text = exc.value.localized("pl")
+    assert str(exc.value).isascii(), text
     assert any(
         word in text.lower()
-        for word in ("wymagane", "nieprawidlow", "nie ", "dostepne", "podaj")
+        for word in ("wymagane", "nieprawidłow", "nie ", "dostępne", "podaj")
     ), text
-
-
-_ACCENTS = str.maketrans("acelnoszACELNOSZ", "ąćęłńóśżĄĆĘŁŃÓŚŻ")
-
-
-def _accented(template: str) -> str:
-    """``template`` with each a, c, e, l, n, o, s and z of its text a Polish letter."""
-    parts = []
-    for text, field, spec, conversion in string.Formatter().parse(template):
-        parts.append(text.translate(_ACCENTS).replace("{", "{{").replace("}", "}}"))
-        if field is not None:
-            parts.append(
-                "{"
-                + field
-                + (f"!{conversion}" if conversion else "")
-                + (f":{spec}" if spec else "")
-                + "}"
-            )
-    return "".join(parts)
 
 
 # Lines of the text mode whose output holds Polish texts of the catalog, with a word
 # of them: the help, a description of a sheet, a table with its note, an error of the
 # library (with a value outside ASCII that stays) and a usage error of the parser.
 _TERMINAL_LINES = [
-    (["elevation", "download", "--help"], "Przyklady"),
-    (["sheet", "parse", "N-34-130-D", "--hierarchy"], "Godlo"),
-    (["elevation", "list-sources"], "Zrodla"),
-    (["elevation", "download", "--product", "nmt", "--root", "o"], "Podaj wybor"),
-    (["sheet", "parse", "Q-99ł"], "Nieprawidlowe godlo: 'Q-99ł'"),
+    (["elevation", "download", "--help"], "Przykłady"),
+    (["sheet", "parse", "--sheet", "N-34-130-D", "--hierarchy"], "Godło"),
+    (["elevation", "list-sources"], "Źródła"),
+    (["elevation", "download", "--product", "nmt", "--root", "o"], "Podaj wybór"),
+    (["sheet", "parse", "--sheet", "Q-99ł"], "Nieprawidłowe godło: 'Q-99ł'"),
     (["elevation", "download", "--bogus"], "nieznana opcja"),
 ]
 
@@ -136,29 +125,10 @@ def _terminal(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
     return out + err
 
 
-def test_the_terminal_reads_the_polish_catalog_folded_and_the_values_as_they_are(
-    tmp_path, monkeypatch, capsys
-):
-    """Any Polish letter of the catalog reaches the terminal folded to ASCII: the
-    help, the status lines, the log lines and the errors of the library and of the
-    parser print the same text whether the catalog has diacritics or not."""
+def test_the_terminal_reads_polish_with_its_letters(tmp_path, monkeypatch, capsys):
+    """The help, the texts of a result, the log lines and the errors of the library and
+    of the parser print the Polish of the catalog as it is written (AGI-3.17)."""
     monkeypatch.chdir(tmp_path)
-    catalog = messages._catalog
-
-    def polish(transform):
-        return cache(
-            lambda area: {
-                name: Text(text.en, transform(text.pl))
-                for name, text in catalog(area).items()
-            }
-        )
-
-    monkeypatch.setattr(messages, "_catalog", polish(_accented))
-    accented = [_terminal(argv, capsys) for argv, _ in _TERMINAL_LINES]
-    monkeypatch.setattr(messages, "_catalog", polish(fold))
-    folded = [_terminal(argv, capsys) for argv, _ in _TERMINAL_LINES]
-
-    assert accented == folded
-    for text, (argv, word) in zip(accented, _TERMINAL_LINES, strict=True):
+    for argv, word in _TERMINAL_LINES:
+        text = _terminal(argv, capsys)
         assert word in text and "Warning: przerwano (Ctrl-C)" in text, argv
-        assert text.replace("ł", "").isascii(), argv  # only the value keeps its letter

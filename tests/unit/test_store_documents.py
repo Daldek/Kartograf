@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from kartograf.exceptions import InvalidSidecarError, ValidationError
+from kartograf.exceptions import InvalidSidecarError, NotFoundError, ValidationError
 from kartograf.store_documents import (
     StoreOverview,
     describe_store,
@@ -188,17 +188,20 @@ def test_entries_document_omits_raw_and_sidecar_document_keeps_it(tmp_path):
     assert json.loads(read_store_sidecar(data).to_json()) == sidecar
 
 
-def test_read_store_sidecar_missing_file_is_invalid_sidecar_error(tmp_path):
+def test_read_store_sidecar_of_a_file_that_does_not_exist_is_not_found(tmp_path):
     missing = tmp_path / "brak.asc"
 
-    with pytest.raises(InvalidSidecarError) as caught:
+    with pytest.raises(NotFoundError) as caught:
         read_store_sidecar(missing)
 
-    assert (caught.value.code, caught.value.reason) == (
-        "data_error",
-        "invalid_sidecar",
-    )
-    assert caught.value.path == missing.with_name("brak.asc.meta.json")
+    assert caught.value.details() == {
+        "reason": "path_missing",
+        "option": "data_file",
+        "path": str(missing),
+    }
+    missing.write_bytes(b"data")  # a file without its sidecar is another matter
+    with pytest.raises(InvalidSidecarError):
+        read_store_sidecar(missing)
 
 
 def test_bare_sidecar_without_schema_reads_with_schema_constant(tmp_path):

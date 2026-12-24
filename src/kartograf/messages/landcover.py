@@ -150,8 +150,8 @@ MESSAGES = {
         "{product}: powiaty obszaru wg PRG ({county_count}): {county_names}",
     ),
     "plan_requires_upgrade": Text(
-        "The update plan requires update='upgrade'",
-        "Plan aktualizacji wymaga update='upgrade'",
+        "The update plan requires --upgrade",
+        "Plan aktualizacji wymaga --upgrade",
     ),
     "raster_all_nodata": Text(
         "{raster_path}: raster is entirely zero - SoilGrids gives 0 in areas without "

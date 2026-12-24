@@ -141,6 +141,7 @@ from kartograf.providers.pl.skorowidz_wfs import (
     time_position,
     type_year,
 )
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import TransportKind
 from kartograf.sources.registry import (
@@ -478,6 +479,7 @@ class _Missing:
     campaigns: dict[str, int]
 
 
+@old_keywords("year", "years")
 def check_availability(
     *,
     product: str | None,
@@ -487,8 +489,7 @@ def check_availability(
     geometry: str | Path | None = None,
     layer: str | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     cache: MetadataCache | bool = True,
     force: bool = False,
     on_notice: Callable[[Notice], None] | None = None,
@@ -500,8 +501,8 @@ def check_availability(
     (``sheet`` - a PL or CZ sheet code, ``bbox`` in any supported CRS,
     ``geometry`` SHP/GPKG with ``layer``), ``country`` (``pl``, ``cz`` or
     ``auto``; required with ``bbox``/``geometry``, a sheet code names its
-    country), year bounds as in ``download_data`` (``year`` = ``min_year =
-    max_year``; the index layers outside them are not queried). ``cache``:
+    country), ``year`` or ``years`` as in ``download_data`` (the index layers
+    outside them are not queried). ``cache``:
     ``True`` = default metadata cache in the current directory, a
     ``MetadataCache`` = that cache, ``False`` = none; ``force`` asks the
     services again (and overwrites the cache). ``on_notice`` receives each
@@ -529,9 +530,7 @@ def check_availability(
         never an empty report. A CZ file answering 404 is a sheet without a
         file, any other failure is this error.
     """
-    request = _validated(
-        product, country, sheet, bbox, geometry, layer, year, min_year, max_year
-    )
+    request = _validated(product, country, sheet, bbox, geometry, layer, year, years)
     require_bool(force, "--force")  # library calls only
     sink = NoticeSink(on_notice)
     layer_name = (
@@ -667,8 +666,7 @@ def _validated(
     geometry: str | Path | None,
     layer: str | None,
     year: int | None,
-    min_year: int | None,
-    max_year: int | None,
+    years: str | None,
 ) -> _Request:
     """Run the checks before the network, with the texts of ``download_data``.
 
@@ -687,6 +685,7 @@ def _validated(
             message("availability.product_required", choices=choices),
             option="product",
             allowed=AVAILABILITY_PRODUCTS,
+            reason="missing_option",
         )
     if product not in AVAILABILITY_PRODUCTS:
         raise ValidationError(
@@ -701,6 +700,7 @@ def _validated(
             ),
             option="country",
             allowed=tuple(AVAILABILITY_COUNTRIES),
+            reason="missing_option",
         )
     if country is not None and country not in AVAILABILITY_COUNTRIES:
         raise ValidationError(
@@ -739,16 +739,15 @@ def _validated(
                     e.option = "sheet"
                     raise
     assert country is not None
-    lo, hi = year_bounds(year, min_year, max_year)
+    lo, hi = year_bounds(year, years)
     year_args = (
         ("year", "--year", year),
-        ("min_year", "--min-year", min_year),
-        ("max_year", "--max-year", max_year),
+        ("years", "--years", years),
     )
-    years = tuple(
+    given_years = tuple(
         f"{flag} {value}" for _, flag, value in year_args if value is not None
     )
-    if country == "cz" and years:
+    if country == "cz" and given_years:
         raise option_error(
             _CZ_NO_YEARS, *(name for name, _, value in year_args if value is not None)
         )
@@ -762,7 +761,7 @@ def _validated(
         layer=layer,
         min_year=lo,
         max_year=hi,
-        years=years,
+        years=given_years,
     )
 
 
@@ -793,7 +792,7 @@ def _explicit_area(request: _Request, layer_name: str | None) -> BBox | None:
 
     The bbox or the envelope of the geometry, which must reach the envelope of that
     country (``outside_country``, the check of ``download_data``) - numbers in
-    another CRS than ``--bbox-crs`` says or swapped axes would otherwise reach the
+    another CRS than ``--crs`` says or swapped axes would otherwise reach the
     index and come back as an empty report. ``None``: a PL sheet code (its frame is
     in PL) or ``auto`` (``_parts`` splits the area by the countries).
     """
@@ -956,17 +955,15 @@ def _no_layer_error(
         + ", ".join(str(y) for y in sorted({type_year(t) for t in types}, reverse=True))
         for service, types in typed
     )
-    one_year = request.min_year is not None and request.min_year == request.max_year
-    flags = f"--year {request.min_year}" if one_year else "--min-year/--max-year"
     return option_error(
         message(
             "availability.index_no_vintage",
-            flags=flags,
+            flags=", ".join(request.years),
             name=name,
             year_range_label=year_range_label(request.min_year, request.max_year),
             available=available,
         ),
-        *(("year",) if one_year else ("min_year", "max_year")),
+        *(option_name(text.split()[0]) for text in request.years),
     )
 
 
@@ -1893,8 +1890,7 @@ def _area_flags(request: _Request, country: str) -> list[str]:
         b = request.bbox
         coords = ",".join(_number(v) for v in (b.min_x, b.min_y, b.max_x, b.max_y))
         bbox = [f"--bbox={coords}"] if coords.startswith("-") else ["--bbox", coords]
-        crs = ["--bbox-crs", b.crs] if b.crs != "EPSG:2180" else []
-        return ["--country", country, *bbox, *crs]
+        return ["--country", country, *bbox, "--crs", b.crs]
     assert request.geometry is not None
     layer = ["--layer", request.layer] if request.layer is not None else []
     return ["--country", country, "--geometry", str(request.geometry), *layer]

@@ -65,7 +65,7 @@ from kartograf.download.fetch import (
     local_only,
     new_staging,
     store_file,
-    validate_update,
+    update_mode,
 )
 from kartograf.download.options import (
     check_layer,
@@ -111,6 +111,7 @@ from kartograf.output import (
     unit_of,
     writing,
 )
+from kartograf.renames import old_keywords
 from kartograf.sources.descriptor import AccessChannel, SourceDescriptor
 from kartograf.sources.registry import sources_for
 from kartograf.sources.sea import (
@@ -218,7 +219,7 @@ def _distinct(values: Iterable[str]) -> tuple[str, ...]:
 def _product_values(product: str, key: str) -> tuple[str, ...]:
     """Return the values of the option ``key`` of ``product`` (none: no such option)."""
     releases = _read(product)
-    if key == "version":
+    if key == "release":
         return tuple(release.version for release in releases)
     if product == "bathymetry":
         dtm = [r for r in releases if isinstance(r, DtmRelease)]
@@ -353,6 +354,7 @@ def _product(product: object) -> SourceDescriptor:
             message("sea.product_required", choices=sea_product_choices(products)),
             option="product",
             allowed=products,
+            reason="missing_option",
         )
     require_str(product, "--product")
     assert isinstance(product, str)
@@ -412,10 +414,10 @@ def _release(product: str, version: object) -> Release:
     Raises
     ------
     ValidationError
-        ``option="version"``: a version the registry does not know, or one it
+        ``option="release"``: a version the registry does not know, or one it
         refuses (the text says why), with the versions it reads in ``allowed``.
     """
-    text = _choice(version, "version")
+    text = _choice(version, "release")
     read = _read(product)
     versions = tuple(release.version for release in read)
     if text is None:
@@ -431,7 +433,7 @@ def _release(product: str, version: object) -> Release:
                 product=product,
                 versions=", ".join(versions),
             ),
-            option="version",
+            option="release",
             allowed=versions,
         )
     if found.refusal is not None:
@@ -444,7 +446,7 @@ def _release(product: str, version: object) -> Release:
                 refusal=found.refusal,
                 versions=", ".join(versions),
             ),
-            option="version",
+            option="release",
             allowed=versions,
         )
     return found
@@ -462,6 +464,7 @@ def _vertical(product: str, value: object, offered: tuple[str, ...]) -> str:
             ),
             option="vertical_crs",
             allowed=offered,
+            reason="missing_option",
         )
     upper = text.upper()
     if upper not in offered:
@@ -631,6 +634,7 @@ def _tile(
             ),
             option="format",
             allowed=formats,
+            reason="missing_option",
         )
     chosen = formats[0] if fmt is None else fmt.upper()
     file = release.file(vertical, chosen)
@@ -732,7 +736,7 @@ def _resolve(args: dict[str, Any], sink: NoticeSink) -> SeaFile:
             message("sea.format_not_for_product", product=product),
             option="format",
         )
-    release = _release(product, args.get("version"))
+    release = _release(product, args.get("release"))
     root = Path(args["root"]) if args.get("root") is not None else Path()
     if isinstance(release, CoastlineRelease):
         return _coastline(args, descriptor, release, root)
@@ -748,6 +752,7 @@ def _offered_options(product: str) -> tuple[str, ...]:
     )
 
 
+@old_keywords("release")
 def validate_sea_request(
     *,
     product: str | None,
@@ -760,7 +765,7 @@ def validate_sea_request(
     whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
-    version: str | None = None,
+    release: str | None = None,
 ) -> SeaFile:
     """Check a request of ``sea download`` without network (ADR-067).
 
@@ -773,7 +778,7 @@ def validate_sea_request(
     case): ``LAT`` for a cutout, ``LAT`` or ``MSL`` for a tile, ``LAT``, ``MSL`` or
     ``HAT`` for the coastline; ``format`` for a tile in LAT (``NETCDF``, ``TIFF``,
     ``ASC``; omitted where one format is published: a cutout is ``NETCDF``, a tile in
-    MSL ``ASC``) and for no coastline; ``version`` a release the registry reads, the
+    MSL ``ASC``) and for no coastline; ``release`` one the registry reads, the
     newest without it. An area must lie within the grid of the DTM and hold at most
     ``CUTOUT_CELLS`` cells. Reads the geometry file (its envelope) - never the network.
 
@@ -1168,7 +1173,7 @@ def run_sea(
     if plan is not None:
         if update != "upgrade":
             raise ValidationError(
-                message("hydrology.plan_requires_upgrade"), options=("plan", "update")
+                message("hydrology.plan_requires_upgrade"), options=("plan", "upgrade")
             )
         require_store(plan, store_id(root))
     if write is not None:
@@ -1300,6 +1305,7 @@ def plan_sea(
 # =============================================================================
 
 
+@old_keywords("release", "upgrade", "force")
 def download_sea(
     *,
     product: str | None,
@@ -1313,8 +1319,9 @@ def download_sea(
     whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
-    version: str | None = None,
-    update: UpdateMode | None = None,
+    release: str | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     on_notice: Callable[[Notice], None] | None = None,
 ) -> CollectionReport:
@@ -1327,14 +1334,14 @@ def download_sea(
     the published ZIP in LAT (``format`` ``NETCDF``, ``TIFF``, ``ASC``) or MSL
     (``ASC``); ``product`` ``coastline`` with ``region`` ``europe`` - the shapefile ZIP
     of one level (``vertical_crs`` ``LAT``, ``MSL``, ``HAT``) read out of the release's
-    ZIP by range requests. ``version``: the release, the newest the registry reads
+    ZIP by range requests. ``release``: the newest the registry reads
     without it. Files: ``sea/eu_bathymetry_<vertical>_<format>/{bbox/<coords>.nc|
     tile/<tile>.zip}`` and ``sea/eu_coastline_<vertical>/region/<region>.zip`` with
     versions in ``versions/`` labelled by the day the release was published. The
     sidecar names the vertical reference, the release and its DOI and the lines of the
-    release. ``update``/``plan`` as in every store command (``plan`` from ``check_sea``
-    with ``update="upgrade"``); ``output_dir`` writes the file as a plain file under
-    its store name (no sidecar, no version; the lines go into ``ATTRIBUTION.txt``);
+    release. ``upgrade``, ``force`` and ``plan`` as in every store command (``plan``
+    from ``check_sea``, with ``upgrade``); ``output_dir`` writes a plain file under its
+    store name (no sidecar, no version; the lines go into ``ATTRIBUTION.txt``);
     ``on_notice`` receives each notice when emitted (the size of a cutout, of a tile
     or of a member before its transfer).
 
@@ -1349,7 +1356,7 @@ def download_sea(
     ------
     ValidationError
         Invalid or missing choice (before any request), a plan of another store or
-        without ``update="upgrade"``.
+        without ``upgrade``.
     ReleaseLayoutError
         The ZIP of a coastline release is not the one the registry pins.
     DownloadError
@@ -1367,7 +1374,7 @@ def download_sea(
     '2024-12-31'
     """
     sink = NoticeSink(on_notice)
-    validate_update(update, check="check_sea")
+    update = update_mode(upgrade, force)
     with writing(
         output_dir=output_dir, root=root, update=update, plan=plan, guard=False
     ) as store:
@@ -1389,6 +1396,7 @@ def download_sea(
     )
 
 
+@old_keywords("release")
 def check_sea(
     *,
     product: str | None,
@@ -1402,7 +1410,7 @@ def check_sea(
     whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
-    version: str | None = None,
+    release: str | None = None,
     force: bool = False,
     on_notice: Callable[[Notice], None] | None = None,
 ) -> UpdatePlan:
@@ -1436,7 +1444,7 @@ _CHOICE_NAMES = (
     "whole_country",
     "vertical_crs",
     "format",
-    "version",
+    "release",
 )
 
 

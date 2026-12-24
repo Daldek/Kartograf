@@ -31,7 +31,14 @@ from kartograf.exceptions import (
     registry_exit_code,
 )
 from kartograf.interrupt import Terminated
-from kartograf.messages import DEFAULT_LANG, Lang, Message, fold, localize, message
+from kartograf.messages import (
+    DEFAULT_LANG,
+    POLISH_LETTERS,
+    Lang,
+    Message,
+    localize,
+    message,
+)
 from kartograf.serialization import Document
 from kartograf.transform.crs import TransformUnavailableError
 
@@ -82,16 +89,18 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         2,
         "wrong value or combination of arguments, a missing required argument, "
         "an invalid input file (plan, geometry); reasons that refine it: "
-        "exclusive_options (output_dir with root) and store_only_option (an option "
-        "that needs the store, with output_dir)",
+        "missing_option, wrong_type, out_of_range, not_allowed, unknown_option, "
+        "unknown_command, exclusive_options (output_dir with root) and "
+        "store_only_option (an option that needs the store, with output_dir)",
     ),
     ErrorCodeSpec(
         "UsageError",
         "validation_error",
         "usage",
         2,
-        "wrong use of a command: unknown command or flag, a missing positional "
-        "argument, a value outside the allowed choices",
+        "wrong use of a command; reasons that refine it: unknown_command, "
+        "unknown_option, repeated_option, wrong_type, out_of_range, not_allowed and "
+        "exclusive_options; details.flag is the flag as typed",
     ),
     ErrorCodeSpec(
         "ParseError",
@@ -170,7 +179,7 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         7,
         "a downloaded grid has another cell size than its index record declares "
         "(details.declared_m, details.found_m): nothing is written; another flight "
-        "of the sheet (--year, --max-year) may have the declared grid",
+        "of the sheet (--year, --years) may have the declared grid",
     ),
     ErrorCodeSpec(
         "ReleaseLayoutError",
@@ -219,16 +228,19 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "kartograf server refuses the run of a data command (writes_disabled, or "
         "public_read_only to a client with a key), an option with a path_role "
         "(path_option), a command it does not serve (not_served), an option that "
-        "asks a source again (force_option), a request under a name that is not its "
-        "own (invalid_host) and a POST of another site's page (cross_site)",
+        "asks a source again (force_option), on a public server the plan of every "
+        "BDOT10k package of the country (whole_country_plan), a request under a name "
+        "that is not its own (invalid_host) and a POST of another site's page "
+        "(cross_site)",
     ),
     ErrorCodeSpec(
         "NotFoundError",
         "not_found",
         None,
         3,
-        "kartograf server has no route of that path (reason unknown_route)",
-        cli=False,
+        "a file given to the call does not exist: a geometry, a plan, a file of the "
+        "store (reason path_missing, details.path); of kartograf server also a route "
+        "it does not have (reason unknown_route)",
     ),
     ErrorCodeSpec(
         "MethodNotAllowedError",
@@ -429,7 +441,7 @@ def _one_line(text: str, lang: Lang) -> str:
     """
     text = "".join(
         char
-        if char.isascii() or (lang == "pl" and fold(char) != char)
+        if char.isascii() or (lang == "pl" and char in POLISH_LETTERS)
         else _ascii(char)
         for char in text
     )

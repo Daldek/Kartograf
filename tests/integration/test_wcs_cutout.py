@@ -34,6 +34,7 @@ from tests.conftest import (
     recorded_response,
     write_gpkg_layers,
 )
+from tests.support.command_lines import last_of_each
 from tests.support.cz_fakes import cz_factory, route_of
 
 NOW = datetime(2026, 10, 11, tzinfo=UTC)
@@ -486,7 +487,7 @@ def test_disk_space_checked_only_when_fetching(tmp_path):
 def test_prg_failure_makes_no_wcs_request(tmp_path):
     session = _recorded_session()
     with (
-        patch(MASK, side_effect=DownloadError("PRG WFS: blad uslugi")),
+        patch(MASK, side_effect=DownloadError("PRG WFS: błąd usługi")),
         pytest.raises(DownloadError, match="PRG"),
     ):
         _run_pl_wcs_cutout(
@@ -803,7 +804,14 @@ class TestCli:
     """``download --bbox/--geometry --cutout`` for PL goes through WCS."""
 
     _FACTORY = "kartograf.download.cutout._wcs_cutout_provider"
-    _BBOX_ARGS = ["--bbox", "567580.6,243664.7,567600.4,243684.3", "--country", "pl"]
+    _BBOX_ARGS = [
+        "--bbox",
+        "567580.6,243664.7,567600.4,243684.3",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
 
     def _main(self, tmp_path, provider, *extra, mask=ALL_LAND):
         with (
@@ -811,28 +819,28 @@ class TestCli:
             patch(MASK, return_value=mask) as fetch_mask,
         ):
             rc = main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    *self._BBOX_ARGS,
-                    "--cutout",
-                    "--horizontal-crs",
-                    "EPSG:2180",
-                    *extra,
-                    "--root",
-                    str(tmp_path),
-                    "-q",
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        *self._BBOX_ARGS,
+                        "--cutout",
+                        "--horizontal-crs",
+                        "EPSG:2180",
+                        *extra,
+                        "--root",
+                        str(tmp_path),
+                        "-q",
+                    ]
+                )
             )
         self.factory, self.fetch_mask = factory, fetch_mask
         return rc
@@ -950,28 +958,28 @@ class TestCli:
                     session=session, vertical_crs="EVRF2007", resolution="1m"
                 ),
             ),
-            patch(MASK, side_effect=DownloadError("PRG WFS: blad uslugi")),
+            patch(MASK, side_effect=DownloadError("PRG WFS: błąd usługi")),
         ):
             rc = main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    *self._BBOX_ARGS,
-                    "--cutout",
-                    "--horizontal-crs",
-                    "EPSG:2180",
-                ]
-                + ["--root", str(tmp_path), "-q"]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        *self._BBOX_ARGS,
+                        "--cutout",
+                        "--horizontal-crs",
+                        "EPSG:2180",
+                    ]
+                    + ["--root", str(tmp_path), "-q"]
+                )
             )
 
         assert rc == 11
@@ -989,7 +997,7 @@ class TestCli:
 
         assert rc == 11
         err = capsys.readouterr().err
-        assert err.startswith("Error:") and "w calosci poza ladem PL" in err
+        assert err.startswith("Error:") and "w całości poza lądem PL" in err
         session.get.assert_not_called()
         assert not list((tmp_path / "nmt").rglob("*.tif"))
 
@@ -1021,7 +1029,7 @@ class TestCli:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert err.startswith("Info:") and "4 zapytan WCS" in err
+        assert err.startswith("Info:") and "4 zapytań WCS" in err
         assert session.get.call_count == 4
         (tif,) = (tmp_path / "nmt").rglob("bbox/*.tif")
         with rasterio.open(tif) as src:
@@ -1053,34 +1061,32 @@ class TestCli:
             patch(MASK, return_value=ALL_LAND),
         ):
             rc = main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    "--sheet-system",
-                    "1992",
-                    "--geometry",
-                    str(geom),
-                    "--country",
-                    "pl",
-                ]
-                + [
-                    "--cutout",
-                    "--horizontal-crs",
-                    "EPSG:2180",
-                    "--root",
-                    str(tmp_path / "store"),
-                    "-q",
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        "--sheet-system",
+                        "1992",
+                        "--geometry",
+                        str(geom),
+                        "--country",
+                        "pl",
+                    ]
+                    + [
+                        "--cutout",
+                        "--horizontal-crs",
+                        "EPSG:2180",
+                        "--root",
+                        str(tmp_path / "store"),
+                        "-q",
+                    ]
+                )
             )
 
         assert rc == 0
@@ -1136,32 +1142,30 @@ class TestCli:
             patch(MASK, return_value=ALL_LAND),
         ):
             return main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    "--sheet-system",
-                    "1992",
-                    "--bbox",
-                    "18.80,49.70,18.801,49.7005",
-                ]
-                + [
-                    "--bbox-crs",
-                    "EPSG:4326",
-                    "--cutout",
-                    "--horizontal-crs",
-                    "EPSG:2180",
-                ]
-                + ["--vertical-crs", "EVRF2007", "--root", str(tmp_path), "-q"]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--sheet-system",
+                        "1992",
+                        "--bbox",
+                        "18.80,49.70,18.801,49.7005",
+                    ]
+                    + [
+                        "--crs",
+                        "EPSG:4326",
+                        "--cutout",
+                        "--horizontal-crs",
+                        "EPSG:2180",
+                    ]
+                    + ["--vertical-crs", "EVRF2007", "--root", str(tmp_path), "-q"]
+                )
             )
 
     def test_cli_auto_two_cutouts_shared_parent(self, tmp_path):

@@ -14,6 +14,7 @@ from kartograf.download.cz_sheets import CzSheetResult
 from tests.integration.test_cli import _CZ_FACTORY_PATCH, _cz_provider_mock
 from tests.integration.test_laz_download import FakeProvider, _selection, _tile
 from tests.integration.test_manager_campaigns import C14, REC, FakeCampaignProvider
+from tests.support.command_lines import last_of_each
 from tests.support.errors import without_error_document
 
 G = "N-34-139-C-a-3-1"
@@ -47,7 +48,7 @@ def test_check_and_upgrade_are_mutually_exclusive(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         _run(FakeCampaignProvider(C14), tmp_path, "--sheet", G, "--check", "--upgrade")
     assert exc.value.code == 2
-    assert "not allowed with" in capsys.readouterr().err
+    assert "--upgrade i --check wykluczają się" in capsys.readouterr().err
 
 
 def test_upgrade_and_force_are_one_error_line(tmp_path, capsys):
@@ -56,7 +57,7 @@ def test_upgrade_and_force_are_one_error_line(tmp_path, capsys):
     rc = _run(fake, tmp_path, "--sheet", G, "--upgrade", "--force")
 
     assert rc == 2
-    assert "Error: --upgrade i --force wykluczaja sie" in capsys.readouterr().err
+    assert "Error: --upgrade i --force wykluczają się" in capsys.readouterr().err
     assert fake.downloads == []
 
 
@@ -86,10 +87,10 @@ def test_default_reports_newer_upgrade_downloads_it(tmp_path, capsys):
     assert _run(fake, tmp_path, "--sheet", G) == 0
     captured = capsys.readouterr()
     assert (
-        f"{G_PATH}: lokalna wersja 2025-04-27_83233; dostepna nowsza "
+        f"{G_PATH}: lokalna wersja 2025-04-27_83233; dostępna nowsza "
         "2025-10-21_84183 (--upgrade)"
     ) in captured.out
-    assert "Info: dostepna nowsza kampania dla 1 arkusza" in captured.err
+    assert "Info: dostępna nowsza kampania dla 1 arkusza" in captured.err
     assert fake.downloads == [REC["83233"].url]
     assert _run(fake, tmp_path, "--sheet", G, "--upgrade") == 0
     assert f"{G_PATH}: nowa wersja 2025-10-21_84183_" in capsys.readouterr().out
@@ -113,7 +114,7 @@ def test_check_failure_is_partial_success_code(tmp_path, capsys):
     fake = FakeCampaignProvider(C14)
     fake.resolve_error = _transport_error(G, 503)
     assert _run(fake, tmp_path, "--sheet", G, "--check") == 11
-    assert f"{G_PATH}: nie udalo sie sprawdzic: " in capsys.readouterr().out
+    assert f"{G_PATH}: nie udało się sprawdzić: " in capsys.readouterr().out
 
 
 def test_check_index_failure_names_no_download(tmp_path, capsys):
@@ -133,7 +134,7 @@ def test_check_index_failure_names_no_download(tmp_path, capsys):
     line = next(
         text for text in capsys.readouterr().out.splitlines() if text.startswith(G_PATH)
     )
-    assert line.startswith(f"{G_PATH}: nie udalo sie sprawdzic: ")
+    assert line.startswith(f"{G_PATH}: nie udało się sprawdzić: ")
     assert line.endswith(" - the result would be incomplete")
 
 
@@ -171,8 +172,8 @@ def test_plan_file_in_missing_directory_is_one_error_line(tmp_path, capsys):
     )
     assert rc == 2
     err = without_error_document(capsys.readouterr().err)
-    assert err == (
-        f"Error: --plan {plan}: katalog {plan.parent} nie istnieje - utworz go "
+    assert err.partition("\n")[2] == (
+        f"Error: --plan {plan}: katalog {plan.parent} nie istnieje - utwórz go "
         "albo podaj inny plik planu\n"
     )
     assert fake.resolve_calls == []  # no index query before the error
@@ -186,7 +187,7 @@ def test_plan_file_that_is_a_directory_is_one_error_line(tmp_path, capsys):
     fake = FakeCampaignProvider(C14)
     args = ["--sheet", G, "--check", "--plan", str(plan)]
     assert _run(fake, tmp_path / "data", *args) == 2
-    assert capsys.readouterr().err.startswith(f"Error: --plan {plan}: to katalog")
+    assert f"\nError: --plan {plan}: to katalog" in capsys.readouterr().err
     assert fake.resolve_calls == []  # no index query before the error
 
 
@@ -229,20 +230,27 @@ def test_legacy_kampanie_info_once(tmp_path, capsys):
     (tmp_path / "nmt" / "pl_1992_1m_evrf2007" / "kampanie").mkdir(parents=True)
     assert _run(FakeCampaignProvider(C14), tmp_path, "--sheet", G, "-q") == 0
     err = capsys.readouterr().err
-    assert err.count("Info: katalog kampanie/ z wersji 0.7.x nie jest uzywany") == 1
+    assert err.count("Info: katalog kampanie/ z wersji 0.7.x nie jest używany") == 1
 
 
 # --- every download track (plan 2/3 Task 11) ---------------------------------
 
-CZ_BBOX = ("--bbox=-447000,-1114000,-446000,-1113000", "--bbox-crs", "EPSG:5514")
+CZ_BBOX = ("--bbox=-447000,-1114000,-446000,-1113000", "--crs", "EPSG:5514")
 CZ_2M = ("--resolution", "2m", "--vertical-crs", "Bpv")
 CZ_2M_PATH = "nmt/cz_dmr5g_bpv/302/5550/302_5550.tif"
 SM5_PATH = "nmt/cz_dmr4g_bpv/CTES/96/CTES96.tif"
 PL_1M = ("--resolution", "1m", "--vertical-crs", "EVRF2007")
-PL_BBOX = ("--bbox", "500000,300000,501000,301000", "--country", "pl")
+PL_BBOX = (
+    "--bbox",
+    "500000,300000,501000,301000",
+    "--crs",
+    "EPSG:2180",
+    "--country",
+    "pl",
+)
 LAZ_SHEET = "N-34-130-D-d-2-4"
 # Cieszyn: a bbox crossing the PL-CZ border (EPSG:4326)
-BORDER = ("--bbox", "18.60,49.73,18.66,49.76", "--bbox-crs", "EPSG:4326")
+BORDER = ("--bbox", "18.60,49.73,18.66,49.76", "--crs", "EPSG:4326")
 AUTO = (
     "--country",
     "auto",
@@ -262,7 +270,9 @@ class LazCliProvider(FakeProvider):
 
 def _download(out, *argv):
     return main(
-        ["elevation", "download", "--product", "nmt", "--root", str(out), *argv]
+        last_of_each(
+            ["elevation", "download", "--product", "nmt", "--root", str(out), *argv]
+        )
     )
 
 
@@ -270,7 +280,7 @@ def _no_pl_wcs():
     """PL cutout: any PRG/WCS request fails the test."""
     return patch(
         "kartograf.providers.pl.prg.fetch_land_mask",
-        side_effect=AssertionError("PRG/WCS nie powinno byc wolane"),
+        side_effect=AssertionError("PRG/WCS nie powinno być wolane"),
     )
 
 
@@ -400,7 +410,7 @@ def test_sm5_check_failed_exit_code_default_asks_nothing(tmp_path, capsys):
         cz.file_signal.side_effect = DownloadError("HEAD 503")
         capsys.readouterr()
         assert _download(tmp_path, *sm5, "--check") == 11
-        assert f"{SM5_PATH}: nie udalo sie sprawdzic: HEAD 503" in (
+        assert f"{SM5_PATH}: nie udało się sprawdzić: HEAD 503" in (
             capsys.readouterr().out
         )
         heads = cz.file_signal.call_count
@@ -421,8 +431,8 @@ def test_laz_summary_counters(tmp_path, capsys):
         first = capsys.readouterr().out
         assert _download(tmp_path, *argv) == 0
         second = capsys.readouterr().out
-    assert "Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 0, bledy: 0" in first
-    assert "Nowe: 0, nowa etykieta: 0, bez zmian: 0, lokalne: 1, bledy: 0" in second
+    assert "Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0" in first
+    assert "Nowe: 0, nowa etykieta: 0, bez zmian: 0, lokalne: 1, błędy: 0" in second
     assert ".laz: lokalna wersja " in second
     assert len(laz.calls) == 1
 

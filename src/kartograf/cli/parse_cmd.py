@@ -17,9 +17,10 @@ import argparse
 from collections.abc import Sequence
 
 from kartograf.catalog.commands import declared_commands
-from kartograf.catalog.kinds import parse_bbox_arg
+from kartograf.cli._args import library_arguments
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
+from kartograf.exceptions import ValidationError
 from kartograf.messages import message
 from kartograf.sheet_info import (
     SheetDescendants,
@@ -206,6 +207,12 @@ def cmd_parse(args: argparse.Namespace) -> int:
         Exit code (0 for success); a wrong sheet code or option is the
         ``ParseError``/``ValidationError`` ``main`` reports (exit code 2).
     """
+    if args.sheet is None:
+        raise ValidationError(
+            message("commands.option_required", name="sheet", command="sheet parse"),
+            option="sheet",
+            reason="missing_option",
+        )
     info = describe_sheet(
         args.sheet,
         hierarchy=args.hierarchy,
@@ -252,11 +259,7 @@ def cmd_find_sheets(args: argparse.Namespace) -> int:
         ``ValidationError`` of the library that ``main`` reports (exit code 2).
     """
     found = find_sheets(
-        bbox=parse_bbox_arg(args.bbox, args.bbox_crs) if args.bbox else None,
-        geometry=args.geometry,
-        layer=args.layer,
-        scale=args.scale,
-        sheet_system=args.sheet_system,
+        **{"scale": None, "sheet_system": None, **library_arguments(args)}
     )
     if wants_json(args):
         return emit_result(command_id(args), found)

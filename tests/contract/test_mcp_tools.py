@@ -213,7 +213,12 @@ def test_the_run_options_are_update_plan_workers_and_summary():
 
     assert seen == set(RUN_OPTIONS)
     assert PLANS["kartograf_store_init"].refused == set()
-    assert PLANS["kartograf_soil_hsg"].refused == {"update", "plan", "summary"}
+    assert PLANS["kartograf_soil_hsg"].refused == {
+        "upgrade",
+        "force",
+        "plan",
+        "summary",
+    }
     # a plan keeps the store and the task: what the check reads
     assert {"root", "product"} <= set(
         PLANS["kartograf_elevation_download"].input_schema["properties"]
@@ -286,7 +291,7 @@ def test_every_property_has_the_json_type_of_its_kind(command):
     for param in declared_options(command):
         prop = properties[param.name]
         match param.kind:
-            case "str" | "bbox_crs" | "path":
+            case "str" | "crs" | "path":
                 assert prop["type"] == "string"
             case "int":
                 assert prop["type"] == "integer"
@@ -306,7 +311,7 @@ def test_every_property_has_the_json_type_of_its_kind(command):
                 assert prop["type"] == "object"
     assert ("dependentRequired" in schema) == ("bbox" in properties)
     if "bbox" in properties:
-        assert schema["dependentRequired"] == {"bbox": ["bbox_crs"]}
+        assert schema["dependentRequired"] == {"bbox": ["crs"]}
 
 
 def test_the_allowed_values_of_a_per_country_option_reach_both_forms():
@@ -372,7 +377,7 @@ def test_every_argument_has_a_kind_and_the_data_tools_know_their_data_options():
         assert set(spec.data_options) == set(DATA_COMMANDS[command.id].options)
         assert "root" in spec.input_schema["properties"]
         assert "root" not in spec.input_schema.get("required", ())  # default store
-        assert not {"quiet", "json", "upgrade", "force"} & set(spec.kinds)
+        assert not {"quiet", "json"} & set(spec.kinds)
     assert all(
         not s.data_options
         for s in WRITES.values()

@@ -92,7 +92,7 @@ store; a plain file is described only by the report (`files[]`: `path`, `size_by
 directory that is, or lies in, a store of any tool is `conflict` (`output_in_store`, the hint
 names `--root`) before any request, and a target list with a name two files share, or with
 an existing file without `--force`, is `conflict` before the first byte; `--force`
-(`update="force"`) replaces existing files atomically and deletes nothing else. `--output`
+replaces existing files atomically and deletes nothing else. `--output`
 (one file) is not declared: no command writes exactly one file (ADR-054 decision 1). The
 flows are written once, for the store, and a plain write runs them on a root of its own
 (section 4).
@@ -321,8 +321,8 @@ Notes that are easy to overlook:
   (`list_commands`, `command_schema`; `commands guide`: `guide.agent_guide`). It prints the
   result: the `--json` mode
   (`cli/_json.py`) is the `kartograf-result/1` envelope around `Document.to_json()`, the text mode renders the same
-  documents (tables, status lines, a progress bar from
-  `download.manager.DownloadProgress`), and `main` turns exceptions into
+  documents (tables, status lines), the progress on stderr is from
+  `download.manager.DownloadProgress`, and `main` turns exceptions into
   `error_report` and the exit codes of the registry ([ADR-049](decisions/0049-nogat-error-registry-mapping.md), [ADR-051](decisions/0051-result-envelope-and-outcome-exit-codes.md)). From `download` it also takes
   `download.plan`/`fetch` (plan file, `UpdateMode`, `VersionedFile`) and
   `download.options` (`require_product`, the product lists), from `output` `store_only`
@@ -672,7 +672,7 @@ kartograf/
 ├── messages/            # Message catalog (AGI-9.2, DEV-2.3): every text for a person as a Text (English
 │                        # default, ASCII, and Polish variant with its diacritics), one module per area
 │                        # (MESSAGES); message -> Message (rendered again in the caller's language by
-│                        # localize; folded=True folds its Polish letters for a terminal, fold), reason
+│                        # localize), reason
 ├── sheet_info.py        # describe_sheet -> SheetInfo, find_sheets -> SheetList
 │                        # (kartograf-sheet/1, -sheets/1; `parse` logic moved from the CLI)
 ├── source_info.py       # list_sources -> SourceList, list_layers -> LayerList
@@ -861,9 +861,9 @@ kartograf/
                          # _args.py (library_arguments: flags -> function arguments via the catalog),
                          # _json.py (--json mode: json_mode, emit_result/emit_error, UTF-8),
                          # _language.py (language of the human output: --lang, set_language/language,
-                         # localized: a catalog text in that language, folded to ASCII for the terminal),
+                         # localized: a catalog text in that language),
                          # download_cmd.py (download_data/check_data),
-                         # availability_cmd.py (check_availability: PL and CZ tables, --details, --json),
+                         # availability_cmd.py (check_availability: PL and CZ tables, --verbose, --json),
                          # collection_cmd.py (download_collection/check_collection),
                          # landcover_cmd.py, soil_cmd.py (SoilGrids + HSG), layers_cmd.py (list-layers),
                          # sources_cmd.py (list-sources), parse_cmd.py (describe_sheet),
@@ -2153,7 +2153,7 @@ the first key, followed by the `JSON_KEYS` keys in a fixed order (by default the
 fields; a key without a field and without a property takes `JSON_FILL`). `to_json()` =
 `json.dumps(to_dict(), ensure_ascii=False, indent=2, allow_nan=False)` and `\n` at the
 end (`indent=None`: the compact form of the MCP server, without a newline). The CLI `--json` prints
-`to_json()` in the envelope `kartograf-result/1` (`cli/_json.py::emit_result`, [USAGE 8.1](USAGE.md#81-json-documents-and-commands)), the MCP server returns `to_dict()` and
+the compact form of the envelope `kartograf-result/1` (`cli/_json.py::emit_result`, [USAGE 8.1](USAGE.md#81-json-documents-and-commands)), the MCP server returns `to_dict()` and
 `to_json(indent=None)`; no other module converts results to JSON (Z8).
 
 The encoder (`encode`, checked in this order): `Enum` -> value; finite `float`
@@ -2465,8 +2465,8 @@ rejected and each type is queried separately — the server paginates several
 types inconsistently (repetitions and omissions, measurement 2026-10-15), a single type
 consistently. `numberReturned` different from the number of objects, an object repeated on
 a subsequent page, `next` from outside the service, a page loop, `ExceptionReport` or
-non-XML with HTTP 200 = `DownloadError` with the note `wynik bylby
-niepelny` — never an empty result (an empty, valid collection = no records,
+non-XML with HTTP 200 = `DownloadError` with the note `wynik byłby
+niepełny` — never an empty result (an empty, valid collection = no records,
 e.g. sea); a transport error preserves `status_code` (I-1 below).
 `parse_index_feature` maps WFS fields to sheet index record keys
 (section 3.2), `layer` = object type (`SkorowidzNMT2025`); an object without an `https`
@@ -2499,10 +2499,10 @@ after correct layer responses = `NoCoverageError`, e.g. for PL-2000
 since 0.7.2, via WFS since 0.8.0; `GugikProvider._no_coverage`): records
 of the sheet from other registry variants arrive in the same WFS response
 (all formats and resolutions of the point) and give a hint without the
-network, e.g. `Skorowidz GUGiK ma ten arkusz w NMT 1m EVRF2007 - uzyj
+network, e.g. `Skorowidz GUGiK ma ten arkusz w NMT 1m EVRF2007 - użyj
 --resolution 1m` — first variants of the same format, other formats
 (`--format XYZ`) only when there are none; records outside the registry give
-one line `... tylko rekordy, ktorych Kartograf nie pobiera: ...`.
+one line `... tylko rekordy, których Kartograf nie pobiera: ...`.
 The second vertical CRS (`_variant_hints`): one `GetFeature` to the service of
 the second CRS (all types, the same square and hard filter, one
 attempt without retries, timeout `DEFAULT_TIMEOUT`). The hint text is
@@ -2523,7 +2523,7 @@ no cache); `update="force"` (CLI `--force`) and every check
 open it in `MetadataCache(refresh=True)` mode — read skipped,
 fresh record written (E14); `--upgrade` the same as `--check`
 (`fetch.refreshes_cache`: `upgrade` and `force`), the default download reads the
-cache within the TTL. `kartograf cache stats` shows `Wpisy rekordow`. Rule:
+cache within the TTL. `kartograf cache stats` shows `Wpisy rekordów`. Rule:
 `force`/`upgrade` refresh only the cache opened by the function (parameter
 `cache`, provider created by it or by name); a provider passed
 as an instance (`DownloadManager`, `LandCoverManager`,
@@ -2556,7 +2556,7 @@ after it expires, a query to the sheet index) and applies the `update` mode
 (the sheet index declares the sheet not completely filled) still wins when
 it is the newest ([ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) without a preference for the full sheet); the fact goes to
 `extra.source.full_sheet`, and `download_data` reads it from the result sidecars and emits
-one `warning` `incomplete_campaign` (CLI: `Warning: najnowsza kampania GUGiK jest niepelna dla
+one `warning` `incomplete_campaign` (CLI: `Warning: najnowsza kampania GUGiK jest niepełna dla
 N arkuszy ...` on stderr) in the sheet code, list and hierarchy tracks — also for sheets skipped
 as existing (code unchanged). The warning divides sheets ([ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)): "full
 flight in <segment>/full_sheet/" (`DownloadResult.full_links`), "no full
@@ -2578,7 +2578,7 @@ fails with `no_data` (`skipped_incomplete`, exit 11 as a result, 14 as an error 
 `_fetch_campaigns` links `full_sheet/` to the newest
 flight with `full_sheet is True` among the flights of THIS task (rule 7 in 3.3);
 without a candidate the full link is left untouched. A failure of this
-link = a sheet failure (`dowiazanie <path>: <error>`), `--force`
+link = a sheet failure (`dowiązanie <path>: <error>`), `--force`
 refreshes it, I-1 does not touch it. `DownloadManager(full_sheet=True)` (CLI
 `--full-sheet`): with `newest`, when the selected record is not full, the manager
 additionally calls `resolve_campaigns(all_campaigns=True, min_year=..., max_year=...)`
@@ -2595,8 +2595,8 @@ A plain write has no `full_sheet/`: `--full-sheet` with `output_dir` is the `inf
 `full_sheet_redundant` and has no effect, as the plain flight is full already.
 
 **Campaigns and data year ([ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link), [ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)).** NMT/NMPT/orthophoto accept
-`--year Y` (shorthand for `--min-year Y --max-year Y`), `--min-year L` and
-`--max-year U` (inclusive bounds, 1900..2100); the year is `aktualnoscRok`,
+`--year Y` (shorthand for `--years Y`), `--years L-` and
+`--years -U` (inclusive bounds, 1900..2100); the year is `aktualnoscRok`,
 otherwise `aktualnosc[:4]`, NOT `dt_pzgik`. The year flags are only a filter
 of permitted years; `--all-campaigns` decides the number of flights (model A,
 ADR-032 point 3): without the switch (default, allowed with any bound) = one
@@ -2611,8 +2611,8 @@ The `campaigns_cache` list (TTL 7 days, without `scanned_from`) also serves
 years from the full list. A sheet without GUGiK data = `NoCoverageError` and
 skipping R5, and with data only outside the range = `YearRangeError`
 (list of years for up to 20 sheets, the hint changes the bound that blocks: with a
-range `--min-year` down or `--max-year` up to the nearest
-year that every conflicting sheet has; `--year` gives one-sided flags),
+range its lower year down or its upper year up to the nearest
+year that every conflicting sheet has; `--year` gives a range open at one end),
 zero downloads for the WHOLE task.
 A sheet index failure in the checking phase aborts the task before download,
 unless in default mode (D14) EVERY sheet of the task has a local version
@@ -2625,8 +2625,8 @@ described in 3.2. `DownloadResult.better_coverage` indicates sheets with a
 flight of better coverage (only `all`); `link_outside_range` and
 `full_link_outside_range` — sheets whose standard link or
 `full_sheet/` was left at a flight outside the task (never backwards), the CLI then prints
-one `Info:` with the line `<sheet_code>: sciezka standardowa|full_sheet/ ->
-dowiazanie <date>_<id>`. Further details: a single rule
+one `Info:` with the line `<sheet_code>: ścieżka standardowa|full_sheet/ ->
+dowiązanie <date>_<id>`. Further details: a single rule
 `DownloadManager._select` (shared by download and `inspect_sheets`)
 decides per record "local version or download"; the download
 (`GugikProvider.download_record` into a working directory, `record_source`
@@ -2698,14 +2698,14 @@ by default a local version with the record label is used without download,
 missing versions (`all`, `--full-sheet`, no local one) are downloaded,
 and when the newest flight is not local, but there is another local version
 from the range (the link target first), it stays and `DownloadResult.newer`
-(CLI: suffix `; dostepna nowsza <label> (--upgrade)` and `Info:`).
+(CLI: suffix `; dostępna nowsza <label> (--upgrade)` and `Info:`).
 `update="upgrade"` downloads that flight; `force` downloads all selected
 flights again and refreshes `MetadataCache` (the same content = `unchanged`,
 different = a new version of the same label), record verification works in
 all modes; `update="check"` is a `ValidationError` (checking
 is done by `manager.check_sheets(sheets)`). Providers without campaigns: without `force`
 the newest local version (no cheap signal).
-`DownloadManager.check_sheets(sheets)` (CLI `--check [--plan PLIK]`)
+`DownloadManager.check_sheets(sheets)` (CLI `--check`)
 downloads nothing and returns `UpdatePlan` (`kartograf-plan/1`: `mode`, `root`, `output_dir`,
 `checked_at`, `kartograf_version`, items with segment, hierarchy, name,
 local version and record signal; statuses `current`/`newer`/`missing`/
@@ -2771,13 +2771,13 @@ The CLI prints one line per file: `<sheet_code>: nowa wersja <label>_<sha8>`,
 existing version with the same sha256, `VersionedFile.same_as`),
 `bez zmian <label>`,
 `lokalna wersja <label>`, and after the list (without `-q`) `Nowe: N, nowa
-etykieta: N, bez zmian: N, lokalne: N, bledy: N (<dir>)` (PL sheets
+etykieta: N, bez zmian: N, lokalne: N, błędy: N (<dir>)` (PL sheets
 and LAZ tiles; PL LAZ unit = file name, LAZ CZ = sheet code, cutout = path under
 `--root`). A file without a cheap signal: by default the suffix `(bez
 sprawdzania; --check)`, with `--upgrade` an `Info:` about `--force`;
 a failed signal check: `Warning:`. The `--check` report is
 one line per item (`aktualne`, `nowsza: ...`, `do pobrania`, `nie da
-sie sprawdzic bez pobrania`, `nie udalo sie sprawdzic: ...`); land cover,
+się sprawdzić bez pobrania`, `nie udało się sprawdzić: ...`); land cover,
 soils and HSG mark items with the path under `--root` like the status line
 (GPKG and raw ZIP `--keep-raw` of the same TERYT = two different lines), an unchecked item
 makes the plan `ok: false` (exit code 10 or 11); with `--plan` the CLI writes ONE plan of all
@@ -2794,9 +2794,9 @@ points to an existing local version (`linked_version`),
 the manager does NOT report a failure: the sheet has status `local` with
 `unverified=<error content>`, link unchanged. List/hierarchy: the sheet
 in `skipped`, and `DownloadResult.unverified` (sheet code -> error content). CLI:
-`Warning: <sheet_code>: skorowidz GUGiK niedostepny - uzyto lokalnej wersji bez
+`Warning: <sheet_code>: skorowidz GUGiK niedostępny - użyto lokalnej wersji bez
 sprawdzenia nowszej (<error>)` (single sheet code) or `Warning: skorowidz
-GUGiK niedostepny - dla N arkuszy uzyto lokalnych wersji bez sprawdzenia
+GUGiK niedostępny - dla N arkuszy użyto lokalnych wersji bez sprawdzenia
 nowszej (<up to 10 sheets>) (<first error>)` (list), stderr also with `-q`, code
 unchanged. `upgrade`, `force` and no local version (also a link
 with a removed target version) — error. With a year bound: D14 (above).
@@ -2855,12 +2855,12 @@ all sheets are missing or any other download failure occurs,
 A single sheet without data is exit code 11; under `--country auto` the code also depends
 on the success of the second country (section 4.6).
 
-The campaign and year options (`--all-campaigns`, `--year`, `--min-year`, `--max-year`,
+The campaign and year options (`--all-campaigns`, `--year`, `--years`,
 section 4.1) work here per sheet; the `all` summary counts campaign files,
 not sheets. A sheet without data in any year has status `no_coverage`
 (`Warning:` R5); a sheet with data only outside the range is
 `YearRangeError` and aborts the WHOLE list before download, also with
-`--min-year` alone. A failed sheet index check also aborts the list.
+`--years 2020-` alone. A failed sheet index check also aborts the list.
 The same applies to `--check`: sheets without data are `NO_COVERAGE_SOME` and code 0
 (no sheet with data = `NoCoverageError`, `no_data` with the reason `no_coverage`, exit code 14),
 a year conflict is a single `YearRangeError` (`no_data`, reason `year_out_of_range`) for all
@@ -2882,8 +2882,8 @@ touching only at an edge does not count). Then the usual sheet track
 (`DownloadManager.download_sheets`: campaigns, versions, sidecars,
 `full_sheet/`), but sheet codes from the sheet index are not expanded to 1:10000
 (`DownloadManager` recognises the `source_file` variant). An empty list =
-`no_coverage` failure with the text `Skorowidz GUGiK nie ma plikow ... -
-dostepne dane obszaru: kartograf elevation availability`. `--scale`
+`no_coverage` failure with the text `Skorowidz GUGiK nie ma plików ... -
+dostępne dane obszaru: kartograf elevation availability`. `--scale`
 and `--cutout` with an archive = `ValidationError` before the network; `--sheet-system`
 is required as for grids. Content verification: `verify_file_format`
 (4.1), without `verify_sheet_extent` and coverage measurement.
@@ -3035,7 +3035,7 @@ by [ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extr
 centred on a whole metre), not a 2 x 2 average. When the flights are the same
 and the grids match, the measured WCS and sheet are bit-for-bit identical
 (measurements of 2026-10-10 and 2026-10-11).
-`--year`, `--min-year`, `--max-year`, `--all-campaigns` and
+`--year`, `--years`, `--all-campaigns` and
 `--full-sheet` with `--cutout` remain an `Error:` before the network;
 the server does not offer a choice of flight.
 
@@ -3286,7 +3286,7 @@ a `ValidationError` with the hint `--country pl` (PL sheets). LAZ (plan B)
 has no cutout: the PL part is GUGiK WFS tiles (section 4.7), the CZ part —
 CUZK index sheets of the system determined by the CZ vertical CRS (Bpv: SM5,
 EVRF2007: TM33); it requires `--model`, without it a `ValidationError` (`obszar
-siega CZ: podaj --model ... albo --country pl`). An orthophoto (plan D) without
+sięga CZ: podaj --model ... albo --country pl`). An orthophoto (plan D) without
 `--cutout` gives PL sheets (`--sheet-system` for the PL part) and CZ SM5 sheets
 (previously `auto_narrowed_to_pl`), and collections - an area file per country
 (section 4.10). A single-country product (intensity, true ortho, oblique ortho:
@@ -3297,8 +3297,8 @@ disputed area a flag without a Czech counterpart (`--vertical-crs KRON86`,
 a resolution outside the CZ registry, e.g.
 `--resolution 1m` or `0.5m` for NMT — NMPT `0.5m` is DMP OK, any
 `--format`, and `--coverage` and `--resolution` of an orthophoto cutout; for LAZ
-also `--year`, `--min-year`, `--max-year`, `--all-campaigns`
-and `--min-density`; `download/area.py::pl_only_flags`
+also `--year`, `--years`, `--all-campaigns`
+and `--min-points-per-m2`; `download/area.py::pl_only_flags`
 reads the registries) RESOLVES the country to `pl` with an `Info:` message instead of
 failing the task; (3) a failure of one country
 when the other succeeds gives code 0 and a `Warning:` (also in collections, section
@@ -3344,17 +3344,17 @@ Campaign options and year flags ([ADR-030](DECISIONS.md#adr-030-campaign-strateg
 only to PL sheets and PL LAZ tiles; `download_data` checks all inputs: a task without PL (CZ sheet code under `cz`/`auto`, explicit
 `--country cz`, an area entirely in CZ under `auto`) with `--all-campaigns`,
 `--full-sheet` or any year flag = `ValidationError` (`CZ (CUZK) nie ma kampanii -
---all-campaigns/--min-year/--max-year/--year/--full-sheet dotycza tylko PL`; CZ orthophoto:
+--all-campaigns/--years/--year/--full-sheet dotyczą tylko PL`; CZ orthophoto:
 `--year dotyczy tylko PL - CUZK publikuje tylko aktualny rocznik
-arkusza ortofoto CZ ...`), code 2 without network access (CZ LAZ with `--min-density`:
-`--min-density dotyczy tylko LAZ PL`). An NMT/NMPT raster area PL+CZ under
+arkusza ortofoto CZ ...`), code 2 without network access (CZ LAZ with `--min-points-per-m2`:
+`--min-points-per-m2 dotyczy tylko LAZ PL`). An NMT/NMPT raster area PL+CZ under
 `auto` requires `--cutout`, and the cutout rejects these
 flags (4.3) - PL sheets with campaigns are given only by `--country pl` (since
 [ADR-038](DECISIONS.md#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system); the `Notice` `campaign_opts_pl_only` removed). An orthophoto under
 `auto` applies year and campaign flags to PL sheets, and the CZ part takes
 the current vintage of SM5 sheets. For rasters the year flags do not
 belong to `pl_only_flags` and do not narrow `auto` to PL; for LAZ (plan B)
-`--year`/`--min-year`/`--max-year`, `--all-campaigns` and `--min-density`
+`--year`/`--years`, `--all-campaigns` and `--min-points-per-m2`
 narrow a PL+CZ area to PL (`Info:`, `AUTO_NARROWED_TO_PL`).
 
 The PL/CZ junction measured live on 2026-09-29 (input data for R6; both cutouts
@@ -3381,8 +3381,8 @@ Discovery goes through
 **WFS** `GetFeature` (the LAZ index WMS returns 401 — [ADR-021](DECISIONS.md#adr-021-laz-lidar-point-clouds--discovery-via-wfs-area-based)) on the shared
 `WfsIndex` transport (`providers/pl/skorowidz_wfs.py`, since 0.8.0 — the same
 client as the NMT/NMPT sheet index and the availability report: paging by
-`next`, `numberReturned` check, error = `DownloadError` "wynik bylby
-niepelny", section 4.1); the services and type prefix (`DanePomiaroweLidar
+`next`, `numberReturned` check, error = `DownloadError` "wynik byłby
+niepełny", section 4.1); the services and type prefix (`DanePomiaroweLidar
 {EVRF2007,KRON86}`, `SkorowidzDanychPomiarowychLIDAR`) come from the variant
 registry (`variants(product="laz")` -> `IndexRef`;
 `GugikLazProvider.WFS_ENDPOINTS` removed in 0.8.0), and the tiles are
@@ -3399,12 +3399,12 @@ raises `DownloadError` instead of guessing the absence of tiles. When all
 respond and there are no tiles at all, `download_laz_area` raises
 `NoCoverageError` (`Brak kafli LAZ dla podanego obszaru ...`).
 
-**Shared year flags, `--min-density` LAZ only ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)).**
-`--year`/`--min-year`/`--max-year` for NMT/NMPT/orthophoto go to
+**Shared year flags, `--min-points-per-m2` LAZ only ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)).**
+`--year`/`--years` for NMT/NMPT/orthophoto go to
 `DownloadManager` (4.1), for LAZ to `download_laz_area`;
-`--min-density` for other products = `Error:` before the network
+`--min-points-per-m2` for other products = `Error:` before the network
 (`download/options.py::validate_request`). `--year` with any year bound =
-`Error: --year wyklucza sie z --min-year/--max-year` before the network,
+`Error: --year wyklucza się z --years` before the network,
 also in LAZ. A CZ-only task with year flags = `Error: CZ (CUZK)
 nie ma kampanii` (4.6). A `--cutout` cutout with a year flag = `Error:`
 (4.3).
@@ -3443,7 +3443,7 @@ tiles (neither alone), and `--year 2023` by the same sheet code. In Wroclaw
 (`6.150.13.16.4`) `--year 2025` is a conflict: year 2025 has only
 `NIE` deliveries there, which do not cover the 2024 reference (PL-1992); a year
 in which the uncovered fragment is intersected only by `NIE` deliveries has in
-the message a note `(tylko arkusze niepelne)`. A fragment
+the message a note `(tylko arkusze niepełne)`. A fragment
 without tiles in ANY year remains without a warning.
 
 A download failure of even one tile goes to `LazDownloadResult.failed`
@@ -3472,7 +3472,7 @@ both parts share `extra.parent_request` (section 4.6).
 `--all-campaigns` = all tiles with a frame intersecting the area
 (`select_all_intersecting`), without coverage deduplication; a tile
 intersected only by the WFS envelope goes to `superseded` with the reason
-"outside". `--year Y` = range `[Y, Y]`, `--min-year`/`--max-year`
+"outside". `--year Y` = range `[Y, Y]`, `--years`
 are closed bounds of `akt_rok`; `--year` with any of them =
 an error in the CLI (`ValidationError` in the library). `download_laz_area`
 and `select_tiles` accept `year=`, `min_year=`, `max_year=`.
@@ -3487,7 +3487,7 @@ carries the bbox of the task AREA (an EPSG:2180 window - not of the tile: the ou
 of the tile are read from the LAS header and from `extra.tile_sheet`, section 3.3.1),
 the given year bounds, `year` for a single year
 and `min_density`, when given — E16).
-`nominal_density` and the `--min-density` filter are the NOMINAL value from the GUGiK WFS
+`nominal_density` and the `--min-points-per-m2` filter are the NOMINAL value from the GUGiK WFS
 (`char_przestrz`); the actual density of a tile is sometimes several times higher
 (E2E 2026-10-06: ~119 pts/m2 at a nominal 15).
 With `output_dir` the result is `<dir>/<original_name>.laz` and nothing beside it: the facts
@@ -3506,7 +3506,7 @@ registry) and the vertical CRS, which determines the files: CUZK publishes LAZ
 only in the pairs S-JTSK/Bpv (SM5 sheets, EPSG:5514) and ETRS89/EVRF2007
 (TM33 tiles, EPSG:3045), and Kartograf does not transform point clouds. A wrong
 pair (e.g. an SM5 sheet code with EVRF2007), a missing or unknown model, `--cutout`,
-`--resolution` and `--min-density` = `ValidationError` before the network.
+`--resolution` and `--min-points-per-m2` = `ValidationError` before the network.
 `CuzkLazProvider(model, session=None, cache=None, *, vertical_crs)`:
 `sheets(area)` converts the area (any supported CRS) with the pinned
 operation to the CRS of the system and takes `SheetIndex.file_sheets(system, area)`
@@ -3574,8 +3574,8 @@ go to `extra.http`, but are not a signal (the same content on another day =
 `unchanged`). `check_landcover(...)`/`check_soil(...)` build a plan
 `kartograf-plan/1` (path `landcover`, `unit` = TERYT / bbox coordinates /
 sheet code) without downloading data (allowed: GetCapabilities, the CLMS catalogue,
-PRG); `download_landcover(..., update="upgrade", plan=)` or
-`download_soil(..., update="upgrade", plan=)` executes only the entries of the
+PRG); `download_landcover(..., upgrade=True, plan=)` or
+`download_soil(..., upgrade=True, plan=)` executes only the entries of the
 plan, those changed since the plan return in `stale`.
 
 Content parameters (`_content_params`, U3) carry the segment and the `request`
@@ -3661,7 +3661,7 @@ the content: `landcover/pl_bdot10k_<format>[_<layers>]/teryt/<TERYT>.<ext>`,
 The task area goes to `extra.parent_request`: `{bbox, bbox_crs,
 countries: ["PL"]}` or `{sheet, countries: ["PL"]}`.
 `download_landcover(product="bdot10k", root=..., teryt=|sheet=|bbox=|
-geometry=, layer=, update=, plan=, workers=, on_notice=, format=, layers=,
+geometry=, layer=, upgrade=, force=, plan=, workers=, on_notice=, format=, layers=,
 keep_raw=)` for an area queries PRG (`Bdot10kProvider.teryts_for_area` ->
 `discover_teryts_for_bbox`, an area in any supported CRS) and
 downloads the package of EVERY county intersecting the area, in code order.
@@ -3670,7 +3670,7 @@ downloads the package of EVERY county intersecting the area, in code order.
 a PRG discovery failure is a task error, the PRG limit is
 30 s. `workers` downloads counties in parallel. The CLI `landcover download`
 ([ADR-039](DECISIONS.md#adr-039-cli-command-groups-by-data-type)) is a single call of `download_landcover` (flags `--layers`,
-`--keep-raw`, `--bbox-crs`, `--workers`, `--quiet`), prints file statuses,
+`--keep-raw`, `--crs`, `--workers`, `--quiet`), prints file statuses,
 `Error: <TERYT>: ...` for failures and exits with code 10 or 11 for
 `ok=False`. The low-level `Bdot10kProvider.download_by_bbox`/
 `download_by_sheet` (file outside the store) download ONE county
@@ -3836,7 +3836,7 @@ in `teryt_bbox_cache` (TTL like the other tables, also an empty list), point
 ### 4.9 Availability report (`elevation availability`, ADR-041)
 
 `check_availability(*, product, country=None, sheet=None, bbox=None,
-geometry=None, layer=None, year=None, min_year=None, max_year=None,
+geometry=None, layer=None, year=None, years=None,
 cache=True, force=False, on_notice=None) -> AvailabilityReport`
 (`download/availability.py`) answers for which years, sheet systems,
 resolutions, vertical CRSs and formats an area has a complete set of FULL
@@ -3847,9 +3847,9 @@ and size from `HEAD` (CUZK does not publish survey years), and `auto` (PL and CZ
 in one report). The CLI `kartograf elevation availability`
 (`cli/availability_cmd.py`) only translates flags (`--bbox` -> `BBox`,
 `--force`) and prints the result: a PL table (combinations from the newest year)
-and a CZ table (columns `MODEL`, `UKLAD`, `ROZDZ.`, `WYSOKOSCI`, `FORMAT`,
+and a CZ table (columns `MODEL`, `UKŁAD`, `ROZDZ.`, `WYSOKOŚCI`, `FORMAT`,
 `ARKUSZE SA/BRAK`, `PUBLIKACJA`, `ROZMIAR`, `KOMPLET`; above it the line
-`CUZK nie publikuje lat nalotu; daty = publikacja pliku`), `--details`
+`CUZK nie publikuje lat nalotu; daty = publikacja pliku`), `--verbose`
 (sheet codes of incomplete sheets — CZ: without a file —, land without sheets, commands
 for each combination), a footer with the newest complete PL combination and
 with the complete CZ combinations (at most `MAX_HINT_LINES`
@@ -3866,7 +3866,7 @@ area; `product` from `AVAILABILITY_PRODUCTS` (`nmt`, `nmpt`, `laz`);
 a TM33 tile is checked by `ParserTM33`); `bbox`/`geometry`
 require `country`; `country` from `AVAILABILITY_COUNTRIES` (`pl`, `cz`,
 `auto`; the same report shape); year bounds
-as in downloading (`year` = `min_year` = `max_year`) and only for PL: with `cz`
+as in downloading (`year` or `years`) and only for PL: with `cz`
 or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
 ...`), with `auto` an area in both rectangles narrows to PL (`Info:`,
 `AUTO_NARROWED_TO_PL`), and an area only in CZ = `ValidationError`.
@@ -4021,7 +4021,7 @@ or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
 
 **Download hint** (`_download_hint`): a tuple of commands to paste after
 `kartograf ` — without `--root` (the store comes from the user's `--root`).
-The area as in the task (`--country pl --bbox ... [--bbox-crs]` or
+The area as in the task (`--country pl --bbox ... [--crs]` or
 `--geometry FILE [--layer]` + `--sheet-system`; `--sheet` — the sheet code alone,
 when the combination is in its system (PL-2000: the sheet code and its descendants),
 otherwise one command per sheet),
@@ -4070,7 +4070,7 @@ the SM5 sheet code goes to `sheet_cache` (TTL
 reading and overwrites entries. A repeated report of the same area does not query
 the network (measured 2026-10-15, 16 km2: approx. 5–7 s with network, 0.6–1.5 s
 from cache; CZ 2026-10-16, 16 ha NMPT: 1.3 s with `--force`, 0.6 s from cache);
-`kartograf cache stats` counts the entries in `Wpisy obszarow
+`kartograf cache stats` counts the entries in `Wpisy obszarów
 skorowidza`.
 
 **Errors:** a failure of the sheet index service, PRG or CUZK (index, `HEAD` other
@@ -4105,9 +4105,9 @@ country (`pl`/`cz`/`auto` required with an area; `whole_country` only
 with `auto` per country), `horizontal_crs` equal to the CRS of the file, `layers` (the layer
 groups of an area read from a national archive: PGW). The error gives the CLI
 flags and the selections that the product has (e.g. `--teryt 1261: admin nie ma paczek
-powiatow; dostepne: ...`). An option value that no channel
+powiatów; dostępne: ...`). An option value that no channel
 of the given selection has, but a channel of another selection has, names that selection (`--network
-gravity: control (PL) - dostepne tylko dla --bbox/--sheet/--geometry
+gravity: control (PL) - dostępne tylko dla --bbox/--sheet/--geometry
 (obiekty obszaru); dla --teryt: horizontal, vertical`); a PL+CZ task
 (`auto`) without a selecting option or with a value of one country gets
 the values of the other country and the common values (one value applies to both).
@@ -4131,7 +4131,7 @@ of one dataset (QGZU; `atom.single_dataset`); sheet and voivodeship feeds
 | `whole_country` with a country of national files only (`ee`, `fi`, `lt`, `lv`, `sk`; product `admin`; [ADR-066](decisions/0066-state-territories-of-national-registers.md)) | `unit_package` of the unit `country`: the register's ZIP, the answer of one WFS GetFeature (`file_kind="gml"`) or its GeoJSON (`"geojson"`), stored as published | the country | `country/<code>` (`boundaries/<country>_<dataset>_<format>`); any other selection with such a country is a `ValidationError` |
 | `whole_country` of a product published in releases (`ReleaseFilesParams`, CAMELS-PL, [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md)) | `download/releases.py` instead of unit jobs (section 4.10.1) | the files of the release of `version` (the newest supported without it) | `country/<country>_<theme>` |
 
-Area: `bbox` in a CRS from the `--bbox-crs` list, `sheet` = extent of the PL
+Area: `bbox` in a CRS from the `--crs` list, `sheet` = extent of the PL
 or CZ sheet code, `geometry` = envelope of the objects in the file (`--layer`).
 Under `country="auto"` the area is split into countries as in `download_data`
 (section 4.6) and narrowed to the countries where the product exists (`Notice`
@@ -4199,7 +4199,7 @@ is only an indicative average of `VOLUME_SAMPLE` = 5 files spread
 evenly) and a hint (narrow the
 area, choose a unit `--teryt`/`--ku`, run the plan with a part of the
 items). The files counted are those the task would send: without a local
-version, with `update="force"` all of them, with `--upgrade --plan` the plan items;
+version, with `--force` all of them, with `--upgrade --plan` the plan items;
 area objects (`feature_bbox`) are one file with no size. A size
 queried before the transfer is not queried a second time (`Notice`
 `download_size`, ATOM file). Unit selection (`teryt`, `ku`)
@@ -4316,7 +4316,7 @@ of the store.
 Channels without an explicitly announced signal (`PRG`, `EGiB`, `PRNG`/`Geonames`
 areas, `PRNG` country and other area objects) have `none`:
 the local version is used without queries, `--check` = `unverifiable`
-(`nie da sie sprawdzic bez pobrania`), new content is brought only by
+(`nie da się sprawdzić bez pobrania`), new content is brought only by
 `--force` (the same
 content = `unchanged`, different = a new version). CUZK country files with `ETag`
 (RUIAN, HY-NET) have `http`: `--upgrade` compares the local version with one
@@ -4430,8 +4430,8 @@ is `collections.version_not_applicable`. `run_request` and `plan_request` hand s
 2. A plain write first checks its targets and `ATTRIBUTION.txt` (`preflight` with `attribution_refusal`: a file
    that is no readable UTF-8 text is `conflict` `output_exists` without `--force`), before any request.
 3. In the store, a slot that holds a version with the pinned SHA-256 is that version (`local`, no request) unless
-   `update="force"`; a plan (`--upgrade --plan`) takes only its positions.
-4. When a file has to be read (or with `update="upgrade"`), `newer_release` asks the record of the concept DOI: a
+   `--force`; a plan (`--upgrade --plan`) takes only its positions.
+4. When a file has to be read (or with `--upgrade`), `newer_release` asks the record of the concept DOI: a
    record the registry does not know is the `info` notice `NEWER_RELEASE`; a failure is a log record.
 5. `_stage`: `read_directory` (a suffix range of `TAIL_BYTES` = 1 MiB; a second range for a directory that begins
    before it; ZIP64), the length of the ZIP against `size`, each file found by its `pattern` exactly once, its entry
@@ -4461,7 +4461,7 @@ plain plan has the targets of the two files, and `new_plan` adds the position of
 
 **Store and read API.** The segment `hydro/pl_camels` (rule 9) with `country/pl_catchments.gpkg` and
 `country/pl_gauging-stations.gpkg`; `store.py` knows `ReleaseFilesParams` (`describe_segment`, `iter_store`), and
-`command_for_file` rebuilds `hydro download --product camels --country pl --whole-country --version
+`command_for_file` rebuilds `hydro download --product camels --country pl --whole-country --release
 <request.version>`. `kartograf.testing.build_camels_store` runs `run_release` against a registry copy that pins the
 bytes of its fixture archive, the range requests answered from memory.
 
@@ -4487,7 +4487,7 @@ unchanged). One request is one file (`SeaFile`), resolved without network (`_res
    `region/<name>.zip` (`unit_slot(region=)`); the version label is the release's `published` day.
 
 **Run (`run_sea`).** A plain write checks its target first (`preflight`). In the store, a version of the slot whose
-`extra.release.version` is the requested release is used without a request (`local`), unless `update="force"`; a
+`extra.release.version` is the requested release is used without a request (`local`), unless `--force`; a
 plan (`--upgrade --plan`) takes only its position. Otherwise `_transfer` stages the file:
 
 - cutout: the `info` `CUTOUT_SIZE` (cells x 25 bytes), one griddap request
@@ -4513,7 +4513,7 @@ the release's (`download/plan.py::_source_lines` reads `sources.sea.release_line
 
 **Store and read API.** `store.py` labels the sea segments by their tokens (`_content_variant`: ` · LAT · NETCDF`,
 ` · MSL`) and takes `request.region` as a unit; `command_for_file` rebuilds `sea download` from the sidecar (a
-cutout: `--bbox <cell edges> --bbox-crs EPSG:4326 --vertical-crs LAT --format NETCDF --version 2024`; a tile:
+cutout: `--bbox <cell edges> --crs EPSG:4326 --vertical-crs LAT --format NETCDF --release 2024`; a tile:
 `--tile`; a coastline: `--region`).
 
 ### 4.11 Interface for agents: command catalog, documents and MCP server (ADR-046)
@@ -4580,9 +4580,8 @@ clean process).
 function: `download_data`, `download_collection`, ... or `check_*`). `options` is the JSON form of
 the options of the call, `run` - the remaining flags of the line under the parameter
 names (`output_dir`, `root`, `upgrade`, `force`, `check`, `plan`, `workers`,
-`quiet`, `json`, `lang`, `summary`; there is no `update` key: `run_command` takes the mode as
-`update="upgrade"|"force"`, and `check` is `check_command`, so the mapping is done by the
-caller). The functions without network (`parse_command`, `validate_command`,
+`quiet`, `json`, `lang`, `summary`; `run_command` takes `upgrade` and `force`,
+and `check` is `check_command`). The functions without network (`parse_command`, `validate_command`,
 `format_command`) have a test with a transport stub rejecting every request. Projects (task lists
 with pinned versions) are kept by Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md)).
 
@@ -4907,7 +4906,7 @@ and never from the concept DOI alone: read the central directory of its ZIP by r
 `ReleaseFile.pattern` finds exactly one member, and add a `DatasetRelease` to `releases` (oldest first; the last
 supported one is the default) with the record, the release DOI, `published`, the URL and length of the ZIP and one
 `ReleaseMember` per file (its path, size, CRC and the SHA-256 of its unpacked bytes). A release whose layout or
-licence Kartograf does not read gets a `refusal` (a catalog message) instead of members. `--version` and the
+licence Kartograf does not read gets a `refusal` (a catalog message) instead of members. `--release` and the
 catalog values follow the registry; the release goes out in a patch release with its [CHANGELOG](CHANGELOG.md) entry. A release
 with the same bytes makes no new version in a store; other bytes are a new version labelled by its `published`.
 

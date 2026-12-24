@@ -33,7 +33,7 @@ LINE = (
 # In the order ``format_command`` writes the options of the line.
 CORINE = (
     "landcover download --product corine --bbox 500000,500000,510000,510000"
-    " --year 2018 --root ~/kartograf"
+    " --crs EPSG:2180 --year 2018 --root ~/kartograf"
 )
 NMT = "pl.gugik.nmt_1m"
 DMR5G = "cz.cuzk.dmr5g"

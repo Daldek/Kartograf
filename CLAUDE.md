@@ -12,7 +12,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 - `scripts/gate.sh` (ruff format, ruff check, mypy, offline tests with coverage, commit checks; also works from a worktree) is green before every commit (DEV-7.6). Tests are offline (`-m "not live"`, no network: `tests/conftest.py` fails a test that opens a socket); `live` tests only on purpose (DEV-10.1 to DEV-10.3).
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
 - Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the maintainer's explicit approval: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
-- English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`, which folds the Polish letters to ASCII for the terminal (ADR-053 amendment 1); an f-string or a Polish literal outside the catalog is a defect.
+- English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`; an f-string or a Polish literal outside the catalog is a defect.
 - A key comes from a key file, never from a variable that holds it (DEV-13.1): the keys of the server's clients, `keys/kartograf-front.key` or the file of `KARTOGRAF_FRONT_KEY_FILE`, are read with Tuga (`config.client_keys`). CLMS credentials (`keys/kartograf-clms-credentials.key` or the file of `CLMS_CREDENTIALS_FILE`, `config.credential_source`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
@@ -53,7 +53,7 @@ For agents of Hydrograf, Archiwista, Retman, Obserwator and others that edit Kar
 - change it only on a branch from `develop` (`feat/<topic>`, `fix/<topic>`), never on `develop` or `main`; no merge into them, no push to them, no tag;
 - no release entry (a new `## [x.y.z] - date` heading in `docs/CHANGELOG.md`, a new `__version__`, a tag) without the maintainer's approval; describe the change under `## [Unreleased]` and in the commit;
 - before a tag the review is mandatory: `git log develop..<branch>`, the maintainer reads the diff and `scripts/gate.sh` is green; the tag comes only after the maintainer agrees;
-- the machine interface of Kartograf: `AGENTS.md` and `llms.txt` (the guide for agents), `kartograf commands list --json` (commands, options, allowed values, examples), `--json` on every command (documents `kartograf-*/1`, errors `kartograf-error/1`, exit codes of the Nogat error registry) and the MCP server `kartograf-mcp` (`kartograf[mcp]`); described in `docs/USAGE.md` 8;
+- the machine interface of Kartograf: `AGENTS.md` and `llms.txt` (the guide for agents), `kartograf commands list --json` (commands, options, allowed values, examples), `--json` on every command (documents `kartograf-*/1`, errors `kartograf-error/1`, exit codes of the Nogat error registry) and the MCP server `kartograf mcp` (`kartograf[mcp]`); described in `docs/USAGE.md` 8;
 - `AGENTS.md` and `llms.txt` are generated (`kartograf commands guide --format agents`, `--format llms`): do not edit them by hand; the rules for work on the code are in this file.
 
 ## Code map (`src/kartograf/`)
@@ -138,9 +138,7 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 ## Deviations
 
 - DEV-7.3: mypy checks `tests/` with an override that allows unannotated test functions (`[[tool.mypy.overrides]]` for `tests.*` in `pyproject.toml`).
-- AGI-3.8, AGI-5.1: no `kartograf mcp`; the console script `kartograf-mcp` starts the server (ADR-052, decision 10).
 - AGI-4.1: the domain JSON Schemas are not published in `src/kartograf/schemas`.
-- DEV-12.2: no `--verbose` and no `KARTOGRAF_LOG_LEVEL`; `--quiet`/`-q` drops the progress bar and the status lines of stdout, and `KARTOGRAF_DEBUG=1` lets every library record through and prints the traceback of an unexpected error.
 - DEV-13.1: on macOS the CLMS Auth Proxy still reads the Keychain item `clms-token` when there is no key file; `config show` does not report it.
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are not in place yet.
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet.

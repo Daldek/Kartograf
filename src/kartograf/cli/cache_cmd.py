@@ -9,6 +9,7 @@ exit code 1); ``path`` does not open the database, so it works then, too.
 """
 
 import argparse
+import sys
 
 from kartograf.cache_info import (
     CacheEntries,
@@ -19,6 +20,7 @@ from kartograf.cache_info import (
 )
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
+from kartograf.exceptions import ValidationError
 from kartograf.messages import message
 
 
@@ -45,6 +47,17 @@ def _print_stats(info: CacheInfo) -> None:
     print(localized(message("cli.stats_db_path", path=info.path)))
 
 
+def _agreed(args: argparse.Namespace) -> bool:
+    """Ask the person at the terminal; without one ``--yes`` is needed (AGI-3.6)."""
+    if wants_json(args) or not sys.stdin.isatty():
+        raise ValidationError(
+            message("cli.clear_needs_yes"), option="yes", reason="missing_option"
+        )
+    question = message("cli.clear_question", path=get_cache_path().path)
+    answer = input(f"{localized(question)} ").strip().lower()
+    return answer in ("y", "yes", "t", "tak")
+
+
 def cmd_cache(args: argparse.Namespace, action: str) -> int:
     """
     Execute a cache management command.
@@ -68,9 +81,16 @@ def cmd_cache(args: argparse.Namespace, action: str) -> int:
             return emit_result(command_id(args), info)
         print(info.path)
         return 0
-    info = clear_cache() if action == "clear" else get_cache_info()
+    check = action == "clear" and args.check
+    if action == "clear" and not check and not args.yes and not _agreed(args):
+        return 0
+    info = clear_cache() if action == "clear" and not check else get_cache_info()
     if wants_json(args):
-        return emit_result(command_id(args), info)
+        return emit_result(command_id(args), info, check=check)
+    if check:
+        records = 0 if info.entries is None else info.entries.records
+        print(localized(message("cli.clear_check", records=records, path=info.path)))
+        return 0
     if action == "clear":
         if info.removed_unreadable:
             print(localized(message("cli.clear_removed_unreadable", path=info.path)))

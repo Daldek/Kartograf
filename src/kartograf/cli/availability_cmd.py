@@ -6,7 +6,7 @@ the ``AvailabilityReport`` per country: PL - a table of the combinations
 (newest year first) and the newest complete one; CZ - a table per model and
 sheet system with the publication date and size of the files (CUZK publishes
 no survey years) and the commands of the complete combinations (at most
-``MAX_HINT_LINES`` each); ``--details`` lists the partial and missing sheets,
+``MAX_HINT_LINES`` each); ``--verbose`` lists the partial and missing sheets,
 the uncovered area, PL the share of the land in full sheets, each campaign on
 its own and the campaigns of the records to download (KD-1/KD-2), and every
 command; ``--json`` prints the report as the one
@@ -19,7 +19,7 @@ a failure), a report with a part that could not be checked (``auto``,
 
 import argparse
 
-from kartograf.catalog.kinds import parse_bbox_arg
+from kartograf.cli._args import library_arguments
 from kartograf.cli._json import command_id, emit_result
 from kartograf.cli._language import localized
 from kartograf.cli.download_cmd import notice_printer
@@ -61,22 +61,12 @@ _CZ_DATES = message("cli.cz_dates_note")
 def cmd_availability(args: argparse.Namespace) -> int:
     """Print the availability report of the flags (table or ``--json``)."""
     report = check_availability(
-        product=args.product,
-        country=args.country,
-        sheet=args.sheet,
-        bbox=parse_bbox_arg(args.bbox, args.bbox_crs) if args.bbox else None,
-        geometry=args.geometry,
-        layer=args.layer,
-        year=args.year,
-        min_year=args.min_year,
-        max_year=args.max_year,
-        force=args.force,
-        on_notice=notice_printer(args),
+        **{"product": None, **library_arguments(args)}, on_notice=notice_printer(args)
     )
     if args.json:
         return emit_result(command_id(args), report)
     _print_tables(report)
-    if args.details:
+    if args.verbose:
         _print_details(report)
     _print_footer(report)
     return exit_code_of(report)

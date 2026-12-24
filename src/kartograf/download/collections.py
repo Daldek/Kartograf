@@ -119,6 +119,7 @@ from kartograf.download.fetch import (
     new_staging,
     refreshes_cache,
     store_file,
+    update_mode,
     validate_update,
 )
 from kartograf.download.manager import DownloadProgress
@@ -198,6 +199,7 @@ from kartograf.output import (
 )
 from kartograf.providers.pl.bdot10k import WOJEWODZTWO_NAMES
 from kartograf.providers.pl.prg import discover_teryts_for_bbox
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     FILE_SUFFIX,
@@ -415,7 +417,7 @@ def _channel_options(params: ChannelParams | None) -> dict[str, tuple[str, ...]]
 
     Option values a channel offers (ADR-043): the variant choices of a unit
     package channel, the ``choice`` selecting a feature or ATOM channel, the
-    layer codes chosen by ``selection_key`` and the releases ``version`` reads
+    layer codes chosen by ``selection_key`` and the releases ``release`` reads
     (ADR-062).
     """
     if isinstance(params, UnitPackageParams):
@@ -424,7 +426,7 @@ def _channel_options(params: ChannelParams | None) -> dict[str, tuple[str, ...]]
             for key in choice_keys(params)
         }
     if isinstance(params, ReleaseFilesParams):
-        return {"version": tuple(r.version for r in supported_releases(params))}
+        return {"release": tuple(r.version for r in supported_releases(params))}
     options: dict[str, tuple[str, ...]] = {}
     if isinstance(params, FeatureBBoxParams | AtomFilesParams):
         options = {key: (value,) for key, value in params.choice}
@@ -505,6 +507,7 @@ def require_collection_product(product: str | None, group: str) -> None:
             ),
             option="product",
             allowed=products,
+            reason="missing_option",
         )
     if product not in products:
         raise ValidationError(
@@ -666,6 +669,7 @@ def _descriptors(product: str | None) -> dict[str, SourceDescriptor]:
             ),
             option="product",
             allowed=collection_products(),
+            reason="missing_option",
         )
     found = {d.country: d for d in sources_for(product=product) if _is_collection(d)}
     if not found:
@@ -1315,6 +1319,7 @@ def _channel_for(
                     ),
                     option=key,
                     allowed=values,
+                    reason="missing_option",
                 )
     return admitted[0]
 
@@ -1427,7 +1432,7 @@ def _content(
                 product=product,
                 country=descriptor.country,
             ),
-            option="version",
+            option="release",
         )
     variant: PackageVariant | None = None
     layers: tuple[FeatureLayer, ...] = ()
@@ -1863,6 +1868,7 @@ def _feature_content(
             ),
             option=selector,
             allowed=codes,
+            reason="missing_option",
         )
     if value not in codes:
         raise ValidationError(
@@ -1946,6 +1952,7 @@ def _codes_example(descriptors: Mapping[str, SourceDescriptor]) -> str:
     return "['ADJA', 'PTWP']"
 
 
+@old_keywords("release")
 def validate_collection_request(
     *,
     product: str | None,
@@ -1967,7 +1974,7 @@ def validate_collection_request(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
+    release: str | None = None,
 ) -> CollectionRequest:
     """Check a collection request without network (ADR-042 D2, ADR-043).
 
@@ -1989,7 +1996,7 @@ def validate_collection_request(
     ``horizontal_crs`` only equal to the CRS of the file; ``layers`` (an area
     of a product read from a national archive: the codes of its layer groups,
     any letter case; PGW ``PGW_WP``, ``JCWPd``, ``SIG``) not empty and known;
-    ``version`` (the files of a published data set, ``camels``: a release the
+    ``release`` (the files of a published data set, ``camels``: a release the
     registry supports, the newest without it; a refused or unknown one is named).
     ``country``, ``format``, ``horizontal_crs`` and the ``bbox`` CRS are taken
     in any case (``PL``, ``shp``, ``epsg:5514``). Reads the geometry file (its
@@ -2021,7 +2028,7 @@ def _resolve(
     for name in ("lod", "year"):
         if args[name] is not None:
             require_int(args[name], cli_flag(name))
-    for name in ("teryt", "ku", "sheet", "version", *_OPTION_NAMES):
+    for name in ("teryt", "ku", "sheet", "release", *_OPTION_NAMES):
         if name not in _PER_COUNTRY_OPTIONS and args[name] is not None:
             require_str(args[name], cli_flag(name))
     for name in _PER_COUNTRY_OPTIONS:
@@ -2075,7 +2082,7 @@ def _resolve(
         "options": options,
         "horizontal_crs": args["horizontal_crs"],
         "classes": classes,
-        "version": args["version"],
+        "version": args["release"],
     }
     teryt, ku = args["teryt"], args["ku"]
     root = resolve_root(args["root"])
@@ -2188,6 +2195,7 @@ def _resolve(
             ),
             option="country",
             allowed=COUNTRIES,
+            reason="missing_option",
         )
     return CollectionRequest(
         product, root, None, False, _area_parts(args, descriptors, part, sink)
@@ -4073,10 +4081,11 @@ _CHOICE_NAMES = (
     "network",
     "horizontal_crs",
     "layers",
-    "version",
+    "release",
 )
 
 
+@old_keywords("release", "upgrade", "force")
 def download_collection(
     *,
     product: str | None,
@@ -4099,8 +4108,9 @@ def download_collection(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
-    update: UpdateMode | None = None,
+    release: str | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int = 1,
     cache: MetadataCache | bool = True,
@@ -4128,7 +4138,7 @@ def download_collection(
     product: a channel or a published variant), ``horizontal_crs`` (a
     national file published in several CRSs), ``layers`` (an area of
     ``pgw``: the layer groups ``PGW_WP``, ``JCWPd``, ``SIG``; every spatial
-    layer without it), ``version`` (``camels``: the release, the newest the
+    layer without it), ``release`` (``camels``; the newest the
     registry supports without it). An area of ``pgw`` is read from the national
     archive in the store (downloaded once when missing, reported in ``inputs``;
     ADR-059). The files of a CAMELS-PL release are read out of its ZIP by range
@@ -4136,12 +4146,12 @@ def download_collection(
     merges the provider lines of its files into ``ATTRIBUTION.txt`` of the directory,
     listed last in ``files`` when the write changed it (DEV-20.5, ADR-064). Files:
     ``<grupa>/<kraj>_<zrodlo>[_<tokeny>]/{teryt/<T>|bbox/<coords>|country/<kod>[-<temat>]|ku/<kod>|<arkusz>|<strefa>/<kafel>}``
-    with versions in ``versions/`` (ADR-042 D8, ADR-043). ``update``/``plan``
-    as in every store command (``plan`` from ``check_collection`` with
-    ``update="upgrade"``); ``output_dir`` writes the unit files as plain files
+    with versions in ``versions/`` (ADR-042 D8, ADR-043). ``upgrade``, ``force``
+    and ``plan`` as in every store command (``plan`` from ``check_collection`` with
+    ``upgrade``); ``output_dir`` writes the unit files as plain files
     (``<unit><ext>`` in one directory, named as in the store: no sidecar, no version,
-    no link; ``update="force"`` replaces existing files, a conflict stops before the
-    first byte; it excludes ``root``, ``update="upgrade"`` and ``plan``);
+    no link; ``force`` replaces existing files, a conflict stops before the
+    first byte; it excludes ``root``, ``upgrade`` and ``plan``);
     ``workers`` = units downloaded in parallel;
     ``cache`` = metadata cache of the PRG powiat query, of the CUZK sheet
     index and of the ATOM feed index (``True``: default file in the current
@@ -4165,7 +4175,7 @@ def download_collection(
     ------
     ValidationError
         Invalid or missing choice (before any request), a plan of another
-        store or without ``update="upgrade"``; a CUZK sheet code missing
+        store or without ``upgrade``; a CUZK sheet code missing
         from its sheet index layer (after the index query); an area over the
         volume limits - more than ``VOLUME_FILES`` files or ``VOLUME_BYTES``
         to download (after the unit query and the ``HEAD`` of its files,
@@ -4180,7 +4190,7 @@ def download_collection(
         failures land in ``failed``).
     """
     sink = NoticeSink(on_notice)
-    validate_update(update, check="check_collection")
+    update = update_mode(upgrade, force)
     with writing(
         output_dir=output_dir, root=root, update=update, plan=plan, guard=False
     ) as store:
@@ -4255,7 +4265,7 @@ def landcover_request(
         "network": None,
         "horizontal_crs": horizontal_crs,
         "layers": layers,
-        "version": None,
+        "release": None,
     }
     return _resolve(args, sink, {descriptor.country: descriptor})
 
@@ -4665,7 +4675,7 @@ def run_request(
     if plan is not None:
         if update != "upgrade":
             raise ValidationError(
-                message("hydrology.plan_requires_upgrade"), options=("plan", "update")
+                message("hydrology.plan_requires_upgrade"), options=("plan", "upgrade")
             )
         require_store(plan, store_id(request.root))
     require_workers(workers, "--workers")
@@ -4849,6 +4859,7 @@ def plan_request(
     return new_plan(request.root, items)
 
 
+@old_keywords("release")
 def check_collection(
     *,
     product: str | None,
@@ -4871,7 +4882,7 @@ def check_collection(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
+    release: str | None = None,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,

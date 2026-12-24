@@ -53,7 +53,7 @@ from kartograf.download.options import (
 )
 from kartograf.download.orto_cutout import ORTO_CUTOUT_CRS
 from kartograf.landcover.manager import LANDCOVER_PRODUCTS
-from kartograf.messages import LANGS, Message, fold, localize
+from kartograf.messages import LANGS, POLISH_LETTERS, Message, localize
 from kartograf.providers.pl.gugik_orto import (
     ORTO_KEY,
     cutout_resolution_labels,
@@ -102,13 +102,6 @@ def test_flag_none_is_api_only_and_argument_none_is_cli_only():
         "root",
         "output",
     )
-
-
-def test_positional_param_has_no_flag():
-    sheet = Param("sheet", "str", positional=True, metavar="GODLO")
-
-    assert sheet.cli_flag is None
-    assert sheet.api_argument == "sheet"
 
 
 def test_providers_are_called_late() -> None:
@@ -167,9 +160,6 @@ def test_required_needs_an_api_argument():
         {"name": "x", "kind": "str", "flag": None, "short": "-x"},
         {"name": "x", "kind": "str", "choices": True},
         {"name": "x", "kind": "str", "normalize": "title"},
-        {"name": "x", "kind": "str", "nargs": "*"},
-        {"name": "x", "kind": "str", "positional": True, "flag": "--x"},
-        {"name": "x", "kind": "str", "positional": True, "dest": "y"},
         {"name": "x", "kind": "str", "exclusive": "update", "flag": None},
         {"name": "x", "kind": "str", "accepts": ("pl1992",)},
         {"name": "sheet", "kind": "str", "accepts": ("pl1993",)},
@@ -242,7 +232,7 @@ def test_constraint_and_example_are_plain_data():
 
 
 def test_group_has_a_position_in_the_help_list():
-    plain = Group("elevation", "Wysokosci", "Dane wysokosciowe")
+    plain = Group("elevation", "Wysokości", "Dane wysokościowe")
     last = Group("cache", "Cache", "Cache metadanych", position=2)
 
     assert plain.position < last.position
@@ -267,7 +257,7 @@ _REGISTRY_PARAMS = (
     "model",
     "scale",
     "sheet_system",
-    "bbox_crs",
+    "crs",
     "horizontal_crs",
     "coverage",
     "direction",
@@ -287,7 +277,7 @@ def test_elevation_and_imagery_commands_are_declared():
 _STORE_AND_SHEET_SEARCH = (
     "sheet find",
     "store overview",
-    "store entries",
+    "store list",
     "store sidecar",
 )
 
@@ -305,7 +295,7 @@ def test_cache_parse_catalog_sheet_search_and_store_commands_are_declared():
     # every command has a CLI: the four that began as API-only functions have flags
     assert [c.id for c in _DECLARED.commands if c.group == "store"] == [
         "store overview",
-        "store entries",
+        "store list",
         "store sidecar",
         "store init",
     ]
@@ -317,15 +307,12 @@ def test_the_catalog_commands_take_only_the_command_to_describe_and_the_form_swi
     schema = _COMMAND_BY_ID["commands schema"]
     params = {p.name: p for p in schema.params}
 
-    assert [p.name for p in listing.params] == ["json", "lang"]
-    assert [p.name for p in schema.params] == ["command", "form", "json", "lang"]
+    assert [p.name for p in listing.params] == _GENERAL
+    assert [p.name for p in schema.params] == ["command", "form", *_GENERAL]
     assert resolve(params["command"].allowed) == _IDS  # every command, no copy
     assert callable(params["command"].allowed)
     assert (params["command"].required, params["command"].choices) == (True, False)
-    assert (params["command"].cli_flag, params["command"].positional) == (
-        "--command",
-        False,
-    )
+    assert params["command"].cli_flag == "--command"
     # the page of a form is asked for (ADR-063, J2): the default page stays short
     assert (params["form"].kind, params["form"].default) == ("flag", False)
     assert params["form"].cli_flag == "--form"
@@ -352,7 +339,7 @@ def test_the_sheet_search_requires_the_choice_of_sheets_and_one_area():
         ("one_of", ("bbox", "geometry")),
         ("requires", ("geometry",)),
     ]
-    assert (params["bbox"].kind, params["bbox_crs"].kind) == ("bbox", "bbox_crs")
+    assert (params["bbox"].kind, params["crs"].kind) == ("bbox", "crs")
     assert (params["bbox"].cli_flag, params["scale"].cli_flag) == ("--bbox", "--scale")
     assert find.examples
 
@@ -360,13 +347,13 @@ def test_the_sheet_search_requires_the_choice_of_sheets_and_one_area():
 def test_the_store_reads_require_what_the_spec_requires():
     required = {
         command_id: {p.name for p in _COMMAND_BY_ID[command_id].params if p.required}
-        for command_id in ("store overview", "store entries", "store sidecar")
+        for command_id in ("store overview", "store list", "store sidecar")
     }
 
     assert required == {
         "store overview": set(),
-        "store entries": {"segment", "limit"},
-        "store sidecar": {"path"},
+        "store list": {"segment", "limit"},
+        "store sidecar": {"data_file"},
     }
 
 
@@ -480,13 +467,13 @@ def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
     if command_id == "sheet find":  # the sheet search takes the Polish CRSs
         scales_2000 = [s for s in SCALE_HIERARCHY_2000 if s not in _SCALES_1992]
         return {
-            "bbox_crs": list(PL_BBOX_CRS),
+            "crs": list(PL_BBOX_CRS),
             "scale": [*_SCALES_1992, *scales_2000],
             "sheet_system": list(SheetParser.VALID_SYSTEMS),
         }[name]
     group = command_id.split()[0]
     collection = group in _COLLECTION_GROUPS
-    if name == "bbox_crs":
+    if name == "crs":
         return list(BBOX_CRS_CHOICES)
     if group == "sea":
         return _sea_allowed(name)
@@ -605,17 +592,22 @@ def _texts(command: Command) -> list[tuple[str, str]]:
     return texts
 
 
+_GENERAL = ["json", "lang", "verbose", "quiet"]
+
+
+def _plain(text: str, lang: str) -> bool:
+    """Whether a text has only ASCII and, a Polish one, the Polish letters."""
+    return all(c.isascii() or (lang == "pl" and c in POLISH_LETTERS) for c in text)
+
+
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
-def test_texts_are_ascii_on_a_terminal_in_both_languages(command):
-    """English is ASCII, Polish once its letters are folded (ADR-053 amendment 1)."""
+def test_english_texts_are_ascii_and_polish_ones_add_the_polish_letters(command):
     for where, text in _texts(command):
         for lang in LANGS:
-            assert localize(text, lang, folded=True).isascii(), (where, lang)
+            assert _plain(localize(text, lang), lang), (where, lang)
     for param in command.params:
         for lang in LANGS:
-            assert localize(param.metavar or "", lang, folded=True).isascii(), (
-                param.name
-            )
+            assert _plain(localize(param.metavar or "", lang), lang), param.name
 
 
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
@@ -684,7 +676,7 @@ def test_the_options_that_write_are_roots_or_outputs():
         "root",
         "output_dir",
         "geometry",
-        "path",
+        "data_file",
         "inject",
     }
     assert {role for (_, name), role in roles.items() if name == "root"} == {"root"}
@@ -704,7 +696,7 @@ def test_every_data_command_has_both_targets_and_the_store_commands_say_store_on
 
     assert with_output <= with_root
     assert with_root - with_output == {
-        "store entries",
+        "store list",
         "store init",
         "store overview",
     }
@@ -723,15 +715,15 @@ def _has(command: Command, name: str) -> bool:
     return any(param.name == name for param in command.params)
 
 
-def test_group_texts_are_catalog_messages_and_ascii_on_a_terminal_in_both_languages():
+def test_group_texts_are_catalog_messages_in_both_languages():
     for group in _DECLARED.groups:
         for text in (group.summary, group.description):
             assert isinstance(text, Message), group.name
             for lang in LANGS:
-                assert localize(text, lang, folded=True).isascii(), group.name
+                assert _plain(localize(text, lang), lang), group.name
         for name, summary in resolve(group.products):
-            polish = localize(summary, "pl", folded=True)
-            assert name.isascii() and polish.isascii() and summary
+            polish = localize(summary, "pl")
+            assert name.isascii() and _plain(polish, "pl") and summary
 
 
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
@@ -759,7 +751,7 @@ def test_every_allowed_value_has_a_polish_meaning(command):
             polish = localize(english, "pl")
             where = (command.id, param.name, value)
             assert isinstance(english, Message), where
-            assert polish and polish != english and fold(polish).isascii(), where
+            assert polish and polish != english and _plain(polish, "pl"), where
 
 
 def test_a_value_without_a_meaning_is_refused_and_a_pattern_gives_one():
@@ -768,7 +760,7 @@ def test_a_value_without_a_meaning_is_refused_and_a_pattern_gives_one():
         "Rozmiar komórki albo piksela 0.25m (metry)."
     )
     assert meaning("depth", "5-15cm").endswith("below the surface.")
-    assert meaning("horizontal_crs", "EPSG:5514") == meaning("bbox_crs", "EPSG:5514")
+    assert meaning("horizontal_crs", "EPSG:5514") == meaning("crs", "EPSG:5514")
     with pytest.raises(KeyError, match="nope"):
         meaning("product", "nope")
 
@@ -825,7 +817,7 @@ def test_arguments_match_the_signature_of_the_function(command):
     arguments = {
         p.api_argument: p
         for p in command.params
-        if p.api_argument is not None and p.kind != "bbox_crs"
+        if p.api_argument is not None and p.kind != "crs"
     }
     for name in (command.function, command.check_function):
         if name is None:

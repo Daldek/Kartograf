@@ -42,6 +42,10 @@
       "default": "pl",
       "secret": false
     },
+    "log_level": {
+      "default": "warning",
+      "secret": false
+    },
     "plan_limit": {
       "default": 20,
       "secret": false

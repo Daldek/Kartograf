@@ -58,7 +58,7 @@ MESSAGES = {
         "Tylko batymetria: NETCDF, TIFF albo ASC dla kafla w LAT (wymagane), ASC w "
         "MSL, NETCDF dla wycinka; opcjonalne, gdy pasuje jeden",
     ),
-    "version_description": Text(
+    "release_description": Text(
         "The release (DTM 2024, coastline 2022); default: the newest the registry "
         "reads. Another one (coastline 2024 is refused) is an error naming those read.",
         "Wydanie (DTM 2024, linia brzegowa 2022); domyślnie najnowsze obsługiwane. "

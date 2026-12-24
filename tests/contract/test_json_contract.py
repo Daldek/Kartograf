@@ -404,14 +404,15 @@ def _config() -> Document:
             "lang": Setting("pl", "file", "[nogat]"),
             "debug": Setting(False, "default", None),
         },
-        credentials={
-            "KARTOGRAF_FRONT_KEY": Credential(
+        credentials=(
+            Credential(
+                "KARTOGRAF_FRONT_KEY",
                 "present",
                 ("keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"),
                 "keys/kartograf-front.key",
                 False,
-            )
-        },
+            ),
+        ),
         store=StoreInfo(root, "default", None, True, 4096),
     )
 
@@ -602,9 +603,9 @@ def _full_option() -> OptionEntry:
         required_when={"stat": True},
         i18n=OptionI18nEntry(
             OptionPolishTexts(
-                "Przedzialy glebokosci.",
+                "Przedzialy głębokości.",
                 "Parametry produktu",
-                {"0-5cm": "Przedzial glebokosci 0-5cm ponizej powierzchni."},
+                {"0-5cm": "Przedział głębokości 0-5cm poniżej powierzchni."},
             )
         ),
     )
@@ -738,6 +739,7 @@ CONTRACT: dict[str, list[str]] = {
         "tool",
         "version",
         "config_file",
+        "settings",
         "keys",
         "credentials",
         "store",

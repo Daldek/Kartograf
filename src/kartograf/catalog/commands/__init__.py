@@ -15,7 +15,7 @@ from pkgutil import iter_modules
 from types import MappingProxyType
 from typing import NamedTuple
 
-from kartograf.catalog.shared import LANG
+from kartograf.catalog.shared import GENERAL
 from kartograf.catalog.spec import Command, Group, check_declarations, sorted_groups
 
 # Order of the modules - and so of the commands of the catalog: the data
@@ -59,14 +59,17 @@ def _module_names() -> list[str]:
     )
 
 
-def _with_language(command: Command) -> Command:
-    """Give a command the CLI-only ``--lang``, after ``--json`` (all commands)."""
-    if any(param.name == LANG.name for param in command.params):
-        return command
-    params = list(command.params)
-    after = next((i for i, param in enumerate(params) if param.name == "json"), None)
-    params.insert(len(params) if after is None else after + 1, LANG)
-    return replace(command, params=tuple(params))
+def _with_general(command: Command) -> Command:
+    """Give a command the general flags it does not declare itself, as the last ones.
+
+    A command that reads a file it is given has the error ``not_found`` too.
+    """
+    declared = {param.name: param for param in command.params}
+    general = tuple(declared.pop(param.name, param) for param in GENERAL)
+    errors = command.errors
+    if any(p.kind == "plan" or p.path_role == "input" for p in command.params):
+        errors = tuple(dict.fromkeys((*errors, "not_found")))
+    return replace(command, params=(*declared.values(), *general), errors=errors)
 
 
 @functools.cache
@@ -83,7 +86,7 @@ def declared() -> Declared:
     groups: list[Group] = []
     for name in _module_names():
         module = import_module(f"{__name__}.{name}")
-        commands.extend(_with_language(command) for command in module.COMMANDS)
+        commands.extend(_with_general(command) for command in module.COMMANDS)
         groups.extend(getattr(module, "GROUPS", ()))
     check_declarations(commands, groups)
     return Declared(tuple(commands), sorted_groups(groups))

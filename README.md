@@ -18,7 +18,7 @@ Check: `kartograf --version`. Start the browser page: `kartograf gui serve` (htt
 
 ```bash
 # Inspect a sheet offline.
-kartograf sheet parse N-34-139-C-a-3-1
+kartograf sheet parse --sheet N-34-139-C-a-3-1
 # See what would be downloaded, without writing files.
 kartograf elevation download --product nmt --sheet N-34-139-C-a-3-1 --resolution 1m --vertical-crs EVRF2007 --root ~/kartograf-data --check
 # Download the sheet into a versioned store.

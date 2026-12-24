@@ -21,7 +21,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
   again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
   counties and gives the bytes to download and the disk space; a run without that space stops before
-  its first transfer. `--year` does the same for a yearly archive.
+  its first transfer. `--year` does the same for a yearly archive. A public `kartograf server` does not
+  make this plan (403, `whole_country_plan`): it asks GUGiK for the size of every package.
 - **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
   for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
   areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
@@ -62,6 +63,46 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
+  [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
+  `deprecated` ([USAGE 8.5](USAGE.md#85-command-layer)). An option has one name in the CLI, the library, MCP and REST.
+
+  | Old | New | Where |
+  |---|---|---|
+  | `store entries` | `store list` | the command, its MCP tool |
+  | `--bbox-crs` | `--crs` | every command with `--bbox` |
+  | `--bbox` without a CRS (EPSG:2180) | `--bbox` with `--crs` | the CLI |
+  | `--min-year`, `--max-year` | `--years 2018-2022` | `elevation download`, `imagery download`, `elevation availability` |
+  | `--min-density` | `--min-points-per-m2` | `elevation download` |
+  | `--version` | `--release` | `hydro download`, `sea download` |
+  | `--path` | `--data-file` | `store sidecar` |
+  | `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
+  | `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
+
+  | `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
+  | `--details` | `--verbose` | `elevation availability` |
+  | `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
+  | `keys` of `config show --json` | `settings`, a list | `kartograf-config/1` (no warning) |
+
+  **Before 0.18.0:** change scripts and stored calls. `--years` takes a year, a range (`2018-2022`), a range open at one
+  end (`2018-`, `-2022`) and a list of them without a gap. A line that Kartograf writes (`commands format`, hints, scripts)
+  always names `--crs`, and `run` of `kartograf-command-line/1` has `upgrade` or `force`, no `update`.
+- **BREAKING: the command line behaves as in every tool of the ecosystem (Nogat AGI §3,
+  [ADR-073](decisions/0073-the-command-line-behaves-as-in-every-tool.md), [USAGE 8.1](USAGE.md#81-json-documents-and-commands)).**
+  - The flags `--json`, `--lang`, `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` and `-h` stand before or after every
+    command. The setting `log_level` (`KARTOGRAF_LOG_LEVEL`) chooses what the log shows. A switch has `--no-x`.
+  - A flag of one value given twice is an error; the last one no longer replaces the first.
+  - `details.reason` of a wrong call says which mistake it is (`unknown_command`, `unknown_option`, `missing_option`,
+    `repeated_option`, `wrong_type`, `out_of_range`, `not_allowed`, `exclusive_options`) where it was `usage` or
+    `invalid_input`, and `details.flag` names the flag.
+  - A file given to a call that does not exist is `not_found` (exit code 3), no longer `validation_error` or
+    `internal_error`. In Python it is a `NotFoundError`, which `except ValidationError` does not catch.
+  - `--json` prints one line. Progress is `[3/12] <unit>` on stderr. `--check` writes no file; `--plan` reads what
+    `--check --json` printed.
+  - `cache clear` asks at a terminal and needs `--yes` elsewhere; `cache clear --check` says what the cache holds.
+  - Polish output has its letters, in UTF-8. `kartograf` alone prints the help and ends with 0.
+  - `kartograf mcp` starts the MCP server; `kartograf-mcp` stays.
+  - `config show --json` lists `credentials` as rows with a `name`.
 - `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
   `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
   it was `validation_error` (2).
@@ -133,8 +174,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `kartograf server`: a client of the limits is an IPv4 address or the /64 network of an IPv6 one. Of
   one client two calls that use the network or search sheets run at a time; its further ones wait.
 - The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
-  registry, `nogat_interface.py` and `nogat_logging.py` are those of standard 1.12 (Nogat `4b96261`,
-  DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  registry, `nogat_interface.py`, `nogat_cli.py` and `nogat_logging.py` are those of standard 1.13 (Nogat
+  `6edf297`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
   SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
   meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
   and a log record written with `exc_info=False` is no longer lost. No document changes.

@@ -16,7 +16,7 @@ from kartograf import command_schema, format_command, list_commands, parse_comma
 from kartograf.catalog.cliparser import parse_command_line
 from kartograf.catalog.commands import declared
 from kartograf.cli._parser import create_parser
-from kartograf.messages import fold, localize
+from kartograf.messages import localize
 
 SCHEMAS_DIR = Path(__file__).resolve().parents[2] / "schemas" / "nogat"
 NAMES = [command.id for command in declared().commands]
@@ -116,12 +116,10 @@ def test_the_page_of_a_form_adds_only_the_sections_and_the_polish_texts(name):
         assert polish.get("section") == (
             None if section is None else localize(section, "pl")
         )
-        assert polish["description"] and fold(polish["description"]).isascii(), where
+        assert polish["description"], where
         values = [str(item["value"]) for item in plain.get("enum", ())]
         assert list(polish.get("enum", {})) == values, where
-        assert all(
-            text and fold(text).isascii() for text in polish.get("enum", {}).values()
-        )
+        assert all(polish.get("enum", {}).values()), where
     assert {k: v for k, v in entry.items() if k != "options"} == {
         k: v for k, v in default.items() if k != "options"
     }

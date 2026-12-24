@@ -122,31 +122,31 @@ def test_parse_command_refuses_a_json_option_that_is_no_object(text):
 
 def test_parse_command_bbox_always_comes_with_crs():
     default = parse_command(f"{NMT} --bbox 450000,550000,451000,551000")
-    degrees = parse_command(f"{NMT} --bbox 18.6,49.7,18.7,49.8 --bbox-crs EPSG:4326")
+    degrees = parse_command(f"{NMT} --bbox 18.6,49.7,18.7,49.8 --crs EPSG:4326")
     negative = parse_command(
         [
             *NMT.split(),
             "--bbox",
             "-447000,-1114000,-446000,-1113000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ]
     )
 
     assert default.options["bbox"] == [450000, 550000, 451000, 551000]
-    assert default.options["bbox_crs"] == "EPSG:2180"
+    assert default.options["crs"] == "EPSG:2180"
     assert degrees.options["bbox"] == [18.6, 49.7, 18.7, 49.8]
-    assert degrees.options["bbox_crs"] == "EPSG:4326"
+    assert degrees.options["crs"] == "EPSG:4326"
     assert negative.options["bbox"] == [-447000, -1114000, -446000, -1113000]
-    assert negative.options["bbox_crs"] == "EPSG:5514"
+    assert negative.options["crs"] == "EPSG:5514"
     # a crs without an area is a mistake, not an option of the call
     with pytest.raises(ValidationError) as lone:
-        parse_command(f"{NMT} --sheet {G} --bbox-crs EPSG:4326")
+        parse_command(f"{NMT} --sheet {G} --crs EPSG:4326")
 
     assert not isinstance(lone.value, UsageError)
-    assert lone.value.option == "bbox_crs"
-    assert lone.value.options == ("bbox", "bbox_crs")
-    assert "--bbox-crs" in str(lone.value) and "--bbox" in str(lone.value)
+    assert lone.value.option == "crs"
+    assert lone.value.options == ("bbox", "crs")
+    assert "--crs" in str(lone.value) and "--bbox" in str(lone.value)
 
 
 def test_parse_command_bbox_with_a_wrong_number_of_values_is_a_validation_error():
@@ -159,7 +159,7 @@ def test_parse_command_bbox_with_a_wrong_number_of_values_is_a_validation_error(
 
 def test_parse_command_distinguishes_given_workers():
     without = parse_command(f"{NMT} --sheet {G}")
-    default = parse_command(f"{NMT} --sheet {G} -w 4")
+    default = parse_command(f"{NMT} --sheet {G} --workers 4")
     other = parse_command(f"{NMT} --sheet {G} --workers=8")
 
     assert "workers" not in without.run
@@ -174,11 +174,9 @@ def test_parse_command_puts_the_flags_of_the_run_apart_from_the_options():
     assert call.run == {"upgrade": True, "plan": "p.json", "quiet": True, "json": True}
 
 
-def test_parse_command_reads_the_version_of_a_release_after_the_group():
-    """After the group ``--version`` is an option of ``hydro download`` (ADR-062),
-    not the program's flag."""
+def test_parse_command_reads_a_release():
     line = (
-        "hydro download --product camels --country pl --whole-country --version 2.0.0"
+        "hydro download --product camels --country pl --whole-country --release 2.0.0"
     )
     expected = CommandCall(
         "hydro download",
@@ -186,7 +184,7 @@ def test_parse_command_reads_the_version_of_a_release_after_the_group():
             "product": "camels",
             "country": "pl",
             "whole_country": True,
-            "version": "2.0.0",
+            "release": "2.0.0",
         },
         {},
     )
@@ -206,13 +204,13 @@ CAMELS = "hydro download --product camels --country pl --whole-country"
         "elevation",
         "elevation download --nope",
         "elevation download --product",
-        "elevation download --bbox-crs EPSG:9999",
+        "elevation download --crs EPSG:9999",
         "elevation download --check --upgrade",
         f"{NMT} --help",
         "--version",
         f"--version {CAMELS}",
-        f"{CAMELS} --version 2.0.0 --help",
-        f"{CAMELS} -h --version 2.0.0",
+        f"{CAMELS} --release 2.0.0 --help",
+        f"{CAMELS} -h --release 2.0.0",
         "download --product nmt",
         "elevation download 'unclosed",
     ],
@@ -233,11 +231,17 @@ CAMELS = "hydro download --product camels --country pl --whole-country"
         "unbalanced-quote",
     ],
 )
-def test_parse_command_syntax_error_is_usage_error(line):
+def test_parse_command_syntax_error_is_usage_error(line, request):
     with pytest.raises(UsageError) as caught:
         parse_command(line)
 
-    assert (caught.value.code, caught.value.reason) == ("validation_error", "usage")
+    reason = {
+        "unknown-command": "unknown_command",
+        "unknown-flag": "unknown_option",
+        "value-outside-choices": "not_allowed",
+        "exclusive-flags": "exclusive_options",
+    }.get(request.node.callspec.id, "usage")
+    assert (caught.value.code, caught.value.reason) == ("validation_error", reason)
     assert caught.value.exit_code == 2
 
 
@@ -347,9 +351,7 @@ def test_format_command_rejects_options_that_do_not_belong():
             "plan",
             "option plan: expected non-empty path (string), got {'items': []}",
         ),
-        # the library argument ``update`` has no flag: the flags are --upgrade
-        # and --force; an option of the call does not belong among the flags of a run
-        ({"update": "upgrade"}, "update", "unknown option 'update'"),
+        # an option of the call does not belong among the flags of a run
         ({"sheet": G}, "sheet", "unknown option 'sheet'"),
     ],
     ids=[
@@ -358,7 +360,6 @@ def test_format_command_rejects_options_that_do_not_belong():
         "flag-text",
         "output-dir-number",
         "plan-document",
-        "api-only-update",
         "call-option",
     ],
 )
@@ -399,17 +400,17 @@ def test_write_command_line_sorts_the_options_and_reads_back_into_the_same_call(
         "sheet": G,
         "resolution": "1m",
         "root": "./data",
-        "update": "force",
+        "force": True,
         "workers": 4,
     }
 
     written = write_command_line("elevation download", options=options)
 
     assert written.options == {"product": "nmt", "sheet": G, "resolution": "1m"}
-    assert written.run == {"root": "./data", "update": "force", "workers": 4}
+    assert written.run == {"root": "./data", "force": True, "workers": 4}
     assert written.line == (
         f"kartograf elevation download --product nmt --sheet {G} --resolution 1m"
-        " --root ./data --force -w 4"
+        " --root ./data --force --workers 4"
     )
     assert read_command_line(written.line) == written
 
@@ -422,7 +423,7 @@ def test_read_command_line_names_the_update_flag_and_leaves_out_the_cli_flags(fl
 
     assert read.command == "elevation download"
     assert read.options == {"product": "nmt", "sheet": G}
-    assert read.run == {"root": "./data", "update": flag}
+    assert read.run == {"root": "./data", flag: True}
     assert read.line == f"kartograf {NMT} --sheet {G} --root ./data --{flag}"
 
 
@@ -432,9 +433,8 @@ def test_read_command_line_names_the_update_flag_and_leaves_out_the_cli_flags(fl
         ({"plan": {"schema": "kartograf-plan/1", "items": []}}, "plan"),
         ({"teryt": "1465"}, "teryt"),
         ({"quiet": True}, "quiet"),
-        ({"update": "replace"}, "update"),
     ],
-    ids=["plan-document", "foreign-option", "cli-only-flag", "update-value"],
+    ids=["plan-document", "foreign-option", "cli-only-flag"],
 )
 def test_write_command_line_refuses_what_a_line_cannot_carry(options, option):
     with pytest.raises(ValidationError) as caught:
@@ -532,7 +532,7 @@ def test_run_command_passes_update_and_plan_to_the_function(tmp_path):
             "elevation download",
             PL_SHEET,
             root=tmp_path,
-            update="upgrade",
+            upgrade=True,
             plan=plan.result,
             cache=False,
         )
@@ -548,7 +548,7 @@ def test_run_command_passes_update_and_plan_to_the_function(tmp_path):
             plan=plan.result,
             cache=False,
         )
-    assert without_upgrade.value.options == ("plan", "update")
+    assert without_upgrade.value.options == ("plan", "upgrade")
 
 
 def test_run_command_summary_is_for_soil_hsg_only(tmp_path):
@@ -642,7 +642,7 @@ def test_run_command_with_output_dir_writes_plain_files_and_check_command_plans_
             "elevation download",
             PL_SHEET,
             output_dir=out,
-            update="force",
+            force=True,
             cache=False,
         )
 
@@ -668,7 +668,7 @@ def test_run_command_with_output_dir_refuses_what_needs_a_store(tmp_path):
             "elevation download",
             PL_SHEET,
             output_dir=tmp_path / "out",
-            update="upgrade",
+            upgrade=True,
             cache=False,
         )
 

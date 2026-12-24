@@ -35,7 +35,7 @@ address or an IPv6 /64 network.
 import contextlib
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 import anyio
@@ -57,6 +57,7 @@ from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import CommandResult
 from kartograf.exceptions import ForbiddenError, RateLimitedError, ValidationError
 from kartograf.messages import message
+from kartograf.renames import renamed_options
 from kartograf.script import PLANNED_LINES, ScriptResult
 from kartograf.serialization import Document
 from kartograf.server.routes import ServedCommand
@@ -82,6 +83,9 @@ SHEETS_PER_UNIT: Final = 2
 of an area without data are no units."""
 FRESH_OPTION: Final = "force"
 """The option of a read-only command that asks the source again."""
+COUNTRY_PLANS: Final = frozenset({("landcover download", "bdot10k")})
+"""The commands and products whose plan of a whole country asks the source for each of
+its files (ADR-071: 380 packages); a public server does not make it."""
 ANALYSES: Final = "analyses_run"
 """The daily total of the plans answered and the scripts generated (DEV-15.11)."""
 
@@ -97,6 +101,9 @@ class ServerState:
         The daily totals (``None``: not counted).
     clock : callable, optional
         The monotonic clock of the limits [s]; tests pass their own.
+    public : bool
+        The server serves others: it has a file of its clients' keys, or its GUI names
+        an operator. It makes no ``COUNTRY_PLANS``.
     """
 
     def __init__(
@@ -105,8 +112,10 @@ class ServerState:
         *,
         stats: DailyStats | None = None,
         clock: Callable[[], float] = time.monotonic,
+        public: bool = False,
     ) -> None:
         self.settings = settings
+        self.public = public
         self.stats = stats
         self.cache = MetadataCache(
             settings.cache_path, refresh_ttl_seconds=settings.index_max_age
@@ -303,6 +312,23 @@ def _refuse_run(
         )
 
 
+def _refuse_country_plan(
+    command: str, options: Mapping[str, object], state: ServerState
+) -> None:
+    """Refuse the plan of ``COUNTRY_PLANS`` on a public server (ADR-071 erratum 1)."""
+    if (
+        state.public
+        and options.get("whole_country") is True
+        and (command, options.get("product")) in COUNTRY_PLANS
+    ):
+        raise ForbiddenError(
+            message("server.whole_country_plan", product=options["product"]),
+            option="whole_country",
+            hint=message("server.whole_country_plan_hint"),
+            reason="whole_country_plan",
+        )
+
+
 def _plan_call(
     served: ServedCommand,
     options: Mapping[str, object],
@@ -323,6 +349,7 @@ def _plan_call(
     _refuse_run(served, options, check=check, state=state)
     call_options = {k: v for k, v in options.items() if k != CHECK_OPTION}
     validate_command(command, call_options)
+    _refuse_country_plan(command, call_options, state)
     max_units = state.settings.plan_max_units
 
     def run() -> CommandResult[Any]:
@@ -396,6 +423,7 @@ def _query_call(
     plans = planned is not None and options.get("plan") is None
     if planned is not None and plans:
         validate_command(planned.command, planned.options)
+        _refuse_country_plan(planned.command, planned.options, state)
     # the options of a call proper and every name the check of the call refuses; the
     # rest are given by name (the ``plan`` document of ``script generate``)
     others = {
@@ -463,13 +491,19 @@ def prepare(
         An option with a ``path_role`` or an input file of a planned line
         (``path_option``); the run of a data command (``writes_disabled``,
         ``public_read_only``) or an option of its run (``writes_disabled``); asking a
-        source again (``force_option``).
+        source again (``force_option``); a plan that asks for every package of a
+        country on a public server (``whole_country_plan``).
     ValidationError
         The options, as ``validate_command`` checks them.
     """
     if served.plans and state.settings.clients is not None:
         _refuse_run(served, options, check=check, state=state)  # whatever it asks
+    options, notices = renamed_options(served.command, options)
     _refuse_paths(served, options)
     if served.plans:
-        return _plan_call(served, options, check=check, state=state)
-    return _query_call(served, options, state=state)
+        call = _plan_call(served, options, check=check, state=state)
+    else:
+        call = _query_call(served, options, state=state)
+    if not notices:
+        return call
+    return replace(call, run=lambda: call.run().noting(notices))

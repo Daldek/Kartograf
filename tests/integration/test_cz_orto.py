@@ -356,7 +356,7 @@ def test_cz_orto_metadata_signal(tmp_path, cuzk, cache):
     ] == [("local", None, "unchecked")] * 4
     assert len(cuzk.zip_requests()) == 1
 
-    upgraded = download_data(**selection, update="upgrade", plan=plan)
+    upgraded = download_data(**selection, upgrade=True, plan=plan)
     assert upgraded.ok and upgraded.stale == ()
     assert [(f.file.status, f.file.label) for f in upgraded.files] == [
         ("relabeled", "2025_2026-03-02"),
@@ -443,7 +443,7 @@ def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
         ("CTES96", "current")
     ] * 4
 
-    report = download_data(**selection, update="upgrade", plan=plan)
+    report = download_data(**selection, upgrade=True, plan=plan)
 
     assert report.ok and report.stale == ()
     assert [(f.unit, f.file.status) for f in report.files] == [
@@ -462,8 +462,7 @@ def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
     ("choice", "message"),
     [
         ({"year": 2024}, "--year applies to PL only"),
-        ({"min_year": 2020}, "--min-year applies to PL only"),
-        ({"max_year": 2025}, "--max-year applies to PL only"),
+        ({"years": "2020-"}, "--years applies to PL only"),
         ({"all_campaigns": True}, "--all-campaigns applies to PL only"),
         ({"full_sheet": True}, "--full-sheet applies to PL only"),
         ({"sheet_system": "1992"}, "--sheet-system applies to PL only"),

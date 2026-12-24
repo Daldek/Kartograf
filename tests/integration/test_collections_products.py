@@ -222,7 +222,7 @@ def test_new_data_date_alone_is_not_a_new_version(tmp_path, monkeypatch, frozen_
         ),
     )
 
-    forced = download_collection(**choice, update="force").files[0].file
+    forced = download_collection(**choice, force=True).files[0].file
 
     assert forced.status == "unchanged"
     assert forced.version_path == first.version_path
