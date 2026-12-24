@@ -124,7 +124,7 @@ def test_malformed_per_country_value_is_one_error_line(tmp_path, capsys):
     assert rc == 2
     download.assert_not_called()
     (line,) = without_error_document(capsys.readouterr().err).splitlines()
-    assert line.startswith("Error: --resolution: nieprawidlowa wartosc 'pl=1m,de=2m'")
+    assert line.startswith("Error: --resolution: nieprawidłowa wartość 'pl=1m,de=2m'")
 
 
 def test_imagery_new_flags_translation(tmp_path):
@@ -209,7 +209,7 @@ def test_level_per_country_syntax(tmp_path, capsys):
         assert main([*argv, "--level", "pl=gmina,de=obec"]) == 2
     download.assert_not_called()
     (line,) = without_error_document(capsys.readouterr().err).splitlines()
-    assert line.startswith("Error: --level: nieprawidlowa wartosc 'pl=gmina,de=obec'")
+    assert line.startswith("Error: --level: nieprawidłowa wartość 'pl=gmina,de=obec'")
 
 
 def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
@@ -329,11 +329,10 @@ def test_laz_preamble_only_after_validation_with_pl_crs(tmp_path, capsys, check)
         assert invalid.err.startswith("Error: --vertical-crs wymagane")
         assert main([*argv, "--vertical-crs", "pl=KRON86,cz=Bpv"]) == 0
     valid = capsys.readouterr()
-    assert valid.err == ""
     if check:
         assert valid.out == ""
     else:
-        assert valid.out.startswith("Pobieranie kafli LAZ (WFS GUGiK, KRON86)...\n")
+        assert valid.err.startswith("Pobieranie kafli LAZ (WFS GUGiK, KRON86)...\n")
         assert "pl=KRON86,cz=Bpv" not in valid.out
 
 

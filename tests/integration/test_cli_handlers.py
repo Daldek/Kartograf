@@ -16,6 +16,7 @@ from kartograf.cli.catalog_cmd import cmd_commands_list, cmd_commands_schema
 from kartograf.envelope import wrap
 from kartograf.exceptions import ValidationError
 from kartograf.messages import localize
+from tests.support.errors import json_line
 
 
 def _list_text(capsys, **given) -> str:
@@ -46,15 +47,12 @@ def test_list_text_lists_groups_commands_summaries(capsys):
 
     for command in declared().commands:
         line = next(line for line in lines if line.lstrip().startswith(command.id))
-        assert (
-            command.kind in line
-            and localize(command.summary, "pl", folded=True) in line
-        )
+        assert command.kind in line and localize(command.summary, "pl") in line
     for group in declared().groups:
         header = next(line for line in lines if line.startswith(f"{group.name}: "))
-        assert localize(group.summary, "pl", folded=True) in header
+        assert localize(group.summary, "pl") in header
         for name, summary in resolve(group.products):
-            assert f"{name} - {localize(summary, 'pl', folded=True)}" in flat
+            assert f"{name} - {localize(summary, 'pl')}" in flat
     assert "Parametry:" not in text  # the list has no parameters
     assert 'kartograf commands schema --command "<grupa> <komenda>"' in flat
 
@@ -70,9 +68,7 @@ def test_schema_text_describes_one_command(capsys):
     text = _schema_text(capsys, "elevation download")
     command = next(c for c in declared().commands if c.id == "elevation download")
 
-    assert text.startswith(
-        f"elevation download: {localize(command.summary, 'pl', folded=True)}\n"
-    )
+    assert text.startswith(f"elevation download: {localize(command.summary, 'pl')}\n")
     assert "FLAGA" in text and "ARGUMENT" in text and "WYMAGANY" in text
     # the table of parameters: flag, API argument, kind, required, values, text
     row = next(
@@ -80,16 +76,16 @@ def test_schema_text_describes_one_command(capsys):
     )
     assert "product" in row and "str" in row and "tak" in row
     product = next(p for p in command.params if p.name == "product")
-    assert "Dozwolone wartosci: " + ", ".join(resolve(product.allowed) or ()) in text
+    assert "Dozwolone wartości: " + ", ".join(resolve(product.allowed) or ()) in text
     output = next(line for line in text.splitlines() if "--root" in line)
     assert "root" in output
     for constraint in command.constraints:
-        assert localize(constraint.message, "pl", folded=True) in text
+        assert localize(constraint.message, "pl") in text
     for rule in command.rules:
-        assert localize(rule, "pl", folded=True) in text
+        assert localize(rule, "pl") in text
     for example in command.examples:
         assert example_command_line(command, example) in text
-        assert localize(example.title, "pl", folded=True) in text
+        assert localize(example.title, "pl") in text
     assert "download_data -> kartograf-download/1" in text
     assert "check_data -> kartograf-plan/1" in text
     assert "operation_id: kartograf_elevation_download" in text
@@ -102,20 +98,19 @@ def test_schema_text_takes_the_operation_id_too(capsys):
     assert by_name == by_operation
     assert by_name.startswith("sheet find: ")
     assert "kartograf sheet find --bbox" in by_name
-    assert "<sheet>" in _schema_text(capsys, "sheet parse")
 
 
 def test_list_json_is_the_envelope_of_the_library_document(capsys):
     printed = _list_text(capsys, json=True)
 
-    assert printed == wrap("commands list", list_commands()).to_json()
+    assert printed == json_line(wrap("commands list", list_commands()))
 
 
 @pytest.mark.parametrize("command", ["elevation download", "kartograf_soil_hsg"])
 def test_schema_json_is_the_envelope_of_the_library_document(capsys, command):
     printed = _schema_text(capsys, command, json=True)
 
-    assert printed == wrap("commands schema", command_schema(command)).to_json()
+    assert printed == json_line(wrap("commands schema", command_schema(command)))
 
 
 @pytest.mark.parametrize("given", [None, "nope", "elevation", "soil"])

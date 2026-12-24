@@ -298,6 +298,10 @@ MESSAGES = {
         "Delete every entry of the metadata cache",
         "Usuń wszystkie wpisy cache",
     ),
+    "cache_clear_check_description": Text(
+        "Say what the cache holds and delete nothing",
+        "Powiedz, co jest w cache, i niczego nie usuwaj",
+    ),
     "cache_clear_description": Text(
         "Deletes every entry of the metadata cache (the next commands query the "
         "sources again); an unreadable database file is removed. The data files of "

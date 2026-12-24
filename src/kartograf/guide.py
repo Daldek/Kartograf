@@ -111,9 +111,10 @@ _ERROR_ADVICE: Final[Mapping[str, str]] = {
     "commands it does not serve (`details.reason`): plan with `?check=true`",
     "calculation_error": "a coordinate transformation failed: change the CRS or area",
     "unsupported": "no safe transformation for these coordinate systems: use another",
-    "io_error": "a directory or file is unavailable: check `details.path`",
+    "not_found": "no file `details.path`",
+    "io_error": "see `details.path`",
     "cancelled": "interrupted (Ctrl+C): nothing half written, run again",
-    "terminated": "ended by SIGTERM: nothing half written, run again",
+    "terminated": "SIGTERM: run again",
 }
 
 
@@ -161,7 +162,7 @@ _FLOWS: Final[tuple[_Flow, ...]] = (
         (
             _Step(
                 "properties of the sheet, no network.",
-                f"kartograf sheet parse {_SHEET} --json",
+                f"kartograf sheet parse --sheet {_SHEET} --json",
             ),
             _Step(
                 "what the area has (years, grids, vertical CRSs); nothing is fetched.",
@@ -232,7 +233,7 @@ _FLOWS: Final[tuple[_Flow, ...]] = (
 _BLOCK_LINES: Final[tuple[str, ...]] = (
     "kartograf commands list --json",
     'kartograf commands schema --command "elevation download" --json',
-    f"kartograf sheet parse {_SHEET} --json",
+    f"kartograf sheet parse --sheet {_SHEET} --json",
     f"kartograf elevation availability --product nmt --sheet {_SHEET} --json",
     f"kartograf elevation download --product nmt --sheet {_SHEET} --resolution 1m "
     f"--vertical-crs EVRF2007 --root {_STORE} --check --json",

@@ -20,6 +20,7 @@ from kartograf.catalog.commands import declared_commands
 from kartograf.cli._args import library_arguments
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
+from kartograf.exceptions import ValidationError
 from kartograf.messages import message
 from kartograf.sheet_info import (
     SheetDescendants,
@@ -206,6 +207,12 @@ def cmd_parse(args: argparse.Namespace) -> int:
         Exit code (0 for success); a wrong sheet code or option is the
         ``ParseError``/``ValidationError`` ``main`` reports (exit code 2).
     """
+    if args.sheet is None:
+        raise ValidationError(
+            message("commands.option_required", name="sheet", command="sheet parse"),
+            option="sheet",
+            reason="missing_option",
+        )
     info = describe_sheet(
         args.sheet,
         hierarchy=args.hierarchy,

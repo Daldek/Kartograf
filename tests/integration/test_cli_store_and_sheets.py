@@ -83,7 +83,7 @@ def test_store_overview_lists_the_segments(capsys, store):
     code, out, err = run(capsys, "store", "overview", "--root", str(store))
 
     assert (code, err) == (0, "")
-    assert out.splitlines()[0].endswith("(2 segmentow):")
+    assert out.splitlines()[0].endswith("(2 segmentów):")
     assert PL_SEGMENT in out and "nmt/cz_dmr4g_bpv" in out
 
 
@@ -114,7 +114,7 @@ def test_store_entries_lists_the_first_entries_and_says_when_more_follow(capsys,
 
     lines = out.splitlines()
     assert (code, err) == (0, "")
-    assert lines[0] == f"Segment {PL_SEGMENT}: 2 wpisow (limit 2, sa dalsze)"
+    assert lines[0] == f"Segment {PL_SEGMENT}: 2 wpisów (limit 2, są dalsze)"
     assert [line.split()[0] for line in lines[2:]] == ["link", "full_sheet"]
 
 
@@ -142,7 +142,9 @@ def test_store_entries_takes_the_units_as_a_comma_separated_list(capsys, store):
 def test_store_entries_requires_its_segment_and_a_positive_limit(
     capsys, store, extra, option
 ):
-    code, out, err = run(capsys, "store", "list", "--root", str(store), *extra)
+    code, out, err = run(
+        capsys, "store", "list", "--root", str(store), *extra, "--json"
+    )
 
     document = error_document(err)
     assert (code, out) == (2, "")

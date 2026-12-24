@@ -137,6 +137,7 @@ def orto_cutout_error(
             ),
             option="horizontal_crs",
             allowed=(ORTO_CUTOUT_CRS,),
+            reason="missing_option",
         )
     if horizontal_crs != ORTO_CUTOUT_CRS:
         return ValidationError(

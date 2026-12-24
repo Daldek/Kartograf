@@ -163,7 +163,7 @@ def test_the_commands_with_a_plan_are_the_ones_that_say_check_in_the_catalog():
     entry = command_schema("store init").commands[0]
 
     assert {name for name, check in listed.items() if check} == PLANNED
-    assert {*DATA_COMMANDS, "store init"} == PLANNED
+    assert {*DATA_COMMANDS, "store init", "cache clear"} == PLANNED
     assert (entry.check, entry.function) == ("store init", "init_store")
     assert "check" in {option.name for option in entry.options}
 
@@ -291,7 +291,7 @@ def test_the_options_of_a_call_are_the_arguments_that_are_no_target_or_run_optio
     assert all(param.fixed is None for param in command.call_options)
     # every option can be written on a line: as a flag or as a word
     for param in command.call_options:
-        assert param.cli_flag or param.positional
+        assert param.cli_flag
 
 
 @pytest.mark.parametrize("command", GENERIC, ids=lambda c: c.id)
@@ -455,7 +455,7 @@ def test_a_command_is_known_by_its_name_or_its_operation_id():
     assert by_id.command == "sheet parse"
     assert by_id.to_dict() == named.to_dict()
     assert format_command("kartograf_sheet_parse", {"sheet": "N-34-130-D"}) == (
-        "kartograf sheet parse N-34-130-D"
+        "kartograf sheet parse --sheet N-34-130-D"
     )
 
 

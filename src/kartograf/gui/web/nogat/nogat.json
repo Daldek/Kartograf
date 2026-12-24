@@ -1,7 +1,7 @@
 {
   "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; ADR-063 decision 9). tokens.css, the marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (the image's own 'commit' where it names one) except where 'modified' says otherwise; the kit's files (design/kit/: the command form, the base maps and their catalogue, the sources strip, the app menu, the regulamin and the rest of kit 1.4.2) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
   "source": "https://github.com/Daldek/Nogat",
-  "commit": "96dd58e7478e341d59dfedcb91bb6bf5dda854ca",
+  "commit": "6edf2976fb4b288b36f77cc344ecb337a5805ff9",
   "kit": {
     "manifest": "nogat-kit.json",
     "version": "1.4.2",
@@ -11,7 +11,7 @@
     "tokens.css": {
       "from": "design/tokens.css",
       "from_sha256": "a96e277c8b0e492b671231c4369c45ee0adb75447d671610d2ad16dce4d84787",
-      "sha256": "1d03f90a3c87f5709f0f09f7618ef252d8b664a79f5901d7758dfde984b442de",
+      "sha256": "6017df6a2c8a5494f48a1416145910d630724842861dab2e97e8c89cca895c23",
       "modified": "two comment lines at the top name the commit (DEV-15.3); the rest is the source unchanged"
     },
     "og-image.png": {

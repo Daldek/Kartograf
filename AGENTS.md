@@ -21,7 +21,7 @@ Python 3.12 or newer; `<version>` is the latest release on GitHub: `pip install 
 ## Interfaces
 
 - Python: `kartograf.download_data(product="nmt", sheet="N-34-130-D-d-2-4", resolution="1m", vertical_crs="EVRF2007", root="/srv/data/kartograf")` (keyword arguments are the options). Also `kartograf.list_commands`, `kartograf.command_schema`, `kartograf.validate_command`, `kartograf.check_command` and `kartograf.run_command`. Results are documents with `to_dict()` and `to_json()`; errors raise `KartografError` subclasses (`code`, `exit_code`, `hint`, `details`).
-- CLI: `kartograf <group> <command> --option value --json`, e.g. `kartograf sheet parse N-34-130-D-d-2-4 --json`. A flag is `--` and the option name with `-` for `_`. `--json` prints the result envelope as one document on stdout; logs and progress go to stderr. `--root DIR` is the store of a data command.
+- CLI: `kartograf <group> <command> --option value --json`, e.g. `kartograf sheet parse --sheet N-34-130-D-d-2-4 --json`. A flag is `--` and the option name with `-` for `_`. `--json` prints the result envelope as one document on stdout; logs and progress go to stderr. `--root DIR` is the store of a data command.
 - MCP: `kartograf-mcp [--allow-writes] [--allow-dir DIR] [--tools FAMILIES]` (extra `mcp`). A tool is named like the `operation_id` (`kartograf_elevation_download`) and its arguments are the options. The server reads and plans by default: a data tool only plans (`check` is true) until `--allow-writes` is given, and that needs `--allow-dir`. `--tools core` keeps the ten tools of the main tasks.
 - Settings: `kartograf config show` prints the effective settings (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) and their sources.
 
@@ -63,11 +63,12 @@ An error is a `kartograf-error/1` document (`code`, `title`, `message`, `hint`, 
 | `conflict` | 4 | the target cannot be written (`details.reason`): `output_exists` (add `--force` or change `output_dir`), `output_in_store` (use `root`), a store root not new or empty or inside another store; see `hint` |
 | `missing_dependency` | 6 | an extra is missing: install it as `hint` says |
 | `forbidden` | 12 | MCP refused: a path outside `--allow-dir` or a write without `--allow-writes`; the HTTP server refuses a run, a path option and the commands it does not serve (`details.reason`): plan with `?check=true` |
+| `not_found` | 3 | no file `details.path` |
 | `calculation_error` | 13 | a coordinate transformation failed: change the CRS or area |
 | `unsupported` | 15 | no safe transformation for these coordinate systems: use another |
-| `io_error` | 9 | a directory or file is unavailable: check `details.path` |
+| `io_error` | 9 | see `details.path` |
 | `cancelled` | 130 | interrupted (Ctrl+C): nothing half written, run again |
-| `terminated` | 143 | ended by SIGTERM: nothing half written, run again |
+| `terminated` | 143 | SIGTERM: run again |
 
 ## Command index
 
@@ -127,7 +128,7 @@ CLI lines; in MCP call the tool of the `operation_id` with the same options as a
 
 A sheet code (PL-1992 or PL-2000, CZ SM5, TM33 or ZTM) is the shortest way to name an area.
 
-1. `kartograf sheet parse N-34-130-D-d-2-4 --json` - properties of the sheet, no network.
+1. `kartograf sheet parse --sheet N-34-130-D-d-2-4 --json` - properties of the sheet, no network.
 2. `kartograf elevation availability --product nmt --sheet N-34-130-D-d-2-4 --json` - what the area has (years, grids, vertical CRSs); nothing is fetched.
 3. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --check --json` - the plan (`kartograf-plan/1`): what a run would fetch; nothing is written.
 4. `kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --json` - the run: `kartograf-download/1`, `files[].path` of the versions written below the store.

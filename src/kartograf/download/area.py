@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from kartograf.core.bbox import BBox, bbox_coords, is_czech_crs, transform_bbox
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import missing_file
 from kartograf.messages import message
 from kartograf.notices import (
     AUTO_AREA_OUTSIDE,
@@ -53,17 +53,16 @@ def resolve_geometry_layer(
 
     Raises
     ------
+    NotFoundError
+        The file does not exist.
     ValidationError
-        Missing file, unsupported format, no feature tables or unknown layer.
+        Unsupported format, no feature tables or unknown layer.
     """
     from kartograf.core.geometry import resolve_layer
 
     filepath = Path(path)
     if not filepath.exists():
-        raise ValidationError(
-            message("download.geometry_file_missing", filepath=filepath),
-            option="geometry",
-        )
+        raise missing_file(filepath, "geometry")
     choice = resolve_layer(filepath, layer)
     if choice.defaulted and len(choice.available) > 1:
         sink.emit(

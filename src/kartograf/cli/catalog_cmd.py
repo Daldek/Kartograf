@@ -111,8 +111,6 @@ def format_list() -> str:
 
 
 def _flag(param: Param) -> str:
-    if param.positional:
-        return f"<{param.name}>"
     flag = param.cli_flag
     if flag is None:
         return "-"

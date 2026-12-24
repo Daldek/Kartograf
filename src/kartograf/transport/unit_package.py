@@ -200,6 +200,7 @@ def select_variant(
                 ),
                 option=key,
                 allowed=tuple(allowed),
+                reason="missing_option",
             )
     raise AssertionError(f"Channel variants are not distinguishable: {candidates}")
 

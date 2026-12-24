@@ -15,10 +15,10 @@ from kartograf.exceptions import ValidationError
 from kartograf.messages import (
     DEFAULT_LANG,
     LANGS,
+    POLISH_LETTERS,
     Message,
     Text,
     catalogs,
-    fold,
     localize,
     message,
     placeholders,
@@ -34,20 +34,20 @@ SRC = Path(kartograf.__file__).parent
 # the list.
 POLISH = re.compile(
     "[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]"
-    r"|\b(?:nie|brak|albo|lub|oraz|jest|dla|musi|musza|gdy|jesli|tylko|przez|bez|przy"
-    r"|czy|moze|mozna|jako|ani|tez|oba|byl\w*|zostal\w*|powinn\w+|wiecej|mniej|spoza"
-    r"|zamiast|wylacznie|lezy|nalezy|wymaga\w*|wymagan\w+|oczekiwano|otrzymano|podano"
-    r"|podaj\w*|uzyj\w*|pobierz|pobran\w+|pobiera\w*|pobranie|sprawdz\w*|wypisz|wykonaj"
-    r"|porownaj|domyslnie|nieznan\w+|nieprawidlow\w+|niepoprawn\w+|nieudan\w+"
-    r"|niedostepn\w+|dostepn\w+|dozwolon\w+|pominiet\w+|pominieto|brakuj\w+|ustaw\w*"
-    r"|obsluguj\w+|przecina\w*|dalsze|wartosc\w*|zrodl\w+|magazyn\w*|plik\w*|katalog\w*"
-    r"|warstw\w+|zakres\w*|opcj\w+|zmienn\w+|wersj\w+|zapis\w*|dane|danych|blad\w*"
+    r"|\b(?:nie|brak|albo|lub|oraz|jest|dla|musi|muszą|gdy|jeśli|tylko|przez|bez|przy"
+    r"|czy|może|można|jako|ani|też|oba|był\w*|został\w*|powinn\w+|więcej|mniej|spoza"
+    r"|zamiast|wyłącznie|leży|należy|wymaga\w*|wymagan\w+|oczekiwano|otrzymano|podano"
+    r"|podaj\w*|użyj\w*|pobierz|pobrań\w+|pobiera\w*|pobranie|sprawdź\w*|wypisz|wykonaj"
+    r"|porownaj|domyślnie|nieznan\w+|nieprawidlow\w+|niepoprawn\w+|nieudan\w+"
+    r"|niedostepn\w+|dostepn\w+|dozwolon\w+|pominiet\w+|pominięto|brakuj\w+|ustaw\w*"
+    r"|obsluguj\w+|przecina\w*|dalsze|wartość\w*|zrodl\w+|magazyn\w*|plik\w*|katalog\w*"
+    r"|warstw\w+|zakres\w*|opcj\w+|zmienn\w+|wersj\w+|zapis\w*|dane|danych|błąd\w*"
     r"|obszar\w*|arkusz(?:a|e|y|u|em|ami|ach)?|kafel|kafle|kafli|kafla|paczk\w+"
-    r"|wycink\w+|serwer\w*|tresc\w*|wydani\w+|wariant\w*|rozmiar\w*|odpowiedz\w*"
-    r"|usluga|uslugi|wynik\w*|zadanie|zadania|roku|sciezk\w+"
-    r"|uklad(?:u|zie|y|ow|em|ach)?|komunikat\w*|komend\w+|nazwa|nazwy|nazwe|eksport\w*"
-    r"|nieobslug\w+|obslugiwan\w+|obiekt\w*|identyfikator\w*|odczytal\w*|rzucil\w*"
-    r"|wyjat\w+|strona|strony|stron|juz|daja|rozn\w+|odrzucon\w+|kandydat\w+"
+    r"|wycink\w+|serwer\w*|treść\w*|wydani\w+|wariant\w*|rozmiar\w*|odpowiedź\w*"
+    r"|usluga|usługi|wynik\w*|zadanie|zadania|roku|sciezk\w+"
+    r"|uklad(?:u|zie|y|ow|em|ach)?|komunikat\w*|komend\w+|nazwa|nazwy|nazwę|eksport\w*"
+    r"|nieobslug\w+|obslugiwan\w+|obiekt\w*|identyfikator\w*|odczytał\w*|rzucil\w*"
+    r"|wyjat\w+|strona|strony|stron|już|dają|rozn\w+|odrzucon\w+|kandydat\w+"
     r"|przypiet\w+|kolumn\w+|liczb\w*|napis\w*|list[ay]|zawsze|nigdy"
     r"|inn(?:y|a|e|ego|ym|ych))\b"
     r"|(?-i:\bGodl[ao]\b)",
@@ -135,11 +135,10 @@ def test_every_entry_has_both_languages_with_the_same_placeholders():
         for lang in LANGS:
             if not getattr(text, lang).strip():
                 problems.append(f"{key}: empty {lang} text")
-        # English is ASCII; Polish has its diacritics, which a terminal reads folded
-        # (ADR-053 amendment 1), so no other letter may be outside ASCII
+        # English is ASCII; Polish has its letters and no other one outside ASCII
         if not text.en.isascii():
             problems.append(f"{key}: the English text is not ASCII")
-        if not fold(text.pl).isascii():
+        if not all(c.isascii() or c in POLISH_LETTERS for c in text.pl):
             problems.append(
                 f"{key}: a character of the Polish text is no Polish letter"
             )
@@ -464,45 +463,13 @@ def test_localize_changes_only_catalog_messages():
     assert localize("plain text", "pl") == "plain text"
 
 
-def test_fold_turns_each_polish_letter_into_its_ascii_letter_and_keeps_the_rest():
-    assert fold("Zażółć gęślą jaźń, ŻÓŁW Ćma Ęą Ńś Ź") == (
-        "Zazolc gesla jazn, ZOLW Cma Ea Ns Z"
-    )
-    assert fold("Třebíč: 12 °C") == "Třebíč: 12 °C"
-
-
-def test_a_message_for_a_terminal_folds_its_catalog_texts_and_keeps_its_values(
-    monkeypatch,
-):
-    monkeypatch.setattr(
-        messages,
-        "_catalog",
-        lambda area: {
-            "bound": Text(
-                "Upper bound of {name}: {items:join}",
-                "Górna granica {name}: {items:join}",
-            ),
-            "files": Text(
-                "{n} {n:plural(file|files)}", "{n} {n:plural(plik|pliki|plików)}"
-            ),
-        },
-    )
-    items = [message("x.files", n=5), "żółw"]
-    text = message("x.bound", name="Łódź", items=items)
-
-    assert localize(text, "pl", folded=True) == "Gorna granica Łódź: 5 plikow, żółw"
-    assert localize(text, "pl") == "Górna granica Łódź: 5 plików, żółw"
-    assert localize(text, "en", folded=True) == "Upper bound of Łódź: 5 files, żółw"
-    assert localize("Zażółć", "pl", folded=True) == "Zażółć"
-
-
 def test_a_counted_noun_takes_its_form_from_the_count_in_each_language(monkeypatch):
     monkeypatch.setattr(
         messages,
         "_catalog",
         lambda area: {
             "files": Text(
-                "{n} {n:plural(file|files)}", "{n} {n:plural(plik|pliki|plikow)}"
+                "{n} {n:plural(file|files)}", "{n} {n:plural(plik|pliki|plików)}"
             )
         },
     )
@@ -512,13 +479,13 @@ def test_a_counted_noun_takes_its_form_from_the_count_in_each_language(monkeypat
 
     assert english == ["0 files", "1 file", "2 files", "5 files"]
     assert polish == [
-        "0 plikow",
+        "0 plików",
         "1 plik",
         "2 pliki",
-        "5 plikow",
-        "12 plikow",
+        "5 plików",
+        "12 plików",
         "22 pliki",
-        "112 plikow",
+        "112 plików",
     ]
     with pytest.raises(ValueError, match="integer"):
         plural_forms("3", ("file", "files"))
@@ -624,8 +591,8 @@ def test_the_language_of_a_command_line_is_the_flag_then_the_settings(monkeypatc
     from kartograf.cli._language import language_of
     from kartograf.config import human_language
 
-    assert language_of(["sheet", "parse", "X"]) == "pl"
-    assert language_of(["sheet", "parse", "X", "--lang", "en"]) == "en"
+    assert language_of(["sheet", "parse", "--sheet", "X"]) == "pl"
+    assert language_of(["sheet", "parse", "--sheet", "X", "--lang", "en"]) == "en"
     assert language_of(["sheet", "--lang=en", "parse"]) == "en"
     assert language_of(["sheet", "--lang", "xx"]) == "pl"  # the parser refuses it
     monkeypatch.setenv("KARTOGRAF_LANG", "en")
@@ -643,7 +610,9 @@ def test_a_wrong_language_flag_is_a_usage_error_and_the_flag_is_on_every_command
         any(p.name == "lang" and p.argument is None for p in c.params)
         for c in declared().commands
     )
-    assert main(["sheet", "parse", "N-34-130-D", "--lang", "xx", "--json"]) == 2
+    assert (
+        main(["sheet", "parse", "--sheet", "N-34-130-D", "--lang", "xx", "--json"]) == 2
+    )
 
 
 def test_a_wrong_key_or_language_is_a_program_error():

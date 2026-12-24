@@ -114,6 +114,7 @@ def require_product(product: str | None, products: Sequence[str]) -> None:
             ),
             option="product",
             allowed=tuple(products),
+            reason="missing_option",
         )
     if product not in products:
         raise ValidationError(
@@ -464,6 +465,7 @@ def _with_suffix(error: ValidationError, suffix: str) -> ValidationError:
         options=error.options,
         allowed=error.allowed,
         hint=error.hint,
+        reason=error.reason,
     )
 
 
@@ -599,6 +601,7 @@ def pl_option_error(
             ),
             option="vertical_crs",
             allowed=vertical_crs_values(),
+            reason="missing_option",
         )
     elif vertical_crs not in vertical_crs_values():
         return ValidationError(
@@ -682,6 +685,7 @@ def pl_option_error(
                     ),
                     option="sheet_system",
                     allowed=tuple(systems),
+                    reason="missing_option",
                 )
         elif sheet_system not in systems:
             return ValidationError(
@@ -739,6 +743,7 @@ def pl_option_error(
             ),
             option="scale",
             allowed=SCALES_2000,
+            reason="missing_option",
         )
     if scale is not None and scale not in SCALES_2000:
         return ValidationError(
@@ -807,6 +812,7 @@ def cz_option_error(
                 ),
                 option="vertical_crs",
                 allowed=vertical_crs_values("CZ", "laz"),
+                reason="missing_option",
             )
         return None
     error = cz_variant_error(
@@ -824,6 +830,7 @@ def cz_option_error(
             ),
             option="vertical_crs",
             allowed=vertical_crs_values("CZ", task.product),
+            reason="missing_option",
         )
     error = cz_variant_error(
         product=task.product,
@@ -880,6 +887,7 @@ def _contours_error(task: SimpleNamespace) -> ValidationError | None:
             ),
             option="format",
             allowed=formats,
+            reason="missing_option",
         )
     if fmt not in formats:
         return ValidationError(
@@ -1214,11 +1222,13 @@ def validate_area_choice(
         raise ValidationError(
             message("options.area_choice_exactly_one"),
             options=given,
+            reason="exclusive_options",
         )
     if not given:
         raise ValidationError(
             message("options.area_choice_missing"),
             options=("sheet", "bbox", "geometry"),
+            reason="missing_option",
         )
     check_layer(layer, geometry)
 
@@ -1327,6 +1337,7 @@ def validate_request(task: SimpleNamespace) -> None:
             message("options.product_required", product_choices=PRODUCT_CHOICES),
             option="product",
             allowed=_PRODUCTS,
+            reason="missing_option",
         )
     if task.product not in _PRODUCTS:
         raise ValidationError(
@@ -1343,6 +1354,7 @@ def validate_request(task: SimpleNamespace) -> None:
             message("options.country_required_area", country_choices=COUNTRY_CHOICES),
             option="country",
             allowed=COUNTRIES,
+            reason="missing_option",
         )
     if task.country is not None and task.country not in COUNTRIES:
         raise ValidationError(
@@ -1457,6 +1469,7 @@ def validate_request(task: SimpleNamespace) -> None:
                 ),
                 option="horizontal_crs",
                 allowed=CUTOUT_CRS,
+                reason="missing_option",
             )
     elif task.horizontal_crs is not None:
         raise option_error(

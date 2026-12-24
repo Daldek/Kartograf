@@ -594,6 +594,7 @@ def unknown_command(command: object) -> ValidationError:
         option="command",
         allowed=tuple(entry.name for entry in _entries(False)),
         hint=message("catalog.commands_list_hint"),
+        reason="unknown_command",
     )
 
 

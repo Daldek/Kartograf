@@ -135,10 +135,14 @@ OUTPUT_SCHEMA: Final[dict[str, Any]] = {
         },
         "command_name": {
             "description": "`<group> <verb>` as typed in the CLI; "
-            "`server` and `jobs` are reserved and "
-            "never a group (AGI-6.1)",
+            "`server` and `docs` are reserved and "
+            "never a group; `jobs` is one of an "
+            "`app` alone, which the checker's "
+            "NC-CLI holds, since a document does "
+            "not name its project's profile "
+            "(AGI-6.1)",
             "type": "string",
-            "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
         },
         "computation_version": {
             "description": "The version of the command's "

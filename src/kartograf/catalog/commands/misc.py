@@ -54,7 +54,6 @@ _PARSE_PARAMS = (
         "sheet",
         "str",
         message("catalog_misc.sheet_description"),
-        positional=True,
         required=True,
         metavar=message("catalog.metavar_sheet"),
         normalize="strip",
@@ -440,10 +439,21 @@ COMMANDS = (
         "manage",
         "clear_cache",
         "kartograf-cache/1",
-        (shared.JSON,),
+        (
+            replace(
+                shared.CHECK,
+                description=message("catalog_misc.cache_clear_check_description"),
+                exclusive=None,
+                section=None,
+            ),
+            shared.YES,
+            shared.JSON,
+        ),
         description=message("catalog_misc.cache_clear_description"),
         effects=("cache_delete",),
         destructive=True,
+        check_function="get_cache_info",
+        check_result_schema="kartograf-cache/1",
         rules=(),
         errors=(
             "validation_error",
@@ -454,6 +464,7 @@ COMMANDS = (
             Example(
                 {},
                 title=message("catalog_misc.example_delete_every_cache_entry"),
+                run={"yes": True},
             ),
         ),
     ),

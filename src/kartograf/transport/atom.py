@@ -169,6 +169,7 @@ def check_atom_crs(params: AtomFilesParams, crs: str | None) -> None:
             message("transport.crs_required_multi", crs=", ".join(params.crs)),
             option="horizontal_crs",
             allowed=tuple(params.crs),
+            reason="missing_option",
         )
     if crs not in params.crs:
         raise ValidationError(

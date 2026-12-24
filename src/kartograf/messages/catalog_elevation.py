@@ -236,11 +236,12 @@ MESSAGES = {
         "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
         "Lata (włącznie): 2018-2022, 2018- (od), -2022 (do) albo jeden rok",
     ),
-    "details_description": Text(
+    "verbose_description": Text(
         "For every combination: the sheet codes of the incomplete sheets (CZ: sheets "
-        "without a file), the area without sheets and every download command",
+        "without a file), the area without sheets and every download command; the "
+        "whole log on stderr",
         "Dla każdej kombinacji: godła arkuszy niepełnych (CZ: arkuszy bez pliku), "
-        "obszar bez arkuszy i wszystkie polecenia pobrania",
+        "obszar bez arkuszy i wszystkie polecenia pobrania; cały log na stderr",
     ),
     "json_description": Text(
         "Print the report as JSON (kartograf-availability/1, the same shape as "

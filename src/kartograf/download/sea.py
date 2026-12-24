@@ -354,6 +354,7 @@ def _product(product: object) -> SourceDescriptor:
             message("sea.product_required", choices=sea_product_choices(products)),
             option="product",
             allowed=products,
+            reason="missing_option",
         )
     require_str(product, "--product")
     assert isinstance(product, str)
@@ -463,6 +464,7 @@ def _vertical(product: str, value: object, offered: tuple[str, ...]) -> str:
             ),
             option="vertical_crs",
             allowed=offered,
+            reason="missing_option",
         )
     upper = text.upper()
     if upper not in offered:
@@ -632,6 +634,7 @@ def _tile(
             ),
             option="format",
             allowed=formats,
+            reason="missing_option",
         )
     chosen = formats[0] if fmt is None else fmt.upper()
     file = release.file(vertical, chosen)

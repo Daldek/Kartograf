@@ -169,7 +169,8 @@ class ValidationError(KartografError):
         Allowed values of ``option``.
     reason : str
         ``invalid_input`` unless the raising code names another one for the
-        instance (``exclusive_options``, ``store_only_option``; ADR-054).
+        instance (``exclusive_options``, ``store_only_option``; ADR-054);
+        ``not_allowed`` for an ``option`` with its ``allowed`` values.
 
     Examples
     --------
@@ -193,6 +194,9 @@ class ValidationError(KartografError):
         hint: str | None = None,
         reason: str | None = None,
     ) -> None:
+        if reason is None and option is not None and allowed is not None:
+            # a class with a reason of its own keeps it
+            reason = "not_allowed" if self.reason == "invalid_input" else None
         super().__init__(message, hint=hint, reason=reason)
         self.option = option
         self.options = _names(options, "options")
@@ -202,8 +206,10 @@ class ValidationError(KartografError):
 class UsageError(ValidationError):
     """Wrong use of a command.
 
-    An unknown command or flag, a missing positional argument, a value outside the
-    allowed choices.
+    An unknown command or flag, a flag given twice, a value outside the allowed
+    choices: ``reason`` says which (``unknown_command``, ``unknown_option``,
+    ``repeated_option``, ``wrong_type``, ``out_of_range``, ``not_allowed``,
+    ``exclusive_options``, else ``usage``).
 
     Raised by the parser of the command catalog (``parse_command``, the CLI in
     the ``--json`` mode). A subclass of ``ValidationError``: wrong use is
@@ -215,10 +221,13 @@ class UsageError(ValidationError):
         Catalog id of the command whose line was wrong (``elevation download``),
         when the line named one that the parser knows: ``error_report`` takes
         the example of the hint from it.
+    flag : str, optional
+        The flag as it is typed (``--vertical-crs``).
     """
 
     code = "validation_error"
     reason = "usage"
+    DETAIL_FIELDS = (*ValidationError.DETAIL_FIELDS, "flag")
     DEFAULT_HINT = message("errors.usage_default_hint")
 
     def __init__(
@@ -230,11 +239,19 @@ class UsageError(ValidationError):
         options: Sequence[str] | None = None,
         allowed: Sequence[str] | None = None,
         hint: str | None = None,
+        flag: str | None = None,
+        reason: str | None = None,
     ) -> None:
         super().__init__(
-            message, option=option, options=options, allowed=allowed, hint=hint
+            message,
+            option=option,
+            options=options,
+            allowed=allowed,
+            hint=hint,
+            reason=reason,
         )
         self.command = command
+        self.flag = flag
 
 
 class ParseError(ValidationError):
@@ -731,15 +748,19 @@ class NotFoundError(KartografError):
     """
     What a request names does not exist (ERR registry ``not_found``).
 
-    Raised by ``kartograf server`` for a route it does not have (``unknown_route``:
-    ``details.route`` is the path asked for). The library functions never raise it.
+    A file given to a call (``path_missing``: a geometry, a plan, a file of the store)
+    or, of ``kartograf server``, a route (``unknown_route``).
 
     Attributes
     ----------
     reason : str
-        ``unknown_route`` (``details.reason``).
+        ``path_missing`` or ``unknown_route`` (``details.reason``).
     route : str, optional
         The path of the request, without its query.
+    path : pathlib.Path, optional
+        The file that does not exist.
+    option : str, optional
+        The API argument that named the file (``geometry``).
 
     Examples
     --------
@@ -750,7 +771,7 @@ class NotFoundError(KartografError):
     """
 
     code = "not_found"
-    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("route",)
+    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "path", "route")
 
     def __init__(
         self,
@@ -758,10 +779,24 @@ class NotFoundError(KartografError):
         *,
         reason: str,
         route: str | None = None,
+        path: Path | None = None,
+        option: str | None = None,
         hint: str | None = None,
     ) -> None:
         super().__init__(message, hint=hint, reason=reason)
         self.route = route
+        self.path = path
+        self.option = option
+
+
+def missing_file(path: Path, option: str | None = None) -> NotFoundError:
+    """Return the error of a file given to a call that does not exist."""
+    return NotFoundError(
+        message("errors.path_missing", path=path),
+        reason="path_missing",
+        path=path,
+        option=option,
+    )
 
 
 class MethodNotAllowedError(KartografError):

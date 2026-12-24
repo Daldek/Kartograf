@@ -53,7 +53,7 @@ from kartograf.download.options import (
 )
 from kartograf.download.orto_cutout import ORTO_CUTOUT_CRS
 from kartograf.landcover.manager import LANDCOVER_PRODUCTS
-from kartograf.messages import LANGS, Message, fold, localize
+from kartograf.messages import LANGS, POLISH_LETTERS, Message, localize
 from kartograf.providers.pl.gugik_orto import (
     ORTO_KEY,
     cutout_resolution_labels,
@@ -102,13 +102,6 @@ def test_flag_none_is_api_only_and_argument_none_is_cli_only():
         "root",
         "output",
     )
-
-
-def test_positional_param_has_no_flag():
-    sheet = Param("sheet", "str", positional=True, metavar="GODLO")
-
-    assert sheet.cli_flag is None
-    assert sheet.api_argument == "sheet"
 
 
 def test_providers_are_called_late() -> None:
@@ -167,9 +160,6 @@ def test_required_needs_an_api_argument():
         {"name": "x", "kind": "str", "flag": None, "short": "-x"},
         {"name": "x", "kind": "str", "choices": True},
         {"name": "x", "kind": "str", "normalize": "title"},
-        {"name": "x", "kind": "str", "nargs": "*"},
-        {"name": "x", "kind": "str", "positional": True, "flag": "--x"},
-        {"name": "x", "kind": "str", "positional": True, "dest": "y"},
         {"name": "x", "kind": "str", "exclusive": "update", "flag": None},
         {"name": "x", "kind": "str", "accepts": ("pl1992",)},
         {"name": "sheet", "kind": "str", "accepts": ("pl1993",)},
@@ -242,7 +232,7 @@ def test_constraint_and_example_are_plain_data():
 
 
 def test_group_has_a_position_in_the_help_list():
-    plain = Group("elevation", "Wysokosci", "Dane wysokosciowe")
+    plain = Group("elevation", "Wysokości", "Dane wysokościowe")
     last = Group("cache", "Cache", "Cache metadanych", position=2)
 
     assert plain.position < last.position
@@ -317,15 +307,12 @@ def test_the_catalog_commands_take_only_the_command_to_describe_and_the_form_swi
     schema = _COMMAND_BY_ID["commands schema"]
     params = {p.name: p for p in schema.params}
 
-    assert [p.name for p in listing.params] == ["json", "lang"]
-    assert [p.name for p in schema.params] == ["command", "form", "json", "lang"]
+    assert [p.name for p in listing.params] == _GENERAL
+    assert [p.name for p in schema.params] == ["command", "form", *_GENERAL]
     assert resolve(params["command"].allowed) == _IDS  # every command, no copy
     assert callable(params["command"].allowed)
     assert (params["command"].required, params["command"].choices) == (True, False)
-    assert (params["command"].cli_flag, params["command"].positional) == (
-        "--command",
-        False,
-    )
+    assert params["command"].cli_flag == "--command"
     # the page of a form is asked for (ADR-063, J2): the default page stays short
     assert (params["form"].kind, params["form"].default) == ("flag", False)
     assert params["form"].cli_flag == "--form"
@@ -605,17 +592,22 @@ def _texts(command: Command) -> list[tuple[str, str]]:
     return texts
 
 
+_GENERAL = ["json", "lang", "verbose", "quiet"]
+
+
+def _plain(text: str, lang: str) -> bool:
+    """Whether a text has only ASCII and, a Polish one, the Polish letters."""
+    return all(c.isascii() or (lang == "pl" and c in POLISH_LETTERS) for c in text)
+
+
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
-def test_texts_are_ascii_on_a_terminal_in_both_languages(command):
-    """English is ASCII, Polish once its letters are folded (ADR-053 amendment 1)."""
+def test_english_texts_are_ascii_and_polish_ones_add_the_polish_letters(command):
     for where, text in _texts(command):
         for lang in LANGS:
-            assert localize(text, lang, folded=True).isascii(), (where, lang)
+            assert _plain(localize(text, lang), lang), (where, lang)
     for param in command.params:
         for lang in LANGS:
-            assert localize(param.metavar or "", lang, folded=True).isascii(), (
-                param.name
-            )
+            assert _plain(localize(param.metavar or "", lang), lang), param.name
 
 
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
@@ -723,15 +715,15 @@ def _has(command: Command, name: str) -> bool:
     return any(param.name == name for param in command.params)
 
 
-def test_group_texts_are_catalog_messages_and_ascii_on_a_terminal_in_both_languages():
+def test_group_texts_are_catalog_messages_in_both_languages():
     for group in _DECLARED.groups:
         for text in (group.summary, group.description):
             assert isinstance(text, Message), group.name
             for lang in LANGS:
-                assert localize(text, lang, folded=True).isascii(), group.name
+                assert _plain(localize(text, lang), lang), group.name
         for name, summary in resolve(group.products):
-            polish = localize(summary, "pl", folded=True)
-            assert name.isascii() and polish.isascii() and summary
+            polish = localize(summary, "pl")
+            assert name.isascii() and _plain(polish, "pl") and summary
 
 
 @pytest.mark.parametrize("command", _DECLARED.commands, ids=_IDS)
@@ -759,7 +751,7 @@ def test_every_allowed_value_has_a_polish_meaning(command):
             polish = localize(english, "pl")
             where = (command.id, param.name, value)
             assert isinstance(english, Message), where
-            assert polish and polish != english and fold(polish).isascii(), where
+            assert polish and polish != english and _plain(polish, "pl"), where
 
 
 def test_a_value_without_a_meaning_is_refused_and_a_pattern_gives_one():

@@ -102,11 +102,12 @@ def test_the_clients_keys_come_from_the_fixed_file_first(
         key: client.get(SERVER, headers=_bearer(key)).status_code
         for key in (FRONT, OTHER)
     }
-    credential = get_config().credentials[NAME]
+    credential = get_config().credentials[0]
 
     known = FRONT if "fixed" in places else OTHER
     assert statuses == {key: 200 if key == known else 401 for key in (FRONT, OTHER)}
-    assert (credential.state, credential.files) == ("present", FILES)
+    assert (credential.name, credential.state) == (NAME, "present")
+    assert credential.files == FILES
     assert credential.source == FILES[0 if "fixed" in places else 1]
     assert credential.hidden is (len(places) == 2)
     assert FRONT not in get_config().to_json()

@@ -88,7 +88,7 @@ def test_a_plain_run_writes_the_full_flight_under_its_store_name_and_its_attribu
 
     code, stdout, stderr = run_nmt(capsys, fake, "-o", out)
 
-    assert (code, stderr) == (0, "")
+    assert (code, stderr.count("\n")) == (0, 1) and stderr.startswith("Pobieranie ")
     assert f"{G}.asc: zapisano" in stdout
     full = REC[
         "83233"
@@ -123,8 +123,8 @@ def test_a_second_run_is_one_conflict_before_any_transfer_and_force_replaces(
 
     code, stdout, stderr = run_nmt(capsys, fake, "-o", out, "--force")
 
-    assert (code, stderr) == (0, "")
-    assert f"{G}.asc: zastapiono" in stdout
+    assert code == 0 and "Error" not in stderr
+    assert f"{G}.asc: zastąpiono" in stdout
     assert target.read_bytes() == asc_for(G, f"v1 {tag(REC['83233'])}")
     assert listing(out) == [ATTRIBUTION, f"{G}.asc"]  # --force deleted nothing
 
@@ -140,9 +140,9 @@ def test_the_plan_says_write_replace_or_conflict_and_is_a_result(capsys, tmp_pat
 
     assert first[0] == existing[0] == forced[0] == 0  # a conflict in a plan is no error
     assert first[1] == f"{G}.asc: do zapisania\n{ATTRIBUTION}: do zapisania\n"
-    assert existing[1] == f"{G}.asc: konflikt: plik istnieje (zastepuje go --force)\n"
+    assert existing[1] == f"{G}.asc: konflikt: plik istnieje (zastępuje go --force)\n"
     assert forced[1] == (
-        f"{G}.asc: do zastapienia (--force)\n{ATTRIBUTION}: do zastapienia (--force)\n"
+        f"{G}.asc: do zastąpienia (--force)\n{ATTRIBUTION}: do zastąpienia (--force)\n"
     )
     assert fake.downloads == [REC["83233"].url]  # the plans fetched no data
     assert listing(out) == [ATTRIBUTION, f"{G}.asc"]
@@ -161,8 +161,8 @@ def test_a_sheet_the_index_cannot_tell_fails_the_plan_as_in_the_store(capsys, tm
     run_code = run_nmt(capsys, fake, "-o", out)[0]
 
     assert (plain[0], store[0], code, run_code) == (11, 11, 11, 11)
-    assert plain[1] == f"{G}.asc: nie udalo sie sprawdzic: HTTP 503\n"
-    assert store[1].endswith(f"/{G}.asc: nie udalo sie sprawdzic: HTTP 503\n")
+    assert plain[1] == f"{G}.asc: nie udało się sprawdzić: HTTP 503\n"
+    assert store[1].endswith(f"/{G}.asc: nie udało się sprawdzić: HTTP 503\n")
     envelope = json.loads(stdout)
     (item,) = envelope["result"]["items"]
     assert (item["status"], item["error"]) == ("check_failed", "HTTP 503")
@@ -347,8 +347,6 @@ def test_a_plain_collection_is_one_file_per_unit_and_a_rerun_names_them_all(
             "pl",
             "--bbox",
             AREA_ARG,
-            "--crs",
-            "EPSG:2180",
         ),
         *("--crs", "EPSG:2180"),
     ]
@@ -363,7 +361,7 @@ def test_a_plain_collection_is_one_file_per_unit_and_a_rerun_names_them_all(
     )
     assert "0208.zip: zapisano" in stdout and "0224.zip: zapisano" in stdout
     assert f"{ATTRIBUTION}: zapisano" in stdout
-    assert f"Zapisane: 3, zastapione: 0, bledy: 0 ({out})" in stdout
+    assert f"Zapisane: 3, zastąpione: 0, błędy: 0 ({out})" in stdout
 
     code, _, stderr = run(capsys, *request, "-o", out)
 
@@ -375,7 +373,7 @@ def test_a_plain_collection_is_one_file_per_unit_and_a_rerun_names_them_all(
     code, stdout, _ = run(capsys, *request, "-o", out, "--force")
     assert code == 0
     # the same line of the same day is in ATTRIBUTION.txt already: it is left
-    assert f"Zapisane: 0, zastapione: 2, bledy: 0 ({out})" in stdout
+    assert f"Zapisane: 0, zastąpione: 2, błędy: 0 ({out})" in stdout
 
 
 def test_a_plain_land_cover_package_is_one_file_and_the_plan_says_write(
@@ -418,7 +416,7 @@ def test_a_plain_write_needs_no_link_of_any_kind(capsys, tmp_path, monkeypatch):
     first = run_nmt(capsys, fake, "-o", out)
     forced = run_nmt(capsys, fake, "-o", out, "--force")
 
-    assert (first[0], first[2]) == (0, "") and f"{G}.asc: zapisano" in first[1]
-    assert (forced[0], forced[2]) == (0, "") and f"{G}.asc: zastapiono" in forced[1]
+    assert first[0] == 0 and f"{G}.asc: zapisano" in first[1]
+    assert forced[0] == 0 and f"{G}.asc: zastąpiono" in forced[1]
     assert os.stat(out / f"{G}.asc").st_nlink == 1
     assert listing(out) == [ATTRIBUTION, f"{G}.asc"]

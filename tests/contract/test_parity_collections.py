@@ -325,7 +325,7 @@ def test_buildings_area_with_missing_powiat(tmp_path, monkeypatch):
     _same(run, statuses=["new"])
     assert [n.code for n in run.api_result.notices] == [UNIT_LIST]
     assert [f.unit for f in run.api_result.failed] == ["0224"]
-    polish = localize(run.api_result.failed[0].error, "pl", folded=True)
+    polish = localize(run.api_result.failed[0].error, "pl")
     assert f"Error: 0224: {polish}\n" in run.cli_stderr
 
 

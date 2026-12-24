@@ -83,7 +83,7 @@ def test_bdoo_area_layers(tmp_path, monkeypatch):
         CLASSES_ABSENT,
     ]
     assert run.cli_stdout.splitlines()[-1] == (
-        "Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, bledy: 0 "
+        "Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 "
         f"({run.cli_store})"
     )
 

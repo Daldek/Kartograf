@@ -11,10 +11,6 @@ MESSAGES = {
         "z --check",
     ),
     # ``download.area``.
-    "geometry_file_missing": Text(
-        "File not found: {filepath}",
-        "Brak pliku: {filepath}",
-    ),
     "geometry_layer_default": Text(
         "{name}: {available_count} layers, used the first '{choice_name}' (others: "
         "{other_layers}); for another layer: --layer NAME",

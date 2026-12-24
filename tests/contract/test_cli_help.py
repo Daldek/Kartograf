@@ -74,13 +74,13 @@ def test_help_example_is_a_valid_call(example, tmp_path):
 @pytest.mark.parametrize(
     ("sheet", "lines"),
     [
-        ("CTES96", ["Uklad:     SM5 (CZ)", "CRS:       EPSG:5514"]),
+        ("CTES96", ["Układ:     SM5 (CZ)", "CRS:       EPSG:5514"]),
         (
             "302_5550",
             [
-                "Uklad:     TM33 (CZ)",
+                "Układ:     TM33 (CZ)",
                 "CRS:       EPSG:3045",
-                "Zasieg:    302000,5550000,304000,5552000",
+                "Zasięg:    302000,5550000,304000,5552000",
             ],
         ),
         ("0510-D-11", ["(--sheet-system sjtsk)", "CRS:       EPSG:5514"]),
@@ -89,9 +89,9 @@ def test_help_example_is_a_valid_call(example, tmp_path):
 )
 def test_parse_describes_cz_sheet_codes(sheet, lines, capsys):
     """CZ sheet codes accepted by ``--sheet`` are recognised by ``parse``."""
-    assert main(["sheet", "parse", sheet]) == 0
+    assert main(["sheet", "parse", "--sheet", sheet]) == 0
     out = capsys.readouterr().out
-    assert out.startswith(f"Godlo:     {sheet}\n")
+    assert out.startswith(f"Godło:     {sheet}\n")
     assert all(line in out for line in lines)
 
 
@@ -101,7 +101,7 @@ def test_parse_describes_cz_sheet_codes(sheet, lines, capsys):
 def test_parse_names_the_commands_of_the_document_for_cz_codes(sheet, capsys):
     """The ``Komendy:`` line names the commands that take the code in ``--sheet``:
     the ones ``describe_sheet`` lists, no more and no fewer."""
-    assert main(["sheet", "parse", sheet]) == 0
+    assert main(["sheet", "parse", "--sheet", sheet]) == 0
     (line,) = [
         text
         for text in capsys.readouterr().out.splitlines()
@@ -115,21 +115,21 @@ def test_soil_list_layers_explains_depths_with_the_library_description(capsys):
     """The depth codes are introduced by the description the library gives them."""
     (description,) = set(soil_choices()["depth"].values())
     assert main(["soil", "list-layers"]) == 0
-    shown = localize(description, "pl", folded=True)
-    assert f"  Glebokosci ({shown}):\n    0-5cm\n" in capsys.readouterr().out
+    shown = localize(description, "pl")
+    assert f"  Głębokości ({shown}):\n    0-5cm\n" in capsys.readouterr().out
 
 
 def test_parse_cz_code_without_pl_hierarchy(capsys):
     """The PL sheet hierarchy flags are an input error for a CZ code."""
-    assert main(["sheet", "parse", "CTES96", "--children"]) == 2
-    assert "tylko godel PL" in capsys.readouterr().err
+    assert main(["sheet", "parse", "--sheet", "CTES96", "--children"]) == 2
+    assert "tylko godeł PL" in capsys.readouterr().err
 
 
 def test_parse_off_grid_tm33_tile_and_unknown_code(capsys):
-    assert main(["sheet", "parse", "303_5550"]) == 2
+    assert main(["sheet", "parse", "--sheet", "303_5550"]) == 2
     assert "TM33" in capsys.readouterr().err
-    assert main(["sheet", "parse", "XYZ"]) == 2
-    assert "Godla CZ: SM5" in capsys.readouterr().err
+    assert main(["sheet", "parse", "--sheet", "XYZ"]) == 2
+    assert "Godła CZ: SM5" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -141,7 +141,9 @@ def test_country_offers_only_countries_of_the_group(group, product, country, cap
     with pytest.raises(SystemExit) as exc:
         main([group, "download", "--product", product, "--country", country])
     assert exc.value.code == 2
-    assert f"invalid choice: '{country}'" in capsys.readouterr().err
+    assert (
+        f"--country: wartość '{country}' jest niedozwolona" in capsys.readouterr().err
+    )
 
 
 @pytest.mark.parametrize(
@@ -160,4 +162,4 @@ def test_root_help_names_the_store_directory_and_the_default(argv, directory, ca
         main([argv[0], argv[1], "--help"])
     help_text = " ".join(capsys.readouterr().out.split())
     expected = f"pliki w <KATALOG>/{directory}/..."
-    assert f"Katalog magazynu (domyslnie magazyn uzytkownika): {expected}" in help_text
+    assert f"Katalog magazynu (domyślnie magazyn użytkownika): {expected}" in help_text

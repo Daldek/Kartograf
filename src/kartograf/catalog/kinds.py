@@ -60,7 +60,8 @@ def parse_per_country(raw: str | None, flag: str) -> str | dict[str, str] | None
         key = key.strip().lower()
         if not sep or key not in COUNTRY_KEYS or not value.strip() or key in values:
             raise ValidationError(
-                message("kinds.invalid_value_give_one_value_every", flag=flag, raw=raw)
+                message("kinds.invalid_value_give_one_value_every", flag=flag, raw=raw),
+                reason="wrong_type",
             )
         values[key] = value.strip()
     return values
@@ -87,6 +88,7 @@ def parse_json_object(raw: str, name: str) -> dict[str, object]:
                 value=raw,
             ),
             option=name,
+            reason="wrong_type",
         )
     return value
 
@@ -117,7 +119,8 @@ def parse_bbox_arg(text: str, crs: str) -> BBox:
             "kinds.expected_4_comma_separated_values", parts_count=len(parts)
         )
         raise ValidationError(
-            message("kinds.invalid_bbox", reason=reason, bbox_expected=BBOX_EXPECTED)
+            message("kinds.invalid_bbox", reason=reason, bbox_expected=BBOX_EXPECTED),
+            reason="wrong_type",
         )
     values = []
     for part in parts:
@@ -241,6 +244,7 @@ def convert_arguments(
                     "kinds.unknown_option_options", name=name, kinds=", ".join(kinds)
                 ),
                 option=name,
+                reason="unknown_option",
             )
     given = {
         name: value
@@ -257,12 +261,14 @@ def convert_arguments(
                 message("kinds.option_bbox_needs_crs"),
                 option="crs",
                 options=("bbox", "crs"),
+                reason="missing_option",
             )
         if kind == "crs" and "bbox" not in given:
             raise ValidationError(
                 message("kinds.option_crs_needs_bbox"),
                 option="crs",
                 options=("bbox", "crs"),
+                reason="missing_option",
             )
         if not _valid_json(kind, value, given):
             raise ValidationError(
@@ -273,6 +279,7 @@ def convert_arguments(
                     value=value,
                 ),
                 option=name,
+                reason="wrong_type",
             )
         if kind == "bbox":
             x0, y0, x1, y1 = cast(Sequence[float], value)

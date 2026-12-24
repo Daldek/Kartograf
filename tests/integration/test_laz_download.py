@@ -47,6 +47,7 @@ from kartograf.providers.pl.gugik_laz import (
 )
 from kartograf.store import iter_store
 from kartograf.store_geometry import file_footprint
+from tests.support.command_lines import last_of_each
 from tests.support.interrupt_fakes import FirstThenTransfer
 
 LAZ_FIXTURES = Path(__file__).parent.parent / "fixtures" / "gugik_laz"
@@ -905,24 +906,22 @@ def _cli(tmp_path, *args, area: str = "w2"):
     session = wfs_session(area)
     with patch("kartograf.transport.http.make_gugik_session", return_value=session):
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *args,
-                "--product",
-                "laz",
-                "--root",
-                str(tmp_path),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--country",
+                    "auto",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *args,
+                    "--product",
+                    "laz",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                ]
+            )
         )
     return rc, session
 
@@ -938,7 +937,7 @@ class TestCliOnRealWfs:
             "83230_1743191_N-34-139-A-c-1-1-3-4.laz"
         ]
         # Info on stderr despite -q; full list of skipped tiles with the covering tile
-        assert "Info: pominieto 2 kafle LAZ" in err
+        assert "Info: pominięto 2 kafle LAZ" in err
         assert (
             "7.173.21.06.2 (2022, PL-2000:S7): pokryty przez "
             "N-34-139-A-c-1-1-3-4 (2025, PL-1992)"
@@ -1006,7 +1005,7 @@ class TestCliOnRealWfs:
         assert sorted(u.rsplit("_", 1)[-1] for u in downloaded_urls(session)) == [
             f"{tile}.laz" for tile in SHEET4_TILES
         ]
-        assert "pominieto" not in capsys.readouterr().err
+        assert "pominięto" not in capsys.readouterr().err
 
     def test_year_downloads_older_system_without_info(self, tmp_path, capsys):
         rc, session = _cli(tmp_path, *self.W2, "--country", "pl", "--year", "2022")
@@ -1014,7 +1013,7 @@ class TestCliOnRealWfs:
         assert [u.rsplit("/", 1)[-1] for u in downloaded_urls(session)] == [
             "77941_1396678_7.173.21.06.2.laz"
         ]
-        assert "Info: pominieto" not in capsys.readouterr().err
+        assert "Info: pominięto" not in capsys.readouterr().err
 
 
 def _las_header(min_x, min_y, max_x, max_y) -> bytes:
