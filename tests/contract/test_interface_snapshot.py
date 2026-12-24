@@ -6,8 +6,13 @@ differs, naming the files: write it again with ``uv run scripts/generate_interfa
 """
 
 import importlib.util
-from pathlib import Path
+import json
+from pathlib import Path, PureWindowsPath
 from types import ModuleType
+
+import pytest
+
+from kartograf import config
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -20,6 +25,36 @@ def _generator() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_the_directories_of_windows_become_placeholders(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Paths of a document have ``/``; data and state share one directory there."""
+    home = PureWindowsPath(r"C:\Users\x\AppData\Local\nogat\nogat")
+    values = {
+        "data_dir": home,
+        "cache_dir": home / "Cache",
+        "state_dir": home,
+        "root": home / "kartograf",
+    }
+    for key in ("data_dir", "cache_dir", "state_dir"):
+        monkeypatch.setattr(config, f"default_{key}", lambda key=key: values[key])
+    shown = {
+        key: {"value": path.as_posix(), "source": "default"}
+        for key, path in values.items()
+    }
+    generator = _generator()
+    monkeypatch.setattr(generator, "_run", lambda argv: json.dumps({"keys": shown}))
+
+    keys = generator._config(generator._reference())["keys"]
+
+    assert {key: entry["default"] for key, entry in keys.items()} == {
+        "data_dir": "<data_dir>",
+        "cache_dir": "<cache_dir>",
+        "state_dir": "<state_dir>",
+        "root": "<data_dir>/kartograf",
+    }
 
 
 def test_interface_snapshot_is_fresh() -> None:

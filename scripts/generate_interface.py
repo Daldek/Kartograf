@@ -146,16 +146,20 @@ def _routes(reference: ModuleType) -> dict[str, Any]:
 
 
 def _config(reference: ModuleType) -> dict[str, Any]:
-    """Read ``config show --json`` at its defaults, the directories as placeholders."""
+    """Read ``config show --json`` at its defaults, the directories as placeholders.
+
+    A document writes a path with ``/`` on every system, so the directories are given
+    in that form; ``str`` of a Windows path has backslashes and would match none.
+    """
     from kartograf import config
 
     snapshot: dict[str, Any] = reference.read_config(
         _run(["kartograf", "config", "show", "--json"]),
         "kartograf",
         placeholders={
-            "<data_dir>": str(config.default_data_dir()),
-            "<cache_dir>": str(config.default_cache_dir()),
-            "<state_dir>": str(config.default_state_dir()),
+            "<data_dir>": config.default_data_dir().as_posix(),
+            "<cache_dir>": config.default_cache_dir().as_posix(),
+            "<state_dir>": config.default_state_dir().as_posix(),
         },
     )
     return snapshot
