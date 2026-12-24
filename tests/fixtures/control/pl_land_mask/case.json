@@ -1,0 +1,38 @@
+{
+  "spec": "pl_land_mask",
+  "function": "kartograf.providers.pl.prg.LandMask.apply",
+  "source": {
+    "url": "https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries",
+    "retrieved": "2026-10-11",
+    "piece": "the answers of tests/fixtures/gugik_prg/land_mask_2026_10_11, whole (A00, W02, W03); the four cells hold the 0 the height service writes"
+  },
+  "arguments": {
+    "west": 0.0,
+    "north": 915000.0,
+    "cell_m": 320000.0,
+    "values": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "expected": {
+    "values": [
+      [
+        -9999.0,
+        -9999.0
+      ],
+      [
+        -9999.0,
+        0.0
+      ]
+    ],
+    "masked": 3,
+    "zero_on_land": 1
+  }
+}

@@ -9,6 +9,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
+  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
+  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
+  GDAL each have a smoke test. No result changes.
 - **BDOT10k of the whole of Poland in one command:
   `kartograf landcover download --product bdot10k --whole-country`
   ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),

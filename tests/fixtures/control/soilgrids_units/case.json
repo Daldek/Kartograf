@@ -1,0 +1,20 @@
+{
+  "spec": "soilgrids_units",
+  "function": "kartograf.providers.soilgrids.SoilUnits.to_extra",
+  "source": {
+    "url": "https://maps.isric.org/mapserv?map=/map/clay.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=clay_0-5cm_mean&FORMAT=image/tiff&SUBSET=long(14.60,14.72)&SUBSET=lat(53.78,53.84)&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326",
+    "retrieved": "2026-12-24",
+    "sha256": "e1a0d87909beb1b4959fda6fdb54c962fdc37ed7958fa90162f0c0e06c60b19e",
+    "piece": "clay in 0-5 cm of the cell in row 15, column 27: 189, which is 18.9 %"
+  },
+  "arguments": {
+    "property": "clay",
+    "value": 189
+  },
+  "expected": {
+    "mapped": "g/kg",
+    "conventional": "%",
+    "divisor": 10,
+    "value": 18.9
+  }
+}
