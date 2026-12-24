@@ -28,10 +28,11 @@ MESSAGES = {
         "pobierania i bez liczenia",
     ),
     "summary_description": Text(
-        "Add the HSG summary after the calculation: the share and area of the groups "
-        "A-D and of the cells without data.",
+        "Add the HSG summary: the area and share of the groups A-D (of the area with "
+        "data) and of `nodata` (of the whole area).",
         "Wypisz podsumowanie HSG po obliczeniu: udział i powierzchnia grup A-D oraz "
-        "brak danych",
+        "brak danych; udziały A-D odnoszą się do powierzchni z danymi, udział braku "
+        "danych do całego obszaru",
     ),
     "soil_download_summary": Text(
         "Download one SoilGrids layer (property, depth, statistic) for an area",

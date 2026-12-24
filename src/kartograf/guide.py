@@ -71,9 +71,9 @@ _PRINCIPLES: Final[tuple[str, ...]] = (
     "requires them, `{opt:resolution}` and `{opt:vertical_crs}`; choose an area "
     "by `{opt:sheet}`, `{opt:bbox}` or `{opt:geometry}`, or a unit or country "
     "file where the command offers it. With a bbox, set `{opt:bbox_crs}` when "
-    "it is not EPSG:2180 (the CLI default); for country-specific data, "
-    "`{opt:country}` is required with a bbox or geometry. A missing required "
-    "argument gives a hint.",
+    "it is not EPSG:2180 (the CLI default); `{opt:country}`, if the command has it "
+    "(`{cmd:landcover download}` has none), is required with a bbox or geometry. A "
+    "missing required argument gives a hint.",
     "**Absolute paths, outside the repository and /tmp:** `{opt:output_dir}` (CLI "
     "`-o`) writes plain files, `{opt:root}` (CLI `--root`) the versioned store, at "
     "most one; neither: the default store. A store never overwrites a version; a "

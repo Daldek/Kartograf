@@ -100,6 +100,19 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `kartograf gui serve` on Windows: the page opens whatever types the registry gives. Its scripts
   and styles are always `text/javascript` and `text/css`; where the registry has no script type for
   `.mjs`, the map's module came as `text/plain`, the browser refused it and the page stayed empty.
+- The guide for agents says where `country` is required with a bbox or geometry: in the commands that
+  have the option (`elevation download`); `landcover download` refuses it. The Polish help of
+  `sheet find --bbox-crs` gives its default, EPSG:2180, instead of „wymagany”, and the description of
+  `soil hsg --summary` says that the shares of A-D are of the area with data and the share of
+  `nodata` of the whole area.
+- `scripts/generate_interface.py` writes the same `interface/config.json` on Windows as elsewhere.
+
+### Documentation
+
+- [USAGE 7](USAGE.md#7-known-issues-and-limitations): about 20 % of the NMT 5 m sheets declared in
+  PL-EVRF2007-NH seem to hold PL-KRON86-NH heights, 0.14 to 0.18 m lower; what it means and how to
+  check one sheet. SCOPE and the catalog (`vertical_crs`) say that the vertical CRS of a sheet is the
+  declared one, which Kartograf does not verify. No height and no label changes.
 
 ## [0.14.0] - 2026-12-23
 

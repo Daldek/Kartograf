@@ -2626,7 +2626,7 @@
           "description": "Height system; required (omit for NMT 100 m: GUGiK declares none). One value must exist in every country of the task, or give {\"pl\": \"EVRF2007\", \"cz\": \"Bpv\"}. CZ LAZ: Bpv is SM5 files, EVRF2007 TM33 files (clouds are not transformed); CZ contours: Bpv, may be omitted.",
           "enum": [
             {
-              "meaning": "European Vertical Reference Frame 2007: the current PL height system (PL-EVRF2007-NH) and the native one of CZ TM33 files.",
+              "meaning": "European Vertical Reference Frame 2007: the current PL height system (PL-EVRF2007-NH, declared by GUGiK, not verified) and the native one of CZ TM33 files.",
               "value": "EVRF2007"
             },
             {
@@ -8428,7 +8428,7 @@
         },
         {
           "default": false,
-          "description": "Add the HSG summary after the calculation: the share and area of the groups A-D and of the cells without data.",
+          "description": "Add the HSG summary: the area and share of the groups A-D (of the area with data) and of `nodata` (of the whole area).",
           "name": "summary",
           "required": false,
           "type": "boolean"
