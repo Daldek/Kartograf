@@ -1874,7 +1874,7 @@
     },
     {
       "check": null,
-      "description": "Offline, read only: `nogat.toml` (path, whether it exists, why it cannot be used), each key (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) with its value and source, the credentials as set or missing (never the values) and the store directory with its size. Works with a broken `nogat.toml`.",
+      "description": "Offline, read only: `nogat.toml` (path, whether it exists, why it cannot be used), each key (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) with its value and source, where each credential comes from (never its value) and the store directory with its size. Works with a broken `nogat.toml`.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1888,7 +1888,15 @@
           "call": "kartograf config show --json",
           "result": {
             "credentials": {
-              "CLMS_CREDENTIALS": "missing"
+              "KARTOGRAF_FRONT_KEY": {
+                "files": [
+                  "keys/kartograf-front.key",
+                  "KARTOGRAF_FRONT_KEY_FILE"
+                ],
+                "hidden": false,
+                "source": null,
+                "state": "missing"
+              }
             },
             "keys": {
               "lang": {
@@ -1907,7 +1915,7 @@
       "function": "get_config",
       "i18n": {
         "pl": {
-          "description": "Pokaż ustawienia w mocy (bez sieci i bez zapisu): plik nogat.toml (ścieżka, czy istnieje, dlaczego nie da się go użyć), każdy klucz (root, data_dir, cache_dir, lang, debug) z wartością i źródłem (domyślnie, zmienna, plik), dane uwierzytelniające (CLMS_CREDENTIALS: ustawione albo brak, bez wartości) oraz katalog magazynu z rozmiarem (plik z wieloma dowiązaniami twardymi liczony raz). Działa też, gdy nogat.toml jest uszkodzony: inne komendy go odrzucają.",
+          "description": "Pokaż ustawienia w mocy (bez sieci i bez zapisu): plik nogat.toml (ścieżka, czy istnieje, dlaczego nie da się go użyć), każdy klucz (root, data_dir, cache_dir, lang, debug) z wartością i źródłem (domyślnie, zmienna, plik), skąd są dane uwierzytelniające (bez wartości) oraz katalog magazynu z rozmiarem (plik z wieloma dowiązaniami twardymi liczony raz). Działa też, gdy nogat.toml jest uszkodzony: inne komendy go odrzucają.",
           "rules": [],
           "summary": "Pokaż ustawienia użytkownika: wartość i źródło każdego klucza"
         }

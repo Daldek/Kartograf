@@ -82,11 +82,11 @@
     },
     {
       "name": "Config",
-      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: collections.abc.Mapping[str, Literal['present', 'missing']], store: kartograf.config.StoreInfo)"
+      "signature": "class (version: str, config_file: kartograf.config.ConfigFileInfo, keys: collections.abc.Mapping[str, kartograf.config.Setting], credentials: collections.abc.Mapping[str, kartograf.config.Credential], store: kartograf.config.StoreInfo)"
     },
     {
       "name": "ConfigError",
-      "signature": "class (message: str, *, option: str | None = None, path: pathlib.Path | None = None, value: str | None = None, allowed: collections.abc.Sequence[str] | None = None, hint: str | None = None)"
+      "signature": "class (message: str, *, option: str | None = None, path: pathlib.Path | None = None, value: str | None = None, allowed: collections.abc.Sequence[str] | None = None, hint: str | None = None, reason: str | None = None)"
     },
     {
       "name": "ConflictError",

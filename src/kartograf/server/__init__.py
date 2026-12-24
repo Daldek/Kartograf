@@ -15,10 +15,10 @@ language of ``Accept-Language`` (AGI-6.3, AGI-6.4), its limits per client (decis
 
 The modules: ``routes`` (the routes of the catalog), ``calls`` (a request as a call
 of the library, with the refusals and the limits), ``problems`` (the problem
-documents), ``openapi`` (the OpenAPI document), ``settings``, ``limits`` and
-``stats`` (the limits and the daily totals), ``app`` (the Starlette application),
-``serving`` (uvicorn with Nogat's logs) and ``nogat_logging`` (Nogat's reference
-module, copied byte for byte), beside ``nogat/``, the three files of Nogat's API page
-(kit 1.6.0, byte for byte). Only ``app`` and ``serving`` import Starlette or uvicorn
-(the extra ``server``).
+documents), ``openapi`` (the OpenAPI document), ``settings`` (the limits, the hosts
+and the clients' keys), ``stats`` (the daily totals), ``app`` (the Starlette
+application inside Tuga's layer), ``serving`` (uvicorn with Nogat's logs) and
+``nogat_logging`` (Nogat's reference module, copied byte for byte), beside
+``nogat/``, the three files of Nogat's API page (kit 1.6.0, byte for byte). Only
+``app`` and ``serving`` import Starlette or uvicorn (the extra ``server``).
 """

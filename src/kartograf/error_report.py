@@ -216,11 +216,11 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         12,
         "the MCP server refuses the call: a path outside its allowed directories "
         "(--allow-dir), or a write on a server that does not write (--allow-writes); "
-        "kartograf server refuses the run of a data command (writes_disabled), an "
-        "option with a path_role (path_option), a command it does not serve "
-        "(not_served), an option that asks a source again (force_option), a request "
-        "under a name that is not its own (invalid_host) and a POST of another "
-        "site's page (cross_site)",
+        "kartograf server refuses the run of a data command (writes_disabled, or "
+        "public_read_only to a client with a key), an option with a path_role "
+        "(path_option), a command it does not serve (not_served), an option that "
+        "asks a source again (force_option), a request under a name that is not its "
+        "own (invalid_host) and a POST of another site's page (cross_site)",
     ),
     ErrorCodeSpec(
         "NotFoundError",

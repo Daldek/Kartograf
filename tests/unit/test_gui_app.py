@@ -58,8 +58,9 @@ def _settings(tmp_path: Path, *, request_limit: int = 300) -> ServerSettings:
         search_max_sheets=25_000,
         request_limit=request_limit,
         request_window=60,
+        client_calls=2,
         trusted_proxies=("127.0.0.1",),
-        hosts=frozenset({"localhost", "testserver"}),
+        hosts=("testserver",),
         cache_path=tmp_path / "metadata.db",
         log_dir=tmp_path / "logs",
         stats_path=tmp_path / "stats.jsonl",
@@ -116,7 +117,7 @@ def test_gui_app_without_operator_serves_no_regulamin(tmp_path):
     ]
     assert (settings["apps"], settings["terms"]) == ({}, None)
     assert terms.status_code == 404
-    assert service["gui"] == "/"
+    assert service["gui"] == "../../"
     assert "terms" not in service
 
 

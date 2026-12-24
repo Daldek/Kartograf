@@ -7,7 +7,8 @@ ADR-056), the limits per client and the daily totals. ``prepare`` turns the opti
 of a route into a ``Call`` without network and without writing; the refusals of the
 server come first, each ``forbidden``: an option with a ``path_role`` (``path_option``;
 the inline form of a plan is its document), the run of a data command or an option
-of its run (``writes_disabled``), an input file of the line a call would plan
+of its run (``writes_disabled``; before all others the run a client with a key asks,
+``public_read_only``, AGI-6.13), an input file of the line a call would plan
 (``path_option``). The options are checked next (``validate_command``), so that a
 mistake costs no plan. The call is then the plan of a data command
 (``check_command(..., detached=True)``: a plain write into a directory that does not
@@ -25,8 +26,10 @@ availability``) is counted by the plan limit and has the same bound of requests;
 option that asks the source again (``FRESH_OPTION``) is ``forbidden``
 (``force_option``): the answers come through the index cache.
 
-``ServerState.turn`` gives a client ``CLIENT_CALLS`` calls that use the network or
-search sheets at a time; its further ones wait.
+``ServerState.turn`` gives a client ``client_calls`` calls that use the network or
+search sheets at a time; its further ones wait. A client is the one Tuga's layer
+counts (``caller(scope).client``): a key of the clients' file, or without one an IPv4
+address or an IPv6 /64 network.
 """
 
 import contextlib
@@ -36,6 +39,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 import anyio
+from tuga import Client, RateLimiter
 
 from kartograf.bounds import CallBounds, call_bounds
 from kartograf.cache.metadata import MetadataCache
@@ -55,12 +59,6 @@ from kartograf.exceptions import ForbiddenError, RateLimitedError, ValidationErr
 from kartograf.messages import message
 from kartograf.script import PLANNED_LINES, ScriptResult
 from kartograf.serialization import Document
-from kartograf.server.limits import (
-    RateLimiter,
-    client_address,
-    client_key,
-    networks,
-)
 from kartograf.server.routes import ServedCommand
 from kartograf.server.settings import ServerSettings
 from kartograf.server.stats import DailyStats
@@ -73,8 +71,6 @@ SEARCH_CALLS: Final = 2
 """At most this many searches of sheets (``SEARCH_GROUP``) run at once."""
 SEARCH_GROUP: Final = "sheet"
 """The group of the commands that search sheets."""
-CLIENT_CALLS: Final = 2
-"""Calls of one client that use the network or search sheets at a time; others wait."""
 CALL_SECONDS: Final = 900.0
 """How long after its start a call may still ask a source [s]."""
 ANSWER_MAX_BYTES: Final = 128 * 1024 * 1024
@@ -119,25 +115,22 @@ class ServerState:
             settings.request_limit, settings.request_window, clock
         )
         self.plans = RateLimiter(settings.plan_limit, settings.plan_window, clock)
-        self._trusted = networks(settings.trusted_proxies)
         # client -> [its turns, the calls that hold or wait for one]
-        self._turns: dict[str, tuple[anyio.Semaphore, int]] = {}
+        self._turns: dict[Client, tuple[anyio.Semaphore, int]] = {}
 
-    def client(self, peer: str | None, forwarded_for: str | None) -> str:
-        """Return the address of a client (AGI-6.9; ``limits.client_address``)."""
-        return client_address(peer, forwarded_for, self._trusted)
+    def hit_request(self, client: Client) -> None:
+        """Count a request of a client of the GUI (DEV-15.9).
 
-    def hit_request(self, address: str) -> None:
-        """Count a request of ``address`` (DEV-15.9).
+        The server without a page leaves this to Tuga's layer.
 
         Raises
         ------
         RateLimitedError
-            The client has made ``request_limit`` requests in its window
-            (``request_limit``).
+            The client has made ``request_limit`` requests in ``request_window``
+            seconds (``request_limit``).
         """
-        retry = self.requests.hit(address)
-        if retry is not None:
+        retry = self.requests.wait(client)
+        if retry:
             limit, window = self.settings.request_limit, self.settings.request_window
             raise RateLimitedError(
                 message(
@@ -149,16 +142,17 @@ class ServerState:
                 window_s=window,
             )
 
-    def hit_plan(self, address: str) -> None:
-        """Count a plan of ``address``, or a script that plans.
+    def hit_plan(self, client: Client) -> None:
+        """Count a plan of a client, or a script that plans.
 
         Raises
         ------
         RateLimitedError
-            The client has asked ``plan_limit`` plans in its window (``plan_limit``).
+            The client has asked ``plan_limit`` plans in ``plan_window`` seconds
+            (``plan_limit``).
         """
-        retry = self.plans.hit(address)
-        if retry is not None:
+        retry = self.plans.wait(client)
+        if retry:
             limit, window = self.settings.plan_limit, self.settings.plan_window
             raise RateLimitedError(
                 message("server.plan_limit", limit=limit, window=window, seconds=retry),
@@ -170,10 +164,11 @@ class ServerState:
             )
 
     @contextlib.asynccontextmanager
-    async def turn(self, address: str) -> AsyncIterator[None]:
-        """Give a call one of the ``CLIENT_CALLS`` turns of its client, or wait."""
-        client = client_key(address)
-        turns, calls = self._turns.get(client, (anyio.Semaphore(CLIENT_CALLS), 0))
+    async def turn(self, client: Client) -> AsyncIterator[None]:
+        """Give a call one of the ``client_calls`` turns of its client, or wait."""
+        turns, calls = self._turns.get(
+            client, (anyio.Semaphore(self.settings.client_calls), 0)
+        )
         self._turns[client] = (turns, calls + 1)
         try:
             async with turns:
@@ -285,6 +280,29 @@ def _bounded[T: Document](result: CommandResult[T], max_units: int) -> CommandRe
     return result
 
 
+def _refuse_run(
+    served: ServedCommand,
+    options: Mapping[str, object],
+    *,
+    check: bool,
+    state: ServerState,
+) -> None:
+    """Refuse the run of a data command, whose ``rest.key`` is true (AGI-6.8)."""
+    in_body = options.get(CHECK_OPTION)
+    if in_body is not None and not isinstance(in_body, bool):
+        raise ValidationError(
+            message("server.check_not_switch", value=in_body), option=CHECK_OPTION
+        )
+    if not (check or in_body is True):
+        front = state.settings.clients is not None
+        raise ForbiddenError(
+            message("server.writes_disabled", command=served.command.id),
+            option=CHECK_OPTION,
+            hint=message("server.writes_disabled_hint"),
+            reason="public_read_only" if front else "writes_disabled",
+        )
+
+
 def _plan_call(
     served: ServedCommand,
     options: Mapping[str, object],
@@ -302,18 +320,7 @@ def _plan_call(
                 hint=message("server.writes_disabled_hint"),
                 reason="writes_disabled",
             )
-    in_body = options.get(CHECK_OPTION)
-    if in_body is not None and not isinstance(in_body, bool):
-        raise ValidationError(
-            message("server.check_not_switch", value=in_body), option=CHECK_OPTION
-        )
-    if not (check or in_body is True):
-        raise ForbiddenError(
-            message("server.writes_disabled", command=command),
-            option=CHECK_OPTION,
-            hint=message("server.writes_disabled_hint"),
-            reason="writes_disabled",
-        )
+    _refuse_run(served, options, check=check, state=state)
     call_options = {k: v for k, v in options.items() if k != CHECK_OPTION}
     validate_command(command, call_options)
     max_units = state.settings.plan_max_units
@@ -454,11 +461,14 @@ def prepare(
     ------
     ForbiddenError
         An option with a ``path_role`` or an input file of a planned line
-        (``path_option``); the run of a data command or an option of its run
-        (``writes_disabled``); asking a source again (``force_option``).
+        (``path_option``); the run of a data command (``writes_disabled``,
+        ``public_read_only``) or an option of its run (``writes_disabled``); asking a
+        source again (``force_option``).
     ValidationError
         The options, as ``validate_command`` checks them.
     """
+    if served.plans and state.settings.clients is not None:
+        _refuse_run(served, options, check=check, state=state)  # whatever it asks
     _refuse_paths(served, options)
     if served.plans:
         return _plan_call(served, options, check=check, state=state)

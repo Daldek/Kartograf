@@ -13,7 +13,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
 - Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the maintainer's explicit approval: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
 - English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`, which folds the Polish letters to ASCII for the terminal (ADR-053 amendment 1); an f-string or a Polish literal outside the catalog is a defect.
-- Secrets only from environment variables. CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
+- A key comes from a key file, never from a variable that holds it (DEV-13.1): the keys of the server's clients, `keys/kartograf-front.key` or the file of `KARTOGRAF_FRONT_KEY_FILE`, are read with Tuga (`config.client_keys`). CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
 - Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`), the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`) and `interface/`, the snapshot of the public interfaces of Nogat AGI-4.5 (`uv run scripts/generate_interface.py`, with Nogat's `scripts/nogat_interface.py` copied byte for byte: never edit it). After a change of the catalog, the CLI, the server, the GUI's routes, `kartograf.__all__`, the settings, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
@@ -82,7 +82,9 @@ bounds.py          what one call of the server may use (sheets, requests, time);
 cache/  auth/      metadata cache (SQLite WAL); CLMS Auth Proxy
 mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGENTS.md, llms.txt
 server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,
-                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); nogat_logging.py is
+                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); keys, hosts, the request
+                   limit, /health and nogat-server/1 are Tuga's layer: what every server shares belongs there;
+                   nogat_logging.py is
                    Nogat's reference module, copied byte for byte: never edit it
 gui/               kartograf gui serve (extra gui): the page of plans and scripts (web/: ES modules, Nogat's kit
                    and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)

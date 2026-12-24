@@ -104,20 +104,6 @@ MESSAGES = {
         "--check.",
     ),
     # ``server.app``: the routes and the bodies.
-    "other_host": Text(
-        "this server does not answer at the name {host}",
-        "ten serwer nie odpowiada pod nazwą {host}",
-    ),
-    "other_host_hint": Text(
-        "Use its own address. The operator names it in [nogat] gui of nogat.toml or "
-        "in allowed_hosts (KARTOGRAF_ALLOWED_HOSTS).",
-        "Użyj jego adresu. Operator podaje go w [nogat] gui pliku nogat.toml albo w "
-        "allowed_hosts (KARTOGRAF_ALLOWED_HOSTS).",
-    ),
-    "cross_site": Text(
-        "a page of another site may not send this request",
-        "strona innej witryny nie może wysłać tego żądania",
-    ),
     "not_served": Text(
         "{command} works on the store, cache or settings of its own machine: kartograf "
         "server does not serve it",
@@ -156,12 +142,6 @@ MESSAGES = {
         "the body of the request is nested too deep",
         "treść żądania jest zbyt głęboko zagnieżdżona",
     ),
-    "body_not_json_type": Text(
-        "the body of POST {route} is JSON: send it with Content-Type: "
-        "application/json, not {given}",
-        "treść POST {route} to JSON: wyślij ją z Content-Type: application/json, nie "
-        "{given}",
-    ),
     "body_timeout": Text(
         "the body of the request did not arrive in {seconds} s",
         "treść żądania nie dotarła w {seconds} s",
@@ -191,14 +171,17 @@ MESSAGES = {
         "/api/v1/docs/, /health and the route of every command (rest of kartograf "
         "commands list). It runs no download, writes no data and takes no path from a "
         "client; its plans are plans of a plain write into a new directory. Needs the "
-        "extra server. Settings (limits, trusted proxies): kartograf config show.",
+        "extra server. With a file of its clients' keys (keys/kartograf-front.key, "
+        "else KARTOGRAF_FRONT_KEY_FILE) every request but /health needs one. Settings "
+        "(limits, hosts, trusted proxies): kartograf config show.",
         "Udostępnij katalog komend, plany i skrypty przez HTTP, tylko do odczytu "
         "(ADR-063): GET /api/v1/server, /api/v1/openapi.json, strona API "
         "/api/v1/docs/, /health i ścieżka każdej komendy (rest z kartograf commands "
         "list). Niczego nie pobiera, nie zapisuje danych i nie przyjmuje ścieżek od "
         "klienta; jego plany to plany zapisu zwykłych plików do nowego katalogu. "
-        "Wymaga dodatku server. Ustawienia (limity, zaufane proxy): kartograf config "
-        "show.",
+        "Wymaga dodatku server. Z plikiem kluczy klientów (keys/kartograf-front.key, "
+        "inaczej KARTOGRAF_FRONT_KEY_FILE) każde żądanie poza /health wymaga klucza. "
+        "Ustawienia (limity, nazwy hosta, zaufane proxy): kartograf config show.",
     ),
     "cli_host": Text(
         "address to listen on (default 127.0.0.1: this computer only; behind a proxy "
@@ -207,8 +190,10 @@ MESSAGES = {
         "i ustaw trusted_proxies)",
     ),
     "cli_port": Text(
-        "TCP port (default 8065; 0 takes a free one, named in the record start)",
-        "port TCP (domyślnie 8065; 0 bierze wolny, podany w rekordzie start)",
+        "TCP port (default: the setting port, 8065; 0 takes a free one, named in the "
+        "record start)",
+        "port TCP (domyślnie ustawienie port, 8065; 0 bierze wolny, podany w rekordzie "
+        "start)",
     ),
     "cli_port_invalid": Text(
         "{value} is no TCP port: a whole number from 0 to 65535",

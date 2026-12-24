@@ -21,15 +21,27 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lists the scales of PL-2000, as `SheetParser.SCALE_HIERARCHY` those of PL-1992
   ([USAGE 2](USAGE.md#2-python-library)).
 - **Bounds of one call of `kartograf server`, with settings
-  ([USAGE 8.8](USAGE.md#88-http-server)).** `search_max_sheets` (25000): the sheets of one
+  ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** `search_max_sheets` (25000): the sheets of one
   `sheet find`, of the `descendants` of `sheet parse` and of an availability report;
   `plan_max_requests` (2500): the requests of one plan or availability report to the sources. A plan
   whose area has more than twice `plan_max_units` sheets is refused before its first request.
 - **`allowed_hosts`: the names `kartograf server` and `kartograf gui serve` answer to.** They answer
-  at `localhost`, at any IP address, at the hosts of `[nogat.gui]` and at those of
-  `KARTOGRAF_ALLOWED_HOSTS`; at another name `403 forbidden` (`invalid_host`), but for `/health`.
-  **Before the upgrade:** a server reached under a name that `[nogat.gui]` does not give needs that
-  name in `KARTOGRAF_ALLOWED_HOSTS`.
+  at `localhost`, the loopback addresses, the address of `--host`, the hosts of `[nogat.gui]` and
+  those of `KARTOGRAF_ALLOWED_HOSTS`; at another name `403 forbidden` (`invalid_host`), but for
+  `/health`. **Before the upgrade:** a server reached under a name or an address that these do not
+  give, such as a container's name or the address behind `--host 0.0.0.0`, needs it in
+  `KARTOGRAF_ALLOWED_HOSTS`.
+- **The keys of the clients of `kartograf server`, for a front such as Latarnik (Nogat AGI-6.13,
+  [USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** With the file `keys/kartograf-front.key`
+  of nogat's configuration directory, or the one `KARTOGRAF_FRONT_KEY_FILE` names, every request but
+  `/health` needs `Authorization: Bearer <key>` (`401 unauthorized`, `front_key_missing`,
+  `front_key_invalid`). A client may have two keys during a change; each key has the request, plan
+  and call limits for itself, and no address is read. The run of a data command answers a client
+  with a key `403`, `public_read_only`. Without the file the server asks for no key, as before.
+- The settings `port` (8065), the port of `kartograf server` without `--port`, and `client_calls`
+  (2), the calls of one client that use the network or search sheets at a time.
+- `config show` lists `KARTOGRAF_FRONT_KEY`, and the OpenAPI document names the clients' key
+  (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every operation.
 
 ### Changed
 
@@ -55,6 +67,21 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `vertical_source` `converted`, no longer `native`.
 - `soil hsg` publishes its `computation_version`, 2, in `commands list`, `commands schema` and the
   result envelope (Nogat CMP-2.9).
+- **`kartograf server` and `kartograf gui serve` take Tuga's layer
+  ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), amendment 2), the code every
+  server of the ecosystem shares; Kartograf now depends on `tuga`.** For a client:
+  - `api` of `nogat-server/1` is `{"1": "../v1"}`, relative to the document, no longer `/api/v1`:
+    resolve it against the document's address. `gui`, without an address in `[nogat.gui]`, is
+    `../../`.
+  - `request_limit` counts every request but `/health` (of the GUI its API and HTML pages, as
+    before), and both limits hold for any window of their length, not for one that starts with the
+    first request. `details` of `429` with `request_limit` has `retry_after_s` alone.
+  - A write is also refused as `cross_site` for an `Origin` that is no host of the server.
+  - A path with a control character is `404`, and `GET /api/v1/server` counts no visitor.
+  - `trusted_proxies` takes `unix`, and no address with host bits after its network's
+    (`192.0.2.5/24`).
+- **`credentials` of `config show --json` gives an object for each credential**, `{state, files,
+  source, hidden}` (Nogat DEV-18.6), where it gave `present` or `missing`: read `state`.
 - `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,
   `content_type`), and one that a page of another site sends is `403 forbidden` (`cross_site`).
 - `kartograf server`: `elevation availability` counts by `plan_limit`, and its `force` is refused
@@ -62,7 +89,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `kartograf server`: a client of the limits is an IPv4 address or the /64 network of an IPv6 one. Of
   one client two calls that use the network or search sheets run at a time; its further ones wait.
 - The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
-  registry, `nogat_interface.py` and `nogat_logging.py` are those of standard 1.12 (Nogat `0d1305e`,
+  registry, `nogat_interface.py` and `nogat_logging.py` are those of standard 1.12 (Nogat `4b96261`,
   DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
   SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
   meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
