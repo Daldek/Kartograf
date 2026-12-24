@@ -13,6 +13,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
   checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
   GDAL each have a smoke test. No result changes.
+- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
+  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
+  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
+  amounts in g/kg. No result changes.
 - **BDOT10k of the whole of Poland in one command:
   `kartograf landcover download --product bdot10k --whole-country`
   ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),

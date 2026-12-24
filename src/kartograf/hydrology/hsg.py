@@ -134,26 +134,23 @@ def _texture_groups() -> dict[str, str]:
 
 TEXTURE_TO_HSG = _texture_groups()
 
+
+def _texture_conductivities() -> dict[str, float]:
+    """Read the saturated hydraulic conductivity of every texture class."""
+    table = resources.files("kartograf").joinpath("_data", "rawls_1982_ksat.csv")
+    return {
+        row["texture_class"]: float(row["ksat_cm_h"])
+        for row in csv.DictReader(table.read_text(encoding="utf-8").splitlines())
+    }
+
+
 # Saturated hydraulic conductivity of the USDA texture classes, cm/h: Rawls,
 # Brakensiek & Saxton (1982), "Estimation of soil water properties", Trans.
 # ASAE 25(5), Table 2 (``depth_rule="least-permeable"``, ADR-061). The table has
 # no ``silt`` class; it takes the value of ``silt_loam``, its neighbour of the same
 # group. The order of the values agrees with TEXTURE_TO_HSG: a lower Ksat never has
 # a milder group, so the least permeable layer has the strictest group.
-RAWLS_1982_KSAT_CM_H = {
-    "sand": 21.0,
-    "loamy_sand": 6.11,
-    "sandy_loam": 2.59,
-    "loam": 1.32,
-    "silt_loam": 0.68,
-    "silt": 0.68,
-    "sandy_clay_loam": 0.43,
-    "clay_loam": 0.23,
-    "silty_clay_loam": 0.15,
-    "sandy_clay": 0.12,
-    "silty_clay": 0.09,
-    "clay": 0.06,
-}
+RAWLS_1982_KSAT_CM_H = _texture_conductivities()
 # Sidecar ``extra.ksat`` of an HSG of a ``depth_rule``.
 _KSAT_SOURCE = "Rawls, Brakensiek & Saxton (1982), Ksat of the USDA texture classes"
 
@@ -227,19 +224,16 @@ _USDA_RULES: tuple[
 
 def classify_usda_texture(clay: float, sand: float, silt: float) -> str:
     """
-    Classify soil texture according to the USDA texture triangle.
-
-    Canonical USDA texture triangle (Soil Survey Manual), single rule list
-    shared with the vectorised variant.
+    Return the USDA texture class of clay, sand and silt amounts, spec usda_texture.
 
     Parameters
     ----------
     clay : float
-        Clay content in percent (0-100)
+        Clay amount, in any unit the three amounts share (percent, g/kg)
     sand : float
-        Sand content in percent (0-100)
+        Sand amount, in the same unit
     silt : float
-        Silt content in percent (0-100)
+        Silt amount, in the same unit
 
     Returns
     -------
@@ -248,9 +242,8 @@ def classify_usda_texture(clay: float, sand: float, silt: float) -> str:
 
     Notes
     -----
-    Inputs are normalised to sum to 100% before classification, so any
-    consistent unit works (e.g. g/kg).  Inputs summing to 0 (no data) return
-    "loam".
+    The rule list is that of `classify_usda_texture_array`. Amounts that sum to
+    zero are no soil and return "loam".
     """
     code = int(
         classify_usda_texture_array(
@@ -262,7 +255,7 @@ def classify_usda_texture(clay: float, sand: float, silt: float) -> str:
 
 def texture_to_hsg(texture_class: str) -> str:
     """
-    Map USDA texture class to Hydrologic Soil Group.
+    Return the Hydrologic Soil Group of a USDA texture class, spec texture_hsg.
 
     Parameters
     ----------
@@ -291,6 +284,11 @@ def texture_to_hsg(texture_class: str) -> str:
             allowed=tuple(TEXTURE_CLASSES),
         )
     return group
+
+
+def _texture_ksat(texture_class: str) -> float:
+    """Return the saturated conductivity of a USDA texture class, spec texture_ksat."""
+    return RAWLS_1982_KSAT_CM_H[texture_class]
 
 
 def classify_usda_texture_array(
@@ -410,7 +408,7 @@ def _least_permeable_hsg(
     is unknown there.
     """
     ksat_of = np.array(
-        [np.inf] + [RAWLS_1982_KSAT_CM_H[TEXTURE_NAMES[c]] for c in range(1, 13)]
+        [np.inf] + [_texture_ksat(TEXTURE_NAMES[c]) for c in range(1, 13)]
     )
     textures, gaps = [], []
     for (clay, sand, silt), tags in zip(layers, nodata, strict=True):

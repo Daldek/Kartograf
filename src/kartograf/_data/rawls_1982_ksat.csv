@@ -1,0 +1,13 @@
+texture_class,ksat_cm_h,source
+sand,21.0,"Rawls, Brakensiek and Saxton (1982), Table 2"
+loamy_sand,6.11,"Rawls, Brakensiek and Saxton (1982), Table 2"
+sandy_loam,2.59,"Rawls, Brakensiek and Saxton (1982), Table 2"
+loam,1.32,"Rawls, Brakensiek and Saxton (1982), Table 2"
+silt_loam,0.68,"Rawls, Brakensiek and Saxton (1982), Table 2"
+silt,0.68,"as silt_loam: Rawls, Brakensiek and Saxton (1982) have no silt"
+sandy_clay_loam,0.43,"Rawls, Brakensiek and Saxton (1982), Table 2"
+clay_loam,0.23,"Rawls, Brakensiek and Saxton (1982), Table 2"
+silty_clay_loam,0.15,"Rawls, Brakensiek and Saxton (1982), Table 2"
+sandy_clay,0.12,"Rawls, Brakensiek and Saxton (1982), Table 2"
+silty_clay,0.09,"Rawls, Brakensiek and Saxton (1982), Table 2"
+clay,0.06,"Rawls, Brakensiek and Saxton (1982), Table 2"
