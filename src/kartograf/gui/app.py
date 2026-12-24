@@ -20,6 +20,7 @@ one.
 
 import html
 import json
+import mimetypes
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -49,6 +50,13 @@ WEB_DIR: Final = Path(__file__).resolve().parent / "web"
 PAGES: Final = frozenset({"/", "/index.html", f"/{TERMS_URL}"})
 """The HTML pages a person opens: counted like the requests of the API."""
 _NO_CACHE: Final = {"Cache-Control": "no-cache"}
+_TYPES: Final = {
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".css": "text/css",
+}
+"""The types of the page's scripts and styles. ``mimetypes`` reads the registry on
+Windows, which may map them to ``text/plain``: a browser refuses such a module."""
 _PERMISSIONS: Final = ", ".join(
     f"{feature}=()"
     for feature in (
@@ -160,6 +168,8 @@ def _routes(site: GuiSite, web_dir: Path) -> list[BaseRoute]:
             return HTMLResponse(terms.page, headers=_NO_CACHE)
 
         routes.append(Route(f"/{TERMS_URL}", regulamin, methods=["GET"]))
+    for suffix, media_type in _TYPES.items():
+        mimetypes.add_type(media_type, suffix)
     routes.append(Mount("/", app=_WebFiles(directory=web_dir, html=True)))
     return routes
 

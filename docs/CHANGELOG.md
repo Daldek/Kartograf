@@ -5,6 +5,22 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.1] - 2026-12-24
+
+A patch for those who open Kartograf's page (`kartograf gui serve`) on Windows. The other
+commands, the library, the MCP server and `kartograf server` are as in 0.14.0.
+
+**After the upgrade:** start `kartograf gui serve` again. If the page is still empty, reload it
+without the browser's cache (Ctrl+F5). Nothing in the store or the settings changes.
+
+### Fixed
+
+- **`kartograf gui serve` on Windows: the page no longer stays empty.** On some Windows
+  installations the registry names no script type for `.mjs`, or a wrong one; the map's module then
+  came as `text/plain` and the browser refused it. This is so in every version with the page,
+  0.10.0 to 0.14.0. The page's scripts and styles are now always `text/javascript` and `text/css`,
+  whatever the registry says.
+
 ## [0.14.0] - 2026-12-23
 
 ### Added
@@ -5765,7 +5781,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Daldek/Kartograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Kartograf/compare/v0.11.0...v0.12.0
