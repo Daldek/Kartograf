@@ -207,25 +207,22 @@ def test_the_debug_flag_comes_from_the_file_as_a_boolean(tmp_path, monkeypatch):
     assert environment.debug() is True
 
 
-def test_credentials_come_from_the_environment_only(tmp_path, monkeypatch):
+def test_a_credential_in_the_settings_file_is_ignored_and_named(tmp_path, monkeypatch):
     write_config(
         tmp_path,
         monkeypatch,
-        '[kartograf]\nclms_credentials = "from-file"\nlang = "en"\nfoo = 2\n',
+        '[kartograf]\nclms_credentials = "from-file"\nfront_key = "x"\nfoo = 2\n',
     )
 
-    missing = get_config()
-    assert missing.credentials["CLMS_CREDENTIALS"].state == "missing"
-    assert [(item.key, item.reason) for item in missing.config_file.ignored] == [
+    report = get_config()
+
+    assert {c.state for c in report.credentials.values()} == {"missing"}
+    assert [(item.key, item.reason) for item in report.config_file.ignored] == [
         ("clms_credentials", "credential"),
+        ("front_key", "credential"),
         ("foo", "unknown"),
     ]
-
-    monkeypatch.setenv("CLMS_CREDENTIALS", "client:secret-from-env")
-    present = get_config()
-    assert present.credentials["CLMS_CREDENTIALS"].state == "present"
-    text = present.to_json()
-    assert "secret-from-env" not in text and "from-file" not in text
+    assert "from-file" not in report.to_json()
 
 
 def test_directories_stay_out_of_the_working_directory(

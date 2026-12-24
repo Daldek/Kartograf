@@ -49,8 +49,6 @@ def _state(report: Config) -> str:
 def _credential(credential: Credential) -> Message:
     """Return where a credential comes from, or where it is looked for."""
     if credential.source is None:
-        if not credential.files:
-            return message("cli.missing")
         return message("cli.credential_missing", files=", ".join(credential.files))
     if credential.hidden:
         return message(

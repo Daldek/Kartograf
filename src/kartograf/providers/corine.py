@@ -24,7 +24,8 @@ To configure credentials:
 1. Register at https://land.copernicus.eu
 2. Generate API credentials (JSON with client_id, private_key, token_uri,
    optionally user_id)
-3. Either set CLMS_CREDENTIALS as a JSON string in the environment
+3. Either keep the JSON in the key file ``keys/kartograf-clms-credentials.key`` of
+   nogat's configuration directory, or in the file CLMS_CREDENTIALS_FILE names
    (read by the kartograf.auth.proxy subprocess), or pass
    ``CorineProvider(clms_credentials={...})`` explicitly from library code.
 
@@ -34,7 +35,6 @@ them out of the main application process.
 
 import json
 import logging
-import os
 import time
 import warnings
 import xml.etree.ElementTree as ET
@@ -44,8 +44,15 @@ from urllib.parse import urlencode
 
 import requests
 
+from kartograf.bounds import bounded as called_by_server
+from kartograf.config import CLMS_CREDENTIALS, credential_source
 from kartograf.core.bbox import BBox
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    ConfigError,
+    DownloadError,
+    NoCoverageError,
+    ValidationError,
+)
 from kartograf.providers.base import LandCoverProvider
 from kartograf.sources.edition import Edition, edition_label
 
@@ -275,7 +282,7 @@ class CorineProvider(LandCoverProvider):
     >>> provider = CorineProvider()
     >>> provider.download_by_sheet("N-34-130-D", Path("./preview.png"), year=2018)
     >>>
-    >>> # Data mode (CLMS API - raw class codes, with CLMS_CREDENTIALS configured)
+    >>> # Data mode (CLMS API - raw class codes, with a key file)
     >>> provider = CorineProvider()
     >>> provider.download_by_bbox(bbox, Path("./data.tif"), year=2018)
     """
@@ -345,7 +352,7 @@ class CorineProvider(LandCoverProvider):
         clms_credentials : dict, optional
             CLMS OAuth2 credentials dict with client_id, private_key, token_uri.
             If provided, disables proxy mode and uses direct authentication.
-            For security, prefer using the auth proxy (credentials in Keychain).
+            For security, prefer using the auth proxy (credentials in a key file).
         use_proxy : bool, optional
             Use auth proxy for CLMS authentication (default: True).
             The proxy isolates credentials in a separate subprocess.
@@ -376,13 +383,25 @@ class CorineProvider(LandCoverProvider):
 
     @property
     def has_clms_token(self) -> bool:
-        """Return True if CLMS OAuth2 authentication is available."""
+        """Return True if CLMS OAuth2 authentication is available.
+
+        A call of ``kartograf server`` reads no key of the machine it runs on
+        (ADR-063 decision 8).
+
+        Raises
+        ------
+        ConfigError
+            ``CLMS_CREDENTIALS`` is set in the environment (DEV-13.1), or
+            ``CLMS_CREDENTIALS_FILE`` is blank.
+        """
         if self._clms_auth is not None:
             return True
-        if self._use_proxy:
+        if self._use_proxy and not called_by_server():
             try:
                 proxy = _get_auth_proxy()
                 return proxy.is_available()
+            except ConfigError:
+                raise
             except Exception:
                 return False
         return False
@@ -403,17 +422,15 @@ class CorineProvider(LandCoverProvider):
 
     @property
     def clms_credentials_problem(self) -> str | None:
-        """Return why ``CLMS_CREDENTIALS`` cannot be used, else ``None``.
+        """Return why the CLMS credentials cannot be used, else ``None``.
 
-        The problem is a text of the auth proxy - the one process that reads the
-        environment variable. ``None``: the variable is not set, credentials were
-        given to the provider or the proxy is not used.
+        The problem is a text of the auth proxy - the one process that reads the key
+        file. ``None``: there is no key file, credentials were given to the provider
+        or the proxy is not used.
         """
-        if (
-            self._clms_auth is not None
-            or not self._use_proxy
-            or not os.environ.get("CLMS_CREDENTIALS")
-        ):
+        if self._clms_auth is not None or not self._use_proxy or called_by_server():
+            return None
+        if credential_source(CLMS_CREDENTIALS).path is None:
             return None
         try:
             return _get_auth_proxy().credentials_problem()

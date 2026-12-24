@@ -24,6 +24,7 @@ from kartograf.messages import message
 __all__ = [
     "CallBounds",
     "answer_bounds",
+    "bounded",
     "call_bounds",
     "carried",
     "check_sheets",
@@ -90,6 +91,11 @@ _current = threading.local()
 
 def _bounds() -> CallBounds | None:
     return getattr(_current, "bounds", None)
+
+
+def bounded() -> bool:
+    """Say whether the current call is one ``kartograf server`` runs for others."""
+    return _bounds() is not None
 
 
 @contextmanager

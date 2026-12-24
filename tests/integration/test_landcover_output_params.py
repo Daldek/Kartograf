@@ -699,7 +699,7 @@ class TestCommandLevel:
             CORINE_PREVIEW,
             (
                 "CORINE 2018: WMS preview (styled PNG, not data; CLMS data requires "
-                "CLMS_CREDENTIALS)"
+                "the key file of CLMS_CREDENTIALS)"
             ),
         )
         assert area.notices == (expected,) and seen == [expected]

@@ -907,15 +907,17 @@ class TestCorineProviderInit:
         provider = CorineProvider(use_proxy=False)
         assert provider._use_proxy is False
 
-    def test_env_var_does_not_enable_direct_mode(self, monkeypatch):
-        """CLMS_CREDENTIALS in env does NOT enable direct mode (ADR-002).
+    def test_a_key_file_does_not_enable_direct_mode(self, monkeypatch, tmp_path):
+        """A key file of CLMS does NOT enable direct mode (ADR-002).
 
-        Credentials from env are consumed exclusively by the auth proxy subprocess
+        Its credentials are consumed exclusively by the auth proxy subprocess
         (kartograf.auth.proxy) - never by CorineProvider.__init__ directly. This
         pins that removing the dead get_clms_credentials()/Keychain block in
         corine.py (task 20 of the 0.7.0 audit) does not change this behaviour.
         """
-        monkeypatch.setenv("CLMS_CREDENTIALS", '{"client_id": "x"}')
+        path = tmp_path / "clms.json"
+        path.write_text('{"client_id": "x"}', encoding="utf-8")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", str(path))
         provider = CorineProvider()
         assert provider._use_proxy is True
         assert provider._clms_auth is None

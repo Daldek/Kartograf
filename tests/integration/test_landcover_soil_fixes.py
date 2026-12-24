@@ -17,7 +17,6 @@ import numpy as np
 import pytest
 
 from kartograf import download_landcover, download_soil
-from kartograf.auth.proxy import CLMSCredentials
 from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
@@ -160,7 +159,7 @@ def test_corine_year_error_lists_the_years_with_the_flag():
     assert error.value.option == "year"
 
 
-# --- CLMS_CREDENTIALS (P3-08) -----------------------------------------------
+# --- CLMS credentials (P3-08) -----------------------------------------------
 
 
 def test_unusable_clms_credentials_are_a_warning_naming_the_reason(tmp_path):
@@ -171,25 +170,12 @@ def test_unusable_clms_credentials_are_a_warning_naming_the_reason(tmp_path):
             CorineProvider,
             "clms_credentials_problem",
             new_callable=PropertyMock,
-            return_value="CLMS_CREDENTIALS nie jest poprawnym JSON (x)",
+            return_value="dane CLMS (x.key) nie sa poprawnym JSON (x)",
         ):
             manager._corine_preview({"year": year}, sink)
         (notice,) = sink.notices
         assert (notice.level, notice.code) == (level, "corine_preview")
-        assert ("nie jest poprawnym JSON" in notice.message) == (level == "warning")
-
-
-def test_proxy_names_why_the_variable_is_unusable(monkeypatch):
-    monkeypatch.setenv("CLMS_CREDENTIALS", "not json at all")
-    credentials = CLMSCredentials()
-    assert credentials.is_available is False
-    assert credentials.env_error is not None
-    assert "is not valid JSON" in credentials.env_error
-    assert "not json" not in credentials.env_error  # never the value
-    monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
-    assert "client_id and private_key" in (CLMSCredentials().env_error or "") or (
-        CLMSCredentials().is_available is False
-    )
+        assert ("nie sa poprawnym JSON" in notice.message) == (level == "warning")
 
 
 # --- SoilGrids (P2-3, P2-4, P3-06, P3-07) -----------------------------------

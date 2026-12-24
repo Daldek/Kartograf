@@ -23,7 +23,7 @@ each relation is recorded on both sides.
 | ADR | Title | Date | Status |
 |---|---|---|---|
 | [ADR-001](#adr-001-flat-layout-instead-of-src-layout) | Flat layout instead of src layout | 2026-01-17 | Accepted |
-| [ADR-002](#adr-002-auth-proxy-for-isolating-clms-credentials) | Auth Proxy for isolating CLMS credentials | 2026-01-18 | Accepted |
+| [ADR-002](#adr-002-auth-proxy-for-isolating-clms-credentials) | Auth Proxy for isolating CLMS credentials | 2026-01-18 | Accepted; amendment 1: the credentials from a key file, the logs of a server |
 | [ADR-003](#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths) | OpenData (ASC) vs WCS (GeoTIFF) — separating the NMT download paths | 2026-01-18 | Accepted — partly superseded by [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (bbox = WCS GeoTIFF; erratum 1) and [ADR-036](#adr-036-versioned-store) (`DownloadManager.download_bbox` removed; erratum 2) |
 | [ADR-004](#adr-004-evrf2007-as-the-default-vertical-crs) | EVRF2007 as the default vertical CRS | 2026-01-21 | Superseded in 0.8.0 — erratum 1 (vertical CRS required, no default value) |
 | [ADR-005](#adr-005-nmt-directory-structure-split-by-resolution) | NMT directory structure split by resolution | 2026-01-21 | Accepted — partly superseded by [ADR-013](#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m), and then [ADR-026](#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (implementation of the directory layout; erratum 1) |
@@ -126,6 +126,14 @@ each relation is recorded on both sides.
 **Decision:** Auth Proxy (option B). A separate process (`kartograf/auth/proxy.py`) launched as a subprocess. The main application communicates with the proxy over localhost HTTP. Credentials are retrieved from the macOS Keychain.
 
 **Consequences:** Safer — credentials do not leave the proxy process. More complex code (2 modules: proxy.py, client.py). Fallback to WMS (PNG) when credentials are missing.
+
+**Amendment 1 (2026-12-24, Nogat DEV-13.1, DEV-18.4, DEV-12.4):** the proxy reads the credentials from a key file,
+`keys/kartograf-clms-credentials.key` of nogat's configuration directory, else the file `CLMS_CREDENTIALS_FILE`
+names, and the macOS Keychain only without one. The variable `CLMS_CREDENTIALS`, which held them later, is an error
+while it is set. The main process learns the place of the file, never its content. The proxy keeps the logs of a
+server (`nogat-log/1`, without addresses). A call of `kartograf server` does not ask the proxy: a fixed file would
+otherwise give a visitor's plan the key of the server's account
+([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8).
 
 ---
 
@@ -2704,7 +2712,7 @@ specification):
   by default information, `--upgrade` downloads); a version with a different label
   (not from a release) is not comparable. HTTP headers of a channel without a signal
   (`none`) do not distinguish versions (the same content on another day = `unchanged`).
-- D31: the CORINE preview from WMS (without `CLMS_CREDENTIALS`, also 1990) is a separate
+- D31: the CORINE preview from WMS (without CLMS credentials, also 1990) is a separate
   product in the segment `eu_corine_<year>_preview` (WMS channel, `none`,
   date label) — never a version of a CLMS data file.
 - D32: `LandCoverManager` and `HSGCalculator` write exclusively to the store

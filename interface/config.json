@@ -1,6 +1,10 @@
 {
   "keys": {
     "CLMS_CREDENTIALS": {
+      "files": [
+        "keys/kartograf-clms-credentials.key",
+        "CLMS_CREDENTIALS_FILE"
+      ],
       "secret": true
     },
     "KARTOGRAF_FRONT_KEY": {

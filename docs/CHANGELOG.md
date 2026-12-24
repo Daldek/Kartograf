@@ -40,8 +40,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with a key `403`, `public_read_only`. Without the file the server asks for no key, as before.
 - The settings `port` (8065), the port of `kartograf server` without `--port`, and `client_calls`
   (2), the calls of one client that use the network or search sheets at a time.
-- `config show` lists `KARTOGRAF_FRONT_KEY`, and the OpenAPI document names the clients' key
-  (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every operation.
+- `config show` lists `KARTOGRAF_FRONT_KEY` beside `CLMS_CREDENTIALS`, and the OpenAPI document
+  names the clients' key (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every
+  operation.
 
 ### Changed
 
@@ -80,6 +81,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A path with a control character is `404`, and `GET /api/v1/server` counts no visitor.
   - `trusted_proxies` takes `unix`, and no address with host bits after its network's
     (`192.0.2.5/24`).
+- **The CLMS credentials, for CORINE as GeoTIFF, come from a key file (Nogat DEV-13.1,
+  [USAGE 6](USAGE.md#6-clms-api-configuration-corine-geotiff)):** first
+  `keys/kartograf-clms-credentials.key` of nogat's configuration directory, then the file
+  `CLMS_CREDENTIALS_FILE` names, on macOS else the Keychain as before. **Before the upgrade:** put the
+  JSON of `CLMS_CREDENTIALS` in one of the two files, mode `0600`, and unset the variable. While it is
+  set, a CORINE request of a year with CLMS data and `config show` stop (`validation_error`,
+  `credential_in_environment`). The Kartograf script of a CORINE line checks the same places.
+- A plan of `kartograf server` uses no CLMS credentials of its machine: CORINE is planned as the WMS
+  preview there.
+- The CLMS Auth Proxy keeps the logs of a Nogat server in `<state_dir>/kartograf/logs`, without the
+  client's address, which its request lines on stderr had.
 - **`credentials` of `config show --json` gives an object for each credential**, `{state, files,
   source, hidden}` (Nogat DEV-18.6), where it gave `present` or `missing`: read `state`.
 - `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,

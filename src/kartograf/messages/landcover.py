@@ -105,9 +105,9 @@ MESSAGES = {
     ),
     "corine_preview_notice": Text(
         "CORINE {year}: WMS preview (styled PNG, not data; CLMS data requires "
-        "CLMS_CREDENTIALS)",
+        "the key file of CLMS_CREDENTIALS)",
         "CORINE {year}: podgląd WMS (stylizowany PNG, nie dane; dane CLMS wymagają "
-        "CLMS_CREDENTIALS)",
+        "pliku klucza CLMS_CREDENTIALS)",
     ),
     "unsupported_provider_kind": Text(
         "LandCoverManager supports BDOT10k, CORINE and SoilGrids, not {name!r} (file "
