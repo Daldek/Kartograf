@@ -12,7 +12,11 @@ from kartograf.catalog.shared import (
 )
 from kartograf.catalog.spec import Command, Constraint, Example, Group, Param
 from kartograf.download.options import store_files
-from kartograf.hydrology.hsg import DEPTH_RULES, HSG_OUTPUT_FILES
+from kartograf.hydrology.hsg import (
+    DEPTH_RULES,
+    HSG_COMPUTATION_VERSION,
+    HSG_OUTPUT_FILES,
+)
 from kartograf.landcover.manager import soil_choices
 from kartograf.messages import message
 from kartograf.providers.soilgrids import SoilGridsProvider
@@ -248,6 +252,7 @@ COMMANDS = (
         errors=shared.DATA_ERRORS,
         family="data",
         core=True,
+        computation_version=HSG_COMPUTATION_VERSION,
     ),
     shared.list_sources_command("soil", lambda: ("soil",)),
     Command(

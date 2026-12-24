@@ -58,6 +58,27 @@ MESSAGES = {
         "No data: cells without input values (class 0)",
         "Brak danych: komórki bez wartości wejść (klasa 0)",
     ),
+    "no_true_area": Text(
+        "The areas of the HSG raster {path} cannot be given: {why}",
+        "Nie można podać powierzchni rastra HSG {path}: {why}",
+    ),
+    "area_no_crs": Text("it has no CRS", "raster nie ma układu współrzędnych"),
+    "area_not_placed": Text(
+        "its CRS ({crs}) does not say where on the Earth it lies",
+        "jego układ ({crs}) nie mówi, gdzie na Ziemi leży raster",
+    ),
+    "area_not_earth": Text(
+        "its CRS ({crs}) is not of the Earth",
+        "jego układ ({crs}) nie jest układem Ziemi",
+    ),
+    "area_rotated": Text(
+        "it is rotated in a geographic CRS ({crs})",
+        "raster jest obrócony w układzie geograficznym ({crs})",
+    ),
+    "area_outside_domain": Text(
+        "a part of it lies outside the domain of its projection ({crs})",
+        "jego część leży poza dziedziną odwzorowania ({crs})",
+    ),
     "pixel_m_not_positive": Text(
         "pixel_m must be positive (got {pixel_m})",
         "pixel_m musi być dodatni (podano {pixel_m})",

@@ -3525,9 +3525,11 @@ print(report.stale, report.files.get(godlo, ()))
   envelope in EPSG:2180; with `--sheet` the sheet frame), not the whole raster:
   the SoilGrids grid (250 m, EPSG:4326) extends beyond the area, so a cell at the
   edge counts by its share in the area, and the sum of areas is the area
-  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The cell
-  area is computed geodetically on the ellipsoid, not in square
-  degrees. The group percentage is the share **in the area with data**; the line
+  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The areas are true
+  areas on the ellipsoid of the raster's CRS in every projection
+  ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)), those of Hydrolog's `soil hsg-stats`;
+  a raster without a CRS of the Earth or beyond the domain of its projection is a
+  `NoTrueAreaError` (`data_error`, reason `no_true_area`). The group percentage is the share **in the area with data**; the line
   `Brak danych: <percent>% obszaru zadania (<ha> ha)` gives the part of the area
   without data (class 0: all inputs 0 or nodata). In the library
   `hsg_statistics(path)` reads the area from the sidecar `request` (a file without
@@ -3763,6 +3765,7 @@ of the library return it as `CommandResult` (`to_dict()` is the same document).
 | `result` | the domain document of the table below |
 | `items` | one entry per unit of a batch, `{id, status, code?, reason?, message?}`: `status` is `ok` or `failed`, a failed unit has the registry `code` of its failure (`reason` where the code is not precise enough); `[]` for a command with no batch |
 | `notices` | `{level, code, message, i18n?}` of the run (the notices of `result`); `i18n` is `{"pl": …}`, the Polish text of a catalog message ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) amendment 1) |
+| `computation_version` | the version of what the command computes, raised whenever its result for the same input can change (CMP-2.9); only `soil hsg` has one, the other commands have no key |
 
 `status` follows the verdict `ok` of the domain document: `ok` when it is true (or the
 document has no verdict), `partial` when it is false and a unit succeeded, `failed` when
@@ -3994,6 +3997,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --max-year) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
+| `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
@@ -4128,7 +4132,7 @@ of the command (that is `validate_command`, 8.5, or the command with `--check`);
 `groups` (`name`, `summary`, `products`: the product names) and `commands` (`name` =
 `<group> <command>`, `operation_id` = `kartograf_<group>_<command>`, `summary`, `families`,
 `read_only`, `check`: the command that plans this command without effects, that is, itself with the option
-`check`, or `null`; `effects` and `rest`, as in the schema of the command).
+`check`, or `null`; `effects`, `rest` and `computation_version`, as in the schema of the command).
 
 **The schema** (`kartograf-commands/1`, the Nogat schema `schemas/nogat/commands-1.schema.json`; up to
 about 17 thousand characters of compact JSON, the CLI prints it indented) carries one command: `name`,
@@ -4138,7 +4142,7 @@ the main limitation), `options`, `result` (`schema` and `cardinality`: `single`,
 `idempotent`, `network`, `destructive`), `check`, `rest`, `families` (the MCP tool families; `core` is the
 main tasks), `one_of`, `rules`, `examples` (`call` = the full CLI command, `result` = an excerpt of the result,
 `title`), `errors` (codes of the error registry, 8.3) and `i18n.pl` (the Polish `summary`, `description`,
-`rules`). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
+`rules`) and, for `soil hsg` alone, `computation_version` (8.1). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
 path `/api/v1/<group>/<command>`, `POST` with `key` true for a data command (the server plans it and runs
 nothing), `POST` for a read-only command that takes an object, `GET` for another read-only command, `null`
 for the commands of `store`, `cache`, `config` and `gui` and for a command that writes. `one_of` is the

@@ -504,6 +504,7 @@ kartograf/
 │                        # code data_error) — a grid of another cell size than its record;
 │                        # ReleaseLayoutError(.version, .record, .url, .member; code data_error) —
 │                        # the ZIP of a release differs from the registry (CAMELS-PL, ADR-062);
+│                        # NoTrueAreaError(.path; code data_error) — an HSG raster without areas;
 │                        # CacheError; ConflictError(.path, .paths; code conflict) — the target
 │                        # forbids the write; StoreUnavailableError(.path) — a store layout without
 │                        # its marker; InvalidLayoutError(.path, .problems; code data_error) — not
@@ -852,6 +853,7 @@ kartograf/
 │                        # clay/sand/silt (D33, reused; one depth or the least permeable layer
 │                        # of 0-100 cm, ADR-061), USDA classification -> HSG,
 │                        # hsg_from_rasters
+├── hydrology/areas.py   # true areas of raster cells and their shares inside an area (ADR-068)
 ├── auth/                # proxy.py (subprocess isolating CLMS credentials), client.py
 │                        # (AuthProxyClient — singleton, starts the proxy itself)
 └── cli/                 # Only flag translation and result printing (Z1, Z8; ADR-037, ADR-046):
@@ -2170,7 +2172,7 @@ schema, and that every `result_schema` of the catalog is in the registry.
 |---|---|---|---|
 | `kartograf-download/1` | `DataReport`, `CollectionReport`, `LandCoverReport`, `SoilReport`, `HsgReport` | `download.data`, `download.collections`, `landcover.manager`, `hydrology.hsg` | `mode, root, output_dir, files, raw, inputs, failed, skipped, stale, superseded, summary, notices, ok, attribution, terms_notice` |
 | `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, notices, ok, sources, attribution, terms_notice` |
-| `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices` |
+| `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices`, `computation_version` where the command declares one |
 | `kartograf-availability/1` | `AvailabilityReport` | `download.availability` | `request, checked_at, areas, combinations, failed, notices, ok` |
 | `kartograf-sheet/1` | `SheetInfo` | `sheet_info` | `sheet, system, country, sheet_system, scale, components, zone, crs, bounds, commands, hierarchy, children, descendants` |
 | `kartograf-sheets/1` | `SheetList` | `sheet_info` | `request, sheets, count` |
@@ -3768,8 +3770,9 @@ reuse compares the 15 input sha256 values, and `extra` adds `depth` `0-100cm`, `
 `hsg_statistics(path)` (`soil hsg --summary`) computes the `request` area of the
 sidecar (bbox or sheet frame; without it the whole raster): the outline of the area
 converted to the raster CRS is rasterised on a grid 10 x denser, so a
-SoilGrids cell at the edge counts by its share in the area (cell areas
-geodesic for EPSG:4326); groups `A`-`D` and `nodata` sum to the
+SoilGrids cell at the edge counts by its share in the area; the cell areas are true
+areas on the ellipsoid in every projection (`hydrology/areas.py`, [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md): the method of Hydrolog's
+`soil hsg-stats`, compared with its numbers by `tests/unit/test_hsg_areas.py`), or a `NoTrueAreaError`; groups `A`-`D` and `nodata` sum to the
 area, `percent` of the groups = share of the area with data, `nodata.percent` =
 share of the area; group descriptions `HSG_DESCRIPTIONS` (English; the CLI prints them in its language).
 `check_hsg(...)` = 3 `landcover` entries (15 with `depth_rule`) + an `hsg` entry

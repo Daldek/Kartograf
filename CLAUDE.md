@@ -74,7 +74,7 @@ transport/         engines shared by products: http.py, unit_package, feature_bb
 transform/         pinned CRS transforms (crs.py), GeoPackage writer, raster warp
 core/              sheet parsers (PL-1992, PL-2000, CZ), bbox, geometry
 landcover/         BDOT10k, CORINE and SoilGrids orchestration
-hydrology/         hsg.py: hydrologic soil groups from SoilGrids
+hydrology/         hsg.py: hydrologic soil groups from SoilGrids; areas.py: true areas of raster cells
 store.py           read API of the store (iter_store, read_sidecar, ...); store_*.py documents
 stored_command.py  command_for_file: the command that selects a stored file again (KB-6)
 script.py          generate_script: the bash/PowerShell script of a data command (ADR-063 decision 5)

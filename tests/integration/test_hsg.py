@@ -845,8 +845,10 @@ class TestHSGCalculatorCalculateFull:
 
         assert stats["B"]["percent"] == 100.0 and stats["B"]["count"] == 2
         assert stats["nodata"]["count"] == 6
-        assert stats["nodata"]["percent"] == 75.0
-        assert stats["nodata"]["area_ha"] == pytest.approx(3 * stats["B"]["area_ha"])
+        assert stats["nodata"]["percent"] == pytest.approx(75.0, rel=1e-4)
+        assert stats["nodata"]["area_ha"] == pytest.approx(
+            3 * stats["B"]["area_ha"], rel=1e-4
+        )
 
     def test_hsg_statistics_geographic_crs_area_in_hectares(self, tmp_path):
         """EPSG:4326 rasters get geodetic areas, not square degrees."""
@@ -873,19 +875,6 @@ class TestHSGCalculatorCalculateFull:
         assert stats["B"]["area_ha"] == pytest.approx(expected_ha, rel=0.02)
         assert stats["B"]["percent"] == 100.0
 
-    def test_hsg_statistics_projected_crs_unchanged(self, tmp_path):
-        """Metric CRS keeps the plain width*height cell area."""
-
-        # 2x2 raster over 10x10 km -> 5x5 km cells = 2500 ha each
-        data = np.array([[1, 1], [2, 3]], dtype=np.uint8)
-        hsg_path = tmp_path / "hsg_2180.tif"
-        _create_test_raster(hsg_path, data)
-
-        stats = hsg_statistics(hsg_path)
-
-        assert stats["A"]["area_ha"] == pytest.approx(5000.0)
-        assert stats["B"]["area_ha"] == pytest.approx(2500.0)
-
     def test_hsg_statistics_count_request_area_only(self, tmp_path):
         """The sidecar request bbox is the area: cells count with their share
         inside it, the areas add up to the bbox, nodata is a share of it."""
@@ -900,16 +889,18 @@ class TestHSGCalculatorCalculateFull:
         hsg_path = tmp_path / "hsg.tif"
         transform = from_origin(450000, 550400, 100, 100)
         _create_test_raster(hsg_path, data, transform=transform)
-        # 300 x 300 m = 9 ha, cutting every edge cell in half
+        # 300 x 300 m = 9 ha in the plane, cutting every edge cell in half; the true
+        # areas are 1.0014 of the plane's there (the scale of EPSG:2180 is 0.9993)
         request = {"bbox": [450050, 550050, 450350, 550350], "bbox_crs": "EPSG:2180"}
         Path(f"{hsg_path}.meta.json").write_text(json.dumps({"request": request}))
 
         stats = hsg_statistics(hsg_path)
 
-        assert stats["nodata"]["area_ha"] == pytest.approx(1.5)  # 50 x 300 m
-        assert stats["A"]["area_ha"] == pytest.approx(0.25)  # 50 x 50 m
-        assert stats["B"]["area_ha"] == pytest.approx(7.25)
-        assert sum(s["area_ha"] for s in stats.values()) == pytest.approx(9.0)
+        total = sum(s["area_ha"] for s in stats.values())
+        assert total == pytest.approx(9.0 * 1.0014, rel=1e-4)
+        assert stats["nodata"]["area_ha"] == pytest.approx(total * 1.5 / 9)  # 50 x 300
+        assert stats["A"]["area_ha"] == pytest.approx(total * 0.25 / 9)  # 50 x 50 m
+        assert stats["B"]["area_ha"] == pytest.approx(total * 7.25 / 9)
         assert stats["nodata"]["percent"] == pytest.approx(100 / 6)
         assert stats["A"]["percent"] == pytest.approx(2500 / 75000 * 100)
         assert (stats["A"]["count"], stats["B"]["count"]) == (1, 11)

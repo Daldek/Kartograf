@@ -33,6 +33,15 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`hsg_statistics` (`soil hsg --summary`) gives true areas on the ellipsoid of the raster's CRS
+  in every projection
+  ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)).** The areas of a projected raster
+  were those of its plane: 0.06 to 0.08 % off in EPSG:2180, 2.5 times too large in EPSG:3857. The
+  areas of a SoilGrids raster (EPSG:4326) stay as they were. They agree with Hydrolog's
+  `soil hsg-stats`. A raster without a CRS of the Earth, or beyond the domain of its projection, is
+  a `NoTrueAreaError` (`data_error`, reason `no_true_area`); one without a CRS had plane areas.
+- `soil hsg` publishes its `computation_version`, 2, in `commands list`, `commands schema` and the
+  result envelope (Nogat CMP-2.9).
 - `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,
   `content_type`), and one that a page of another site sends is `403 forbidden` (`cross_site`).
 - `kartograf server`: `elevation availability` counts by `plan_limit`, and its `force` is refused

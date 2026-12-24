@@ -392,6 +392,10 @@ class Command:
         The command is in the ``core`` family (at most ``CORE_MAX`` of them).
     cardinality : {"single", "bounded", "unbounded"}
         How many documents the result of one call has (AGI-2.2).
+    computation_version : int, optional
+        The version of what the command computes, from 1, raised whenever its result
+        for the same input can change (CMP-2.9); ``None``: no version is published
+        (a command that only fetches or lists).
     """
 
     id: str
@@ -413,6 +417,7 @@ class Command:
     family: Family | None = None
     core: bool = False
     cardinality: Cardinality = "single"
+    computation_version: int | None = None
 
     def __post_init__(self) -> None:
         """Check the command declaration."""

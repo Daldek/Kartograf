@@ -1850,6 +1850,7 @@ from kartograf import (
     YearRangeError,
     ResolutionMismatchError,
     ReleaseLayoutError,
+    NoTrueAreaError,
     CacheError,
     InvalidSidecarError,
     InvalidLayoutError,

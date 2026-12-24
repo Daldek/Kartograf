@@ -20,6 +20,7 @@ Reference:
 import contextlib
 import copy
 import logging
+import math
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -55,8 +56,6 @@ from kartograf.output import (
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
-    from rasterio.io import DatasetReader
-
     from kartograf.cache.metadata import MetadataCache
     from kartograf.core.bbox import BBox
     from kartograf.download.fetch import FileSlot, UpdateMode, VersionedFile
@@ -101,9 +100,13 @@ HSG_DESCRIPTIONS = {
     "C": message("hydrology.class_c"),
     "D": message("hydrology.class_d"),
 }
-# Statistics area: each cell split into _SUBCELLS x _SUBCELLS parts to
-# measure its share inside the request area (precision 1 % of a cell).
-_SUBCELLS = 10
+# ``computation_version`` of ``soil hsg`` (CMP-2.9), raised whenever the raster or its
+# statistics can change for the same inputs. 1: every release up to 0.14.0, which
+# recorded none; 2: true areas in every projection (ADR-068).
+HSG_COMPUTATION_VERSION = 2
+
+# Cells ``hsg_statistics`` reads at a time.
+_MAX_BLOCK_CELLS = 4_000_000
 
 # Mapping from USDA texture class to HSG
 # Based on USDA-NRCS guidelines
@@ -358,41 +361,6 @@ def texture_to_hsg_array(texture: np.ndarray) -> np.ndarray:
 
     result: np.ndarray = mapping[texture]
     return result
-
-
-def _geographic_row_cell_areas(src: "DatasetReader") -> np.ndarray:
-    """
-    Geodetic area (m2) of one cell in every row of a geographic raster.
-
-    For a CRS in degrees the affine determinant is square degrees, not square
-    metres.  Cell area on the ellipsoid depends on latitude only (all cells in
-    a row are congruent), so one polygon per row is enough.
-
-    Parameters
-    ----------
-    src : rasterio.DatasetReader
-        Open raster whose CRS is geographic.
-
-    Returns
-    -------
-    np.ndarray
-        Array of shape (height,) with the area in m2 of a single cell in
-        each row, top row first.
-    """
-    from pyproj import Geod
-
-    geod = Geod(ellps="WGS84")
-    areas = np.empty(src.height, dtype=np.float64)
-
-    for row in range(src.height):
-        lon0, top = src.transform * (0, row)
-        lon1, bottom = src.transform * (1, row + 1)
-        area, _ = geod.polygon_area_perimeter(
-            [lon0, lon1, lon1, lon0], [bottom, bottom, top, top]
-        )
-        areas[row] = abs(area)
-
-    return areas
 
 
 def _classify_hsg(
@@ -1437,56 +1405,68 @@ def hsg_statistics(hsg_path: str | Path) -> dict[str, Any]:
 
     Notes
     -----
-    Areas are in square metres / hectares regardless of the raster CRS:
-    for a geographic CRS (SoilGrids output is EPSG:4326) cell areas are
-    computed geodetically per raster row, not from the affine
-    determinant, which would give square degrees.
+    Areas are true areas, on the ellipsoid of the raster's CRS, whatever its
+    projection (``kartograf.hydrology.areas``, ADR-068), the ones Hydrolog's
+    ``soil hsg-stats`` gives for the same raster and area.
+
+    Raises
+    ------
+    NoTrueAreaError
+        The cells have no true area: no CRS, one that does not place the raster on
+        the Earth, or a raster beyond the domain of its projection.
     """
     import rasterio
 
-    area = _request_area(Path(hsg_path))
-    with rasterio.open(hsg_path) as src:
-        hsg = src.read(1)
-        if src.crs is not None and src.crs.is_geographic:
-            # transform[0]*transform[4] would be square DEGREES here
-            row_area = _geographic_row_cell_areas(src)
+    from kartograf.hydrology.areas import area_shares, cell_areas
+
+    path = Path(hsg_path)
+    area = _request_area(path)
+    codes = (0, *HSG_VALUES.values())
+    counts = dict.fromkeys(codes, 0)
+    parts: dict[int, list[float]] = {code: [] for code in codes}
+    with rasterio.open(path) as src:
+        if area is None:
+            window, shares = (0, src.height, 0, src.width), None
         else:
-            row_area = np.full(
-                src.height, abs(src.transform[0] * src.transform[4])
-            )  # m²
-        share = (
-            np.ones(hsg.shape)
-            if area is None or src.crs is None
-            else _area_shares(src, area)
-        )
+            window, shares = area_shares(src, area, path)
+        first_row, last_row, first_col, last_col = window
+        cells_m2 = cell_areas(src, window, path)
+        block_rows = max(1, _MAX_BLOCK_CELLS // max(1, last_col - first_col))
+        for start in range(first_row, last_row, block_rows):
+            stop = min(start + block_rows, last_row)
+            hsg = src.read(1, window=((start, stop), (first_col, last_col)))
+            areas_m2 = np.broadcast_to(cells_m2(start, stop), hsg.shape)
+            inside = None
+            if shares is not None:
+                share = shares[start - first_row : stop - first_row]
+                areas_m2 = areas_m2 * share
+                inside = share > 0
+            for code in codes:
+                cells = hsg == code
+                if inside is not None:
+                    cells &= inside
+                counts[code] += int(np.count_nonzero(cells))
+                parts[code].append(float(np.sum(areas_m2, where=cells)))
+    sums_m2 = {code: math.fsum(values) for code, values in parts.items()}
+    valid_m2 = math.fsum(sums_m2[code] for code in HSG_VALUES.values())
+    total_m2 = valid_m2 + sums_m2[0]
 
-    # m2 of every cell inside the area; group shares of the area with data,
-    # the cells without data (0) get their own entry (share of the area)
-    cell_m2 = share * row_area[:, None]
-    total_m2 = float(np.sum(cell_m2))
-    valid_m2 = float(np.sum(cell_m2[hsg > 0]))
-    stats = {}
-
-    for name, value in HSG_VALUES.items():
-        group = hsg == value
-        area_m2 = float(np.sum(cell_m2[group]))
-        stats[name] = {
-            "count": int(np.sum(group & (share > 0))),
+    def entry(code: int, of_m2: float, description: str) -> dict[str, Any]:
+        area_m2 = sums_m2[code]
+        return {
+            "count": counts[code],
             "area_m2": area_m2,
             "area_ha": area_m2 / 10000,
-            "percent": area_m2 / valid_m2 * 100 if valid_m2 > 0 else 0.0,
-            "description": HSG_DESCRIPTIONS[name],
+            "percent": area_m2 / of_m2 * 100 if of_m2 > 0 else 0.0,
+            "description": description,
         }
 
-    empty = hsg == 0
-    empty_m2 = float(np.sum(cell_m2[empty]))
-    stats["nodata"] = {
-        "count": int(np.sum(empty & (share > 0))),
-        "area_m2": empty_m2,
-        "area_ha": empty_m2 / 10000,
-        "percent": empty_m2 / total_m2 * 100 if total_m2 > 0 else 0.0,
-        "description": message("hydrology.stat_nodata_description"),
+    # group shares of the area with data; the cells without data (0): of the area
+    stats = {
+        name: entry(code, valid_m2, HSG_DESCRIPTIONS[name])
+        for name, code in HSG_VALUES.items()
     }
+    stats["nodata"] = entry(0, total_m2, message("hydrology.stat_nodata_description"))
     return stats
 
 
@@ -1517,50 +1497,6 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     if request.get("sheet"):
         return SheetParser(request["sheet"]).get_bbox()
     return None
-
-
-def _area_shares(src: "DatasetReader", area: "BBox") -> np.ndarray:
-    """Share (0-1) of every raster cell inside ``area``.
-
-    The area outline (densified edges) is transformed to the raster CRS and
-    rasterized on a grid ``_SUBCELLS`` times finer; a cell's share is the
-    part of its subcells inside.
-    """
-    from pyproj import Transformer
-    from rasterio.features import geometry_mask
-    from rasterio.transform import Affine
-
-    steps = np.linspace(0.0, 1.0, 64, endpoint=False)
-    dx, dy = area.max_x - area.min_x, area.max_y - area.min_y
-    xs = np.concatenate(
-        [
-            area.min_x + steps * dx,
-            np.full(steps.size, area.max_x),
-            area.max_x - steps * dx,
-            np.full(steps.size, area.min_x),
-        ]
-    )
-    ys = np.concatenate(
-        [
-            np.full(steps.size, area.min_y),
-            area.min_y + steps * dy,
-            np.full(steps.size, area.max_y),
-            area.max_y - steps * dy,
-        ]
-    )
-    to_raster = Transformer.from_crs(area.crs, src.crs.to_wkt(), always_xy=True)
-    rx, ry = to_raster.transform(xs, ys)
-    ring = [(float(x), float(y)) for x, y in zip(rx, ry, strict=True)]
-    inside = geometry_mask(
-        [{"type": "Polygon", "coordinates": [[*ring, ring[0]]]}],
-        out_shape=(src.height * _SUBCELLS, src.width * _SUBCELLS),
-        transform=src.transform * Affine.scale(1 / _SUBCELLS),
-        invert=True,
-    )
-    shares: np.ndarray = inside.reshape(
-        src.height, _SUBCELLS, src.width, _SUBCELLS
-    ).mean(axis=(1, 3))
-    return shares
 
 
 def hsg_from_rasters(

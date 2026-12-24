@@ -89,6 +89,7 @@ each relation is recorded on both sides.
 | [ADR-065](decisions/0065-unit-files-are-outlined-by-their-unit.md) | Unit files are outlined by their unit: `Footprint.unit` and `Footprint.outline` from the cache, the store's PRG or RUIAN package or the unit index | 2026-12-06 | Accepted (released in 0.11.0); amends [ADR-045](#adr-045-public-store-reading-api-for-archiwista) (`file_footprint`: the unit of a file and its outline, a cache of `UnitExtent`) |
 | [ADR-066](decisions/0066-state-territories-of-national-registers.md) | The state territories of national registers: the national files of Estonia, Finland, Lithuania, Latvia and Slovakia (`boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk`) | 2026-12-08 | Accepted (released in 0.12.0); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds `gml` and `geojson`) |
 | [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md) | EMODnet's bathymetry and coastline of the European seas: the group `sea` (`sea download --product bathymetry\|coastline`), an ERDDAP cutout or a published tile of the DTM and one level of the coastline read by range | 2026-12-10 | Accepted (released in 0.12.0) |
+| [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md) | True areas of the soil groups in every projection, and `computation_version` of `soil hsg` | 2026-12-24 | Accepted |
 
 ---
 

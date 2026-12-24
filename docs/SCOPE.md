@@ -529,8 +529,8 @@ from kartograf import (
     read_store_sidecar, StoreSidecar, ErrorReport, error_report,
     # Exceptions
     KartografError, ParseError, ValidationError, UsageError, ConfigError, DownloadError,
-    NoCoverageError, YearRangeError, ResolutionMismatchError, ReleaseLayoutError, CacheError,
-    InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError,
+    NoCoverageError, YearRangeError, ResolutionMismatchError, ReleaseLayoutError, NoTrueAreaError,
+    CacheError, InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError,
     ForbiddenError, MissingDependencyError, CommandNotRebuildableError,
     # Version
     __version__,
@@ -1415,7 +1415,8 @@ kartograf/
 │   ├── manager.py            # download_landcover/check_landcover, download_soil/check_soil; internal LandCoverManager
 │   └── store.py              # HSG segment and land cover unit selection
 ├── hydrology/             # Hydrological calculations
-│   └── hsg.py                # calculate_hsg/check_hsg, hsg_statistics; internal HSGCalculator (input versions, reused)
+│   ├── hsg.py                # calculate_hsg/check_hsg, hsg_statistics; internal HSGCalculator (input versions, reused)
+│   └── areas.py              # True areas of raster cells (ADR-068)
 ├── auth/                  # Authentication (CLMS)
 │   ├── proxy.py               # Auth Proxy server
 │   └── client.py               # Auth Proxy client

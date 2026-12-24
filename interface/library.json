@@ -78,7 +78,7 @@
     },
     {
       "name": "CommandResult",
-      "signature": "class (command: str, check: bool, status: Literal['ok', 'partial', 'failed', 'cancelled'], result: T | None, items: tuple[kartograf.envelope.ResultItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = (), version: str = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (command: str, check: bool, status: Literal['ok', 'partial', 'failed', 'cancelled'], result: T | None, items: tuple[kartograf.envelope.ResultItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = (), version: str = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, computation_version: int | None = None)"
     },
     {
       "name": "Config",
@@ -255,6 +255,10 @@
     {
       "name": "NoCoverageError",
       "signature": "class (message: str, sheet: str | None = None, status_code: int | None = None, hints: tuple[str, ...] = (), *, hint: str | None = None, reason: str | None = None)"
+    },
+    {
+      "name": "NoTrueAreaError",
+      "signature": "class (message: str, *, path: pathlib.Path, hint: str | None = None)"
     },
     {
       "name": "NotFoundError",
