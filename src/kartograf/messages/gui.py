@@ -11,6 +11,14 @@ MESSAGES = {
         "nie udało się otworzyć strony {url} w przeglądarce ({error}); otwórz ją "
         "samodzielnie",
     ),
+    "front_key": Text(
+        "the server asks for a key of its clients ({file}), which a browser does not "
+        "send: the page answers 401 to everyone who opens it; run the GUI from an "
+        "account without this key file",
+        "serwer wymaga klucza swoich klientów ({file}), którego przeglądarka nie "
+        "wysyła: strona odpowie 401 każdemu, kto ją otworzy; uruchom GUI z konta bez "
+        "tego pliku klucza",
+    ),
     # ``kartograf.gui.basemaps``: the base maps of the page (Nogat DEV-15.15, DEV-18.1).
     "catalogue_unreadable": Text(
         "the catalogue of base maps {path} cannot be read: {error}",

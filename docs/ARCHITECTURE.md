@@ -4713,7 +4713,7 @@ and at shutdown and closes the metadata cache. Tests: `tests/integration/test_se
 schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_parity_rest.py`
 (REST = API = CLI: every served `GET` example, `script generate`, and the detached LAZ plan
 against recorded WFS answers), `tests/contract/test_server_cli.py`,
-`tests/unit/test_server_limits.py`, `tests/unit/test_server_stats.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
+`tests/unit/test_server_stats.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
 
 **GUI (`src/kartograf/gui/`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 9).** `kartograf gui serve` is a catalog command
 (group `gui`, `rest` `null`, no MCP tool; `cli/gui_cmd.py` -> `serve_gui` -> `GuiServed`,

@@ -2409,8 +2409,8 @@ Content-Security-Policy naming no remote origin but those of the base maps offer
 /api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
 `page_views`, the page's other files do not. A browser sends no client's key, so the account that serves the page has no
-`keys/kartograf-front.key` (section 8.8): with one every visitor gets `401`. The setting `port` is that of `kartograf
-server`; here `--port` alone moves the page. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
+`keys/kartograf-front.key` (section 8.8): with one every visitor gets `401`, and a warning says so at the start.
+The setting `port` is that of `kartograf server`; here `--port` alone moves the page. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
 The API page `/api/v1/docs/` (section 8.8) is the server's too, before the page's files and under its own
 Content-Security-Policy, which names no base map.
 In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
