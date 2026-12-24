@@ -54,7 +54,8 @@ _LAYER_CODE = re.compile(r"[A-Z]{4}")
 # 1: 58 classes, categories AD BU KU OI PT RT SK SU SW TC), the codes of the
 # ``OT_<CODE>_<A|L|P>`` tables of the 2021 schema packages (checked 2026-10-19
 # against the packages of powiats 2463, 2472, 2476: 47-49 classes each, all in
-# this list; GUGiK's own table OT_BIUB_L of powiat 2472 is a typo of BUIB).
+# this list; GUGiK's own table OT_BIUB_L of powiat 2472 is a typo of BUIB:
+# ``_TABLE_TYPOS``).
 # A class a powiat has no objects of is missing in its package.
 BDOT10K_CLASSES = {
     "ADJA": message("providers.class_adja"),
@@ -116,6 +117,18 @@ BDOT10K_CLASSES = {
     "TCPN": message("providers.class_tcpn"),
     "TCRZ": message("providers.class_tcrz"),
 }
+
+
+# Codes GUGiK misspells in the names of package files and tables -> the class. The
+# table keeps GUGiK's name in the GeoPackage.
+_TABLE_TYPOS = {"BIUB": "BUIB"}
+_TABLE_CODE = re.compile(r"__OT_([A-Z]{4})_")
+
+
+def _class_of(member: str) -> str | None:
+    """Return the class of a package file by its name (``..__OT_<CODE>_<A|L|P>.``)."""
+    found = _TABLE_CODE.search(Path(member).name)
+    return None if found is None else _TABLE_TYPOS.get(found[1], found[1])
 
 
 def normalize_layers(layers: Sequence[str]) -> list[str]:
@@ -688,7 +701,7 @@ class Bdot10kProvider(LandCoverProvider):
 
                 if layers is not None:
                     by_code = {
-                        code: [f for f in all_gpkg if f"__OT_{code}_" in Path(f).name]
+                        code: [f for f in all_gpkg if _class_of(f) == code]
                         for code in layers
                     }
                     kept = [code for code, files in by_code.items() if files]

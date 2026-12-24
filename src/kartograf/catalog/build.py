@@ -491,6 +491,7 @@ def command_entry(
                 rules=tuple(localize(rule, "pl") for rule in command.rules),
             )
         ),
+        computation_version=command.computation_version,
     )
 
 
@@ -525,6 +526,7 @@ def _command_list(
             check=entry.check,
             effects=entry.effects,
             rest=entry.rest,
+            computation_version=entry.computation_version,
         )
         for entry in entries
     )

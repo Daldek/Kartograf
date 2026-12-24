@@ -860,7 +860,8 @@ are downloaded, exit code 10; an area without a county (sea) is an `Error:`. A B
 (current packages and the `--year` archive) is subject to the limit from section 1.8 (100 files
 or 10 GB according to `HEAD`, `Error:` code 2 before the download) and prints the list of counties
 in `Info:` (`unit_list`). `--layers`: a BDOT10k class code from `landcover list-layers
---product bdot10k` (58 classes, also `BUBD`); an unknown code is an `Error:` code 2 before
+--product bdot10k` (58 classes, also `BUBD`; `BUIB` also takes the
+table GUGiK misspells as `OT_BIUB_L`, under its own name); an unknown code is an `Error:` code 2 before
 the network, a class without objects in the county (absent from the package, e.g. `SWKN` in Sopot)
 is an `Info:` `classes_absent` — the remaining classes are saved, and the absence of all of them is an
 error for the county (as with BDOO). Modes
@@ -3000,7 +3001,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
-| `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
+| `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
 | `download_size`, `whole_country_size` | warning | unit file over 100 MiB or a country file: size before transfer (CAMELS-PL: the size of its two files, the bytes to transfer and the size of the ZIP); a `sea` tile over 100 MiB and every coastline member (its size, the bytes to transfer and the size of the release's ZIP) | collections, `landcover --whole-country`, true orthophoto and oblique orthophoto sheets, `sea download` |
@@ -3008,6 +3009,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `newer_release` | info | the record of the concept DOI names a release newer than every one Kartograf knows; it is not read until a Kartograf release adds it | `hydro --product camels` |
 | `area_omitted` | info | the area result deliberately omits source layers that are in the country file (PRG special boundaries, HY-NET, ZABAGED, the 34 attribute tables of PGW) | `boundaries`, `hydro`, `landcover download` |
 | `classes_absent` | info | the package has no file for one of the `--layers` classes (no such objects) | `landcover --product bdot10k` and `bdoo` |
+| `older_computation` | info, warning | the stored HSG raster of these inputs is of an older computation, or of one that recorded no version: it is computed again (`info`); a plan leaves it out, so it is kept (`warning`) (section 5) | `soil hsg` |
 | `corine_preview` | info | CORINE without CLMS credentials: WMS preview instead of data | `landcover --product corine` |
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
@@ -3296,7 +3298,10 @@ kartograf elevation download --sheet N-34-139-C-a-3-1 --full-sheet --max-year 20
   zadania`) and `pelny lot nie pobrany: ... - uzyj --full-sheet`.
 - **Full = within the borders of Poland.** A border sheet marked as full has
   nodata on the foreign side of the frame — this is normal. `full_sheet/` trusts the
-  sheet index declaration and does not measure coverage.
+  sheet index declaration and does not measure coverage, with one exception: a file without a
+  single height is not a full sheet whatever the index says. It is stored with
+  `extra.campaign.full_sheet` `false` and `extra.coverage` `0.0`, without a `full_sheet/` link, and a
+  `Warning:` `all_nodata` names it.
 - **Never backwards:** like the standard path; when with year flags
   the link stays with a full flight outside the range, the CLI prints `Info:`
   with a line `<sheet_code>: full_sheet/ -> dowiazanie <date>_<id>`.
@@ -3462,14 +3467,17 @@ print(report.stale, report.files.get(godlo, ()))
 ## 5. Soils and HSG
 
 - SoilGrids (ISRIC): 11 properties (`ocs` only for the depth 0-30cm, the rest
-  6 depths), 5 statistics, resolution 250 m. The file holds integers
+  6 depths), 5 statistics. ISRIC's grid is 250 m in the Homolosine projection; its WCS
+  answers in EPSG:4326 by nearest neighbour, with cells of about 0.0023 x 0.0024 degrees,
+  that is about 155 m (west to east) x 266 m (south to north) at 52° N, so the cell of the
+  file is not a 250 m square. The file holds integers
   in ISRIC units; conventional unit = value / divisor (`soil
   list-layers`, sidecar `extra.units`): clay, sand, silt g/kg (% = / 10), phh2o
   pH x 10 (/ 10), bdod cg/cm3 (kg/dm3 = / 100), nitrogen cg/kg (g/kg = / 100),
   soc dg/kg (g/kg = / 10), cec mmol(c)/kg (cmol(c)/kg = / 10), cfvo cm3/dm3
   (cm3/100cm3 = / 10), ocd hg/m3 (kg/m3 = / 10), ocs t/ha (kg/m2 = / 10);
   the `uncertainty` statistic is the quotient 10 x (Q0.95 - Q0.05) / Q0.5 (/ 10 = quotient).
-  A window smaller than a pixel (250 m) is expanded to one pixel.
+  A window smaller than a pixel is expanded to one pixel (0.00225 degrees).
   The release (`extra.edition`) comes from the GetCapabilities of the property map; the
   `ocd` map does not give the release in its title, so its release is the release of the `clay` map
   and the `ocd` sidecar says so in machine-readable form: `extra.edition.source_property` =
@@ -3481,7 +3489,14 @@ print(report.stale, report.files.get(godlo, ()))
   and maps it to groups A–D; the result is a GeoTIFF version 1–4 (0 = nodata)
   in `hsg/global_soilgrids_<depth>_mean/` with a sidecar
   (`extra.source_files`: version paths and sha256 of the inputs; [PRD 3.8](PRD.md#38-feature-hsg-hydrologic-soil-groups)). The same
-  inputs = version reused, without computation.
+  inputs and the same computation = version reused, without computation. The sidecar
+  (`extra.computation_version`, `extra.texture_table`: `texture_hsg/1`, Hydrolog's table of the
+  groups and its version) and the tags of the GeoTIFF (`COMPUTATION_VERSION`, `TEXTURE_TABLE`) name the
+  computation; a stored raster of an older one, or of a Kartograf that recorded none (up to
+  0.14.0), is computed again as a new version, and the `info` notice `older_computation` names
+  it, also in `--check` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).
+  The local SoilGrids inputs are used, nothing is downloaded; the old version stays in
+  `versions/`.
 - `--depth-rule least-permeable` (`calculate_hsg(depth_rule="least-permeable")`, instead of
   `--depth`; [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md)) gives the group
   of the least permeable layer of the profile 0-100 cm, the layer that limits infiltration in
@@ -3515,19 +3530,16 @@ print(report.stale, report.files.get(godlo, ()))
 - **HSG computed by 0.7.0-0.8.1** (sidecar `kartograf_version` 0.7.0 to 0.8.1) put cells whose
   clay is exactly 20 % or 27 % of clay + sand + silt (e.g. 200 or 270 g/kg in a sum of
   1000) in B instead of C, where the other limits make them sandy clay loam or clay loam
-  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) erratum 1). A store reuses such a version for the same inputs, also with
-  `--force`. To recompute it: `kartograf soil hsg ... --output-dir DIR` (a plain write is
-  never reused), or in a store delete the HSG version directory
-  (`hsg/<segment>/versions/<hierarchy>/<label>_<sha8>/`, or the whole `hsg/<segment>/`) and
-  run the same `kartograf soil hsg` again — the local SoilGrids inputs are used, nothing is
-  downloaded.
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) erratum 1). Run the same `kartograf soil hsg` again: such a version is not reused.
 - `--summary` computes the **task area** (bbox; with `--geometry` its
   envelope in EPSG:2180; with `--sheet` the sheet frame), not the whole raster:
-  the SoilGrids grid (250 m, EPSG:4326) extends beyond the area, so a cell at the
+  the SoilGrids grid (cells of about 155 x 266 m, EPSG:4326) extends beyond the area, so a cell at the
   edge counts by its share in the area, and the sum of areas is the area
-  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The cell
-  area is computed geodetically on the ellipsoid, not in square
-  degrees. The group percentage is the share **in the area with data**; the line
+  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The areas are true
+  areas on the ellipsoid of the raster's CRS in every projection
+  ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)), those of Hydrolog's `soil hsg-stats`;
+  a raster without a CRS of the Earth or beyond the domain of its projection is a
+  `NoTrueAreaError` (`data_error`, reason `no_true_area`). The group percentage is the share **in the area with data**; the line
   `Brak danych: <percent>% obszaru zadania (<ha> ha)` gives the part of the area
   without data (class 0: all inputs 0 or nodata). In the library
   `hsg_statistics(path)` reads the area from the sidecar `request` (a file without
@@ -3604,7 +3616,8 @@ proxy).
   SoilGrids/CORINE release (without a change of the release label) is detected only by
   `--force`; BDOT10k and the CORINE preview have no cheap freshness signal.
   The CORINE GeoTIFF download from CLMS has not been verified live through
-  0.12.0 (reading a release from the CLMS catalogue is not a download); CLC
+  0.14.0 (reading a release from the CLMS catalogue is not a download): the box of its
+  request had latitude first, and now has the order of the portal's own client; CLC
   2024 is blocked on account access. Land cover
   and HSG files from 0.7.x (`bdot10k_teryt_*.gpkg`, `soilgrids_*.tif`,
   `hsg_*.tif`) are not recognised — download them again into the store.
@@ -3763,6 +3776,7 @@ of the library return it as `CommandResult` (`to_dict()` is the same document).
 | `result` | the domain document of the table below |
 | `items` | one entry per unit of a batch, `{id, status, code?, reason?, message?}`: `status` is `ok` or `failed`, a failed unit has the registry `code` of its failure (`reason` where the code is not precise enough); `[]` for a command with no batch |
 | `notices` | `{level, code, message, i18n?}` of the run (the notices of `result`); `i18n` is `{"pl": …}`, the Polish text of a catalog message ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) amendment 1) |
+| `computation_version` | the version of what the command computes, raised whenever its result for the same input can change (CMP-2.9); only `soil hsg` has one, the other commands have no key |
 
 `status` follows the verdict `ok` of the domain document: `ok` when it is true (or the
 document has no verdict), `partial` when it is false and a unit succeeded, `failed` when
@@ -3994,6 +4008,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --max-year) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
+| `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
@@ -4128,7 +4143,7 @@ of the command (that is `validate_command`, 8.5, or the command with `--check`);
 `groups` (`name`, `summary`, `products`: the product names) and `commands` (`name` =
 `<group> <command>`, `operation_id` = `kartograf_<group>_<command>`, `summary`, `families`,
 `read_only`, `check`: the command that plans this command without effects, that is, itself with the option
-`check`, or `null`; `effects` and `rest`, as in the schema of the command).
+`check`, or `null`; `effects`, `rest` and `computation_version`, as in the schema of the command).
 
 **The schema** (`kartograf-commands/1`, the Nogat schema `schemas/nogat/commands-1.schema.json`; up to
 about 17 thousand characters of compact JSON, the CLI prints it indented) carries one command: `name`,
@@ -4138,7 +4153,7 @@ the main limitation), `options`, `result` (`schema` and `cardinality`: `single`,
 `idempotent`, `network`, `destructive`), `check`, `rest`, `families` (the MCP tool families; `core` is the
 main tasks), `one_of`, `rules`, `examples` (`call` = the full CLI command, `result` = an excerpt of the result,
 `title`), `errors` (codes of the error registry, 8.3) and `i18n.pl` (the Polish `summary`, `description`,
-`rules`). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
+`rules`) and, for `soil hsg` alone, `computation_version` (8.1). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
 path `/api/v1/<group>/<command>`, `POST` with `key` true for a data command (the server plans it and runs
 nothing), `POST` for a read-only command that takes an object, `GET` for another read-only command, `null`
 for the commands of `store`, `cache`, `config` and `gui` and for a command that writes. `one_of` is the

@@ -326,3 +326,13 @@ def test_a_plan_is_wrapped_as_a_check():
     assert envelope.result is plan
     assert envelope.to_dict()["check"] is True
     assert envelope.to_dict()["result"] == plan.to_dict()
+
+
+def test_wrap_gives_the_computation_version_of_a_command_that_declares_one():
+    from kartograf.hydrology.hsg import HSG_COMPUTATION_VERSION
+
+    computed = wrap("soil hsg", None).to_dict()
+    fetched = wrap("soil download", None).to_dict()
+
+    assert computed["computation_version"] == HSG_COMPUTATION_VERSION
+    assert "computation_version" not in fetched

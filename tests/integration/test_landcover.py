@@ -878,6 +878,30 @@ class TestCorineProviderInit:
         ):
             provider._download_via_clms_proxy({}, Path("x"), 2018, 10)
 
+    def test_clms_request_has_longitude_first(self, tmp_path):
+        """The box of the request is west, north, east, south, the order of the
+        portal's client and of the server's tests (eea/volto-arcgis-block
+        MenuWidget.jsx, eea/clms.downloadtool test_restapi_datarequest_post.py)."""
+        provider = CorineProvider(use_proxy=True)
+        proxy = Mock()
+        proxy.proxy_request.return_value = None
+        proxy.last_error = None
+        with (
+            patch("kartograf.providers.corine._get_auth_proxy", return_value=proxy),
+            pytest.raises(DownloadError),
+        ):
+            provider._download_via_clms(
+                BBox(560000, 240000, 570000, 250000, "EPSG:2180"),
+                tmp_path / "x.tif",
+                2018,
+                10,
+            )
+
+        payload = proxy.proxy_request.call_args.kwargs["payload"]
+        west, north, east, south = payload["Datasets"][0]["BoundingBox"]
+        assert 19.8 < west < east < 20.1
+        assert 50.0 < south < north < 50.2
+
     def test_init_no_proxy(self):
         """use_proxy=False without creds."""
         provider = CorineProvider(use_proxy=False)
@@ -1710,6 +1734,21 @@ def _tables(path):
 
 
 class TestBdot10kLayersAndDuplicates:
+    @pytest.mark.parametrize(
+        "tables", [{"OT_BIUB_L"}, {"OT_BIUB_L", "OT_BUIB_A"}], ids=["alone", "both"]
+    )
+    def test_buib_takes_the_table_gugik_misspells(self, tmp_path, tables):
+        """Powiat 2472: ``OT_BIUB_L`` holds objects of BUIB; its name stays."""
+        body = _bdot_zip(tmp_path, [*sorted(tables), "OT_PTLZ_A"])
+        provider = Bdot10kProvider(session=_zip_session(body))
+
+        pkg = provider.download_package(
+            "0262", tmp_path / "out" / "x.gpkg", layers=["BUIB"]
+        )
+
+        assert _tables(pkg.path) == tables
+        assert (list(pkg.classes), list(pkg.absent)) == (["BUIB"], [])
+
     def test_layers_filter_keeps_only_requested(self, tmp_path):
         body = _bdot_zip(tmp_path, ["OT_PTWP_A", "OT_SWRS_L", "OT_PTLZ_A"])
         provider = Bdot10kProvider(session=_zip_session(body))
@@ -1717,6 +1756,7 @@ class TestBdot10kLayersAndDuplicates:
             "0262", tmp_path / "out" / "x.gpkg", layers=["PTWP", "SWRS"]
         )
         assert _tables(pkg.path) == {"OT_PTWP_A", "OT_SWRS_L"}
+        assert pkg.classes == ("PTWP", "SWRS") and pkg.absent == ()
         assert pkg.teryt == "0262" and pkg.url.endswith("/GPKG/02/0262_GPKG.zip")
 
     def test_unknown_layer_raises(self, tmp_path):

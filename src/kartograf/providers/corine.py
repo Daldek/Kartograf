@@ -688,7 +688,7 @@ class CorineProvider(LandCoverProvider):
         4. Download the result file
         """
         # Transform bbox to WGS84 for CLMS API
-        bbox_wgs84 = envelope_from_2180(bbox, "EPSG:4326")
+        west, south, east, north = envelope_from_2180(bbox, "EPSG:4326")
 
         # Request download
         dataset_id = self.CLMS_DATASET_UIDS[year]
@@ -699,12 +699,15 @@ class CorineProvider(LandCoverProvider):
                 {
                     "DatasetID": dataset_id,
                     "DatasetDownloadInformationID": download_info_id,
-                    "BoundingBox": [
-                        bbox_wgs84[1],  # min_lat
-                        bbox_wgs84[0],  # min_lon
-                        bbox_wgs84[3],  # max_lat
-                        bbox_wgs84[2],  # max_lon
-                    ],
+                    # Longitude before latitude, two opposite corners, as the
+                    # portal's own client sends them: ``checkArea`` of its map
+                    # (eea/volto-arcgis-block, src/components/MapViewer/
+                    # MenuWidget.jsx, blob c8c7c7ea, read 2026-12-24) puts
+                    # ``origin.x, origin.y, end.x, end.y`` in the cart. The
+                    # server's tests (eea/clms.downloadtool,
+                    # test_restapi_datarequest_post.py) send west, north, east,
+                    # south: [2.35, 46.85, 4.64, 45.88].
+                    "BoundingBox": [west, north, east, south],
                     "OutputFormat": "Geotiff",
                     "OutputGCS": "EPSG:3035",
                 }

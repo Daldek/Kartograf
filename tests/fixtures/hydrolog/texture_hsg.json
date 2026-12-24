@@ -1,0 +1,12 @@
+{
+ "source": {
+  "project": "Hydrolog",
+  "repository": "https://github.com/Daldek/Hydrolog",
+  "commit": "6f78bb29e59e8516a3852cfc383da5978a650211",
+  "path": "src/hydrolog/_data/tables/texture_hsg.csv",
+  "read_by": "hydrolog.texture"
+ },
+ "name": "texture_hsg",
+ "formula_version": 1,
+ "sha256": "142c5420788aec58d8ee410759ad7009af3a0d71ba09c95024722ed7c434c6ae"
+}

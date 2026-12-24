@@ -56,6 +56,12 @@ MESSAGES = {
         "Clear the cache: kartograf cache clear",
         "Wyczyść cache: kartograf cache clear",
     ),
+    "no_true_area_default_hint": Text(
+        "Give the raster a projected or geographic CRS of the Earth (e.g. "
+        "gdal_edit.py -a_srs), north up, and cut it to the area of interest",
+        "Nadaj rastrowi układ rzutowany albo geograficzny Ziemi (np. "
+        "gdal_edit.py -a_srs), z północą u góry, i przytnij go do obszaru zadania",
+    ),
     "sidecar_default_hint": Text(
         "Give the path of a data file of the store or of its sidecar "
         "<file>.meta.json (kartograf-meta/1)",

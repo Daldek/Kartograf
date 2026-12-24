@@ -19,10 +19,13 @@ Reference:
 
 import contextlib
 import copy
+import csv
 import logging
+import math
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -42,7 +45,7 @@ from kartograf.download.data import (
 from kartograf.download.plan import plans
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message, reason
-from kartograf.notices import ALL_NODATA, Notice, NoticeSink
+from kartograf.notices import ALL_NODATA, OLDER_COMPUTATION, Notice, NoticeSink
 from kartograf.output import (
     Staging,
     plain_of,
@@ -55,8 +58,6 @@ from kartograf.output import (
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
-    from rasterio.io import DatasetReader
-
     from kartograf.cache.metadata import MetadataCache
     from kartograf.core.bbox import BBox
     from kartograf.download.fetch import FileSlot, UpdateMode, VersionedFile
@@ -101,26 +102,34 @@ HSG_DESCRIPTIONS = {
     "C": message("hydrology.class_c"),
     "D": message("hydrology.class_d"),
 }
-# Statistics area: each cell split into _SUBCELLS x _SUBCELLS parts to
-# measure its share inside the request area (precision 1 % of a cell).
-_SUBCELLS = 10
+# ``computation_version`` of ``soil hsg`` (CMP-2.9), raised whenever the raster or its
+# statistics can change for the same inputs; a stored raster of another version, or
+# without one, is computed again (ADR-069). 1: every release up to 0.14.0, which
+# recorded none; 2: true areas in every projection (ADR-068).
+HSG_COMPUTATION_VERSION = 2
 
-# Mapping from USDA texture class to HSG
-# Based on USDA-NRCS guidelines
-TEXTURE_TO_HSG = {
-    "sand": "A",
-    "loamy_sand": "A",
-    "sandy_loam": "B",  # Can be A/B depending on structure
-    "loam": "B",
-    "silt_loam": "B",
-    "silt": "B",
-    "sandy_clay_loam": "C",
-    "clay_loam": "C",  # Can be C/D
-    "silty_clay_loam": "C",
-    "sandy_clay": "D",
-    "silty_clay": "D",
-    "clay": "D",
-}
+# Cells ``hsg_statistics`` reads at a time.
+_MAX_BLOCK_CELLS = 4_000_000
+
+# The hydrologic group of a USDA texture class (ADR-025): Hydrolog's table
+# ``texture_hsg``, kept as its data file because Kartograf does not depend on Hydrolog
+# (ADR-069). ``TEXTURE_HSG_VERSION`` is Hydrolog's ``TEXTURE_HSG.formula_version`` of
+# this content; ``tests/unit/test_texture_table.py`` compares both with a frozen copy.
+TEXTURE_HSG_VERSION = 1
+_TEXTURE_HSG = "texture_hsg"
+
+
+def _texture_groups() -> dict[str, str]:
+    """Read the group of every texture class; a row holds the classes of one group."""
+    table = resources.files("kartograf").joinpath("_data", f"{_TEXTURE_HSG}.csv")
+    return {
+        name: row["hsg"]
+        for row in csv.DictReader(table.read_text(encoding="utf-8").splitlines())
+        for name in row["texture_classes"].split()
+    }
+
+
+TEXTURE_TO_HSG = _texture_groups()
 
 # Saturated hydraulic conductivity of the USDA texture classes, cm/h: Rawls,
 # Brakensiek & Saxton (1982), "Estimation of soil water properties", Trans.
@@ -261,8 +270,24 @@ def texture_to_hsg(texture_class: str) -> str:
     -------
     str
         Hydrologic Soil Group (A, B, C, or D)
+
+    Raises
+    ------
+    ValidationError
+        Not one of the twelve USDA classes.
     """
-    return TEXTURE_TO_HSG.get(texture_class, "B")
+    group = TEXTURE_TO_HSG.get(texture_class)
+    if group is None:
+        raise ValidationError(
+            message(
+                "hydrology.unknown_texture_class",
+                value=texture_class,
+                classes=list(TEXTURE_CLASSES),
+            ),
+            option="texture_class",
+            allowed=tuple(TEXTURE_CLASSES),
+        )
+    return group
 
 
 def classify_usda_texture_array(
@@ -336,63 +361,11 @@ def texture_to_hsg_array(texture: np.ndarray) -> np.ndarray:
     np.ndarray
         Array of HSG codes (1-4 for A-D)
     """
-    # Mapping array: texture code (1-12) -> HSG code (1-4)
-    mapping = np.array(
-        [
-            0,  # 0 - no data
-            1,  # 1 - sand -> A
-            1,  # 2 - loamy_sand -> A
-            2,  # 3 - sandy_loam -> B
-            2,  # 4 - loam -> B
-            2,  # 5 - silt_loam -> B
-            2,  # 6 - silt -> B
-            3,  # 7 - sandy_clay_loam -> C
-            3,  # 8 - clay_loam -> C
-            3,  # 9 - silty_clay_loam -> C
-            4,  # 10 - sandy_clay -> D
-            4,  # 11 - silty_clay -> D
-            4,  # 12 - clay -> D
-        ],
-        dtype=np.uint8,
-    )
+    groups = [HSG_VALUES[TEXTURE_TO_HSG[TEXTURE_NAMES[code]]] for code in range(1, 13)]
+    mapping = np.array([0, *groups], dtype=np.uint8)  # 0: no data
 
     result: np.ndarray = mapping[texture]
     return result
-
-
-def _geographic_row_cell_areas(src: "DatasetReader") -> np.ndarray:
-    """
-    Geodetic area (m2) of one cell in every row of a geographic raster.
-
-    For a CRS in degrees the affine determinant is square degrees, not square
-    metres.  Cell area on the ellipsoid depends on latitude only (all cells in
-    a row are congruent), so one polygon per row is enough.
-
-    Parameters
-    ----------
-    src : rasterio.DatasetReader
-        Open raster whose CRS is geographic.
-
-    Returns
-    -------
-    np.ndarray
-        Array of shape (height,) with the area in m2 of a single cell in
-        each row, top row first.
-    """
-    from pyproj import Geod
-
-    geod = Geod(ellps="WGS84")
-    areas = np.empty(src.height, dtype=np.float64)
-
-    for row in range(src.height):
-        lon0, top = src.transform * (0, row)
-        lon1, bottom = src.transform * (1, row + 1)
-        area, _ = geod.polygon_area_perimeter(
-            [lon0, lon1, lon1, lon0], [bottom, bottom, top, top]
-        )
-        areas[row] = abs(area)
-
-    return areas
 
 
 def _classify_hsg(
@@ -453,6 +426,14 @@ def _least_permeable_hsg(
     return hsg
 
 
+def _computation() -> dict[str, Any]:
+    """Return what a sidecar and a raster say of the computation that made them."""
+    return {
+        "computation_version": HSG_COMPUTATION_VERSION,
+        "texture_table": f"{_TEXTURE_HSG}/{TEXTURE_HSG_VERSION}",
+    }
+
+
 def _write_hsg_geotiff(
     output_path: Path, hsg: np.ndarray, profile: dict[str, Any]
 ) -> None:
@@ -470,6 +451,9 @@ def _write_hsg_geotiff(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(output_path, "w", **profile) as dst:
         dst.write(hsg, 1)
+        # In the file too: a raster of another version is another content, so a new
+        # version of the store with its own sidecar even when no cell differs.
+        dst.update_tags(**{k.upper(): v for k, v in _computation().items()})
         dst.update_tags(
             1,
             LAYER_NAME="Hydrologic Soil Group",
@@ -608,9 +592,10 @@ class HSGCalculator:
     ``hsg/global_soilgrids_<depth>_mean/`` (with a ``depth_rule``
     ``hsg/global_soilgrids_0-100cm_<rule>_mean/``) with the same selection
     hierarchy (``bbox/<coords>`` or the sheet hierarchy). A version whose
-    ``extra.source_files`` has the same input sha256 is used again
-    (``reused``, nothing computed). Rasters outside the store:
-    ``hsg_from_rasters``.
+    ``extra.source_files`` has the same input sha256 and whose
+    ``extra.computation_version`` and ``extra.texture_table`` are these ones is used
+    again (``reused``, nothing computed); an older one is computed again and named in
+    a notice (ADR-069). Rasters outside the store: ``hsg_from_rasters``.
     """
 
     def __init__(
@@ -869,9 +854,34 @@ class HSGCalculator:
             )
             return new_plan(self._root, [item])
         inputs = self._input_items(selection, layers, stat, sink)
-        return new_plan(
-            self._root, [*inputs, self._hsg_item(selection, layers, stat, inputs)]
-        )
+        item = self._hsg_item(selection, layers, stat, inputs)
+        if item.status == "missing":
+            self._name_older(
+                self._slot(selection, layers, stat),
+                tuple(str(i.local_sha256) for i in inputs),
+                sink,
+            )
+        return new_plan(self._root, [*inputs, item])
+
+    def _name_older(
+        self, slot: "FileSlot", shas: tuple[str, ...], sink: "NoticeSink"
+    ) -> None:
+        """Name the stored HSG of these inputs if only older computations made it."""
+        from kartograf.download.versions import newest_version
+
+        stored = list(_versions_of_inputs(slot, shas))
+        older = newest_version(stored)
+        if older is not None and not any(map(_is_current, stored)):
+            sink.emit(
+                "info",
+                OLDER_COMPUTATION,
+                message(
+                    "hydrology.hsg_older_computation",
+                    path=unit_of(older.path, self._root),
+                    stored=_computation_text(older.meta),
+                    current=_computation_text({"extra": _computation()}),
+                ),
+            )
 
     def _input_items(
         self,
@@ -900,8 +910,9 @@ class HSGCalculator:
         """Return the plan position of the HSG.
 
         Plan position of the HSG: ``current`` when a version of the current
-        local inputs exists and every input is current; ``check_failed`` when an
-        input could not be checked; otherwise ``missing`` (to compute). The file is
+        local inputs and of this computation exists and every input is current;
+        ``check_failed`` when an input could not be checked; otherwise ``missing`` (to
+        compute). The file is
         computed from the inputs (``fetch_reason`` ``built``), stored with the
         SoilGrids source of its inputs.
         """
@@ -959,7 +970,7 @@ class HSGCalculator:
         a plan without the HSG position keeps its local version.
         """
         from kartograf.download.data import UnitFailure, UnitFile
-        from kartograf.download.fetch import local_only, validate_update
+        from kartograf.download.fetch import local_only, local_version, validate_update
         from kartograf.download.plan import require_store, select_planned, store_id
         from kartograf.exceptions import DownloadError, ValidationError
         from kartograf.landcover.store import selection_unit
@@ -1022,6 +1033,18 @@ class HSGCalculator:
         if not failed:  # no HSG of an incomplete input set
             if not planned_hsg or len(inputs) != len(layers.inputs):
                 hsg = local_only(slot)
+                kept = local_version(slot)
+                if kept is not None and not _is_current(kept):
+                    sink.emit(
+                        "warning",
+                        OLDER_COMPUTATION,
+                        message(
+                            "hydrology.hsg_older_computation_kept",
+                            path=unit_of(kept.path, self._root),
+                            stored=_computation_text(kept.meta),
+                            current=_computation_text({"extra": _computation()}),
+                        ),
+                    )
             else:
                 try:
                     hsg = self._reuse_or_compute(
@@ -1165,6 +1188,7 @@ class HSGCalculator:
             link_version(slot.std, match, refresh=True)
             logger.info(f"HSG {slot.std}: version {match.label} reused")
             return local_file(slot.std, match, status="reused")
+        self._name_older(slot, shas, sink)
 
         label = "+".join(sorted({f.label for f in files}))
         staged = new_staging(slot)
@@ -1177,6 +1201,7 @@ class HSGCalculator:
         request = {k: v for k, v in selection.items() if k != "bbox_obj"}
         extra: dict[str, object] = {
             "derived": "hsg",
+            **_computation(),
             "depth": layers.depth,
             "stat": stat,
             "classes": _HSG_CLASSES,
@@ -1276,8 +1301,9 @@ def calculate_hsg(
     (``soil/global_soilgrids_<property>_<depth>_mean/``, downloaded when
     missing); the HSG raster ``hsg/global_soilgrids_<depth>_mean/`` (a rule:
     ``hsg/global_soilgrids_0-100cm_least-permeable_mean/``; uint8,
-    1=A, 2=B, 3=C, 4=D, 0 = no data) is computed only for a new input set,
-    a version of the same inputs is used again (``reused``). ``update`` is
+    1=A, 2=B, 3=C, 4=D, 0 = no data) is computed for a new input set and when
+    an older computation made the stored one (a notice names it); a version of the
+    same inputs and computation is used again (``reused``). ``update`` is
     the mode of the INPUTS (spec 4.2); ``plan`` from ``check_hsg`` with
     ``update="upgrade"``; ``summary``: also put ``hsg_statistics`` of the HSG
     raster into the report (``soil hsg --summary``); ``cache``: SoilGrids
@@ -1354,8 +1380,8 @@ def check_hsg(
     Update plan of ``calculate_hsg`` with the same choice, WITHOUT
     downloading or computing: the three inputs of every layer (track
     ``landcover``, compared with the SoilGrids edition) and the HSG (track
-    ``hsg``: ``current`` when a version of the current inputs exists, else
-    ``missing``).
+    ``hsg``: ``current`` when a version of the current inputs and of this
+    computation exists, else ``missing``).
 
     Raises
     ------
@@ -1437,56 +1463,68 @@ def hsg_statistics(hsg_path: str | Path) -> dict[str, Any]:
 
     Notes
     -----
-    Areas are in square metres / hectares regardless of the raster CRS:
-    for a geographic CRS (SoilGrids output is EPSG:4326) cell areas are
-    computed geodetically per raster row, not from the affine
-    determinant, which would give square degrees.
+    Areas are true areas, on the ellipsoid of the raster's CRS, whatever its
+    projection (``kartograf.hydrology.areas``, ADR-068), the ones Hydrolog's
+    ``soil hsg-stats`` gives for the same raster and area.
+
+    Raises
+    ------
+    NoTrueAreaError
+        The cells have no true area: no CRS, one that does not place the raster on
+        the Earth, or a raster beyond the domain of its projection.
     """
     import rasterio
 
-    area = _request_area(Path(hsg_path))
-    with rasterio.open(hsg_path) as src:
-        hsg = src.read(1)
-        if src.crs is not None and src.crs.is_geographic:
-            # transform[0]*transform[4] would be square DEGREES here
-            row_area = _geographic_row_cell_areas(src)
+    from kartograf.hydrology.areas import area_shares, cell_areas
+
+    path = Path(hsg_path)
+    area = _request_area(path)
+    codes = (0, *HSG_VALUES.values())
+    counts = dict.fromkeys(codes, 0)
+    parts: dict[int, list[float]] = {code: [] for code in codes}
+    with rasterio.open(path) as src:
+        if area is None:
+            window, shares = (0, src.height, 0, src.width), None
         else:
-            row_area = np.full(
-                src.height, abs(src.transform[0] * src.transform[4])
-            )  # m²
-        share = (
-            np.ones(hsg.shape)
-            if area is None or src.crs is None
-            else _area_shares(src, area)
-        )
+            window, shares = area_shares(src, area, path)
+        first_row, last_row, first_col, last_col = window
+        cells_m2 = cell_areas(src, window, path)
+        block_rows = max(1, _MAX_BLOCK_CELLS // max(1, last_col - first_col))
+        for start in range(first_row, last_row, block_rows):
+            stop = min(start + block_rows, last_row)
+            hsg = src.read(1, window=((start, stop), (first_col, last_col)))
+            areas_m2 = np.broadcast_to(cells_m2(start, stop), hsg.shape)
+            inside = None
+            if shares is not None:
+                share = shares[start - first_row : stop - first_row]
+                areas_m2 = areas_m2 * share
+                inside = share > 0
+            for code in codes:
+                cells = hsg == code
+                if inside is not None:
+                    cells &= inside
+                counts[code] += int(np.count_nonzero(cells))
+                parts[code].append(float(np.sum(areas_m2, where=cells)))
+    sums_m2 = {code: math.fsum(values) for code, values in parts.items()}
+    valid_m2 = math.fsum(sums_m2[code] for code in HSG_VALUES.values())
+    total_m2 = valid_m2 + sums_m2[0]
 
-    # m2 of every cell inside the area; group shares of the area with data,
-    # the cells without data (0) get their own entry (share of the area)
-    cell_m2 = share * row_area[:, None]
-    total_m2 = float(np.sum(cell_m2))
-    valid_m2 = float(np.sum(cell_m2[hsg > 0]))
-    stats = {}
-
-    for name, value in HSG_VALUES.items():
-        group = hsg == value
-        area_m2 = float(np.sum(cell_m2[group]))
-        stats[name] = {
-            "count": int(np.sum(group & (share > 0))),
+    def entry(code: int, of_m2: float, description: str) -> dict[str, Any]:
+        area_m2 = sums_m2[code]
+        return {
+            "count": counts[code],
             "area_m2": area_m2,
             "area_ha": area_m2 / 10000,
-            "percent": area_m2 / valid_m2 * 100 if valid_m2 > 0 else 0.0,
-            "description": HSG_DESCRIPTIONS[name],
+            "percent": area_m2 / of_m2 * 100 if of_m2 > 0 else 0.0,
+            "description": description,
         }
 
-    empty = hsg == 0
-    empty_m2 = float(np.sum(cell_m2[empty]))
-    stats["nodata"] = {
-        "count": int(np.sum(empty & (share > 0))),
-        "area_m2": empty_m2,
-        "area_ha": empty_m2 / 10000,
-        "percent": empty_m2 / total_m2 * 100 if total_m2 > 0 else 0.0,
-        "description": message("hydrology.stat_nodata_description"),
+    # group shares of the area with data; the cells without data (0): of the area
+    stats = {
+        name: entry(code, valid_m2, HSG_DESCRIPTIONS[name])
+        for name, code in HSG_VALUES.items()
     }
+    stats["nodata"] = entry(0, total_m2, message("hydrology.stat_nodata_description"))
     return stats
 
 
@@ -1517,50 +1555,6 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     if request.get("sheet"):
         return SheetParser(request["sheet"]).get_bbox()
     return None
-
-
-def _area_shares(src: "DatasetReader", area: "BBox") -> np.ndarray:
-    """Share (0-1) of every raster cell inside ``area``.
-
-    The area outline (densified edges) is transformed to the raster CRS and
-    rasterized on a grid ``_SUBCELLS`` times finer; a cell's share is the
-    part of its subcells inside.
-    """
-    from pyproj import Transformer
-    from rasterio.features import geometry_mask
-    from rasterio.transform import Affine
-
-    steps = np.linspace(0.0, 1.0, 64, endpoint=False)
-    dx, dy = area.max_x - area.min_x, area.max_y - area.min_y
-    xs = np.concatenate(
-        [
-            area.min_x + steps * dx,
-            np.full(steps.size, area.max_x),
-            area.max_x - steps * dx,
-            np.full(steps.size, area.min_x),
-        ]
-    )
-    ys = np.concatenate(
-        [
-            np.full(steps.size, area.min_y),
-            area.min_y + steps * dy,
-            np.full(steps.size, area.max_y),
-            area.max_y - steps * dy,
-        ]
-    )
-    to_raster = Transformer.from_crs(area.crs, src.crs.to_wkt(), always_xy=True)
-    rx, ry = to_raster.transform(xs, ys)
-    ring = [(float(x), float(y)) for x, y in zip(rx, ry, strict=True)]
-    inside = geometry_mask(
-        [{"type": "Polygon", "coordinates": [[*ring, ring[0]]]}],
-        out_shape=(src.height * _SUBCELLS, src.width * _SUBCELLS),
-        transform=src.transform * Affine.scale(1 / _SUBCELLS),
-        invert=True,
-    )
-    shares: np.ndarray = inside.reshape(
-        src.height, _SUBCELLS, src.width, _SUBCELLS
-    ).mean(axis=(1, 3))
-    return shares
 
 
 def hsg_from_rasters(
@@ -1657,6 +1651,7 @@ def _write_rasters_sidecar(
         nodata=0,
         extra={
             "derived": "hsg",
+            **_computation(),
             "source_layers": list(layers),
             "source_files": [
                 {"name": name, "file": path.name, "sha256": file_digest(path)[0]}
@@ -1704,18 +1699,38 @@ def _where(selection: dict[str, Any]) -> dict[str, Any]:
     return {"bbox": selection["bbox_obj"]}
 
 
+def _versions_of_inputs(
+    slot: "FileSlot", shas: tuple[str, ...]
+) -> "Iterator[LocalVersion]":
+    """Give the stored HSG versions computed from inputs with these sha256."""
+    from kartograf.download.versions import list_versions
+
+    for version in list_versions(slot.versions_root, slot.name):
+        files = (version.meta.get("extra") or {}).get("source_files") or []
+        if shas == tuple(str(f.get("sha256")) for f in files if isinstance(f, dict)):
+            yield version
+
+
+def _is_current(version: "LocalVersion") -> bool:
+    """Whether the computation of this Kartograf made the stored HSG version."""
+    extra = version.meta.get("extra") or {}
+    return all(extra.get(key) == value for key, value in _computation().items())
+
+
 def _matching_version(slot: "FileSlot", shas: tuple[str, ...]) -> "LocalVersion | None":
-    """Return the newest HSG version computed from inputs with these sha256."""
-    from kartograf.download.versions import list_versions, newest_version
+    """Return the newest HSG version this computation made from these inputs."""
+    from kartograf.download.versions import newest_version
 
-    def inputs_of(version: "LocalVersion") -> tuple[str, ...]:
-        extra = version.meta.get("extra") or {}
-        files = extra.get("source_files") or []
-        return tuple(str(f.get("sha256")) for f in files if isinstance(f, dict))
+    return newest_version(filter(_is_current, _versions_of_inputs(slot, shas)))
 
-    return newest_version(
-        v for v in list_versions(slot.versions_root, slot.name) if inputs_of(v) == shas
-    )
+
+def _computation_text(meta: dict[str, Any]) -> str:
+    """Name the computation a sidecar records in the text of a notice."""
+    extra = meta.get("extra") or {}
+    version, table = extra.get("computation_version"), extra.get("texture_table")
+    if version is None or table is None:
+        return message("hydrology.computation_not_recorded")
+    return message("hydrology.computation_named", version=version, table=table)
 
 
 def _classify_files(

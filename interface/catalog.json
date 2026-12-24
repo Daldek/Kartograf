@@ -7812,7 +7812,7 @@
     },
     {
       "check": "soil download",
-      "description": "Fetches one SoilGrids layer (ISRIC, 250 m) for an area given by `sheet`, `bbox` or `geometry`; values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.",
+      "description": "Fetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, `bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest neighbour); values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -8162,7 +8162,8 @@
     },
     {
       "check": "soil hsg",
-      "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only when the inputs change. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.",
+      "computation_version": 2,
+      "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.",
       "effects": {
         "destructive": false,
         "idempotent": true,

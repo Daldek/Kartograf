@@ -51,7 +51,7 @@ class ResultMetadata:
     provider: str
     horizontal_crs: str
     vertical_crs: str | None
-    vertical_source: str  # "native" | "ellipsoidal" | "server"
+    vertical_source: str  # "native" | "ellipsoidal" | "server" | "converted"
     resolution: str | None
     nodata: float | None
     request: dict[str, Any]  # {"sheet": ...} | {"bbox": [...], "bbox_crs": ...}
@@ -269,7 +269,11 @@ def build_metadata(
         horizontal_crs=horizontal_crs
         or _default_horizontal_crs(descriptor, channel, request, data_path),
         vertical_crs=vertical,
-        vertical_source=channel.vertical_source,
+        vertical_source=(
+            "converted"
+            if transform and transform.get("vertical")
+            else channel.vertical_source
+        ),
         resolution=descriptor.resolution,
         nodata=nodata,
         request=request,

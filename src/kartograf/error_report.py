@@ -184,6 +184,14 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "new layout reads it",
     ),
     ErrorCodeSpec(
+        "NoTrueAreaError",
+        "data_error",
+        "no_true_area",
+        7,
+        "the cells of an HSG raster have no true area: no CRS, one that is not of "
+        "the Earth, or a raster beyond the domain of its projection (details.path)",
+    ),
+    ErrorCodeSpec(
         "ConflictError",
         "conflict",
         None,

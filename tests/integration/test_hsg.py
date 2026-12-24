@@ -4,6 +4,7 @@ Tests for Hydrologic Soil Group (HSG) calculation functionality.
 Tests cover USDA texture classification, HSG mapping, and HSGCalculator.
 """
 
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,9 +14,11 @@ import pytest
 from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.hydrology.hsg import (
+    HSG_COMPUTATION_VERSION,
     HSG_DESCRIPTIONS,
     HSG_VALUES,
     TEXTURE_CLASSES,
+    TEXTURE_HSG_VERSION,
     TEXTURE_NAMES,
     HSGCalculator,
     calculate_hsg,
@@ -243,9 +246,10 @@ class TestTextureToHSG:
         assert texture_to_hsg("silty_clay") == "D"
         assert texture_to_hsg("clay") == "D"
 
-    def test_unknown_defaults_to_b(self):
-        """Test that unknown texture defaults to B."""
-        assert texture_to_hsg("unknown") == "B"
+    def test_unknown_class_is_refused(self):
+        with pytest.raises(ValidationError, match="'peat'") as caught:
+            texture_to_hsg("peat")
+        assert list(caught.value.allowed or ()) == list(TEXTURE_CLASSES)
 
 
 class TestArrayClassification:
@@ -705,6 +709,79 @@ class TestHSGCalculatorCalculateFull:
         assert again.files[0].file.status == "reused"
         assert again.files[0].file.version_path == first.files[0].file.version_path
 
+    def _old_raster(self, root):
+        """An HSG of a Kartograf that recorded no computation version."""
+        with patch("kartograf.hydrology.hsg._computation", return_value={}):
+            report = HSGCalculator(RasterSoilGrids(), root=root).calculate_hsg(
+                bbox=BBOX, depth="0-5cm"
+            )
+        file = report.files[0].file
+        assert "computation_version" not in _meta(file)["extra"]
+        return file
+
+    def test_hsg_of_an_older_computation_is_named_and_computed_again(self, tmp_path):
+        """Same inputs, same cells: the old raster is no answer, and once replaced
+        the new one is reused (its bytes differ, so it has a sidecar of its own)."""
+        old = self._old_raster(tmp_path)
+        calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
+
+        plan = calc.check_hsg(bbox=BBOX, depth="0-5cm")
+        report = calc.calculate_hsg(bbox=BBOX, depth="0-5cm")
+        again = calc.calculate_hsg(bbox=BBOX, depth="0-5cm")
+
+        assert [i.status for i in plan.items] == ["current"] * 3 + ["missing"]
+        for notices in (plan.notices, report.notices):
+            (notice,) = notices
+            assert (notice.level, notice.code) == ("info", "older_computation")
+            assert "is of a computation version that is not recorded" in notice.message
+            assert old.version_path.parent.name in notice.message
+        new = report.files[0].file
+        assert (new.status, new.label) == ("new", old.label)
+        assert new.version_path != old.version_path
+        assert np.array_equal(_hsg(new.version_path), _hsg(old.version_path))
+        assert _hsg(new.path).size and new.path.samefile(new.version_path)
+        extra = _meta(new)["extra"]
+        assert extra["computation_version"] == HSG_COMPUTATION_VERSION
+        assert extra["texture_table"] == f"texture_hsg/{TEXTURE_HSG_VERSION}"
+        assert (again.files[0].file.status, again.notices) == ("reused", ())
+        assert again.files[0].file.version_path == new.version_path
+
+    @pytest.mark.parametrize(
+        ("version_of", "named"),
+        [
+            ("HSG_COMPUTATION_VERSION", "computation version 0 with the"),
+            ("TEXTURE_HSG_VERSION", "texture table texture_hsg/0,"),
+        ],
+    )
+    def test_hsg_of_another_recorded_version_is_not_reused(
+        self, tmp_path, version_of, named
+    ):
+        with patch(f"kartograf.hydrology.hsg.{version_of}", 0):
+            HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+                bbox=BBOX, depth="0-5cm"
+            )
+
+        report = HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+            bbox=BBOX, depth="0-5cm"
+        )
+
+        assert report.files[0].file.status == "new"
+        assert named in report.notices[0].message
+
+    def test_an_older_hsg_a_plan_leaves_out_is_kept_with_a_warning(self, tmp_path):
+        old = self._old_raster(tmp_path)
+        calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
+        plan = calc.check_hsg(bbox=BBOX, depth="0-5cm")
+        inputs_only = replace(plan, items=plan.items[:3])
+
+        report = calc.calculate_hsg(
+            bbox=BBOX, depth="0-5cm", update="upgrade", plan=inputs_only
+        )
+
+        assert report.files[0].file.version_path == old.version_path
+        (notice,) = report.notices
+        assert (notice.level, notice.code) == ("warning", "older_computation")
+
     def test_hsg_mixed_editions_label(self, tmp_path):
         provider = RasterSoilGrids(editions={"sand": "2.1"})
         result = HSGCalculator(provider, root=tmp_path).calculate_hsg(
@@ -845,8 +922,10 @@ class TestHSGCalculatorCalculateFull:
 
         assert stats["B"]["percent"] == 100.0 and stats["B"]["count"] == 2
         assert stats["nodata"]["count"] == 6
-        assert stats["nodata"]["percent"] == 75.0
-        assert stats["nodata"]["area_ha"] == pytest.approx(3 * stats["B"]["area_ha"])
+        assert stats["nodata"]["percent"] == pytest.approx(75.0, rel=1e-4)
+        assert stats["nodata"]["area_ha"] == pytest.approx(
+            3 * stats["B"]["area_ha"], rel=1e-4
+        )
 
     def test_hsg_statistics_geographic_crs_area_in_hectares(self, tmp_path):
         """EPSG:4326 rasters get geodetic areas, not square degrees."""
@@ -873,19 +952,6 @@ class TestHSGCalculatorCalculateFull:
         assert stats["B"]["area_ha"] == pytest.approx(expected_ha, rel=0.02)
         assert stats["B"]["percent"] == 100.0
 
-    def test_hsg_statistics_projected_crs_unchanged(self, tmp_path):
-        """Metric CRS keeps the plain width*height cell area."""
-
-        # 2x2 raster over 10x10 km -> 5x5 km cells = 2500 ha each
-        data = np.array([[1, 1], [2, 3]], dtype=np.uint8)
-        hsg_path = tmp_path / "hsg_2180.tif"
-        _create_test_raster(hsg_path, data)
-
-        stats = hsg_statistics(hsg_path)
-
-        assert stats["A"]["area_ha"] == pytest.approx(5000.0)
-        assert stats["B"]["area_ha"] == pytest.approx(2500.0)
-
     def test_hsg_statistics_count_request_area_only(self, tmp_path):
         """The sidecar request bbox is the area: cells count with their share
         inside it, the areas add up to the bbox, nodata is a share of it."""
@@ -900,16 +966,18 @@ class TestHSGCalculatorCalculateFull:
         hsg_path = tmp_path / "hsg.tif"
         transform = from_origin(450000, 550400, 100, 100)
         _create_test_raster(hsg_path, data, transform=transform)
-        # 300 x 300 m = 9 ha, cutting every edge cell in half
+        # 300 x 300 m = 9 ha in the plane, cutting every edge cell in half; the true
+        # areas are 1.0014 of the plane's there (the scale of EPSG:2180 is 0.9993)
         request = {"bbox": [450050, 550050, 450350, 550350], "bbox_crs": "EPSG:2180"}
         Path(f"{hsg_path}.meta.json").write_text(json.dumps({"request": request}))
 
         stats = hsg_statistics(hsg_path)
 
-        assert stats["nodata"]["area_ha"] == pytest.approx(1.5)  # 50 x 300 m
-        assert stats["A"]["area_ha"] == pytest.approx(0.25)  # 50 x 50 m
-        assert stats["B"]["area_ha"] == pytest.approx(7.25)
-        assert sum(s["area_ha"] for s in stats.values()) == pytest.approx(9.0)
+        total = sum(s["area_ha"] for s in stats.values())
+        assert total == pytest.approx(9.0 * 1.0014, rel=1e-4)
+        assert stats["nodata"]["area_ha"] == pytest.approx(total * 1.5 / 9)  # 50 x 300
+        assert stats["A"]["area_ha"] == pytest.approx(total * 0.25 / 9)  # 50 x 50 m
+        assert stats["B"]["area_ha"] == pytest.approx(total * 7.25 / 9)
         assert stats["nodata"]["percent"] == pytest.approx(100 / 6)
         assert stats["A"]["percent"] == pytest.approx(2500 / 75000 * 100)
         assert (stats["A"]["count"], stats["B"]["count"]) == (1, 11)

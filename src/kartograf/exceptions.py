@@ -505,6 +505,29 @@ class ReleaseLayoutError(DownloadError):
         self.member = member
 
 
+class NoTrueAreaError(KartografError):
+    """The cells of a raster have no true area on the Earth (``hsg_statistics``).
+
+    The raster has no CRS or one that does not place it on the Earth (a local or a
+    geocentric system, another celestial body), reaches beyond the domain of its
+    projection, or is rotated in a geographic CRS (ADR-068).
+
+    Attributes
+    ----------
+    path : Path
+        The raster.
+    """
+
+    code = "data_error"
+    reason = "no_true_area"
+    DETAIL_FIELDS = ("path",)
+    DEFAULT_HINT = message("errors.no_true_area_default_hint")
+
+    def __init__(self, message: str, *, path: Path, hint: str | None = None) -> None:
+        super().__init__(message, hint=hint)
+        self.path = path
+
+
 class CacheError(KartografError):
     """
     The metadata cache cannot be used (``MetadataCache(strict=True)``).

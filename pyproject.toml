@@ -65,6 +65,7 @@ kartograf = [
     "_data/line_products.json",
     "_data/release_citations.json",
     "_data/camels_fixture.json",
+    "_data/texture_hsg.csv",
     "gui/web/**/*",
     "server/nogat/*",
 ]

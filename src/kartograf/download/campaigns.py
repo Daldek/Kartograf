@@ -85,6 +85,8 @@ CELL_SIZE_TOLERANCE_M = 1e-3
 
 # Limit peak memory when counting pixels of large AAIGrid campaign files.
 _COVERAGE_CHUNK = 8 * 1024 * 1024
+# Read of ``has_no_value``: nearly always the only one of a grid.
+_FIRST_VALUE_CHUNK = 64 * 1024
 _AAIGRID_HEADER_KEYS = frozenset(
     key.encode("ascii") for key in (*_AAIGRID_KEYS, "nodata_value")
 )
@@ -588,6 +590,11 @@ class AscCoverage:
         self._count_values(data[:cut])
         self._carry = data[cut + 1 :]
 
+    @property
+    def any_valid(self) -> bool:
+        """Whether a cell read so far has a value."""
+        return self._valid > 0
+
     def result(self) -> float:
         """Return the valid share rounded to 4 places; raise when malformed."""
         if self._error is None:
@@ -646,6 +653,38 @@ class AscCoverage:
                 self._valid += float(value) != nodata
         except ValueError as e:
             self._error = e
+
+
+def has_no_value(path: Path, ext: str) -> bool:
+    """Whether every cell of a downloaded grid is nodata (GUGiK serves such sheets).
+
+    Reading stops at the first value, so a sheet with data costs one chunk. A grid
+    that cannot be read to its end is not called empty.
+    """
+    if ext == ".asc":
+        counter = AscCoverage(path.name)
+        try:
+            with path.open("rb") as stream:
+                while chunk := stream.read(_FIRST_VALUE_CHUNK):
+                    counter.feed(chunk)
+                    if counter.any_valid:
+                        return False
+            counter.result()
+        except (OSError, DownloadError) as e:
+            logger.debug("%s: not checked for values: %s", path.name, e)
+            return False
+        return not counter.any_valid
+    import rasterio
+
+    from kartograf.transport.mosaic import has_valid_pixels
+
+    try:
+        with rasterio.open(path) as dataset:
+            nodata = dataset.nodata
+        return not has_valid_pixels(path, nodata)
+    except (OSError, ValueError, rasterio.errors.RasterioError) as e:
+        logger.debug("%s: not checked for values: %s", path.name, e)
+        return False
 
 
 def measure_coverage(path: Path, ext: str) -> float | None:

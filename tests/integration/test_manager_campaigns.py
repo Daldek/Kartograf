@@ -2093,3 +2093,47 @@ def test_single_flight_has_no_campaign_events(tmp_path):
         G, on_progress=events.append
     )
     assert events == []
+
+
+@pytest.mark.parametrize("plain", [False, True], ids=["store", "plain"])
+def test_a_sheet_without_heights_is_not_a_full_sheet(tmp_path, plain):
+    """GUGiK declares border sheets full whose file has no height at all: no
+    ``full_sheet/`` link, coverage 0 and a notice; the declaration stays in the
+    source."""
+
+    def grid(value: int) -> tuple[object, bytes]:
+        body = asc_pixels(G, (-9999, -9999, -9999, value))
+        cell = float(body.split(b"cellsize ")[1].split()[0])
+        record = dataclasses.replace(REC["84183"], resolution_m=cell, full_sheet=True)
+        return record, body
+
+    results = {}
+    for name, value in (("empty", -9999), ("corner", 215)):
+        record, body = grid(value)
+        fake = FakeCampaignProvider(
+            {"newest": [record], "all": [record]}, contents={record.url: body}
+        )
+        fake.checks_cell_size = True
+        root = tmp_path / name
+        target = {"output_dir": root} if plain else {"root": root}
+        results[name] = DownloadManager(provider=fake, **target).download_sheet(G)
+
+    (notice,) = results["empty"].notices
+    assert (notice.level, notice.code) == ("warning", "all_nodata")
+    assert G in notice.message
+    assert results["corner"].notices == ()
+    if plain:
+        return
+    assert results["empty"].full_links == {}
+    assert set(results["corner"].full_links) == {G}
+    extra = {
+        name: json.loads(
+            Path(f"{result.files[G][0].version_path}.meta.json").read_text("utf-8")
+        )["extra"]
+        for name, result in results.items()
+    }
+    assert extra["empty"]["campaign"]["full_sheet"] is False
+    assert extra["empty"]["source"]["full_sheet"] is True
+    assert extra["empty"]["coverage"] == 0.0
+    assert extra["corner"]["campaign"]["full_sheet"] is True
+    assert "coverage" not in extra["corner"]
