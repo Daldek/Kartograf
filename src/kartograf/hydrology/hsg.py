@@ -22,7 +22,7 @@ import copy
 import logging
 import math
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -43,7 +43,7 @@ from kartograf.download.data import (
 from kartograf.download.plan import plans
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message, reason
-from kartograf.notices import ALL_NODATA, Notice, NoticeSink
+from kartograf.notices import ALL_NODATA, OLDER_COMPUTATION, Notice, NoticeSink
 from kartograf.output import (
     Staging,
     plain_of,
@@ -101,7 +101,8 @@ HSG_DESCRIPTIONS = {
     "D": message("hydrology.class_d"),
 }
 # ``computation_version`` of ``soil hsg`` (CMP-2.9), raised whenever the raster or its
-# statistics can change for the same inputs. 1: every release up to 0.14.0, which
+# statistics can change for the same inputs; a stored raster of another version, or
+# without one, is computed again (ADR-069). 1: every release up to 0.14.0, which
 # recorded none; 2: true areas in every projection (ADR-068).
 HSG_COMPUTATION_VERSION = 2
 
@@ -421,6 +422,11 @@ def _least_permeable_hsg(
     return hsg
 
 
+def _computation() -> dict[str, Any]:
+    """Return what a sidecar and a raster say of the computation that made them."""
+    return {"computation_version": HSG_COMPUTATION_VERSION}
+
+
 def _write_hsg_geotiff(
     output_path: Path, hsg: np.ndarray, profile: dict[str, Any]
 ) -> None:
@@ -438,6 +444,9 @@ def _write_hsg_geotiff(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(output_path, "w", **profile) as dst:
         dst.write(hsg, 1)
+        # In the file too: a raster of another version is another content, so a new
+        # version of the store with its own sidecar even when no cell differs.
+        dst.update_tags(**{k.upper(): v for k, v in _computation().items()})
         dst.update_tags(
             1,
             LAYER_NAME="Hydrologic Soil Group",
@@ -576,8 +585,10 @@ class HSGCalculator:
     ``hsg/global_soilgrids_<depth>_mean/`` (with a ``depth_rule``
     ``hsg/global_soilgrids_0-100cm_<rule>_mean/``) with the same selection
     hierarchy (``bbox/<coords>`` or the sheet hierarchy). A version whose
-    ``extra.source_files`` has the same input sha256 is used again
-    (``reused``, nothing computed). Rasters outside the store:
+    ``extra.source_files`` has the same input sha256 and whose
+    ``extra.computation_version`` is this one is used again (``reused``, nothing
+    computed); an older one is computed again and named in a notice (ADR-069).
+    Rasters outside the store:
     ``hsg_from_rasters``.
     """
 
@@ -837,9 +848,34 @@ class HSGCalculator:
             )
             return new_plan(self._root, [item])
         inputs = self._input_items(selection, layers, stat, sink)
-        return new_plan(
-            self._root, [*inputs, self._hsg_item(selection, layers, stat, inputs)]
-        )
+        item = self._hsg_item(selection, layers, stat, inputs)
+        if item.status == "missing":
+            self._name_older(
+                self._slot(selection, layers, stat),
+                tuple(str(i.local_sha256) for i in inputs),
+                sink,
+            )
+        return new_plan(self._root, [*inputs, item])
+
+    def _name_older(
+        self, slot: "FileSlot", shas: tuple[str, ...], sink: "NoticeSink"
+    ) -> None:
+        """Name the stored HSG of these inputs if only older computations made it."""
+        from kartograf.download.versions import newest_version
+
+        stored = list(_versions_of_inputs(slot, shas))
+        older = newest_version(stored)
+        if older is not None and not any(map(_is_current, stored)):
+            sink.emit(
+                "info",
+                OLDER_COMPUTATION,
+                message(
+                    "hydrology.hsg_older_computation",
+                    path=unit_of(older.path, self._root),
+                    stored=_computation_text(older.meta),
+                    current=_computation_text({"extra": _computation()}),
+                ),
+            )
 
     def _input_items(
         self,
@@ -868,8 +904,9 @@ class HSGCalculator:
         """Return the plan position of the HSG.
 
         Plan position of the HSG: ``current`` when a version of the current
-        local inputs exists and every input is current; ``check_failed`` when an
-        input could not be checked; otherwise ``missing`` (to compute). The file is
+        local inputs and of this computation exists and every input is current;
+        ``check_failed`` when an input could not be checked; otherwise ``missing`` (to
+        compute). The file is
         computed from the inputs (``fetch_reason`` ``built``), stored with the
         SoilGrids source of its inputs.
         """
@@ -927,7 +964,7 @@ class HSGCalculator:
         a plan without the HSG position keeps its local version.
         """
         from kartograf.download.data import UnitFailure, UnitFile
-        from kartograf.download.fetch import local_only, validate_update
+        from kartograf.download.fetch import local_only, local_version, validate_update
         from kartograf.download.plan import require_store, select_planned, store_id
         from kartograf.exceptions import DownloadError, ValidationError
         from kartograf.landcover.store import selection_unit
@@ -990,6 +1027,18 @@ class HSGCalculator:
         if not failed:  # no HSG of an incomplete input set
             if not planned_hsg or len(inputs) != len(layers.inputs):
                 hsg = local_only(slot)
+                kept = local_version(slot)
+                if kept is not None and not _is_current(kept):
+                    sink.emit(
+                        "warning",
+                        OLDER_COMPUTATION,
+                        message(
+                            "hydrology.hsg_older_computation_kept",
+                            path=unit_of(kept.path, self._root),
+                            stored=_computation_text(kept.meta),
+                            current=_computation_text({"extra": _computation()}),
+                        ),
+                    )
             else:
                 try:
                     hsg = self._reuse_or_compute(
@@ -1133,6 +1182,7 @@ class HSGCalculator:
             link_version(slot.std, match, refresh=True)
             logger.info(f"HSG {slot.std}: version {match.label} reused")
             return local_file(slot.std, match, status="reused")
+        self._name_older(slot, shas, sink)
 
         label = "+".join(sorted({f.label for f in files}))
         staged = new_staging(slot)
@@ -1145,6 +1195,7 @@ class HSGCalculator:
         request = {k: v for k, v in selection.items() if k != "bbox_obj"}
         extra: dict[str, object] = {
             "derived": "hsg",
+            **_computation(),
             "depth": layers.depth,
             "stat": stat,
             "classes": _HSG_CLASSES,
@@ -1244,8 +1295,9 @@ def calculate_hsg(
     (``soil/global_soilgrids_<property>_<depth>_mean/``, downloaded when
     missing); the HSG raster ``hsg/global_soilgrids_<depth>_mean/`` (a rule:
     ``hsg/global_soilgrids_0-100cm_least-permeable_mean/``; uint8,
-    1=A, 2=B, 3=C, 4=D, 0 = no data) is computed only for a new input set,
-    a version of the same inputs is used again (``reused``). ``update`` is
+    1=A, 2=B, 3=C, 4=D, 0 = no data) is computed for a new input set and when
+    an older computation made the stored one (a notice names it); a version of the
+    same inputs and computation is used again (``reused``). ``update`` is
     the mode of the INPUTS (spec 4.2); ``plan`` from ``check_hsg`` with
     ``update="upgrade"``; ``summary``: also put ``hsg_statistics`` of the HSG
     raster into the report (``soil hsg --summary``); ``cache``: SoilGrids
@@ -1322,8 +1374,8 @@ def check_hsg(
     Update plan of ``calculate_hsg`` with the same choice, WITHOUT
     downloading or computing: the three inputs of every layer (track
     ``landcover``, compared with the SoilGrids edition) and the HSG (track
-    ``hsg``: ``current`` when a version of the current inputs exists, else
-    ``missing``).
+    ``hsg``: ``current`` when a version of the current inputs and of this
+    computation exists, else ``missing``).
 
     Raises
     ------
@@ -1593,6 +1645,7 @@ def _write_rasters_sidecar(
         nodata=0,
         extra={
             "derived": "hsg",
+            **_computation(),
             "source_layers": list(layers),
             "source_files": [
                 {"name": name, "file": path.name, "sha256": file_digest(path)[0]}
@@ -1640,18 +1693,37 @@ def _where(selection: dict[str, Any]) -> dict[str, Any]:
     return {"bbox": selection["bbox_obj"]}
 
 
+def _versions_of_inputs(
+    slot: "FileSlot", shas: tuple[str, ...]
+) -> "Iterator[LocalVersion]":
+    """Give the stored HSG versions computed from inputs with these sha256."""
+    from kartograf.download.versions import list_versions
+
+    for version in list_versions(slot.versions_root, slot.name):
+        files = (version.meta.get("extra") or {}).get("source_files") or []
+        if shas == tuple(str(f.get("sha256")) for f in files if isinstance(f, dict)):
+            yield version
+
+
+def _is_current(version: "LocalVersion") -> bool:
+    """Whether the computation of this Kartograf made the stored HSG version."""
+    extra = version.meta.get("extra") or {}
+    return all(extra.get(key) == value for key, value in _computation().items())
+
+
 def _matching_version(slot: "FileSlot", shas: tuple[str, ...]) -> "LocalVersion | None":
-    """Return the newest HSG version computed from inputs with these sha256."""
-    from kartograf.download.versions import list_versions, newest_version
+    """Return the newest HSG version this computation made from these inputs."""
+    from kartograf.download.versions import newest_version
 
-    def inputs_of(version: "LocalVersion") -> tuple[str, ...]:
-        extra = version.meta.get("extra") or {}
-        files = extra.get("source_files") or []
-        return tuple(str(f.get("sha256")) for f in files if isinstance(f, dict))
+    return newest_version(filter(_is_current, _versions_of_inputs(slot, shas)))
 
-    return newest_version(
-        v for v in list_versions(slot.versions_root, slot.name) if inputs_of(v) == shas
-    )
+
+def _computation_text(meta: dict[str, Any]) -> str:
+    """Name the computation a sidecar records in the text of a notice."""
+    version = (meta.get("extra") or {}).get("computation_version")
+    if version is None:
+        return message("hydrology.computation_not_recorded")
+    return message("hydrology.computation_named", version=version)
 
 
 def _classify_files(

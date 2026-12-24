@@ -808,6 +808,7 @@ def test_sm5_evrf2007_still_transformed(tmp_path):
     assert meta["transform"] == {
         "vertical": "pinned: Baltic 1957 height to EVRF2007 height (1) (0.1 m)"
     }
+    assert meta["vertical_source"] == "converted"
 
 
 class _WarpedTile(SheetProvider):

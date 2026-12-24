@@ -480,7 +480,8 @@ kartograf landcover list-layers --product corine
 **Status:** Production
 
 #### Description
-Downloading global soil data from ISRIC SoilGrids (250m resolution).
+Downloading global soil data from ISRIC SoilGrids (a 250 m grid in Homolosine; the WCS answers in
+EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour).
 
 #### Capabilities
 ```python
@@ -546,7 +547,7 @@ kartograf soil list-layers
 Calculation of hydrologic soil groups (HSG) for the SCS-CN method based on SoilGrids
 texture data — the clay/sand/silt inputs are SoilGrids versions in the same
 store, the result is a version in `hsg/global_soilgrids_<depth>_<stat>/`
-(the same inputs = version reused, [ADR-036](DECISIONS.md#adr-036-versioned-store) D33). Instead of one `depth`, the rule
+(the same inputs and computation = version reused, [ADR-036](DECISIONS.md#adr-036-versioned-store) D33, [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)). Instead of one `depth`, the rule
 `depth_rule="least-permeable"` ([ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md)) classifies the five layers of 0-100 cm and
 takes per cell the layer with the lowest Rawls (1982) class Ksat, i.e. the group of
 the least permeable layer, in `hsg/global_soilgrids_0-100cm_least-permeable_mean/`.

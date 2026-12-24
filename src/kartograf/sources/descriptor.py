@@ -501,7 +501,9 @@ class AccessChannel:
     transport: TransportKind
     horizontal_crs: str  # "EPSG:2180", "EPSG:5514", ...
     vertical_crs_options: tuple[str, ...] = ()  # () when n/a (orto, landcover)
-    vertical_source: str = "native"  # "native" | "ellipsoidal" | "server"
+    # "native" | "ellipsoidal" | "server"; a file whose heights Kartograf converted
+    # says "converted" in its sidecar instead (``build_metadata``)
+    vertical_source: str = "native"
     capabilities: frozenset[str] = frozenset()
     # {"bbox_raster","bbox_vector","sheet_files","area_files","admin_unit_files",
     #  "archive_unit_files","country_files","region_files"}; ``region_files`` is the

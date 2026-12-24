@@ -328,7 +328,8 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - 11 soil parameters (clay, sand, silt, soc, pH, etc.)
 - 6 depths (0-5cm to 100-200cm)
 - 5 statistics (mean, Q0.05, Q0.5, Q0.95, uncertainty)
-- Resolution: 250m (global)
+- Resolution: 250 m grid of ISRIC (global, Homolosine); the WCS answers in EPSG:4326 cells of
+  about 155 x 266 m at 52° N (nearest neighbour)
 - Download by sheet code, bbox or geometry (WITHOUT TERYT — see 3.2)
 - Format: GeoTIFF
 - Version store (0.8.0): soil/global_soilgrids_<property>_<depth>_<stat>/,
@@ -345,7 +346,7 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - Texture classification by the USDA triangle (12 classes)
 - Texture → HSG mapping (A, B, C, D)
 - Inputs clay/sand/silt = SoilGrids versions in the same store
-  (missing ones are downloaded); the same inputs = HSG version reused
+  (missing ones are downloaded); the same inputs and computation = HSG version reused
 - Coverage statistics for each group
 - Output format: GeoTIFF (values 1-4, 0 = nodata) in
   hsg/global_soilgrids_<depth>_<stat>/

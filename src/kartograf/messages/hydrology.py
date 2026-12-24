@@ -54,6 +54,25 @@ MESSAGES = {
         "{relative_to}: HSG w całości bez danych - clay, sand i silt są zerami "
         "(SoilGrids nie ma danych: morze, woda, zabudowa, skały, lód); sprawdź --bbox",
     ),
+    "hsg_older_computation": Text(
+        "{path}: the stored HSG is of {stored}, this Kartograf computes with "
+        "{current}: it is computed again, as a new version",
+        "{path}: zapisany HSG ma {stored}, ten Kartograf liczy z {current}: raster "
+        "jest liczony ponownie, jako nowa wersja",
+    ),
+    "hsg_older_computation_kept": Text(
+        "{path}: the HSG kept is of {stored}, this Kartograf computes with "
+        "{current}: the plan leaves the HSG out; make a new plan or run without one",
+        "{path}: pozostawiony HSG ma {stored}, ten Kartograf liczy z {current}: plan "
+        "pomija HSG; zrób nowy plan albo uruchom bez planu",
+    ),
+    "computation_not_recorded": Text(
+        "a computation version that is not recorded",
+        "nieodnotowaną wersję obliczenia",
+    ),
+    "computation_named": Text(
+        "computation version {version}", "wersję obliczenia {version}"
+    ),
     "stat_nodata_description": Text(
         "No data: cells without input values (class 0)",
         "Brak danych: komórki bez wartości wejść (klasa 0)",

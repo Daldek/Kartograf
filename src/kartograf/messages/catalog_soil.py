@@ -57,7 +57,8 @@ MESSAGES = {
         "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or "
         "of 0-100 cm with `depth_rule`, for an area and computes "
         "the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored "
-        "as versions; the HSG is recomputed only when the inputs change. With "
+        "as versions; the HSG is recomputed only for new inputs or a newer "
+        "computation. With "
         "`output_dir` only the HSG raster is written, as a plain file. For one "
         "SoilGrids layer use `soil download`.",
         "Pobierz clay (ił), sand (piasek), silt (pył) z SoilGrids dla wybranej "
@@ -117,10 +118,10 @@ MESSAGES = {
         "Gleby: SoilGrids i grupy hydrologiczne HSG",
     ),
     "soil_group_description": Text(
-        "Soil in the versioned store: the SoilGrids property layers (ISRIC, 250 m) "
-        "and the hydrologic soil groups (HSG) computed from the texture.",
-        "Gleby: warstwy właściwości SoilGrids (ISRIC, 250 m) i grupy hydrologiczne "
-        "HSG obliczone z uziarnienia, w magazynie wersji.",
+        "Soil in the versioned store: the SoilGrids property layers (ISRIC, 250 m "
+        "grid) and the hydrologic soil groups (HSG) computed from the texture.",
+        "Gleby: warstwy właściwości SoilGrids (ISRIC, siatka 250 m) i grupy "
+        "hydrologiczne HSG obliczone z uziarnienia, w magazynie wersji.",
     ),
     "depth_description": Text(
         "Depth interval below the surface (required); `0-30cm` only for "
@@ -151,19 +152,21 @@ MESSAGES = {
     ),
     "hsg_upgrade_description": Text(
         "Fetch a newer release of the inputs (default: information only); HSG is "
-        "computed only for a new set of inputs; with --plan run the plan",
+        "computed only for a new set of inputs or a newer computation; with --plan "
+        "run the plan",
         "Pobierz nowsze wydanie wejść (domyślnie tylko informacja); HSG liczony tylko "
-        "dla nowego zestawu wejść; z --plan wykonaj plan",
+        "dla nowego zestawu wejść albo nowszego obliczenia; z --plan wykonaj plan",
     ),
     "hsg_force_description": Text(
         "Fetch the inputs again; HSG is computed only when the content of the inputs "
-        "changed (otherwise reused)",
-        "Pobierz ponownie wejścia; HSG liczony tylko, gdy treść wejść się zmieniła "
-        "(inaczej użyta ponownie)",
+        "or the computation changed (otherwise reused)",
+        "Pobierz ponownie wejścia; HSG liczony tylko, gdy treść wejść albo "
+        "obliczenie się zmieniły (inaczej użyty ponownie)",
     ),
     "soil_download_description": Text(
-        "Fetches one SoilGrids layer (ISRIC, 250 m) for an area given by `sheet`, "
-        "`bbox` or `geometry`; values keep the SoilGrids units. For hydrologic soil "
+        "Fetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, "
+        "`bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest "
+        "neighbour); values keep the SoilGrids units. For hydrologic soil "
         "groups use `soil hsg`. Never overwrites: new content is a new version. {note}",
         "Pobierz jedną warstwę SoilGrids (--property, --depth, --stat; lista: "
         "kartograf soil list-layers) dla jednego obszaru: --sheet, --bbox albo "

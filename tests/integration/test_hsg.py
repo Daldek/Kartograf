@@ -4,6 +4,7 @@ Tests for Hydrologic Soil Group (HSG) calculation functionality.
 Tests cover USDA texture classification, HSG mapping, and HSGCalculator.
 """
 
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ import pytest
 from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.hydrology.hsg import (
+    HSG_COMPUTATION_VERSION,
     HSG_DESCRIPTIONS,
     HSG_VALUES,
     TEXTURE_CLASSES,
@@ -704,6 +706,68 @@ class TestHSGCalculatorCalculateFull:
         assert [r.file.status for r in again.inputs] == ["unchanged"] * 3
         assert again.files[0].file.status == "reused"
         assert again.files[0].file.version_path == first.files[0].file.version_path
+
+    def _old_raster(self, root):
+        """An HSG of a Kartograf that recorded no computation version."""
+        with patch("kartograf.hydrology.hsg._computation", return_value={}):
+            report = HSGCalculator(RasterSoilGrids(), root=root).calculate_hsg(
+                bbox=BBOX, depth="0-5cm"
+            )
+        file = report.files[0].file
+        assert "computation_version" not in _meta(file)["extra"]
+        return file
+
+    def test_hsg_of_an_older_computation_is_named_and_computed_again(self, tmp_path):
+        """Same inputs, same cells: the old raster is no answer, and once replaced
+        the new one is reused (its bytes differ, so it has a sidecar of its own)."""
+        old = self._old_raster(tmp_path)
+        calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
+
+        plan = calc.check_hsg(bbox=BBOX, depth="0-5cm")
+        report = calc.calculate_hsg(bbox=BBOX, depth="0-5cm")
+        again = calc.calculate_hsg(bbox=BBOX, depth="0-5cm")
+
+        assert [i.status for i in plan.items] == ["current"] * 3 + ["missing"]
+        for notices in (plan.notices, report.notices):
+            (notice,) = notices
+            assert (notice.level, notice.code) == ("info", "older_computation")
+            assert "is of a computation version that is not recorded" in notice.message
+            assert old.version_path.parent.name in notice.message
+        new = report.files[0].file
+        assert (new.status, new.label) == ("new", old.label)
+        assert new.version_path != old.version_path
+        assert np.array_equal(_hsg(new.version_path), _hsg(old.version_path))
+        assert _hsg(new.path).size and new.path.samefile(new.version_path)
+        assert _meta(new)["extra"]["computation_version"] == HSG_COMPUTATION_VERSION
+        assert (again.files[0].file.status, again.notices) == ("reused", ())
+        assert again.files[0].file.version_path == new.version_path
+
+    def test_hsg_of_another_recorded_version_is_not_reused(self, tmp_path):
+        with patch("kartograf.hydrology.hsg.HSG_COMPUTATION_VERSION", 1):
+            HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+                bbox=BBOX, depth="0-5cm"
+            )
+
+        report = HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+            bbox=BBOX, depth="0-5cm"
+        )
+
+        assert report.files[0].file.status == "new"
+        assert "is of computation version 1," in report.notices[0].message
+
+    def test_an_older_hsg_a_plan_leaves_out_is_kept_with_a_warning(self, tmp_path):
+        old = self._old_raster(tmp_path)
+        calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
+        plan = calc.check_hsg(bbox=BBOX, depth="0-5cm")
+        inputs_only = replace(plan, items=plan.items[:3])
+
+        report = calc.calculate_hsg(
+            bbox=BBOX, depth="0-5cm", update="upgrade", plan=inputs_only
+        )
+
+        assert report.files[0].file.version_path == old.version_path
+        (notice,) = report.notices
+        assert (notice.level, notice.code) == ("warning", "older_computation")
 
     def test_hsg_mixed_editions_label(self, tmp_path):
         provider = RasterSoilGrids(editions={"sand": "2.1"})

@@ -90,6 +90,7 @@ each relation is recorded on both sides.
 | [ADR-066](decisions/0066-state-territories-of-national-registers.md) | The state territories of national registers: the national files of Estonia, Finland, Lithuania, Latvia and Slovakia (`boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk`) | 2026-12-08 | Accepted (released in 0.12.0); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds `gml` and `geojson`) |
 | [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md) | EMODnet's bathymetry and coastline of the European seas: the group `sea` (`sea download --product bathymetry\|coastline`), an ERDDAP cutout or a published tile of the DTM and one level of the coastline read by range | 2026-12-10 | Accepted (released in 0.12.0) |
 | [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md) | True areas of the soil groups in every projection, and `computation_version` of `soil hsg` | 2026-12-24 | Accepted |
+| [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md) | A stored derived raster names its computation and is reused only by the same one | 2026-12-24 | Accepted; amends [ADR-036](#adr-036-versioned-store) (D33) and [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) (decision 4): when an HSG version is reused |
 
 ---
 
@@ -773,6 +774,10 @@ implementation; the only record of these commitments is the points below):**
    `"native"` also when `vertical_crs` in the sidecar is already after
    conversion (e.g. `EPSG:5621` after Bpv→EVRF2007, see point (e)); this is not
    an inconsistency, but two different fields describing two different things.
+   **Changed on 2026-12-24:** `"native"` beside converted heights was read as "not converted", so a
+   file whose heights Kartograf converted (a CZ cutout, SM5 sheet or tile with
+   `transform.vertical`) has `vertical_source` `"converted"`; `"native"` means that the heights are
+   the source's own. `transform.vertical` still names the operation.
 2. **Eager import of `rasterio` on `import kartograf`** (CZ exports in
    `__init__.py`): `providers/cuzk/client.py` imports `rasterio`
    at module level (needed for `export_image`/`fetch_file`), and
@@ -2406,6 +2411,15 @@ no longer applies: `full_sheet/` points to the newest local VERSION of a flight
 declared as full in `versions/`. A missing newest full flight
 from the scope is "no local version" (the default mode downloads it).
 
+**Erratum 2 (2026-12-24, check of stored sheets):** "`full_sheet/` trusts the declaration of the
+sheet index" no longer holds for a file without a single height. GUGiK declares YES for border
+sheets whose part in Poland has no cell in the file (M-34-74-C-c-2-4, N-33-138-A-a-4-3 of NMT 5 m).
+A downloaded NMT or NMPT grid that is nodata only is stored with `extra.campaign.full_sheet` `false`
+and `extra.coverage` `0.0`, gets no `full_sheet/` link and the `warning` `all_nodata`;
+`extra.source.full_sheet` keeps the declaration. Reading stops at the first height, so a sheet with
+data costs one chunk of 64 KiB. A border sheet with any height in Poland stays full. A sidecar
+written before stays as it is (versions are immutable): delete the version and download it again.
+
 ---
 
 ## ADR-034: Common mechanism for area queries (chunks on the source grid)
@@ -2699,6 +2713,7 @@ specification):
   (different ones: sorted, joined with `+`), `extra.source_files[]` with `sha256`
   and the path of the input version; a version with the same set of input sha256 values is
   reused (`reused`, no calculation), `--force` applies to the inputs.
+  (since [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md) also the version of the computation)
 - Segments (lowercase): `landcover/pl_bdot10k_gpkg[_<layers>]`,
   `landcover/pl_bdot10k_gpkg_zip` (`keep_raw`), `landcover/pl_bdot10k_shp`,
   `landcover/eu_corine_<year>[_preview]`,
@@ -4028,10 +4043,22 @@ pixel. (2) BDOT10k: `--layers` validated against the 58 classes from
 the regulation (Dz.U. 2021 poz. 1412, annex 1; `BDOT10K_CLASSES`) before the
 network, a class absent from the county package is an `Info` `classes_absent`
 (`extra.source.classes`), absence of all classes - the county's `NoCoverageError`;
-classes outside the list (the GUGiK typo `OT_BIUB_L`) are not selectable.
+classes outside the list (the GUGiK typo `OT_BIUB_L`) are not selectable
+(erratum 3).
 (3) CORINE: the WMS preview raster layer is derived from the GetCapabilities of the
 year's service (2012, 2006, 2000), a fully transparent image is a `NoCoverageError`
 before the version. (4) BDOT10k area limit: [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) erratum 4.
+
+**Erratum 3 (2026-12-24, check of stored data):** (1) `--layers BUIB` also takes GUGiK's misspelt table
+`OT_BIUB_L` (county 2472: 2 objects), which it left out without a word; the table keeps GUGiK's name in the
+GeoPackage and `extra.source.classes` names `BUIB`. (2) The `BoundingBox` of a CLMS request is west, north, east,
+south, no longer latitude first. The sources, read on 2026-12-24: the portal's own client puts
+`origin.x, origin.y, end.x, end.y` in the cart (`checkArea` of
+[MenuWidget.jsx](https://github.com/eea/volto-arcgis-block/blob/master/src/components/MapViewer/MenuWidget.jsx),
+Git blob `c8c7c7ea5a9c456585946d43b2e72033ab92420e`), the server reads `width_1, height_1, width_2, height_2`
+(`calculate_bounding_box_area` of [eea/clms.downloadtool](https://github.com/eea/clms.downloadtool)) and its tests
+send `[2.35, 46.85, 4.64, 45.88]`. The prose of the API documentation says N, E, S, W; neither the client nor the
+server does. No request with an account was made.
 
 ---
 

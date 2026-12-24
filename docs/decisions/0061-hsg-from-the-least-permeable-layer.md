@@ -56,7 +56,8 @@ restrictive layer and no water table.
    The 1982 table has no silt class: silt takes the value of silt loam (both B). A cell without data in any of the
    five layers is 0 (no data): the limiting layer is unknown there.
 4. **The store.** The raster is a version of `hsg/global_soilgrids_0-100cm_least-permeable_mean/` (tokens depth,
-   rule, statistic; `describe_segment` knows it), reused when the 15 input sha256 are the same. The sidecar
+   rule, statistic; `describe_segment` knows it), reused when the 15 input sha256 are the same (and, since
+   [ADR-069](0069-a-stored-derived-raster-names-its-computation.md), the computation). The sidecar
    `extra` has `depth` `0-100cm`, `depth_rule`, `depths` (the five layers), `ksat` (the source of the Ksat values)
    and, for every entry of `source_files`, its `depth`.
 5. **Out of reach.** The water-table criterion of NEH 630 (wet valley soils as D or A/D, B/D, C/D) and an

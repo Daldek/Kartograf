@@ -1216,7 +1216,7 @@ provider does not write a sidecar (section 1).
 | `country`, `product`, `provider` | country, product and provider name from the descriptor; `product` = the value of the file's `--product` (`nmt`, `true-orto`, `admin`, `bdot10k`, `zabaged`, ...), in a group without `--product` the name of the command and directory: `soil download` - `soil`, raster `soil hsg` - `hsg` (`build_metadata(product=)`, derived product) |
 | `horizontal_crs` | actual horizontal CRS of the file: PL-1992 sheet `EPSG:2180`, PL-2000 sheet `EPSG:2176`–`EPSG:2179` according to the sheet code zone, CZ natively `EPSG:5514`, TM33 tile `EPSG:3045`; `--cutout` cutout in the `--horizontal-crs` CRS (PL orthophoto only `EPSG:2180`); CZ orthophoto: JPEG and `.jgw` `EPSG:5514`, `.TM33N.jgw` `EPSG:3045`, `.TM34N.jgw` `EPSG:3046` (each file its own CRS); collections: area result in the service CRS (PL `EPSG:2180`, CZ `EPSG:5514`, OGC API Features `OGC:CRS84`), national file in the file CRS (HY-NET `EPSG:3045`, ZABAGED the selected `--horizontal-crs`). For a PL sheet the CRS from the sheet code is CHECKED against the file coordinates (`sources/sidecar.py::pl_sheet_horizontal_crs`): a file published by GUGiK in a CRS other than the one indicated by the sheet code (E17, e.g. PL-2000 zone 7 sheets such as `7.125.11.19` in EPSG:2180) gets the CRS of the FILE, the declaration of the sheet index record stays in `extra.source.declared_crs`, and the download result carries the warning notice `sheet_crs_mismatch` (the CLI prints `Warning: N GUGiK sheets were published in a different CRS than the sheet code indicates: ...`; the `kartograf.sources.sidecar` logger records it at debug level only) (code unchanged; the directory segment still follows the sheet code, [ADR-026](DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)) |
 | `vertical_crs` | code of the vertical CRS realisation: `EPSG:9651` (EVRF2007-PL), `EPSG:9650` (KRON86), `EPSG:8357` (Bpv), `EPSG:5621` (EVRF2007); `null` when the product has no vertical component (orthophoto) or it is unknown (NMT 100 m, P1) |
-| `vertical_source` | `native` / `ellipsoidal` / `server` (from `AccessChannel`) |
+| `vertical_source` | `native` / `ellipsoidal` / `server` (from `AccessChannel`): the heights are the source's; `converted`: Kartograf converted them (`transform.vertical` names the operation) |
 | `resolution` | resolution from the descriptor: registry K2 label (`0.15m`, `0.5m`, `1m`, `10m`, archives up to `50m`, NMT 100 m `100m`; CZ `0.5m`/`2m`/`5m`) or `null` (PL and CZ orthophoto - the pixel of an orthophoto cutout carries `request.resolution`; PL and CZ LAZ, TIN/TTN archives, collections) |
 | `nodata` | empty pixel value: for `.asc` read automatically from the header (`read_asc_nodata`), in the CZ path from the GeoTIFF tag (`download/cz_cutout.py::read_tif_nodata`; in bbox mode with the `CUZK_NODATA` fallback), for the PL cutout the constant `-9999.0`, for the HSG result `0`, for CORINE/SoilGrids GeoTIFFs from `LandCoverManager` from the file tag (section 4.8); `null` when none of these paths applies (e.g. orthophoto) |
 | `request` | the task that produced THIS file: `sheet` (sheet code), `bbox` + `bbox_crs` in the result CRS or `teryt`; for PL campaigns `campaigns` (resolved `newest`/`all`, always), `min_year`/`max_year` (when given) and `year` (when the bounds are equal); LAZ: `year`/`min_year`/`max_year`/`min_density` when given, `campaigns` only for `all`; land cover: content parameters with default values — SoilGrids `property`/`depth`/`stat`, CORINE `year`, BDOT10k `format` (4.8); orthophoto cutout: `bbox`/`bbox_crs` of the result grid, `coverage` and `resolution`; CZ orthophoto: `sheet`; collections: `teryt`, `bbox`/`bbox_crs` in the service CRS or `whole_country: true` and the given variants (`level`, `lod`, `year`, `horizontal_crs`). `request` describes the original DOWNLOAD of the file, not the latest use; `extra.parent_request(s)` does not carry year flags (3.4) |
@@ -1394,7 +1394,9 @@ four decimal places) is held by the version sidecar of EVERY raster flight
 (`.asc`/`.tif`; [ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) archives without measurement) without
 `full_sheet=true` — computed from the same read as sha256 at write time
 (ASC without `NODATA_value` = -9999, orthophoto by nodata/alpha; a measurement error = missing
-field + warning), never added later. With a range and `all`
+field + warning), never added later. An NMT/NMPT grid without a single height is not full
+whatever its record says (`campaigns.has_no_value`, [ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) erratum 2): `extra.campaign.full_sheet`
+`false`, coverage `0.0`, notice `all_nodata`; `extra.source.full_sheet` keeps the declaration. With a range and `all`
 the standard sidecar gets `extra.flights` (descending per [ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource); `id`,
 `date`, `full_sheet`); when it has > 1 flight and the linked flight does not have
 `full_sheet=true`, it also adds `coverage` from the version sidecars and compares
@@ -3594,7 +3596,8 @@ divisor}` (ISRIC units: value in the file / `divisor` = conventional unit;
 `uncertainty` is the quotient `10 x (Q0.95 - Q0.05) / Q0.5`),
 and a raster of only zeros (apart from `cfvo`) `extra.all_nodata` and a `Warning`
 `all_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
-a window smaller than a pixel is extended to one pixel (250 m).
+a window smaller than a pixel is extended to one pixel (`PIXEL_DEGREES`; the WCS answers in
+EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour from ISRIC's 250 m grid).
 
 **ZABAGED (CZ, [ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D15, plan D).** `LandCoverManager("zabaged",
 root=root)` has no provider class (`COLLECTION_SOURCES`): the options are checked by
@@ -3751,21 +3754,22 @@ USDA triangle ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-cano
 notices, ok, summary)` in `hsg/global_soilgrids_<depth>_mean/` (`bbox/<coords>` or
 the sheet code hierarchy). The HSG raster is in `files[0].file`, the downloaded clay/sand/silt versions
 in `inputs`. An HSG version whose `extra.source_files` has the same
-three input sha256 values (order clay, sand, silt) is reused
-(`reused`, no computation, linked to it); otherwise classification into `.incoming/`
+three input sha256 values (order clay, sand, silt) and whose `extra.computation_version` is
+`HSG_COMPUTATION_VERSION` is reused (`reused`, no computation, linked to it; an older one is named by the
+notice `older_computation`, [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)); otherwise classification into `.incoming/`
 and `store_file` with label = sorted unique input labels joined with `+`
 (`label_source = "edition"`). `--force` applies to the inputs. Version sidecar:
 descriptor `global.isric.soilgrids`, `product: "hsg"` (`build_metadata(
 product=)`; the inputs have `soil`), `capability="bbox_raster"`, `request`
 = the selection (`bbox`+`bbox_crs` or `sheet`), `horizontal_crs` = the raster CRS,
-`nodata: 0`, `extra` = `{derived: "hsg", depth, stat, classes, source_layers,
+`nodata: 0`, `extra` = `{derived: "hsg", computation_version, depth, stat, classes, source_layers,
 source_files: [{name, file (path of the input version), sha256, label}]}`.
 With `depth_rule="least-permeable"` ([ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md); exactly one of `depth` and `depth_rule`) the
 inputs are clay/sand/silt of the five layers `HSG_PROFILE_DEPTHS` (0-5 to 60-100 cm, 15
 versions); per cell the layer with the lowest Rawls (1982) class Ksat
 (`RAWLS_1982_KSAT_CM_H`) gives the texture and its group by `TEXTURE_TO_HSG`, a cell without
 data in any layer is 0. The segment is `hsg/global_soilgrids_0-100cm_least-permeable_mean/`,
-reuse compares the 15 input sha256 values, and `extra` adds `depth` `0-100cm`, `depth_rule`,
+reuse compares the 15 input sha256 values and the computation, and `extra` adds `depth` `0-100cm`, `depth_rule`,
 `depths`, `ksat` and the `depth` of every `source_files` entry.
 `hsg_statistics(path)` (`soil hsg --summary`) computes the `request` area of the
 sidecar (bbox or sheet frame; without it the whole raster): the outline of the area
@@ -3776,11 +3780,12 @@ areas on the ellipsoid in every projection (`hydrology/areas.py`, [ADR-068](deci
 area, `percent` of the groups = share of the area with data, `nodata.percent` =
 share of the area; group descriptions `HSG_DESCRIPTIONS` (English; the CLI prints them in its language).
 `check_hsg(...)` = 3 `landcover` entries (15 with `depth_rule`) + an `hsg` entry
-(`current` when an HSG version exists with the sha256 of the current local inputs and each
+(`current` when an HSG version of this computation exists with the sha256 of the current local inputs and each
 input is `current`; an input `check_failed` = `check_failed`; otherwise
 `missing`; never `newer`). Limitation: an HSG with identical content from other
 inputs is an existing version with the first inputs in `source_files` — such
-inputs compute the HSG on every run (versions are immutable).
+inputs compute the HSG on every run (versions are immutable). A new computation makes a new
+version even when no cell differs: the tag `COMPUTATION_VERSION` is in the file.
 With `output_dir` (`HSGCalculator._calculate_plain`) the clay, sand and silt inputs are
 fetched into private directories of the staging directory (`Staging.scratch`) and removed with
 it: only the HSG raster reaches the output directory, `inputs[]` is empty, nothing is reused

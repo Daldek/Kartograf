@@ -40,6 +40,15 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   areas of a SoilGrids raster (EPSG:4326) stay as they were. They agree with Hydrolog's
   `soil hsg-stats`. A raster without a CRS of the Earth, or beyond the domain of its projection, is
   a `NoTrueAreaError` (`data_error`, reason `no_true_area`); one without a CRS had plane areas.
+- **A stored HSG raster is reused only when the same computation made it
+  ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).** The match compared
+  the inputs alone, so the rasters of 0.7.0 to 0.8.1 kept the class limits corrected in 0.8.2, also
+  with `--force`. The sidecar and the GeoTIFF now name the `computation_version`. **After the
+  upgrade** the first `soil hsg` of every area computes its raster again, once, from the local
+  inputs, as a new version, and the new `info` notice `older_computation` names the old one, also in
+  `--check`.
+- The sidecar of a file whose heights Kartograf converted (Czech cutouts, sheets and tiles) has
+  `vertical_source` `converted`, no longer `native`.
 - `soil hsg` publishes its `computation_version`, 2, in `commands list`, `commands schema` and the
   result envelope (Nogat CMP-2.9).
 - `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,
@@ -68,6 +77,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The box of a CORINE request to CLMS has the order of the portal's own client, longitude first; it
+  had latitude first, which neither the client nor the server uses (not run live: it needs an
+  account).
+- An NMT or NMPT sheet whose file has no height at all is no longer a full sheet when GUGiK's index
+  says so (border sheets): no `full_sheet/` link, `extra.campaign.full_sheet` `false`,
+  `extra.coverage` `0.0` and the `warning` `all_nodata`. Sheets stored before keep their sidecars.
+- `landcover download --product bdot10k --layers BUIB` takes GUGiK's misspelt table `OT_BIUB_L`
+  too; it was left out without a word.
+- The documentation and the catalog give the cell of a SoilGrids file, about 155 x 266 m in
+  EPSG:4326; they gave the 250 m of ISRIC's own grid.
 - `kartograf server`: a whole number of thousands of digits in the query and a body nested too deep
   are `400 validation_error`, not `500`; a body that does not arrive within 60 s is given up.
 - An answer of a source is read into memory up to 512 MB as it decodes (128 MB in a call of the
