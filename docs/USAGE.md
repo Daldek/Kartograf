@@ -4127,14 +4127,16 @@ subclass of `KeyboardInterrupt`, and `internal_error` from every other exception
 `--json` an error is the `kartograf-error/1` document on the last line of stderr and stdout
 stays empty.
 
-`forbidden` and `missing_dependency` belong to the MCP server: `ForbiddenError` is a path
+`forbidden` and `missing_dependency` belong to the servers. In the MCP server `ForbiddenError` is a path
 outside the directories of `--allow-dir` (`details.option`, `details.path` and
 `details.allowed` name it) and `MissingDependencyError` is a missing `mcp` package
 (`details.extra` is `mcp`, the hint is the command that installs it from the release tag of
 the running version,
 `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
-`kartograf-mcp` ends with exit code 6 and the document as the last line of stderr). The
-library functions and the CLI never raise them.
+`kartograf-mcp` ends with exit code 6 and the document as the last line of stderr).
+`kartograf server` and `kartograf gui serve` end the same way without their extra (`server`,
+`gui`), and the HTTP server answers `forbidden` with `403` (8.8). No other command of the CLI
+raises them.
 
 **Cancellation in the CLI (Ctrl-C, SIGTERM).** Both signals act the same way: the command
 stops the transfer, removes the working directory of its write
@@ -4417,7 +4419,7 @@ as usual, and each of the 14 tools that write and have a plan (the thirteen data
 out), its hints say `readOnlyHint: true`, and every call is the plan (`check: true` in the
 envelope, the document `kartograf-plan/1`).
 An argument of a run, or `check: false`, answers `forbidden` (12) with `details.option`
-and the hint to start the server with `--allow-writes`. With `--allow-writes` all 37
+and the hint to start the server with `--allow-writes`. With `--allow-writes` all 39
 tools are offered as declared, and `check: true` still plans.
 
 #### MCP server tools
@@ -4741,10 +4743,11 @@ Accept-Language`, and the machine fields are the same in both:
 }
 ```
 
-`not_found`, `method_not_allowed` and `rate_limited` are codes of the REST interface: no command
-line ends with them, so the exit code table leaves them out, and `error_report` of
-`method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry giving them none
-(8.3).
+`not_found`, `method_not_allowed`, `rate_limited` and `unauthorized` are codes of the REST
+interface: no command line ends with them, so the exit code table leaves them out, and
+`error_report` of `method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry
+giving them none (8.3). `unauthorized` (`401`, no exit code) has no exception of Kartograf, so
+the error code table leaves it out too.
 
 **Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its key
 (above), or on a server without a file of keys its IP
@@ -4852,7 +4855,8 @@ shutdown (after a restart the day's line grows):
 Kartograf keeps its settings where every Nogat tool does (Nogat DEV-18, [ADR-050](decisions/0050-nogat-user-environment.md)): one file,
 `nogat.toml`, and variables with a fixed prefix. A setting comes from the first of:
 
-1. the command-line option (`--lang` for `lang`, `--root` for `root`; the other keys have none);
+1. the command-line option (`--lang` for `lang`, `--root` for `root`, `--port` of `kartograf server`
+   for `port`; the other keys have none);
 2. the variable `KARTOGRAF_<KEY>`;
 3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir`, `state_dir` and `lang`
    only;
