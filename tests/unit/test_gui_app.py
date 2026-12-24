@@ -6,10 +6,12 @@ settings of the page, the regulamin of a public GUI only (DEV-15.7), the start p
 Open Graph tags with or without Kartograf's address in ``[nogat] gui`` (DEV-15.18), the
 GUI in ``nogat-server/1``, the request limit and the page views of its HTML pages
 (DEV-15.9, DEV-15.11), the API page before the page's files under its own CSP (Nogat
-AGI-6.12); ``GuiSite.from_config`` refusing a base map setting; and ``serve_gui``
-serving the real application under uvicorn until a signal stops it.
+AGI-6.12), the types of scripts and styles on a system that maps them otherwise;
+``GuiSite.from_config`` refusing a base map setting; and ``serve_gui`` serving the real
+application under uvicorn until a signal stops it.
 """
 
+import mimetypes
 import signal
 import struct
 import threading
@@ -24,7 +26,7 @@ from starlette.testclient import TestClient
 import kartograf.gui
 from kartograf.exceptions import ConfigError
 from kartograf.gui import serve_gui
-from kartograf.gui.app import create_gui_app
+from kartograf.gui.app import WEB_DIR, create_gui_app
 from kartograf.gui.basemaps import catalogue
 from kartograf.gui.site import PREVIEW_TAGLINE, GuiSite
 from kartograf.server.settings import ServerSettings
@@ -278,6 +280,36 @@ def test_gui_app_api_page_wins_over_the_files_under_its_own_csp(tmp_path):
     for missing in (other, raw):
         assert missing.status_code == 404
         assert missing.json()["details"]["reason"] == "unknown_route"
+
+
+def test_gui_app_scripts_keep_their_type_where_the_registry_says_text_plain(
+    tmp_path, monkeypatch
+):
+    # What `mimetypes` reads from the registry of some Windows installations.
+    mimetypes.init()
+    for suffix in (".js", ".mjs", ".css"):
+        monkeypatch.setitem(mimetypes.types_map, suffix, "text/plain")
+    app = create_gui_app(_settings(tmp_path), _site("openfreemap"))
+    files = [
+        f"/{path.relative_to(WEB_DIR).as_posix()}"
+        for path in WEB_DIR.rglob("*")
+        if path.suffix in {".js", ".mjs", ".css"}
+    ]
+    api_page = ["/api/v1/docs/nogat-api-docs.js", "/api/v1/docs/nogat-api-docs.css"]
+
+    with TestClient(app) as client:
+        types = {
+            path: client.head(path).headers["content-type"]
+            for path in (*files, *api_page)
+        }
+
+    assert "/vendor/maplibre-gl/maplibre-gl.mjs" in types
+    assert types == {
+        path: "text/css; charset=utf-8"
+        if path.endswith(".css")
+        else "text/javascript; charset=utf-8"
+        for path in types
+    }
 
 
 def test_gui_site_refuses_a_basemap_the_catalogue_does_not_have(

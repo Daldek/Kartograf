@@ -97,6 +97,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   server) and is `source_unavailable` past it; files are streamed to disk as before.
 - The CLMS Auth Proxy judges the host of an address as the request is sent, and takes no address
   with a user name or a backslash.
+- `kartograf gui serve` on Windows: the page opens whatever types the registry gives. Its scripts
+  and styles are always `text/javascript` and `text/css`; where the registry has no script type for
+  `.mjs`, the map's module came as `text/plain`, the browser refused it and the page stayed empty.
 
 ## [0.14.0] - 2026-12-23
 
