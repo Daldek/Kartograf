@@ -29,7 +29,7 @@ kartograf commands schema --command "boundaries download"
 
 ## More
 
-- [User guide](https://github.com/Daldek/Kartograf/blob/main/docs/USAGE.md): data sources, formats, attribution, settings, CLI, Python, MCP and the [browser page](https://github.com/Daldek/Kartograf/blob/main/docs/USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve).
+- [User guide](https://github.com/Daldek/Kartograf/blob/main/docs/USAGE.md): data sources, formats, attribution, settings, CLI, Python, MCP and a [walkthrough from map to script](https://github.com/Daldek/Kartograf/blob/main/docs/USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve).
 - [Changelog](https://github.com/Daldek/Kartograf/blob/main/docs/CHANGELOG.md).
 - [Licence](https://github.com/Daldek/Kartograf/blob/main/LICENSE).
 
