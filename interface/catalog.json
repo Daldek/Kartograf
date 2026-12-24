@@ -44,7 +44,7 @@
           "title": "PRG boundaries: a voivodeship package"
         },
         {
-          "call": "kartograf boundaries download --product admin --country pl --bbox 550000,220000,590000,270000 --level gmina --root ./data",
+          "call": "kartograf boundaries download --product admin --country pl --bbox 550000,220000,590000,270000 --crs EPSG:2180 --level gmina --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -88,7 +88,7 @@
           "title": "PL address points: the national file"
         },
         {
-          "call": "kartograf boundaries download --product admin --country cz --bbox -470000,-1130000,-440000,-1100000 --bbox-crs EPSG:5514 --level obec --root ./data",
+          "call": "kartograf boundaries download --product admin --country cz --bbox -470000,-1130000,-440000,-1100000 --crs EPSG:5514 --level obec --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -110,7 +110,7 @@
           "title": "CZ municipalities (RUIAN) for a rectangle in S-JTSK"
         },
         {
-          "call": "kartograf boundaries download --product admin --country auto --bbox 18.6,49.73,18.66,49.76 --bbox-crs EPSG:4326 --level pl=gmina,cz=obec --root ./data",
+          "call": "kartograf boundaries download --product admin --country auto --bbox 18.6,49.73,18.66,49.76 --crs EPSG:4326 --level pl=gmina,cz=obec --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -132,7 +132,7 @@
           "title": "PL municipalities and CZ obce for a rectangle on the border (country auto)"
         },
         {
-          "call": "kartograf boundaries download --product special --country pl --bbox 566200,244650,566250,244700 --root ./data",
+          "call": "kartograf boundaries download --product special --country pl --bbox 566200,244650,566250,244700 --crs EPSG:2180 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -154,7 +154,7 @@
           "title": "PL special boundaries for a rectangle (takes minutes)"
         },
         {
-          "call": "kartograf boundaries download --product geomorphology --country cz --bbox -470000,-1130000,-440000,-1100000 --bbox-crs EPSG:5514 --level celek --root ./data",
+          "call": "kartograf boundaries download --product geomorphology --country cz --bbox -470000,-1130000,-440000,-1100000 --crs EPSG:5514 --level celek --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -310,7 +310,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
           "examples": [
             [
               565000,
@@ -323,11 +323,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -362,7 +361,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -487,8 +486,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -512,23 +512,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -989,7 +987,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
           "examples": [
             [
               565000,
@@ -1002,11 +1000,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -1041,7 +1038,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -1091,8 +1088,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -1116,23 +1114,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -1300,7 +1296,7 @@
           "type": "string"
         },
         {
-          "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `update` (`upgrade` or `force`), `plan` (a file), `workers`, `summary`.",
+          "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `upgrade` or `force`, `plan` (a file), `workers`, `summary`.",
           "examples": [
             {
               "product": "nmt",
@@ -1840,7 +1836,7 @@
             },
             {
               "meaning": "List the entries of one store segment: version files with their sidecars",
-              "value": "store entries"
+              "value": "store list"
             },
             {
               "meaning": "Read the sidecar of one store file (kartograf-meta/1)",
@@ -1965,7 +1961,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf elevation availability --product nmt --country pl --bbox 565000,242000,569000,246000",
+          "call": "kartograf elevation availability --product nmt --country pl --bbox 565000,242000,569000,246000 --crs EPSG:2180",
           "result": {
             "combinations": [
               {
@@ -2011,7 +2007,7 @@
           "title": "NMPT availability for a CZ sheet"
         },
         {
-          "call": "kartograf elevation availability --product laz --country pl --geometry zlewnia.gpkg --min-year 2020 --details",
+          "call": "kartograf elevation availability --product laz --country pl --geometry zlewnia.gpkg --years 2020- --details",
           "result": {
             "combinations": [
               {
@@ -2110,7 +2106,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -2123,11 +2119,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -2162,7 +2157,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -2181,26 +2176,22 @@
           "type": "string"
         },
         {
-          "description": "Only this year (the yearly layer of the GUGiK index). Excludes `min_year` and `max_year`.",
+          "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
           "excludes": [
-            "min_year",
-            "max_year"
+            "years"
           ],
           "name": "year",
           "required": false,
           "type": "integer"
         },
         {
-          "description": "Lower bound of the year (inclusive).",
-          "name": "min_year",
+          "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
           "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Upper bound of the year (inclusive).",
-          "name": "max_year",
-          "required": false,
-          "type": "integer"
+          "type": "string"
         },
         {
           "default": false,
@@ -2268,7 +2259,7 @@
           "title": "PL sheet: NMT 1 m in EVRF2007"
         },
         {
-          "call": "kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --vertical-crs KRON86 --root ./data",
+          "call": "kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --crs EPSG:2180 --vertical-crs KRON86 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -2290,7 +2281,7 @@
           "title": "PL LAZ point cloud for a rectangle"
         },
         {
-          "call": "kartograf elevation download --product nmt --country pl --bbox 565000,242000,565500,242500 --resolution 5m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data",
+          "call": "kartograf elevation download --product nmt --country pl --bbox 565000,242000,565500,242500 --crs EPSG:2180 --resolution 5m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -2312,7 +2303,7 @@
           "title": "PL area: NMT 5 m sheets in the 1992 system"
         },
         {
-          "call": "kartograf elevation download --product nmt --country pl --bbox 566000,243000,566500,243500 --vertical-crs EVRF2007 --cutout --horizontal-crs EPSG:2180 --root ./data",
+          "call": "kartograf elevation download --product nmt --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180 --vertical-crs EVRF2007 --cutout --horizontal-crs EPSG:2180 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -2356,7 +2347,7 @@
           "title": "CZ SM5 sheet: NMT 5 m in Bpv"
         },
         {
-          "call": "kartograf elevation download --product nmt --country cz --bbox -447000,-1114000,-446000,-1113000 --bbox-crs EPSG:5514 --resolution 5m --vertical-crs Bpv --cutout --horizontal-crs EPSG:5514 --root ./data",
+          "call": "kartograf elevation download --product nmt --country cz --bbox -447000,-1114000,-446000,-1113000 --crs EPSG:5514 --resolution 5m --vertical-crs Bpv --cutout --horizontal-crs EPSG:5514 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -2378,7 +2369,7 @@
           "title": "CZ cutout in S-JTSK"
         },
         {
-          "call": "kartograf elevation download --product laz --country cz --bbox -447000,-1114000,-446000,-1113000 --bbox-crs EPSG:5514 --model dmr5g --vertical-crs Bpv --root ./data",
+          "call": "kartograf elevation download --product laz --country cz --bbox -447000,-1114000,-446000,-1113000 --crs EPSG:5514 --model dmr5g --vertical-crs Bpv --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -2481,7 +2472,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -2494,11 +2485,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -2533,7 +2523,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -2796,26 +2786,22 @@
           "type": "string"
         },
         {
-          "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+          "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `years`; not with `cutout`.",
           "excludes": [
-            "min_year",
-            "max_year"
+            "years"
           ],
           "name": "year",
           "required": false,
           "type": "integer"
         },
         {
-          "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
-          "name": "min_year",
+          "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
           "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-          "name": "max_year",
-          "required": false,
-          "type": "integer"
+          "type": "string"
         },
         {
           "default": false,
@@ -2838,14 +2824,15 @@
             ]
           },
           "description": "LAZ PL only: keep the tiles with at least this point density (points per m2).",
-          "name": "min_density",
+          "name": "min_points_per_m2",
           "required": false,
           "type": "integer",
-          "unit": "points/m2"
+          "unit": "1/m2"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan",
             "all_campaigns"
           ],
@@ -2870,23 +2857,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -3052,7 +3037,7 @@
           "title": "PL horizontal control: a county package"
         },
         {
-          "call": "kartograf geodesy download --product control --country pl --bbox 560000,240000,575000,250000 --network vertical --root ./data",
+          "call": "kartograf geodesy download --product control --country pl --bbox 560000,240000,575000,250000 --crs EPSG:2180 --network vertical --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -3178,7 +3163,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
           "examples": [
             [
               565000,
@@ -3191,11 +3176,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -3230,7 +3214,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -3313,8 +3297,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -3338,23 +3323,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -3563,7 +3546,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf hydro download --product network --country cz --bbox -470000,-1130000,-440000,-1100000 --bbox-crs EPSG:5514 --root ./data",
+          "call": "kartograf hydro download --product network --country cz --bbox -470000,-1130000,-440000,-1100000 --crs EPSG:5514 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -3607,7 +3590,7 @@
           "title": "Water network: the national file"
         },
         {
-          "call": "kartograf hydro download --product pgw --country pl --bbox 380000,540000,390000,550000 --layers PGW_WP --root ./data",
+          "call": "kartograf hydro download --product pgw --country pl --bbox 380000,540000,390000,550000 --crs EPSG:2180 --layers PGW_WP --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -3673,7 +3656,7 @@
           "title": "CAMELS-PL: the catchment boundaries and gauging stations of the newest release"
         },
         {
-          "call": "kartograf hydro download --product camels --country pl --whole-country --version 2.0.0 --root ./data",
+          "call": "kartograf hydro download --product camels --country pl --whole-country --release 2.0.0 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -3761,7 +3744,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
           "examples": [
             [
               565000,
@@ -3774,11 +3757,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -3813,7 +3795,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -3874,13 +3856,14 @@
               "value": "2.1.0"
             }
           ],
-          "name": "version",
+          "name": "release",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -3904,23 +3887,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -4071,7 +4052,7 @@
           "title": "PL orthophoto: a sheet"
         },
         {
-          "call": "kartograf imagery download --product orto --country pl --bbox 566000,243000,566500,243500 --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data",
+          "call": "kartograf imagery download --product orto --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180 --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -4093,7 +4074,7 @@
           "title": "PL orthophoto: a WCS cutout"
         },
         {
-          "call": "kartograf imagery download --product orto --country pl --bbox 566000,243000,566500,243500 --sheet-system 1992 --root ./data",
+          "call": "kartograf imagery download --product orto --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180 --sheet-system 1992 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -4159,7 +4140,7 @@
           "title": "CZ orthophoto: an SM5 sheet"
         },
         {
-          "call": "kartograf imagery download --product orto --country cz --bbox -447000,-1114000,-446000,-1113000 --bbox-crs EPSG:5514 --root ./data",
+          "call": "kartograf imagery download --product orto --country cz --bbox -447000,-1114000,-446000,-1113000 --crs EPSG:5514 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -4261,7 +4242,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -4274,11 +4255,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -4313,7 +4293,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -4488,26 +4468,22 @@
           "type": "string"
         },
         {
-          "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+          "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `years`; not with `cutout`.",
           "excludes": [
-            "min_year",
-            "max_year"
+            "years"
           ],
           "name": "year",
           "required": false,
           "type": "integer"
         },
         {
-          "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
-          "name": "min_year",
+          "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
           "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-          "name": "max_year",
-          "required": false,
-          "type": "integer"
+          "type": "string"
         },
         {
           "default": false,
@@ -4524,8 +4500,9 @@
           "type": "boolean"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan",
             "all_campaigns"
           ],
@@ -4550,23 +4527,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -4731,7 +4706,7 @@
           "title": "BDOT10k: a county package"
         },
         {
-          "call": "kartograf landcover download --product bdot10k --whole-country --root ./data -w 4",
+          "call": "kartograf landcover download --product bdot10k --whole-country --root ./data --workers 4",
           "result": {
             "failed": [],
             "files": [
@@ -4797,7 +4772,7 @@
           "title": "CORINE 2018 for a sheet"
         },
         {
-          "call": "kartograf landcover download --product zabaged --bbox -460000,-1120000,-450000,-1110000 --bbox-crs EPSG:5514 --root ./data",
+          "call": "kartograf landcover download --product zabaged --bbox -460000,-1120000,-450000,-1110000 --crs EPSG:5514 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -4900,7 +4875,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
           "examples": [
             [
               565000,
@@ -4913,11 +4888,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -4952,7 +4926,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -5056,8 +5030,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -5081,23 +5056,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -5396,7 +5369,7 @@
           "title": "CZ ZTM map: a sheet"
         },
         {
-          "call": "kartograf maps download --product topographic --country cz --bbox -452000,-1112000,-450000,-1110000 --bbox-crs EPSG:5514 --scale 1:10000 --format PDF --sheet-system sjtsk --root ./data",
+          "call": "kartograf maps download --product topographic --country cz --bbox -452000,-1112000,-450000,-1110000 --crs EPSG:5514 --scale 1:10000 --format PDF --sheet-system sjtsk --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -5483,7 +5456,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -5496,11 +5469,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -5535,7 +5507,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -5633,8 +5605,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -5658,23 +5631,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -5825,7 +5796,7 @@
           "title": "Buildings LoD1 2024: a county package"
         },
         {
-          "call": "kartograf models3d download --product mesh --country pl --bbox 566200,244650,566250,244700 --root ./data",
+          "call": "kartograf models3d download --product mesh --country pl --bbox 566200,244650,566250,244700 --crs EPSG:2180 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -5950,7 +5921,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
           "examples": [
             [
               565000,
@@ -5963,11 +5934,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -6002,7 +5972,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -6076,8 +6046,9 @@
           "type": "integer"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -6101,23 +6072,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -6256,7 +6225,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf names download --product geographic --country pl --bbox 19.93,50.055,19.945,50.065 --bbox-crs EPSG:4326 --root ./data",
+          "call": "kartograf names download --product geographic --country pl --bbox 19.93,50.055,19.945,50.065 --crs EPSG:4326 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -6300,7 +6269,7 @@
           "title": "CZ Geonames: the national file in S-JTSK"
         },
         {
-          "call": "kartograf names download --product world --country pl --bbox -74.02,40.69,-73.92,40.79 --bbox-crs EPSG:4326 --root ./data",
+          "call": "kartograf names download --product world --country pl --bbox -74.02,40.69,-73.92,40.79 --crs EPSG:4326 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -6394,7 +6363,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
           "examples": [
             [
               565000,
@@ -6407,11 +6376,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -6446,7 +6414,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -6510,8 +6478,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -6535,23 +6504,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -6828,7 +6795,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data",
+          "call": "kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --crs EPSG:4326 --vertical-crs LAT --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -6850,7 +6817,7 @@
           "title": "Bathymetry of the Drogden sill (the Sound) as a NetCDF cutout in LAT"
         },
         {
-          "call": "kartograf sea download --product bathymetry --bbox 13.9,53.6,14.8,54 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data",
+          "call": "kartograf sea download --product bathymetry --bbox 13.9,53.6,14.8,54 --crs EPSG:4326 --vertical-crs LAT --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -6872,7 +6839,7 @@
           "title": "Bathymetry of the Szczecin Lagoon with its German part, a cutout in LAT"
         },
         {
-          "call": "kartograf sea download --product bathymetry --tile D5 --vertical-crs LAT --format NETCDF --version 2024 --root ./data",
+          "call": "kartograf sea download --product bathymetry --tile D5 --vertical-crs LAT --format NETCDF --release 2024 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -6990,7 +6957,7 @@
               "bathymetry"
             ]
           },
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
           "examples": [
             [
               565000,
@@ -7003,11 +6970,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -7042,7 +7008,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -7399,13 +7365,14 @@
               "value": "2022"
             }
           ],
-          "name": "version",
+          "name": "release",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -7429,23 +7396,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -7567,7 +7532,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf sheet find --bbox 565000,242000,566000,243000 --scale 1:10000 --sheet-system 1992",
+          "call": "kartograf sheet find --bbox 565000,242000,566000,243000 --crs EPSG:2180 --scale 1:10000 --sheet-system 1992",
           "result": {
             "count": 2,
             "request": {
@@ -7606,7 +7571,7 @@
       "function": "find_sheets",
       "i18n": {
         "pl": {
-          "description": "Godła arkuszy PL-1992 albo PL-2000 w wybranej skali, które pokrywają obszar: bbox (z bbox_crs) albo plik geometrii (arkusze przecinające obiekty); skala i układ godeł są wymagane. Bez sieci; wynik: lista godeł w kolejności biblioteki, bez ucinania.",
+          "description": "Godła arkuszy PL-1992 albo PL-2000 w wybranej skali, które pokrywają obszar: bbox (z crs) albo plik geometrii (arkusze przecinające obiekty); skala i układ godeł są wymagane. Bez sieci; wynik: lista godeł w kolejności biblioteki, bez ucinania.",
           "rules": [
             "`scale` i `sheet_system` są wymagane: nic nie jest zgadywane."
           ],
@@ -7625,16 +7590,15 @@
       "operation_id": "kartograf_sheet_find",
       "options": [
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `bbox_crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
           "items": "number",
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of `bbox`, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of `bbox`, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -7661,7 +7625,7 @@
               "value": "EPSG:2179"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -7922,7 +7886,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --root ./data",
+          "call": "kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --crs EPSG:2180 --root ./data",
           "result": {
             "failed": [],
             "files": [
@@ -8118,7 +8082,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -8131,11 +8095,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -8170,7 +8133,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -8196,8 +8159,9 @@
           "type": "boolean"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -8221,23 +8185,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -8280,7 +8242,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --root ./data --summary",
+          "call": "kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --crs EPSG:2180 --root ./data --summary",
           "result": {
             "failed": [],
             "files": [
@@ -8406,7 +8368,7 @@
           "type": "string"
         },
         {
-          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
           "examples": [
             [
               565000,
@@ -8419,11 +8381,10 @@
           "name": "bbox",
           "one_of": "area",
           "required": false,
-          "type": "array",
-          "unit": "m, or degrees for EPSG:4326"
+          "type": "array"
         },
         {
-          "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "description": "CRS of bbox, required with it.",
           "enum": [
             {
               "meaning": "PL-1992 (ETRS89 / Poland CS92).",
@@ -8458,7 +8419,7 @@
               "value": "EPSG:3045"
             }
           ],
-          "name": "bbox_crs",
+          "name": "crs",
           "required": false,
           "type": "string"
         },
@@ -8477,8 +8438,9 @@
           "type": "string"
         },
         {
-          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",
+          "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`.",
           "excludes": [
+            "upgrade",
             "plan"
           ],
           "name": "output_dir",
@@ -8502,23 +8464,21 @@
           "type": "boolean"
         },
         {
-          "description": "Update mode. Omitted: keep the local versions and fetch the missing ones. upgrade: fetch newer content when the source signals it (store only). force: fetch every file again (store: the same content is unchanged, other content is a new version; `output_dir`: it replaces the files). CLI: --upgrade, --force.",
-          "enum": [
-            {
-              "meaning": "Fetch newer content when the source signals it.",
-              "value": "upgrade"
-            },
-            {
-              "meaning": "Fetch every file again; nothing is overwritten.",
-              "value": "force"
-            }
-          ],
-          "name": "update",
+          "default": false,
+          "description": "Fetch newer content when the source signals it (store only).",
+          "name": "upgrade",
           "required": false,
-          "type": "string"
+          "type": "boolean"
         },
         {
-          "description": "Update plan (the result of a check) to run with update=upgrade; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
+          "default": false,
+          "description": "Fetch every file again: the same content is unchanged, other content a new version; with `output_dir` it replaces the files. Not with `upgrade`.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Update plan (the result of a check) to run with `upgrade`; a position that changed since the plan stops the run. Store only. CLI: the file of --plan.",
           "name": "plan",
           "required": false,
           "type": "object"
@@ -8683,113 +8643,6 @@
       "summary": "List the registered data sources of the soil group (offline)"
     },
     {
-      "check": null,
-      "description": "Read only, offline: the first `limit` entries of a segment (version files and links, their sidecars without `raw`). `segment` and `limit` are required: a full scan is not an answer for a model. `truncated` says whether more entries followed.",
-      "effects": {
-        "destructive": false,
-        "idempotent": true,
-        "network": false,
-        "read_only": true,
-        "writes": "none"
-      },
-      "errors": [
-        "validation_error",
-        "io_error",
-        "forbidden"
-      ],
-      "examples": [
-        {
-          "call": "kartograf store entries --root ./data --segment nmt/pl_1992_1m_evrf2007 --limit 20",
-          "result": {
-            "entries": [
-              {
-                "kind": "link",
-                "name": "N-34-130-D-d-2-4.asc",
-                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
-              }
-            ],
-            "limit": 20,
-            "root": "/srv/data",
-            "schema": "kartograf-store-entries/1",
-            "segment": "nmt/pl_1992_1m_evrf2007",
-            "truncated": false
-          },
-          "title": "The first 20 entries of a segment"
-        },
-        {
-          "call": "kartograf store entries --root ./data --segment nmt/pl_1992_1m_evrf2007 --units N-34-130-D-d-2-4 --limit 5",
-          "result": {
-            "entries": [
-              {
-                "kind": "link",
-                "name": "N-34-130-D-d-2-4.asc",
-                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
-              }
-            ],
-            "limit": 20,
-            "root": "/srv/data",
-            "schema": "kartograf-store-entries/1",
-            "segment": "nmt/pl_1992_1m_evrf2007",
-            "truncated": false
-          },
-          "title": "The entries of one sheet"
-        }
-      ],
-      "families": [
-        "store"
-      ],
-      "function": "list_store_entries",
-      "i18n": {
-        "pl": {
-          "description": "Pierwsze limit wpisów segmentu magazynu (tylko odczyt, bez sieci): pliki wersji z sidecarami bez pola raw; segment i limit są wymagane, bo pełny skan magazynu nie jest odpowiedzią. truncated: były dalsze wpisy; sidecar.unit wpisu jest wartością units tego samego segmentu.",
-          "rules": [
-            "Weź `segment` z `store overview`, a `units` z `sidecar.unit`."
-          ],
-          "summary": "Wypisz wpisy segmentu magazynu: pliki wersji z sidecarami"
-        }
-      },
-      "name": "store entries",
-      "operation_id": "kartograf_store_entries",
-      "options": [
-        {
-          "description": "Store directory: the one that holds the product segments. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`).",
-          "name": "root",
-          "path_role": "root",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Segment of the store (required): the product directory, for example `nmt/pl_1992_1m_evrf2007`; `store overview` lists them.",
-          "name": "segment",
-          "required": true,
-          "type": "string"
-        },
-        {
-          "description": "Only these units of the segment: names as in `sidecar.unit` of an entry (not prefixes); the reserved names (`versions`, `full_sheet`, `kampanie`) are errors; default all.",
-          "items": "string",
-          "name": "units",
-          "required": false,
-          "type": "array"
-        },
-        {
-          "description": "Most entries to return (at least 1, required); `truncated` in the result says whether more followed.",
-          "min": 1,
-          "name": "limit",
-          "required": true,
-          "type": "integer"
-        }
-      ],
-      "rest": null,
-      "result": {
-        "cardinality": "bounded",
-        "schema": "kartograf-store-entries/1"
-      },
-      "rules": [
-        "Take `segment` from `store overview` and `units` from `sidecar.unit`."
-      ],
-      "summary": "List the entries of one store segment: version files with their sidecars"
-    },
-    {
       "check": "store init",
       "description": "Writes `kartograf-store.json` into the store `root` (a new or empty directory, or one that has the layout of a store and no marker: the layout is verified first, no file is touched). A store with its marker is left as it is. Every download writes the marker into a new root by itself; this is for a store of 0.8.0-dev.",
       "effects": {
@@ -8878,7 +8731,114 @@
     },
     {
       "check": null,
-      "description": "Read only, offline: the segments (product directories) of the store with product, country, `dataset` key, name and whether a registered source produces them. For the files of one segment use `store entries`.",
+      "description": "Read only, offline: the first `limit` entries of a segment (version files and links, their sidecars without `raw`). `segment` and `limit` are required: a full scan is not an answer for a model. `truncated` says whether more entries followed.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "io_error",
+        "forbidden"
+      ],
+      "examples": [
+        {
+          "call": "kartograf store list --root ./data --segment nmt/pl_1992_1m_evrf2007 --limit 20",
+          "result": {
+            "entries": [
+              {
+                "kind": "link",
+                "name": "N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
+              }
+            ],
+            "limit": 20,
+            "root": "/srv/data",
+            "schema": "kartograf-store-entries/1",
+            "segment": "nmt/pl_1992_1m_evrf2007",
+            "truncated": false
+          },
+          "title": "The first 20 entries of a segment"
+        },
+        {
+          "call": "kartograf store list --root ./data --segment nmt/pl_1992_1m_evrf2007 --units N-34-130-D-d-2-4 --limit 5",
+          "result": {
+            "entries": [
+              {
+                "kind": "link",
+                "name": "N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
+              }
+            ],
+            "limit": 20,
+            "root": "/srv/data",
+            "schema": "kartograf-store-entries/1",
+            "segment": "nmt/pl_1992_1m_evrf2007",
+            "truncated": false
+          },
+          "title": "The entries of one sheet"
+        }
+      ],
+      "families": [
+        "store"
+      ],
+      "function": "list_store_entries",
+      "i18n": {
+        "pl": {
+          "description": "Pierwsze limit wpisów segmentu magazynu (tylko odczyt, bez sieci): pliki wersji z sidecarami bez pola raw; segment i limit są wymagane, bo pełny skan magazynu nie jest odpowiedzią. truncated: były dalsze wpisy; sidecar.unit wpisu jest wartością units tego samego segmentu.",
+          "rules": [
+            "Weź `segment` z `store overview`, a `units` z `sidecar.unit`."
+          ],
+          "summary": "Wypisz wpisy segmentu magazynu: pliki wersji z sidecarami"
+        }
+      },
+      "name": "store list",
+      "operation_id": "kartograf_store_list",
+      "options": [
+        {
+          "description": "Store directory: the one that holds the product segments. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`).",
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Segment of the store (required): the product directory, for example `nmt/pl_1992_1m_evrf2007`; `store overview` lists them.",
+          "name": "segment",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Only these units of the segment: names as in `sidecar.unit` of an entry (not prefixes); the reserved names (`versions`, `full_sheet`, `kampanie`) are errors; default all.",
+          "items": "string",
+          "name": "units",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "Most entries to return (at least 1, required); `truncated` in the result says whether more followed.",
+          "min": 1,
+          "name": "limit",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "rest": null,
+      "result": {
+        "cardinality": "bounded",
+        "schema": "kartograf-store-entries/1"
+      },
+      "rules": [
+        "Take `segment` from `store overview` and `units` from `sidecar.unit`."
+      ],
+      "summary": "List the entries of one store segment: version files with their sidecars"
+    },
+    {
+      "check": null,
+      "description": "Read only, offline: the segments (product directories) of the store with product, country, `dataset` key, name and whether a registered source produces them. For the files of one segment use `store list`.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -8959,7 +8919,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf store sidecar --path ./data/nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
+          "call": "kartograf store sidecar --data-file ./data/nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
           "result": {
             "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "schema": "kartograf-store-sidecar/1",
@@ -8993,7 +8953,7 @@
       "options": [
         {
           "description": "Data file of the store or its sidecar `<file>.meta.json` (required).",
-          "name": "path",
+          "name": "data_file",
           "path_role": "input",
           "required": true,
           "type": "string"

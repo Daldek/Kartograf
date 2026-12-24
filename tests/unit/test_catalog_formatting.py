@@ -29,7 +29,7 @@ _PARAMS = (
     Param("product", "str"),
     Param("sheet", "str", accepts=("pl1992",)),
     Param("bbox", "bbox"),
-    Param("bbox_crs", "bbox_crs", cli_default="EPSG:2180"),
+    Param("crs", "crs"),
     Param("geometry", "path"),
     Param("resolution", "per_country", short="-r"),
     Param("layers", "str_list"),
@@ -51,23 +51,23 @@ def test_flags_follow_declaration_order():
     )
 
 
-def test_bbox_omits_the_default_crs_flag():
-    bbox = {"bbox": [530000, 382000, 533000, 386000], "bbox_crs": "EPSG:2180"}
-    other = {"bbox": [-447000, -1114000, -446000, -1113000], "bbox_crs": "EPSG:5514"}
+def test_bbox_names_its_crs():
+    bbox = {"bbox": [530000, 382000, 533000, 386000], "crs": "EPSG:2180"}
+    other = {"bbox": [-447000, -1114000, -446000, -1113000], "crs": "EPSG:5514"}
 
     assert format_command_line(_ELEVATION, bbox).endswith(
-        "--bbox 530000,382000,533000,386000"
+        "--bbox 530000,382000,533000,386000 --crs EPSG:2180"
     )
     assert format_command_line(_ELEVATION, other).endswith(
-        "--bbox -447000,-1114000,-446000,-1113000 --bbox-crs EPSG:5514"
+        "--bbox -447000,-1114000,-446000,-1113000 --crs EPSG:5514"
     )
 
 
 def test_numbers_print_without_a_trailing_zero():
-    options = {"bbox": [19.93, 50.055, 19945.0, 50.0], "bbox_crs": "EPSG:4326"}
+    options = {"bbox": [19.93, 50.055, 19945.0, 50.0], "crs": "EPSG:4326"}
 
     assert format_command_line(_ELEVATION, options).endswith(
-        "--bbox 19.93,50.055,19945,50 --bbox-crs EPSG:4326"
+        "--bbox 19.93,50.055,19945,50 --crs EPSG:4326"
     )
 
 
@@ -120,10 +120,10 @@ def test_positional_arguments_stay_where_they_are_declared():
         id="sheet parse",
     )
     entries = _declared(
-        Param("root", "path", flag="--root", dest="output", cli_default="."),
+        Param("root", "path", flag="--root", dest="output"),
         Param("segment", "str", positional=True),
         Param("paths", "str_list", positional=True, nargs="*"),
-        id="store entries",
+        id="store list",
     )
 
     assert (
@@ -134,10 +134,7 @@ def test_positional_arguments_stay_where_they_are_declared():
         format_command_line(
             entries, {"segment": "nmt"}, run={"root": "/p q", "paths": ["a", "b"]}
         )
-        == "kartograf store entries --root '/p q' nmt a b"
-    )
-    assert format_command_line(entries, {"segment": "x"}, run={"root": "."}) == (
-        "kartograf store entries x"
+        == "kartograf store list --root '/p q' nmt a b"
     )
 
 
@@ -170,7 +167,7 @@ def test_the_line_parses_back_to_the_given_values():
         ({"nope": 1}, None),
         ({"product": "nmt"}, {"product": "nmpt"}),
         ({"cutout": "yes"}, None),
-        ({"bbox": [1, 2, 3], "bbox_crs": "EPSG:2180"}, None),
+        ({"bbox": [1, 2, 3], "crs": "EPSG:2180"}, None),
         ({"resolution": 5}, None),
         ({"year": "2020"}, None),
     ],

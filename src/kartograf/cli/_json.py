@@ -17,6 +17,7 @@ from collections.abc import Sequence
 
 from kartograf.envelope import wrap
 from kartograf.error_report import ErrorReport, error_line
+from kartograf.notices import Notice
 from kartograf.serialization import Document
 
 JSON_FLAG = "--json"
@@ -51,6 +52,24 @@ def use_utf8_stdout() -> None:
         reconfigure(encoding="utf-8")
 
 
+_line_notices: tuple[Notice, ...] = ()
+
+
+def set_line_notices(notices: Sequence[Notice]) -> None:
+    """Keep the notices of the command line itself (its old names, AGI-3.20).
+
+    ``emit_result`` puts them in the envelope; ``main`` prints them on stderr: in text
+    as it starts, with ``--json`` before an error.
+    """
+    global _line_notices
+    _line_notices = tuple(notices)
+
+
+def line_notices() -> tuple[Notice, ...]:
+    """Return the notices of the running command line."""
+    return _line_notices
+
+
 def emit_result(command: str, document: Document, *, check: bool = False) -> int:
     """Print the envelope of ``command`` as the JSON of stdout; return its exit code.
 
@@ -58,7 +77,7 @@ def emit_result(command: str, document: Document, *, check: bool = False) -> int
     exit code, follows the ``ok`` verdict of the document (0 ``ok``, 10 ``partial``,
     11 ``failed``); the document is printed in every case.
     """
-    result = wrap(command, document, check=check)
+    result = wrap(command, document, check=check).noting(_line_notices)
     sys.stdout.write(result.to_json())
     return result.exit_code
 

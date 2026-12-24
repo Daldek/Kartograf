@@ -4,7 +4,7 @@ The answers of ``kartograf server`` the browser tests give the page for a plan.
 A plan queries the sources' sheet indexes, so the tests answer ``POST
 /api/v1/<group>/download?check=true`` with answers the server's routes gave on
 2026-11-25 against GUGiK (``tests/fixtures/gui/real_2026_11_25/``), each for the area
-``--bbox 21,52.2,21.02,52.21 --bbox-crs EPSG:4326 --country pl``: ``plan_nmt.json``
+``--bbox 21,52.2,21.02,52.21 --crs EPSG:4326 --country pl``: ``plan_nmt.json``
 (NMT 1 m, EVRF2007, the 1992 sheets: two sheets), ``plan_laz.json`` (LAZ, EVRF2007:
 twelve tiles of nine-member codes) and ``plan_nmpt.json`` (NMPT 1 m: the problem
 document of ``no_data``, ``404``, with the hint of the resolution the index has).

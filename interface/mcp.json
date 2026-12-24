@@ -14,12 +14,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the objects that intersect the area (GeoPackage; `admin` and `geomorphology`: the units of `level`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
             "examples": [
               [
                 565000,
@@ -34,20 +34,6 @@
             "maxItems": 4,
             "minItems": 4,
             "type": "array"
-          },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
           },
           "check": {
             "const": true,
@@ -66,6 +52,20 @@
               "lv",
               "sk",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -160,7 +160,7 @@
             "description": "Level of the units of an area; required with `bbox`, `sheet` or `geometry` for the products that have levels. One value applies to every country of the task, or give {\"pl\": \"gmina\", \"cz\": \"obec\"}."
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -856,12 +856,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the EGiB parcels and buildings (GeoPackage), the CZ area packages or the RCN county exports of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
             "examples": [
               [
                 565000,
@@ -877,20 +877,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -903,6 +889,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -929,7 +929,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -1628,7 +1628,7 @@
             "type": "string"
           },
           "options": {
-            "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `update` (`upgrade` or `force`), `plan` (a file), `workers`, `summary`.",
+            "description": "The options of the call as a JSON object, by the names of `commands schema`: the options of the command, `output_dir` or `root`, `check`, `upgrade` or `force`, `plan` (a file), `workers`, `summary`.",
             "examples": [
               {
                 "product": "nmt",
@@ -2972,12 +2972,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -2993,8 +2993,17 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "country": {
+            "description": "Country; required with `bbox` or `geometry`, implied by a sheet code. `auto` reports the PL and CZ parts together.",
+            "enum": [
+              "pl",
+              "cz",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -3004,15 +3013,6 @@
               "EPSG:2179",
               "EPSG:5514",
               "EPSG:3045"
-            ],
-            "type": "string"
-          },
-          "country": {
-            "description": "Country; required with `bbox` or `geometry`, implied by a sheet code. `auto` reports the PL and CZ parts together.",
-            "enum": [
-              "pl",
-              "cz",
-              "auto"
             ],
             "type": "string"
           },
@@ -3029,14 +3029,6 @@
             "description": "GPKG layer of geometry (default: the first one).",
             "type": "string"
           },
-          "max_year": {
-            "description": "Upper bound of the year (inclusive).",
-            "type": "integer"
-          },
-          "min_year": {
-            "description": "Lower bound of the year (inclusive).",
-            "type": "integer"
-          },
           "product": {
             "description": "Product.",
             "enum": [
@@ -3051,8 +3043,15 @@
             "type": "string"
           },
           "year": {
-            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `min_year` and `max_year`.",
+            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
             "type": "integer"
+          },
+          "years": {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -3384,7 +3383,7 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
@@ -3394,7 +3393,7 @@
             "type": "boolean"
           },
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -3410,20 +3409,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -3436,6 +3421,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -3482,16 +3481,8 @@
             "description": "GPKG layer of geometry (default: the first one).",
             "type": "string"
           },
-          "max_year": {
-            "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-            "type": "integer"
-          },
-          "min_density": {
+          "min_points_per_m2": {
             "description": "LAZ PL only: keep the tiles with at least this point density (points per m2).",
-            "type": "integer"
-          },
-          "min_year": {
-            "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
             "type": "integer"
           },
           "model": {
@@ -3505,7 +3496,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -3653,8 +3644,15 @@
             "type": "boolean"
           },
           "year": {
-            "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+            "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `years`; not with `cutout`.",
             "type": "integer"
+          },
+          "years": {
+            "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -4322,12 +4320,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the network points of the area (GeoPackage) or the archives of the 1:100000 sheets of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
             "examples": [
               [
                 565000,
@@ -4343,20 +4341,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -4369,6 +4353,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -4437,7 +4435,7 @@
             "description": "Control network (required with `product=control`). One value applies to every country of the task, or give {\"pl\": \"horizontal\", \"cz\": \"gnss\"}."
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -5129,12 +5127,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). HY-NET: downloads the stream segments and nodes that intersect the area (one GeoPackage); PGW: the whole features of the spatial layers that intersect the area's envelope (one GeoPackage, EPSG:2180), read from the national archive in the store (downloaded once when missing). Give exactly one of `bbox`, `geometry`, `whole_country`.",
             "examples": [
               [
                 565000,
@@ -5150,20 +5148,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -5176,6 +5160,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -5195,7 +5193,7 @@
             "type": "array"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -5207,16 +5205,16 @@
             ],
             "type": "string"
           },
-          "root": {
-            "description": "Store root: versions are written below it, one directory per product, never over existing ones. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`). Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
-            "type": "string"
-          },
-          "version": {
+          "release": {
             "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
             "enum": [
               "2.0.0",
               "2.1.0"
             ],
+            "type": "string"
+          },
+          "root": {
+            "description": "Store root: versions are written below it, one directory per product, never over existing ones. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`). Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "whole_country": {
@@ -5889,7 +5887,7 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
@@ -5899,7 +5897,7 @@
             "type": "boolean"
           },
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -5914,20 +5912,6 @@
             "maxItems": 4,
             "minItems": 4,
             "type": "array"
-          },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
           },
           "check": {
             "const": true,
@@ -5949,6 +5933,20 @@
             "enum": [
               "standard",
               "high"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -5990,16 +5988,8 @@
             "description": "GPKG layer of geometry (default: the first one).",
             "type": "string"
           },
-          "max_year": {
-            "description": "Upper bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`; the standard path never moves to an older flight. Not with `cutout`.",
-            "type": "integer"
-          },
-          "min_year": {
-            "description": "Lower bound of the data year (inclusive): the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
-            "type": "integer"
-          },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -6085,8 +6075,15 @@
             "type": "boolean"
           },
           "year": {
-            "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
+            "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `years`; not with `cutout`.",
             "type": "integer"
+          },
+          "years": {
+            "description": "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year: the newest flight in the range, or all of them with `all_campaigns`. Not with `cutout`.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -6754,12 +6751,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
             "examples": [
               [
                 565000,
@@ -6775,8 +6772,14 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the release of CORINE (CLMS) and of the national ZABAGED, Data50 and Data250 files; BDOT10k, BDOO, the CORINE preview and CUZK areas have none. Always true here: this server only plans.",
+            "type": "boolean"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -6788,12 +6791,6 @@
               "EPSG:3045"
             ],
             "type": "string"
-          },
-          "check": {
-            "const": true,
-            "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the release of CORINE (CLMS) and of the national ZABAGED, Data50 and Data250 files; BDOT10k, BDOO, the CORINE preview and CUZK areas have none. Always true here: this server only plans.",
-            "type": "boolean"
           },
           "format": {
             "description": "BDOT10k only: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required.",
@@ -6833,7 +6830,7 @@
             "type": "array"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -7878,12 +7875,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the map sheets that cover the area (original files). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -7899,20 +7896,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -7925,6 +7908,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -7947,7 +7944,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -8655,12 +8652,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the packages of the counties the area crosses (PRG; `buildings`, `trees`) or the mesh tiles of the area. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
             "examples": [
               [
                 565000,
@@ -8676,20 +8673,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -8701,6 +8684,20 @@
             "enum": [
               "pl",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -8721,7 +8718,7 @@
             "type": "integer"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -9427,12 +9424,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Downloads the geographic features of the area (GeoPackage; PL OGC:CRS84, CZ EPSG:5514). Give exactly one of `sheet`, `bbox`, `geometry`, `whole_country`.",
             "examples": [
               [
                 565000,
@@ -9448,20 +9445,6 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-            "enum": [
-              "EPSG:2180",
-              "EPSG:4326",
-              "EPSG:2176",
-              "EPSG:2177",
-              "EPSG:2178",
-              "EPSG:2179",
-              "EPSG:5514",
-              "EPSG:3045"
-            ],
-            "type": "string"
-          },
           "check": {
             "const": true,
             "default": true,
@@ -9474,6 +9457,20 @@
               "pl",
               "cz",
               "auto"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
             ],
             "type": "string"
           },
@@ -9501,7 +9498,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -10546,12 +10543,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Bathymetry only: a NetCDF cutout in LAT of the DTM cells it overlaps (at most 10 million; 36 W-43 E, 15-90 N). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
             "examples": [
               [
                 565000,
@@ -10567,8 +10564,14 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the registry's release; current = a version read from it (no transfer; a tile's size from HEAD). Always true here: this server only plans.",
+            "type": "boolean"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -10580,12 +10583,6 @@
               "EPSG:3045"
             ],
             "type": "string"
-          },
-          "check": {
-            "const": true,
-            "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the registry's release; current = a version read from it (no transfer; a tile's size from HEAD). Always true here: this server only plans.",
-            "type": "boolean"
           },
           "format": {
             "description": "Bathymetry only: NETCDF, TIFF or ASC for a tile in LAT (required), ASC in MSL, NETCDF for a cutout; optional where one fits.",
@@ -10605,7 +10602,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "product": {
@@ -10620,6 +10617,14 @@
             "description": "Coastline only: the region (the 2022 release has europe). Give exactly one of `bbox`, `geometry`, `tile`, `region`.",
             "enum": [
               "europe"
+            ],
+            "type": "string"
+          },
+          "release": {
+            "description": "The release (DTM 2024, coastline 2022); default: the newest the registry reads. Another one (coastline 2024 is refused) is an error naming those read.",
+            "enum": [
+              "2024",
+              "2022"
             ],
             "type": "string"
           },
@@ -10688,14 +10693,6 @@
               "H2",
               "H3",
               "H8"
-            ],
-            "type": "string"
-          },
-          "version": {
-            "description": "The release (DTM 2024, coastline 2022); default: the newest the registry reads. Another one (coastline 2024 is refused) is an error naming those read.",
-            "enum": [
-              "2024",
-              "2022"
             ],
             "type": "string"
           },
@@ -11378,12 +11375,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `bbox_crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `crs`; exactly one of `bbox` and `geometry`. Give exactly one of `bbox`, `geometry`.",
             "items": {
               "type": "number"
             },
@@ -11391,8 +11388,8 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of `bbox`, required with it (the CLI defaults to EPSG:2180).",
+          "crs": {
+            "description": "CRS of `bbox`, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -12117,12 +12114,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -12138,8 +12135,14 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Compares the local versions with the SoilGrids release. Always true here: this server only plans.",
+            "type": "boolean"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -12151,12 +12154,6 @@
               "EPSG:3045"
             ],
             "type": "string"
-          },
-          "check": {
-            "const": true,
-            "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Compares the local versions with the SoilGrids release. Always true here: this server only plans.",
-            "type": "boolean"
           },
           "depth": {
             "description": "Depth interval below the surface (required); `0-30cm` only for `ocs`.",
@@ -12180,7 +12177,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "property": {
@@ -12556,12 +12553,12 @@
         "additionalProperties": false,
         "dependentRequired": {
           "bbox": [
-            "bbox_crs"
+            "crs"
           ]
         },
         "properties": {
           "bbox": {
-            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
             "examples": [
               [
                 565000,
@@ -12577,8 +12574,14 @@
             "minItems": 4,
             "type": "array"
           },
-          "bbox_crs": {
-            "description": "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
+          "check": {
+            "const": true,
+            "default": true,
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Compares the clay, sand and silt inputs with the SoilGrids release and the HSG with its inputs; nothing is computed. Always true here: this server only plans.",
+            "type": "boolean"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
             "enum": [
               "EPSG:2180",
               "EPSG:4326",
@@ -12590,12 +12593,6 @@
               "EPSG:3045"
             ],
             "type": "string"
-          },
-          "check": {
-            "const": true,
-            "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Compares the clay, sand and silt inputs with the SoilGrids release and the HSG with its inputs; nothing is computed. Always true here: this server only plans.",
-            "type": "boolean"
           },
           "depth": {
             "description": "Depth interval of the one layer to classify; give it or `depth_rule`. Give exactly one of `depth`, `depth_rule`.",
@@ -12625,7 +12622,7 @@
             "type": "string"
           },
           "output_dir": {
-            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
+            "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
           "root": {
@@ -13614,356 +13611,6 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the entries of one store segment: version files with their sidecars"
-      },
-      "description": "List the entries of one store segment: version files with their sidecars\n\nRead only, offline: the first `limit` entries of a segment (version files and links, their sidecars without `raw`). `segment` and `limit` are required: a full scan is not an answer for a model. `truncated` says whether more entries followed.\n\nTake `segment` from `store overview` and `units` from `sidecar.unit`.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "limit": {
-            "description": "Most entries to return (at least 1, required); `truncated` in the result says whether more followed.",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "root": {
-            "description": "Store directory: the one that holds the product segments. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`).",
-            "type": "string"
-          },
-          "segment": {
-            "description": "Segment of the store (required): the product directory, for example `nmt/pl_1992_1m_evrf2007`; `store overview` lists them.",
-            "type": "string"
-          },
-          "units": {
-            "description": "Only these units of the segment: names as in `sidecar.unit` of an entry (not prefixes); the reserved names (`versions`, `full_sheet`, `kampanie`) are errors; default all.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "segment",
-          "limit"
-        ],
-        "type": "object"
-      },
-      "name": "kartograf_store_entries",
-      "outputSchema": {
-        "$defs": {
-          "code": {
-            "enum": [
-              "internal_error",
-              "validation_error",
-              "not_found",
-              "conflict",
-              "source_unavailable",
-              "missing_dependency",
-              "data_error",
-              "store_unavailable",
-              "io_error",
-              "forbidden",
-              "calculation_error",
-              "no_data",
-              "unsupported",
-              "cancelled",
-              "terminated",
-              "unauthorized",
-              "method_not_allowed",
-              "rate_limited"
-            ]
-          },
-          "command_name": {
-            "description": "`<group> <verb>` as typed in the CLI; `server` and `jobs` are reserved and never a group (AGI-6.1)",
-            "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
-            "type": "string"
-          },
-          "computation_version": {
-            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "document": {
-            "properties": {
-              "schema": {
-                "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+/[1-9][0-9]*$",
-                "type": "string"
-              }
-            },
-            "required": [
-              "schema"
-            ],
-            "type": "object"
-          },
-          "item": {
-            "description": "Outcome of one unit of a batch",
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "failed"
-                }
-              }
-            },
-            "properties": {
-              "code": {
-                "$ref": "#/$defs/code"
-              },
-              "id": {
-                "type": [
-                  "string",
-                  "integer"
-                ]
-              },
-              "message": {
-                "type": "string"
-              },
-              "reason": {
-                "$ref": "#/$defs/reason"
-              },
-              "status": {
-                "enum": [
-                  "ok",
-                  "failed"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "status"
-            ],
-            "then": {
-              "required": [
-                "code"
-              ]
-            },
-            "type": "object"
-          },
-          "notice": {
-            "properties": {
-              "code": {
-                "pattern": "^[a-z][a-z0-9_]*$",
-                "type": "string"
-              },
-              "level": {
-                "enum": [
-                  "info",
-                  "warning"
-                ]
-              },
-              "message": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "level",
-              "code",
-              "message"
-            ],
-            "type": "object"
-          },
-          "page": {
-            "if": {
-              "properties": {
-                "truncated": {
-                  "const": true
-                }
-              }
-            },
-            "properties": {
-              "next_cursor": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "total": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "truncated": {
-                "description": "true when more results exist than this page holds",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "truncated"
-            ],
-            "then": {
-              "properties": {
-                "next_cursor": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "next_cursor"
-              ]
-            },
-            "type": "object"
-          },
-          "reason": {
-            "pattern": "^[a-z][a-z0-9_]*$",
-            "type": "string"
-          }
-        },
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "partial"
-                }
-              },
-              "required": [
-                "status"
-              ]
-            },
-            "then": {
-              "properties": {
-                "items": {
-                  "allOf": [
-                    {
-                      "contains": {
-                        "properties": {
-                          "status": {
-                            "const": "ok"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "contains": {
-                        "properties": {
-                          "status": {
-                            "const": "failed"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "items"
-              ]
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "failed"
-                }
-              },
-              "required": [
-                "status"
-              ]
-            },
-            "then": {
-              "properties": {
-                "items": {
-                  "minItems": 1,
-                  "not": {
-                    "contains": {
-                      "properties": {
-                        "status": {
-                          "const": "ok"
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "required": [
-                "items"
-              ]
-            }
-          }
-        ],
-        "description": "Result envelope of every command (AGI-4.2). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
-        "properties": {
-          "check": {
-            "description": "true when the run was a plan without effects",
-            "type": "boolean"
-          },
-          "command": {
-            "$ref": "#/$defs/command_name"
-          },
-          "computation_version": {
-            "$ref": "#/$defs/computation_version",
-            "description": "The computation version of the command that produced the result (CMP-2.9)"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/$defs/item"
-            },
-            "type": "array"
-          },
-          "notices": {
-            "items": {
-              "$ref": "#/$defs/notice"
-            },
-            "type": "array"
-          },
-          "page": {
-            "$ref": "#/$defs/page"
-          },
-          "result": {
-            "description": "Domain document, a list of them, or null when nothing was produced",
-            "oneOf": [
-              {
-                "$ref": "#/$defs/document"
-              },
-              {
-                "items": {
-                  "$ref": "#/$defs/document"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "schema": {
-            "pattern": "^[a-z][a-z0-9]*-result/1$",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "ok",
-              "partial",
-              "failed",
-              "cancelled"
-            ]
-          },
-          "tool": {
-            "pattern": "^[a-z][a-z0-9]*$",
-            "type": "string"
-          },
-          "version": {
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "schema",
-          "tool",
-          "version",
-          "command",
-          "check",
-          "status",
-          "result"
-        ],
-        "title": "kartograf-result/1",
-        "type": "object"
-      }
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true,
         "title": "Write the marker of a store (kartograf-store.json)"
       },
       "description": "Write the marker of a store (kartograf-store.json)\n\nWrites `kartograf-store.json` into the store `root` (a new or empty directory, or one that has the layout of a store and no marker: the layout is verified first, no file is touched). A store with its marker is left as it is. Every download writes the marker into a new root by itself; this is for a store of 0.8.0-dev.\n\nRun it once on a store that fails with `no_marker`; `check` plans it. Store only: only a store has a marker, so there is no `output_dir`.\n\nThis server only plans: nothing is written.",
@@ -14300,9 +13947,359 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
+        "title": "List the entries of one store segment: version files with their sidecars"
+      },
+      "description": "List the entries of one store segment: version files with their sidecars\n\nRead only, offline: the first `limit` entries of a segment (version files and links, their sidecars without `raw`). `segment` and `limit` are required: a full scan is not an answer for a model. `truncated` says whether more entries followed.\n\nTake `segment` from `store overview` and `units` from `sidecar.unit`.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "Most entries to return (at least 1, required); `truncated` in the result says whether more followed.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "root": {
+            "description": "Store directory: the one that holds the product segments. Default: the store of the user data directory (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`).",
+            "type": "string"
+          },
+          "segment": {
+            "description": "Segment of the store (required): the product directory, for example `nmt/pl_1992_1m_evrf2007`; `store overview` lists them.",
+            "type": "string"
+          },
+          "units": {
+            "description": "Only these units of the segment: names as in `sidecar.unit` of an entry (not prefixes); the reserved names (`versions`, `full_sheet`, `kampanie`) are errors; default all.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "segment",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "name": "kartograf_store_list",
+      "outputSchema": {
+        "$defs": {
+          "code": {
+            "enum": [
+              "internal_error",
+              "validation_error",
+              "not_found",
+              "conflict",
+              "source_unavailable",
+              "missing_dependency",
+              "data_error",
+              "store_unavailable",
+              "io_error",
+              "forbidden",
+              "calculation_error",
+              "no_data",
+              "unsupported",
+              "cancelled",
+              "terminated",
+              "unauthorized",
+              "method_not_allowed",
+              "rate_limited"
+            ]
+          },
+          "command_name": {
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `jobs` are reserved and never a group (AGI-6.1)",
+            "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "document": {
+            "properties": {
+              "schema": {
+                "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+/[1-9][0-9]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema"
+            ],
+            "type": "object"
+          },
+          "item": {
+            "description": "Outcome of one unit of a batch",
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              }
+            },
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/$defs/reason"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "then": {
+              "required": [
+                "code"
+              ]
+            },
+            "type": "object"
+          },
+          "notice": {
+            "properties": {
+              "code": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "info",
+                  "warning"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "page": {
+            "if": {
+              "properties": {
+                "truncated": {
+                  "const": true
+                }
+              }
+            },
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "truncated": {
+                "description": "true when more results exist than this page holds",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "truncated"
+            ],
+            "then": {
+              "properties": {
+                "next_cursor": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "next_cursor"
+              ]
+            },
+            "type": "object"
+          },
+          "reason": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "partial"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "allOf": [
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "ok"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "failed"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "minItems": 1,
+                  "not": {
+                    "contains": {
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          }
+        ],
+        "description": "Result envelope of every command (AGI-4.2). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
+        "properties": {
+          "check": {
+            "description": "true when the run was a plan without effects",
+            "type": "boolean"
+          },
+          "command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/item"
+            },
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/$defs/notice"
+            },
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/$defs/page"
+          },
+          "result": {
+            "description": "Domain document, a list of them, or null when nothing was produced",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/document"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/document"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "pattern": "^[a-z][a-z0-9]*-result/1$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "tool": {
+            "pattern": "^[a-z][a-z0-9]*$",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "result"
+        ],
+        "title": "kartograf-result/1",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
         "title": "List the segments of a store"
       },
-      "description": "List the segments of a store\n\nRead only, offline: the segments (product directories) of the store with product, country, `dataset` key, name and whether a registered source produces them. For the files of one segment use `store entries`.",
+      "description": "List the segments of a store\n\nRead only, offline: the segments (product directories) of the store with product, country, `dataset` key, name and whether a registered source produces them. For the files of one segment use `store list`.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14636,13 +14633,13 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
-          "path": {
+          "data_file": {
             "description": "Data file of the store or its sidecar `<file>.meta.json` (required).",
             "type": "string"
           }
         },
         "required": [
-          "path"
+          "data_file"
         ],
         "type": "object"
       },

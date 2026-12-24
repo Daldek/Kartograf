@@ -57,7 +57,7 @@ COMMANDS = collection_commands(
                 "product": "mesh",
                 "country": "pl",
                 "bbox": [566200, 244650, 566250, 244700],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             title=message("catalog_models3d.example_city_mesh_tiles_rectangle"),
         ),

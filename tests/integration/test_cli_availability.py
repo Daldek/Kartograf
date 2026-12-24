@@ -28,9 +28,9 @@ from tests.integration.test_cuzk_laz import CuzkSession
 from tests.support.errors import without_error_document
 
 SESSION = "kartograf.transport.http.make_gugik_session"
-KRAKOW = ["--bbox", "565000,242000,569000,246000"]
-POMORZE = ["--bbox", "339000,744800,343000,747000"]
-CIESZYN = ["--bbox=-447000,-1114000,-446000,-1113000", "--bbox-crs", "EPSG:5514"]
+KRAKOW = ["--bbox", "565000,242000,569000,246000", "--crs", "EPSG:2180"]
+POMORZE = ["--bbox", "339000,744800,343000,747000", "--crs", "EPSG:2180"]
+CIESZYN = ["--bbox=-447000,-1114000,-446000,-1113000", "--crs", "EPSG:5514"]
 
 
 def _areas(product: str, place: str) -> dict[str, list[str]]:
@@ -80,8 +80,8 @@ def test_table_sorted_and_footer(capsys):
     assert rows[0][2:] == ["PL-1992", "1m", "EVRF2007", "ASC", "6/0", "tak"]
     hint = (
         "elevation download --product nmt --country pl --bbox "
-        "565000,242000,569000,246000 --sheet-system 1992 --resolution 1m "
-        "--vertical-crs EVRF2007 --year 2025"
+        "565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 "
+        "--resolution 1m --vertical-crs EVRF2007 --year 2025"
     )
     assert out.endswith(
         "Najnowsza kompletna kombinacja: 2025 PL-1992 1m EVRF2007 ASC\n"

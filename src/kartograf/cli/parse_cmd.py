@@ -17,7 +17,7 @@ import argparse
 from collections.abc import Sequence
 
 from kartograf.catalog.commands import declared_commands
-from kartograf.catalog.kinds import parse_bbox_arg
+from kartograf.cli._args import library_arguments
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
 from kartograf.messages import message
@@ -252,11 +252,7 @@ def cmd_find_sheets(args: argparse.Namespace) -> int:
         ``ValidationError`` of the library that ``main`` reports (exit code 2).
     """
     found = find_sheets(
-        bbox=parse_bbox_arg(args.bbox, args.bbox_crs) if args.bbox else None,
-        geometry=args.geometry,
-        layer=args.layer,
-        scale=args.scale,
-        sheet_system=args.sheet_system,
+        **{"scale": None, "sheet_system": None, **library_arguments(args)}
     )
     if wants_json(args):
         return emit_result(command_id(args), found)

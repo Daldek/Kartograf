@@ -43,6 +43,8 @@ def test_addresses_area(tmp_path, monkeypatch):
             "pl",
             "--bbox",
             "567100,244150,567150,244200",
+            "--crs",
+            "EPSG:2180",
         ],
         lambda out: download_collection(
             product="addresses", country="pl", bbox=AREA, root=out
@@ -64,7 +66,7 @@ def test_special_area(tmp_path, monkeypatch):
             "--country",
             "pl",
             "--bbox=19.93,50.055,19.945,50.065",
-            "--bbox-crs",
+            "--crs",
             "EPSG:4326",
         ],
         lambda out: download_collection(
@@ -91,7 +93,7 @@ def test_geomorphology_area_level(tmp_path, monkeypatch):
             "--level",
             "celek",
             "--bbox=-452000,-1112000,-450000,-1110000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
         lambda out: download_collection(

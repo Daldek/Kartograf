@@ -45,7 +45,7 @@ NMT = [
 ]
 AREA_ARG = ",".join(str(int(value)) for value in AREA[:4])
 SOIL = ["soil", "download", "--property", "clay", "--depth", "0-5cm", "--stat", "mean"]
-SOIL_AREA = ["--bbox", "770000,509000,772000,511000"]
+SOIL_AREA = ["--bbox", "770000,509000,772000,511000", "--crs", "EPSG:2180"]
 ATTRIBUTION = "ATTRIBUTION.txt"
 # The line of the full flight 83233 of 2025-04-27, fetched on the frozen day.
 NMT_LINE = (
@@ -340,8 +340,17 @@ def test_a_plain_collection_is_one_file_per_unit_and_a_rerun_names_them_all(
     out = tmp_path / "out"
     request = [
         *("models3d", "download", "--product", "buildings", "--lod", "1"),
-        *("--year", "2024", "--country", "pl", "--bbox", AREA_ARG),
-        *("--bbox-crs", "EPSG:2180"),
+        *(
+            "--year",
+            "2024",
+            "--country",
+            "pl",
+            "--bbox",
+            AREA_ARG,
+            "--crs",
+            "EPSG:2180",
+        ),
+        *("--crs", "EPSG:2180"),
     ]
 
     code, stdout, _ = run(capsys, *request, "-o", out)

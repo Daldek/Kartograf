@@ -390,7 +390,7 @@ def test_national_file_http_signal(tmp_path, monkeypatch, name, product, stored,
         {**head, "ETag": '"nowe-wydanie"', "Content-Length": str(len(new_body))},
         new_body,
     )
-    upgraded = download_collection(**choice, update="upgrade")
+    upgraded = download_collection(**choice, upgrade=True)
     (fresh,) = upgraded.files
     assert fresh.file.path.read_bytes() == new_body
     assert fresh.file.version_path != item.file.version_path

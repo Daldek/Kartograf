@@ -34,17 +34,17 @@ MESSAGES = {
         "Linia brzegowa EMODnet",
     ),
     "unknown_version": Text(
-        "--version {version}: {dataset} has no release Kartograf knows under this "
+        "--release {version}: {dataset} has no release Kartograf knows under this "
         "version (--product {product}); it reads {versions}. A newer release is read "
         "by the Kartograf release that adds it after checking its layout",
-        "--version {version}: {dataset} nie ma wydania o tej wersji znanego "
+        "--release {version}: {dataset} nie ma wydania o tej wersji znanego "
         "Kartografowi (--product {product}); czytane są {versions}. Nowsze wydanie "
         "czyta wydanie Kartografa, które je dodaje po sprawdzeniu jego układu",
     ),
     "refused_version": Text(
-        "--version {version}: {dataset} {version} (https://doi.org/{doi}) is not "
+        "--release {version}: {dataset} {version} (https://doi.org/{doi}) is not "
         "read: {refusal}; Kartograf reads {versions}",
-        "--version {version}: {dataset} {version} (https://doi.org/{doi}) nie jest "
+        "--release {version}: {dataset} {version} (https://doi.org/{doi}) nie jest "
         "czytane: {refusal}; Kartograf czyta {versions}",
     ),
     "coastline_2024_refusal": Text(

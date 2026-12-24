@@ -3,7 +3,7 @@
 The parsers of the CLI texts and the conversion between the JSON form of the options and
 the library arguments.
 
-``--bbox`` is four numbers with the CRS of ``--bbox-crs``, a per-country value
+``--bbox`` is four numbers with the CRS of ``--crs``, a per-country value
 is a text for every country or ``pl=..,cz=..`` pairs, ``--layers`` and
 ``--direction`` are comma-separated codes, a ``json`` value is the text of a JSON
 object. The parsers raise the library's ``ValidationError`` with the messages of
@@ -142,7 +142,7 @@ _KIND_TEXT: dict[Kind, str] = {
     "int": message("kinds.integer"),
     "flag": "true",
     "bbox": message("kinds.list_4_numbers_min_x"),
-    "bbox_crs": message("kinds.string_bbox_crs_together_bbox"),
+    "crs": message("kinds.string_bbox_crs_together_bbox"),
     "path": message("kinds.non_empty_path"),
     "per_country": message("kinds.string_object"),
     "str_list": message("kinds.list_strings"),
@@ -190,16 +190,16 @@ def _json_value(kind: Kind, value: object) -> object | None:
 def _valid_json(kind: Kind, value: object, data: Mapping[str, object]) -> bool:
     """Convert ``value``, the JSON form of ``kind``, to the library argument.
 
-    ``data`` holds every given option, for the pair ``bbox`` and ``bbox_crs``.
+    ``data`` holds every given option, for the pair ``bbox`` and ``crs``.
     """
     if kind == "bbox":
         return (
             isinstance(value, list | tuple)
             and len(value) == 4
             and all(_is_number(v) and math.isfinite(v) for v in value)
-            and "bbox_crs" in data
+            and "crs" in data
         )
-    if kind == "bbox_crs":
+    if kind == "crs":
         return isinstance(value, str) and "bbox" in data
     if kind == "path":
         return isinstance(value, str) and bool(value)
@@ -214,11 +214,11 @@ def convert_arguments(
     """Return the JSON form of options or tool arguments -> library arguments.
 
     The one conversion of the JSON form (``CommandCall``, MCP tool arguments):
-    ``bbox`` with ``bbox_crs`` becomes one ``BBox``, a ``path`` a ``Path``, a
+    ``bbox`` with ``crs`` becomes one ``BBox``, a ``path`` a ``Path``, a
     ``str_list`` a tuple, a per-country value a text or a ``{"pl": ..., "cz": ...}``
     dict, a ``flag`` ``True``, a ``plan`` an ``UpdatePlan``. ``None`` and a ``false``
     flag count as not given (are left out). The keys keep the order of ``data``
-    (``bbox_crs`` is part of ``bbox``).
+    (``crs`` is part of ``bbox``).
 
     Parameters
     ----------
@@ -231,8 +231,8 @@ def convert_arguments(
     ------
     ValidationError
         A key that is not in ``kinds`` or a value of a wrong form
-        (``option`` names the key; ``bbox`` without ``bbox_crs`` and the reverse
-        name ``bbox_crs``).
+        (``option`` names the key; ``bbox`` without ``crs`` and the reverse
+        name ``crs``).
     """
     for name in data:
         if name not in kinds:
@@ -252,17 +252,17 @@ def convert_arguments(
         kind = kinds[name]
         if kind == "path" and isinstance(value, os.PathLike):
             value = os.fspath(value)
-        if kind == "bbox" and "bbox_crs" not in given:
+        if kind == "bbox" and "crs" not in given:
             raise ValidationError(
-                message("kinds.option_bbox_needs_bbox_crs"),
-                option="bbox_crs",
-                options=("bbox", "bbox_crs"),
+                message("kinds.option_bbox_needs_crs"),
+                option="crs",
+                options=("bbox", "crs"),
             )
-        if kind == "bbox_crs" and "bbox" not in given:
+        if kind == "crs" and "bbox" not in given:
             raise ValidationError(
-                message("kinds.option_bbox_crs_needs_bbox"),
-                option="bbox_crs",
-                options=("bbox", "bbox_crs"),
+                message("kinds.option_crs_needs_bbox"),
+                option="crs",
+                options=("bbox", "crs"),
             )
         if not _valid_json(kind, value, given):
             raise ValidationError(
@@ -276,8 +276,8 @@ def convert_arguments(
             )
         if kind == "bbox":
             x0, y0, x1, y1 = cast(Sequence[float], value)
-            arguments["bbox"] = BBox(x0, y0, x1, y1, str(given["bbox_crs"]))
-        elif kind == "bbox_crs":
+            arguments["bbox"] = BBox(x0, y0, x1, y1, str(given["crs"]))
+        elif kind == "crs":
             continue
         elif kind == "path":
             arguments[name] = Path(str(value))

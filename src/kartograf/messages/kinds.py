@@ -24,8 +24,8 @@ MESSAGES = {
     "string": Text("string", "napis"),
     "integer": Text("integer", "liczba całkowita"),
     "list_4_numbers_min_x": Text(
-        "list of 4 numbers [min_x, min_y, max_x, max_y] with bbox_crs",
-        "lista 4 liczb [min_x, min_y, max_x, max_y] z bbox_crs",
+        "list of 4 numbers [min_x, min_y, max_x, max_y] with crs",
+        "lista 4 liczb [min_x, min_y, max_x, max_y] z crs",
     ),
     "string_bbox_crs_together_bbox": Text(
         "string (the bbox CRS) together with bbox",
@@ -53,12 +53,12 @@ MESSAGES = {
         "unknown option {name!r} (options: {kinds})",
         "nieznana opcja {name!r} (opcje: {kinds})",
     ),
-    "option_bbox_needs_bbox_crs": Text(
-        "option bbox needs bbox_crs (the coordinate system of the bbox)",
-        "opcja bbox wymaga bbox_crs (układ współrzędnych bbox)",
+    "option_bbox_needs_crs": Text(
+        "option bbox needs crs (the coordinate system of the bbox)",
+        "opcja bbox wymaga crs (układ współrzędnych bbox)",
     ),
-    "option_bbox_crs_needs_bbox": Text(
-        "option bbox_crs needs bbox",
-        "opcja bbox_crs wymaga bbox",
+    "option_crs_needs_bbox": Text(
+        "option crs needs bbox",
+        "opcja crs wymaga bbox",
     ),
 }

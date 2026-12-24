@@ -1127,7 +1127,7 @@ def _camels_files(root: Path, version: str | None) -> tuple[str, list[FixtureFil
     Returns the release read and the files in the order of the registry.
     """
     request = validate_collection_request(
-        product="camels", country="pl", whole_country=True, version=version, root=root
+        product="camels", country="pl", whole_country=True, release=version, root=root
     )
     (part,) = request.parts
     assert part.release is not None
@@ -1313,7 +1313,7 @@ def build_pgw_store(root: str | Path) -> PgwFixture:
     with the sidecar that command writes (``request`` ``{"whole_country": true}``,
     ``extra.source``, ``extra.http``, ``extra.version``) and the standard path
     linked to it. Then ``hydro download --product pgw --country pl --bbox
-    380000,540000,390000,550000 --bbox-crs EPSG:2180 --layers PGW_WP`` writes the
+    380000,540000,390000,550000 --crs EPSG:2180 --layers PGW_WP`` writes the
     GeoPackage of ``PGW_AREA`` from that archive: the version ``2023-09-15_<sha8>``
     of ``hydro/pl_pgw_pgw-wp/bbox/380000_540000_390000_550000.gpkg`` (EPSG:2180,
     the 16 layers of ``PGW_WP``, three river catchments) with its sidecar
@@ -1412,7 +1412,7 @@ def build_camels_store(
 ) -> CamelsFixture:
     """Build a store with the files of a CAMELS-PL release, offline.
 
-    ``hydro download --product camels --country pl --whole-country [--version]``
+    ``hydro download --product camels --country pl --whole-country [--release]``
     reads the archive of ``build_camels_archive`` by range requests answered from
     memory, checks it against a registry that pins the fixture bytes and stores
     both GeoPackages as published: the version ``2026-10-07_<sha8>`` (the date of

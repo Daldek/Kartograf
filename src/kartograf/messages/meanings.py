@@ -238,7 +238,7 @@ MESSAGES = {
         "Teksty dla ludzi po polsku (domyślnie).",
     ),
     "lang_en": Text("English text for people.", "Teksty dla ludzi po angielsku."),
-    # ``bbox_crs``
+    # ``crs``
     "bbox_crs_epsg_2176": Text("PL-2000 zone 5.", "PL-2000, strefa 5."),
     "bbox_crs_epsg_2177": Text("PL-2000 zone 6.", "PL-2000, strefa 6."),
     "bbox_crs_epsg_2178": Text("PL-2000 zone 7.", "PL-2000, strefa 7."),
@@ -441,15 +441,6 @@ MESSAGES = {
         "Klasyfikuje warstwy SoilGrids od 0-5cm do 60-100cm i bierze w każdej "
         "komórce grupę warstwy o najmniejszej przewodności hydraulicznej w stanie "
         "nasycenia jej klasy uziarnienia USDA (Rawls, Brakensiek i Saxton 1982).",
-    ),
-    # ``update``
-    "update_upgrade": Text(
-        "Fetch newer content when the source signals it.",
-        "Pobiera nowszą treść, gdy źródło ją sygnalizuje.",
-    ),
-    "update_force": Text(
-        "Fetch every file again; nothing is overwritten.",
-        "Pobiera każdy plik ponownie; nic nie jest nadpisywane.",
     ),
     # ``shell``
     "shell_bash": Text(

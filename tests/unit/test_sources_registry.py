@@ -1085,7 +1085,7 @@ class TestCollectionChannels:
         with pytest.raises(ValidationError) as raised:
             choose_release(params, "1.0.0", product="camels")
         assert (raised.value.option, raised.value.allowed) == (
-            "version",
+            "release",
             ("2.0.0", "2.1.0"),
         )
         newest = params.releases[-1]

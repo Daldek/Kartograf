@@ -95,7 +95,7 @@ GEOMETRY_LINE = (
 )
 BBOX_QUERY = {
     "bbox": "565000,242000,566000,243000",
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "scale": "1:10000",
     "sheet_system": "1992",
 }
@@ -265,7 +265,12 @@ def test_data_command_without_check_is_forbidden_writes_disabled(
 
 @pytest.mark.parametrize(
     ("name", "value"),
-    [("update", "newer"), ("workers", 4), ("plan", {"schema": "kartograf-plan/1"})],
+    [
+        ("upgrade", True),
+        ("force", True),
+        ("workers", 4),
+        ("plan", {"schema": "kartograf-plan/1"}),
+    ],
 )
 def test_data_command_with_a_run_option_is_forbidden_writes_disabled(
     client, fake_check, name, value
@@ -530,6 +535,19 @@ def test_query_bbox_joined_by_commas_is_four_numbers(client):
     result = response.json()["result"]
     assert result["request"]["bbox"] == [565000.0, 242000.0, 566000.0, 243000.0]
     assert result["count"] > 0
+
+
+def test_an_old_option_of_a_query_works_and_warns(client):
+    query = {**BBOX_QUERY, "bbox_crs": BBOX_QUERY["crs"]}
+    del query["crs"]
+
+    new = client.get("/api/v1/sheet/find", params=BBOX_QUERY).json()
+    old = client.get("/api/v1/sheet/find", params=query).json()
+
+    (notice,) = old["notices"]
+    assert notice["code"] == "deprecated" and new["notices"] == []
+    assert "bbox_crs is now crs;" in notice["message"]
+    assert old["result"] == new["result"]
 
 
 def test_query_name_given_twice_is_validation_error(client):
@@ -1020,7 +1038,7 @@ SEARCH = "/api/v1/sheet/find"
 )
 def test_sheet_search_ends_past_search_max_sheets(open_server, scale, system, side):
     client = open_server({"search_max_sheets": 60})
-    area = {"bbox_crs": "EPSG:2180", "scale": scale, "sheet_system": system}
+    area = {"crs": "EPSG:2180", "scale": scale, "sheet_system": system}
 
     large = client.get(
         SEARCH,
@@ -1057,7 +1075,7 @@ def test_the_whole_poland_at_1_25000_is_within_the_default_bound(client):
         SEARCH,
         params={
             "bbox": "171000,133000,862000,775000",
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "scale": "1:25000",
             "sheet_system": "1992",
         },
@@ -1080,7 +1098,7 @@ def test_a_plan_of_too_many_sheets_is_refused_before_a_request(
             "product": "orto",
             "country": "pl",
             "bbox": [600000, 460000, 640000, 500000],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "sheet_system": "1992",
         },
     )

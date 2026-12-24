@@ -59,7 +59,8 @@ def _landcover_task(args: argparse.Namespace) -> int:
     on_progress = progress_printer(args, args.workers)
     result = download_landcover(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         workers=args.workers,
         on_notice=on_notice,

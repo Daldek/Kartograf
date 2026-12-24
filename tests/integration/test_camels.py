@@ -214,7 +214,7 @@ def test_sidecar_names_the_release_its_twin_and_the_provider_lines(
     ``extra.source`` the published member read by ranges."""
     server = _serve(monkeypatch, zenodo(fixture))
 
-    report = download_collection(**CHOICE, root=tmp_path, version=version)
+    report = download_collection(**CHOICE, root=tmp_path, release=version)
 
     (pinned,) = [r for r in fixture.releases if r.version == release["version"]]
     assert server.asked == [*_concept(), *_by_ranges(fixture, pinned.version, url)]
@@ -334,12 +334,12 @@ def test_release_with_the_same_bytes_makes_no_new_version(
     2.1.0, without a request; ``update="force"`` reads the ZIP again and finds the
     same bytes (``unchanged``). The version keeps the sidecar written first."""
     server = _serve(monkeypatch, zenodo(fixture))
-    first = download_collection(**CHOICE, root=tmp_path, version="2.0.0")
+    first = download_collection(**CHOICE, root=tmp_path, release="2.0.0")
     server.asked.clear()
 
     newest = download_collection(**CHOICE, root=tmp_path)
     asked = list(server.asked)
-    forced = download_collection(**CHOICE, root=tmp_path, update="force")
+    forced = download_collection(**CHOICE, root=tmp_path, force=True)
 
     assert [item.file.status for item in first.files] == ["new", "new"]
     assert [item.file.status for item in newest.files] == ["local", "local"]
@@ -426,7 +426,7 @@ def test_refused_or_unknown_version_is_refused_before_any_request(
             call(**CHOICE, root=root, version=version)
         assert str(raised.value) == text
         assert (raised.value.option, raised.value.allowed) == (
-            "version",
+            "release",
             ("2.0.0", "2.1.0"),
         )
 
@@ -450,9 +450,9 @@ def test_version_of_another_product_is_refused_before_any_request(
     monkeypatch.setattr(col, "_session", lambda: session)
 
     with pytest.raises(ValidationError) as raised:
-        download_collection(**choice, version="2.1.0", root=tmp_path / "store")
+        download_collection(**choice, release="2.1.0", root=tmp_path / "store")
 
-    assert raised.value.option == "version"
+    assert raised.value.option == "release"
     assert "--product camels" in str(raised.value)
     assert session.calls == []
     assert not (tmp_path / "store").exists()
@@ -679,12 +679,10 @@ def test_second_plain_write_of_another_release_merges_its_line(
     asked = len(server.asked)
 
     with pytest.raises(ConflictError):
-        download_collection(**CHOICE, output_dir=out, version="2.0.0")
+        download_collection(**CHOICE, output_dir=out, release="2.0.0")
     refused = len(server.asked)
-    plan = check_collection(**CHOICE, output_dir=out, version="2.0.0", force=True)
-    again = download_collection(
-        **CHOICE, output_dir=out, version="2.0.0", update="force"
-    )
+    plan = check_collection(**CHOICE, output_dir=out, release="2.0.0", force=True)
+    again = download_collection(**CHOICE, output_dir=out, release="2.0.0", force=True)
 
     assert refused == asked
     assert [(item.name, item.action) for item in plan.items] == [
@@ -719,7 +717,7 @@ def test_plain_write_beside_an_unreadable_attribution_needs_force(
         download_collection(**CHOICE, output_dir=out)
     refused = list(server.asked)
     kept = sorted(path.name for path in out.iterdir())
-    forced = download_collection(**CHOICE, output_dir=out, update="force")
+    forced = download_collection(**CHOICE, output_dir=out, force=True)
 
     (attribution,) = [item for item in plan.items if item.name == "ATTRIBUTION.txt"]
     assert (attribution.action, attribution.reason) == ("conflict", "output_exists")
@@ -874,6 +872,6 @@ def test_command_for_a_stored_file_names_its_release(tmp_path, monkeypatch, fixt
 
         assert line == (
             "kartograf hydro download --product camels --country pl --whole-country "
-            "--version 2.1.0"
+            "--release 2.1.0"
         )
         assert parse_command(line) == call

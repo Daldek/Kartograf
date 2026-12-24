@@ -71,13 +71,12 @@ _PARAMS = (
         section=SELECTION_TITLE,
     ),
     Param(
-        "bbox_crs",
-        "bbox_crs",
-        "Uklad --bbox (domyslnie EPSG:2180)",
+        "crs",
+        "crs",
+        "Uklad --bbox",
         allowed=("EPSG:2180", "EPSG:4326", "EPSG:5514"),
         choices=True,
         normalize="upper",
-        cli_default="EPSG:2180",
         section=SELECTION_TITLE,
     ),
     Param(
@@ -131,7 +130,6 @@ _PARAMS = (
         "upgrade",
         "flag",
         "Pobierz nowsze",
-        argument=None,
         exclusive="update",
         section=OUTPUT_TITLE,
     ),
@@ -139,16 +137,8 @@ _PARAMS = (
         "force",
         "flag",
         "Pobierz ponownie",
-        argument=None,
         exclusive="update",
         section=OUTPUT_TITLE,
-    ),
-    Param(
-        "update",
-        "str",
-        "Tryb",
-        flag=None,
-        allowed=("upgrade", "force"),
     ),
     Param(
         "plan",
@@ -225,7 +215,7 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
             description="Statystyki",
         ),
         _data(
-            "store entries",
+            "store list",
             Param(
                 "paths",
                 "str_list",
@@ -331,10 +321,9 @@ def test_actions_follow_params():
     assert isinstance(cutout, argparse._StoreTrueAction)
     assert (cutout.default, cutout.nargs) == (False, 0)
     # a flag only of the API has no action; a bbox is read as text
-    assert not [a for a in leaf._actions if a.dest == "update"]
     assert _action(leaf, "bbox").type is None
-    crs = _action(leaf, "bbox_crs")
-    assert crs.default == "EPSG:2180"  # the default of the flag, not of the API
+    crs = _action(leaf, "crs")
+    assert crs.default is None
     assert list(crs.choices or ()) == ["EPSG:2180", "EPSG:4326", "EPSG:5514"]
 
 
@@ -351,7 +340,7 @@ def test_flags_are_never_required():
     assert parsed.product is None
     assert parsed.output is None
     assert parsed.workers == 4
-    assert parsed.bbox_crs == "EPSG:2180"
+    assert parsed.crs is None
     assert (parsed.cutout, parsed.quiet) == (False, False)
 
 
@@ -359,8 +348,8 @@ def test_positional_arguments_and_their_counts():
     parser = _parser()
 
     parse = parser.parse_args(["sheet", "parse", "N-34-130-D", "--hierarchy"])
-    entries = parser.parse_args(["store", "entries", "a", "b"])
-    nothing = parser.parse_args(["store", "entries"])
+    entries = parser.parse_args(["store", "list", "a", "b"])
+    nothing = parser.parse_args(["store", "list"])
     catalog = parser.parse_args(["commands", "list"])
 
     assert (parse.sheet, parse.hierarchy) == ("N-34-130-D", True)
@@ -375,14 +364,14 @@ def test_normalize_lower_upper_strip():
             "download",
             "--country",
             "PL",
-            "--bbox-crs",
+            "--crs",
             "epsg:5514",
             "--sheet",
             "  N-34-130-D ",
         ]
     )
 
-    assert (parsed.country, parsed.bbox_crs, parsed.sheet) == (
+    assert (parsed.country, parsed.crs, parsed.sheet) == (
         "pl",
         "EPSG:5514",
         "N-34-130-D",
@@ -468,7 +457,7 @@ def test_usage_error_mode_reaches_every_command_parser():
     parser = _parser(usage_errors=True)
 
     for words in (
-        ("store", "entries"),
+        ("store", "list"),
         ("cache", "stats"),
         ("elevation", "list-sources"),
     ):
@@ -530,7 +519,7 @@ def test_negative_bbox_values_are_joined():
             "download",
             "--bbox",
             "-447000,-1100000,-437000.5,-1090000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
     )
@@ -633,7 +622,7 @@ def test_removed_commands_name_their_replacement():
         ["elevation", "download", "--nope"],
         ["elevation", "download", "--teryt", "12"],
         ["elevation", "download", "extra"],
-        ["store", "entries", "--nope=1"],
+        ["store", "list", "--nope=1"],
     ],
 )
 def test_unknown_argument_text_names_the_commands_that_have_it(argv, capsys):
@@ -652,16 +641,16 @@ def test_unknown_flag_owners_are_listed():
     parser = _parser(usage_errors=True)
 
     with pytest.raises(UsageError) as error:
-        parse_command_line(parser, ["store", "entries", "--hierarchy"])
+        parse_command_line(parser, ["store", "list", "--hierarchy"])
 
     text = error.value.args[0]
     assert text == (
         "unknown option --hierarchy (these have it: sheet parse). "
-        "Options: kartograf store entries --help"
+        "Options: kartograf store list --help"
     )
     assert text.localized("pl") == (
         "nieznana opcja --hierarchy (mają ją: sheet parse). "
-        "Opcje: kartograf store entries --help"
+        "Opcje: kartograf store list --help"
     )
 
 
@@ -711,12 +700,12 @@ def _options_of(command: Command, parsed: argparse.Namespace) -> dict:
             continue
         if param.kind == "bbox":
             options["bbox"] = [float(v) for v in value.split(",")]
-            options["bbox_crs"] = parsed.bbox_crs
+            options["crs"] = parsed.crs
         elif param.kind == "per_country":
             options[param.name] = parse_per_country(value, param.cli_flag or "")
         elif param.kind == "str_list":
             options[param.name] = list(value)
-        elif param.kind != "bbox_crs":
+        elif param.kind != "crs":
             options[param.name] = value
     return options
 

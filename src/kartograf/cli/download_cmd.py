@@ -24,7 +24,7 @@ from kartograf.cli._args import library_arguments, store_dir, target_arguments
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
 from kartograf.download.data import DataReport, check_data, download_data
-from kartograf.download.fetch import UpdateMode, VersionedFile
+from kartograf.download.fetch import UpdateMode, VersionedFile, update_mode
 from kartograf.download.manager import DownloadProgress
 from kartograf.download.options import require_product
 from kartograf.download.plan import PlanItem, UpdatePlan
@@ -384,21 +384,8 @@ def run_with_plan_file(
 
 
 def _update_mode(args: argparse.Namespace) -> UpdateMode | None:
-    """``update`` of a store command: ``--upgrade`` / ``--force``.
-
-    The two exclude each other; ``--check --force`` is a plan (it never gets here).
-    """
-    upgrade = getattr(args, "upgrade", False)
-    force = getattr(args, "force", False)
-    if upgrade and force:
-        raise ValidationError(
-            message("cli.upgrade_force_exclusive"),
-            option="force",
-            options=("upgrade", "force"),
-        )
-    if upgrade:
-        return "upgrade"
-    return "force" if force else None
+    """Return the update mode of a store command: ``--upgrade`` / ``--force``."""
+    return update_mode(getattr(args, "upgrade", False), getattr(args, "force", False))
 
 
 _PLAN_TEXT = {
@@ -689,7 +676,8 @@ def _cmd_download(args: argparse.Namespace) -> int:
     on_progress = progress_printer(args, workers)
     report = download_data(
         **arguments,
-        update=_update_mode(args),
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         workers=workers,
         on_progress=on_progress,

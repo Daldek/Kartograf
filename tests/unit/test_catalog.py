@@ -50,29 +50,25 @@ def test_example_for_prefers_an_example_using_the_option():
 
     cutout = example_for("elevation download", "cutout")
     vertical = example_for("elevation download", "vertical_crs")
-    crs = example_for("elevation download", "bbox_crs")
+    crs = example_for("elevation download", "crs")
 
     assert vertical == ("--vertical-crs", lines[0])
     # the first example that uses the option, not the first example
     assert cutout[0] == "--cutout"
     assert cutout[1] in lines[1:] and "--cutout --horizontal-crs" in str(cutout[1])
-    # an example that leaves the CRS out (the default of the flag) does not show it
-    assert "--bbox " in lines[1] and "--bbox-crs" not in lines[1]
-    assert crs[0] == "--bbox-crs"
-    assert "--bbox-crs EPSG:5514" in str(crs[1])
+    assert crs == ("--crs", lines[1])
 
 
 def test_example_for_falls_back_to_the_first_example():
     lines = _lines("elevation download")
 
-    unused = example_for("elevation download", "min_density")
-    api_only = example_for("elevation download", "update")
+    unused = example_for("elevation download", "min_points_per_m2")
+    of_the_run = example_for("elevation download", "upgrade")
     store = example_for("elevation download", "root")
 
-    assert all("--min-density" not in line for line in lines)
-    assert unused == ("--min-density", lines[0])
-    # an argument only the API has: no flag, but the example is still shown
-    assert api_only == (None, lines[0])
+    assert all("--min-points-per-m2" not in line for line in lines)
+    assert unused == ("--min-points-per-m2", lines[0])
+    assert of_the_run == ("--upgrade", lines[0])
     assert store == ("--root", lines[0]) and lines[0].endswith(" --root ./data")
 
 
@@ -152,7 +148,7 @@ def test_example_for_elevation_and_imagery_is_of_the_country_and_mode_of_the_cal
     )
     model = _example_of("elevation download", "model", product="laz", country="cz")
     density = _example_of(
-        "elevation download", "min_density", product="laz", country="cz"
+        "elevation download", "min_points_per_m2", product="laz", country="cz"
     )
     orto_cz = _example_of("imagery download", "bbox", product="orto", country="cz")
     orto_sheets = _example_of(
@@ -315,10 +311,7 @@ def test_real_parser_matches_the_catalog():
                 continue
             if param.kind == "int":
                 assert action.type is int, where
-            default = (
-                param.cli_default if param.cli_default is not None else param.default
-            )
-            assert action.default == default, where
+            assert action.default == param.default, where
             if param.choices:
                 assert action.choices is not None
                 assert list(action.choices) == list(resolve(param.allowed) or ()), where
@@ -334,7 +327,7 @@ def test_data_commands_are_the_thirteen_in_DATA_COMMANDS_order():
     for command in commands:
         names = {p.name for p in command.params}
         # the target and the update mode of a run
-        assert {"root", "update"} <= names
+        assert {"root", "upgrade", "force"} <= names
         assert command.examples
 
 
@@ -514,9 +507,9 @@ class _Call:
 
     def settle(self) -> None:
         if "bbox" in self.options:
-            self.options.setdefault("bbox_crs", "EPSG:2180")
+            self.options.setdefault("crs", "EPSG:2180")
         else:
-            self.options.pop("bbox_crs", None)
+            self.options.pop("crs", None)
 
 
 def _base(command: Command, name: str, *, applies: bool) -> _Call:

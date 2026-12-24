@@ -339,7 +339,7 @@ BROKEN: dict[str, tuple[object, ...]] = {
     "str": (0, "bogus"),
     "flag": ("x",),
     "bbox": ("x", [1, 2]),
-    "bbox_crs": (0, "bogus"),
+    "crs": (0, "bogus"),
     "path": (0,),
     "str_list": (0, ["bogus"]),
     "per_country": (0, "bogus"),

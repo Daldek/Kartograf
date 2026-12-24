@@ -198,7 +198,7 @@ class TestParseBboxArg:
         with pytest.raises(ValidationError) as exc:
             parse_bbox_arg("626000,480000,628000,482000", "EPSG:4326")
         assert "Invalid bbox: coordinates" in str(exc.value)
-        assert exc.value.option == "bbox" and "--bbox-crs" in (exc.value.hint or "")
+        assert exc.value.option == "bbox" and "--crs" in (exc.value.hint or "")
 
     @pytest.mark.parametrize(
         ("text", "reason"),
@@ -241,7 +241,7 @@ class TestCreateParserSheetStrip:
 
     def test_download_without_sheet_still_none(self):
         args = create_parser().parse_args(
-            ["elevation", "download", "--bbox", "1,2,3,4"]
+            ["elevation", "download", "--bbox", "1,2,3,4", "--crs", "EPSG:2180"]
         )
         assert args.sheet is None
 
@@ -629,7 +629,7 @@ class TestCommandGroups:
         """``hydro download`` has only the flags of the group (ADR-039): no
         ``--teryt`` or ``--sheet`` (its areas are study areas, ADR-059); the area,
         the national file, the layer groups of a PGW area, the release of CAMELS-PL
-        (``--version``, ADR-062) and the write target."""
+        (``--release``, ADR-062) and the write target."""
         parser = create_parser()
         group = next(
             action
@@ -648,12 +648,12 @@ class TestCommandGroups:
             "--product",
             "--country",
             "--bbox",
-            "--bbox-crs",
+            "--crs",
             "--geometry",
             "--layer",
             "--whole-country",
             "--layers",
-            "--version",
+            "--release",
             "--output-dir",
             "-o",
             "--root",
@@ -833,9 +833,9 @@ class TestCreateParserCountry:
     def test_bbox_crs_extended_with_cz(self):
         for value in ("EPSG:5514", "EPSG:3045"):
             args = create_parser().parse_args(
-                ["elevation", "download", "--bbox", "1,2,3,4", "--bbox-crs", value]
+                ["elevation", "download", "--bbox", "1,2,3,4", "--crs", value]
             )
-            assert args.bbox_crs == value
+            assert args.crs == value
 
 
 class TestProgressCallback:
@@ -1623,6 +1623,8 @@ class TestCmdDownloadProduct:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--product",
                 "nmpt",
                 "--root",
@@ -1656,6 +1658,8 @@ class TestCmdDownloadProduct:
                 "download",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "1992",
                 "--country",
@@ -1791,6 +1795,8 @@ class TestCmdDownloadProduct:
                 "1992",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
             ],
@@ -1886,7 +1892,9 @@ class TestCmdDownloadProduct:
                 id="--vertical-crs",
             ),
             pytest.param(
-                ["--min-density", "4"], "elevation download", id="--min-density"
+                ["--min-points-per-m2", "4"],
+                "elevation download",
+                id="--min-points-per-m2",
             ),
         ],
     )
@@ -1936,6 +1944,8 @@ class TestCmdDownloadProduct:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "530000,382000,533000,386000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
                 "--product",
@@ -2124,10 +2134,17 @@ class TestNmt5mKron86Rejected:
         [
             ["--sheet", "N-34-130-D-d-2-4"],
             ["--sheet", "N-34-130-D"],
-            ["--bbox", "630000,480000,637000,487000", "--country", "pl"],
-            ["--bbox", "630000,480000,637000,487000"],
+            [
+                "--bbox",
+                "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
+                "--country",
+                "pl",
+            ],
+            ["--bbox", "630000,480000,637000,487000", "--crs", "EPSG:2180"],
             # PL+CZ border area: under auto KRON86 decides PL, CZ never runs
-            ["--bbox", "18.5,49.7,18.9,49.95", "--bbox-crs", "EPSG:4326"],
+            ["--bbox", "18.5,49.7,18.9,49.95", "--crs", "EPSG:4326"],
         ],
         ids=[
             "sheet",
@@ -2517,7 +2534,14 @@ class TestPlCutoutOnly1m:
     real_2026_10_11/`` (the bbox lies inside them); PRG mask: all land.
     """
 
-    BBOX = ["--bbox", "567580.6,243664.7,567600.4,243684.3", "--country", "pl"]
+    BBOX = [
+        "--bbox",
+        "567580.6,243664.7,567600.4,243684.3",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
     RECORDINGS = {
         "nmt": "nmt_evrf2007_20x20.mime",
         "nmpt": "nmpt_evrf2007_20x20_sf05.mime",
@@ -2600,6 +2624,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -2635,6 +2661,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
             ]
@@ -2649,7 +2677,7 @@ class TestCmdDownloadBBox:
 
     @patch("kartograf.download.data.DownloadManager")
     def test_download_bbox_epsg4326(self, mock_manager_class, capsys, tmp_path):
-        """Test --bbox z --bbox-crs EPSG:4326."""
+        """Test --bbox z --crs EPSG:4326."""
         mock_manager = _sheet_list_manager(tmp_path / "test.asc")
         mock_manager_class.return_value = mock_manager
 
@@ -2671,7 +2699,7 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "19.93,50.05,19.95,50.07",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -2704,6 +2732,8 @@ class TestCmdDownloadBBox:
                 "N-34-130-D-d-2-4",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
@@ -2756,6 +2786,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "not,a,valid,bbox",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
@@ -2799,6 +2831,8 @@ class TestCmdDownloadBBox:
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     f"--bbox={bbox}",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path),
                     "-q",
@@ -2834,6 +2868,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "419000,230000,426000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
@@ -2866,6 +2902,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--scale",
                 "1:100000",
                 "--root",
@@ -2902,7 +2940,7 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "19.93,50.05,19.95,50.07",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -2915,7 +2953,7 @@ class TestCmdDownloadBBox:
         assert "Arkusze:" in captured.out
 
     def test_download_parser_has_bbox_options(self):
-        """Test that download parser has --bbox and --bbox-crs options."""
+        """Test that download parser has --bbox and --crs options."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -2923,25 +2961,12 @@ class TestCmdDownloadBBox:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
             ]
         )
         assert args.bbox == "419000,230000,426000,237000"
-        assert args.bbox_crs == "EPSG:4326"
-
-    def test_download_parser_bbox_crs_default(self):
-        """Test that --bbox-crs defaults to EPSG:2180."""
-        parser = create_parser()
-        args = parser.parse_args(
-            [
-                "elevation",
-                "download",
-                "--bbox",
-                "419000,230000,426000,237000",
-            ]
-        )
-        assert args.bbox_crs == "EPSG:2180"
+        assert args.crs == "EPSG:4326"
 
     def test_download_parser_sheet_optional(self):
         """Test that sheet is now optional."""
@@ -2952,6 +2977,8 @@ class TestCmdDownloadBBox:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
             ]
         )
         assert args.sheet is None
@@ -2987,6 +3014,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
                 "--workers",
@@ -3085,6 +3114,8 @@ class TestSheetListExitCode:
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox",
                     "630000,480000,637000,487000",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path),
                     *extra,
@@ -3355,6 +3386,8 @@ class TestCmdSoil:
                 "soil",
                 "hsg",
                 f"--bbox={bbox}",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "--depth",
@@ -3689,6 +3722,8 @@ class TestCmdDownloadGeometry:
                 str(shp_file),
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
@@ -3989,7 +4024,14 @@ class TestCreateParserDownloadSystem:
         """--sheet-system defaults to None (sentinel; resolved per country later)."""
         parser = create_parser()
         args = parser.parse_args(
-            ["elevation", "download", "--bbox", "419000,230000,426000,237000"]
+            [
+                "elevation",
+                "download",
+                "--bbox",
+                "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
+            ]
         )
         assert args.sheet_system is None
 
@@ -4002,6 +4044,8 @@ class TestCreateParserDownloadSystem:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "2000",
             ]
@@ -4017,6 +4061,8 @@ class TestCreateParserDownloadSystem:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "1992",
             ]
@@ -4033,6 +4079,8 @@ class TestCreateParserDownloadSystem:
                     "download",
                     "--bbox",
                     "419000,230000,426000,237000",
+                    "--crs",
+                    "EPSG:2180",
                     "--sheet-system",
                     "xyz",
                 ]
@@ -4040,10 +4088,10 @@ class TestCreateParserDownloadSystem:
 
 
 class TestCreateParserBBoxCrsExtended:
-    """Tests for extended --bbox-crs choices with PL-2000 CRS."""
+    """Tests for extended --crs choices with PL-2000 CRS."""
 
     def test_bbox_crs_epsg2177(self):
-        """--bbox-crs EPSG:2177 is accepted."""
+        """--crs EPSG:2177 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4051,14 +4099,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "6500000,5800000,6510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2177",
             ]
         )
-        assert args.bbox_crs == "EPSG:2177"
+        assert args.crs == "EPSG:2177"
 
     def test_bbox_crs_epsg2176(self):
-        """--bbox-crs EPSG:2176 is accepted."""
+        """--crs EPSG:2176 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4066,14 +4114,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "5500000,5800000,5510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2176",
             ]
         )
-        assert args.bbox_crs == "EPSG:2176"
+        assert args.crs == "EPSG:2176"
 
     def test_bbox_crs_epsg2178(self):
-        """--bbox-crs EPSG:2178 is accepted."""
+        """--crs EPSG:2178 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4081,14 +4129,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "7500000,5800000,7510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2178",
             ]
         )
-        assert args.bbox_crs == "EPSG:2178"
+        assert args.crs == "EPSG:2178"
 
     def test_bbox_crs_epsg2179(self):
-        """--bbox-crs EPSG:2179 is accepted."""
+        """--crs EPSG:2179 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4096,11 +4144,11 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "8500000,5800000,8510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2179",
             ]
         )
-        assert args.bbox_crs == "EPSG:2179"
+        assert args.crs == "EPSG:2179"
 
 
 class TestDownloadBBoxSystem:
@@ -4132,6 +4180,8 @@ class TestDownloadBBoxSystem:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "2000",
                 "--scale",
@@ -4177,6 +4227,8 @@ class TestDownloadBBoxSystem:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -4347,13 +4399,13 @@ class TestCmdDownloadLaz:
                 "laz",
                 "--year",
                 "2024",
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
             ]
         )
         assert args.product == "laz"
         assert args.year == 2024
-        assert args.min_density == 12
+        assert args.min_points_per_m2 == 12
 
     def test_laz_invalid_product_choice_rejected(self):
         parser = create_parser()
@@ -4423,6 +4475,8 @@ class TestCmdDownloadLaz:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "530000,382000,533000,386000",
+                "--crs",
+                "EPSG:2180",
                 "--product",
                 "laz",
                 "--root",
@@ -4521,7 +4575,7 @@ class TestCmdDownloadLaz:
                 "laz",
                 "--year",
                 "2023",
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
                 "--root",
                 str(tmp_path),
@@ -4889,7 +4943,7 @@ def _cz_args(tmp_path, **overrides):
 
 def _cmd_download_cz(args, bbox=None):
     """The CZ request described by ``_cz_args`` run through ``main`` (a sheet
-    code, or ``bbox`` with its CRS as ``--bbox-crs``; an area is a cutout,
+    code, or ``bbox`` with its CRS as ``--crs``; an area is a cutout,
     by default in the native EPSG:5514)."""
     argv = [
         "elevation",
@@ -4904,7 +4958,7 @@ def _cmd_download_cz(args, bbox=None):
         argv += ["--resolution", args.resolution]
     if bbox is not None:
         coords = f"{bbox.min_x},{bbox.min_y},{bbox.max_x},{bbox.max_y}"
-        argv += [f"--bbox={coords}", "--bbox-crs", bbox.crs]
+        argv += [f"--bbox={coords}", "--crs", bbox.crs]
         argv += ["--cutout", "--horizontal-crs", args.horizontal_crs or "EPSG:5514"]
     else:
         argv += ["--sheet", args.sheet]
@@ -5375,7 +5429,7 @@ class TestCmdDownloadCz:
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox=-447000,-1114000,-446000,-1113000",
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:5514",
                     "--country",
                     "cz",
@@ -5453,6 +5507,8 @@ class TestCmdDownloadCz:
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox",
                     "472887.5,208337.5,473808.0,209409.8",
+                    "--crs",
+                    "EPSG:2180",
                     "--country",
                     "cz",
                     "--root",
@@ -5583,7 +5639,7 @@ class TestCmdDownloadCz:
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox=-447000,-1114000,-446000,-1113000",
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:5514",
                     "--country",
                     "cz",
@@ -6440,7 +6496,7 @@ class TestCountryDispatch:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6484,7 +6540,7 @@ class TestCountryDispatch:
                 "--product",
                 "laz",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6591,7 +6647,7 @@ class TestCountryDispatch:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6836,6 +6892,8 @@ class TestCountryDispatch:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -6942,7 +7000,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "18.4,49.55,18.8,49.75",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -6964,7 +7022,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "21.0,52.0,21.2,52.2",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -6984,7 +7042,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "13.3,49.7,13.5,49.8",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -7116,7 +7174,7 @@ class TestAutoSplitBBox:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -7187,7 +7245,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "18.4,49.55,19.5,49.75",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -7228,7 +7286,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 bbox,
-                "--bbox-crs",
+                "--crs",
                 crs,
                 "--root",
                 str(tmp_path),
@@ -7437,7 +7495,7 @@ class TestAutoSplitBBox:
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox=-788231,-1052442,-741087,-1013379",
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:5514",
                     "--sheet-system",
                     "1992",
@@ -7515,7 +7573,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "14.40,50.05,14.45,50.10",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "--sheet-system",
         "1992",
@@ -7702,7 +7760,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "13.5,50.0,14.5,50.4",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--sheet-system",
                 "1992",
@@ -7790,7 +7848,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "2.0,40.0,2.5,40.5",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -7811,7 +7869,7 @@ class TestAutoSplitBBox:
                 "auto",
                 "--bbox",
                 "18.4,49.55,18.8,49.75",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--vertical-crs",
                 "EVRF2007",
@@ -7889,6 +7947,8 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "cz",
                 "--root",
@@ -7911,7 +7971,7 @@ class TestAutoSplitBBox:
         from kartograf.transform.crs import TransformUnavailableError
 
         mock_country_bbox.side_effect = TransformUnavailableError(
-            "brak operacji dla obwiedni kraju", remedy="podaj --bbox-crs EPSG:2180"
+            "brak operacji dla obwiedni kraju", remedy="podaj --crs EPSG:2180"
         )
         result = main(
             [
@@ -7931,7 +7991,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "18.60,49.752,18.65,49.768",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path / "out"),
@@ -7942,7 +8002,7 @@ class TestAutoSplitBBox:
         assert result == 15
         err = capsys.readouterr().err
         assert "Error: brak operacji dla obwiedni kraju" in err
-        assert "Remedium: podaj --bbox-crs EPSG:2180" in err
+        assert "Remedium: podaj --crs EPSG:2180" in err
         mock_cz.assert_not_called()
         assert not (tmp_path / "out").exists()
 
@@ -8457,6 +8517,8 @@ class TestPartialSheetWarning:
                 "1992",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
             ],
         )
 
@@ -8645,6 +8707,8 @@ class TestUnreadableMetadataCache:
             "pl=EVRF2007,cz=Bpv",
             "--bbox",
             "630000,480000,637000,487000",
+            "--crs",
+            "EPSG:2180",
         ]
         argv += ["--country", "pl", "--workers", workers]
         if quiet:
@@ -8727,7 +8791,7 @@ class TestUnreadableMetadataCache:
 
 
 class TestLazSidecarRequestFilters:
-    """E16 (E2E-B C13-f): LAZ sidecar ``request`` records --year/--min-density."""
+    """E16 (E2E-B C13-f): LAZ sidecar ``request`` records --year/--min-points-per-m2."""
 
     @staticmethod
     def _run(tmp_path, *extra):
@@ -8765,7 +8829,7 @@ class TestLazSidecarRequestFilters:
         return rc, json.loads(sidecar.read_text(encoding="utf-8"))["request"]
 
     def test_filters_recorded(self, tmp_path):
-        rc, request = self._run(tmp_path, "--year", "2023", "--min-density", "13")
+        rc, request = self._run(tmp_path, "--year", "2023", "--min-points-per-m2", "13")
 
         assert rc == 0
         assert request["year"] == 2023
@@ -8939,7 +9003,7 @@ class TestSheetCrsMismatchWarning:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "7564000,5530000,7566000,5532000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2178",
                 "--sheet-system",
                 "2000",
@@ -8992,22 +9056,24 @@ class TestSheetCrsMismatchWarning:
 
 _CZ_CAMPAIGN_ERROR = (
     "CZ (CUZK) nie ma kampanii - "
-    "--all-campaigns/--min-year/--max-year/--year/--full-sheet dotycza tylko PL"
+    "--all-campaigns/--years/--year/--full-sheet dotycza tylko PL"
 )
 # PL/CZ border strip (both rectangular envelopes, ADR-023)
 _BORDER_BBOX = [
     "--bbox",
     "18.4,49.55,18.8,49.75",
-    "--bbox-crs",
+    "--crs",
     "EPSG:4326",
     "--sheet-system",
     "1992",
 ]
 # Ceske Budejovice: _countries_for_bbox == ("CZ",)
-_CZ_ONLY_BBOX = ["--bbox", "14.45,48.95,14.50,49.00", "--bbox-crs", "EPSG:4326"]
+_CZ_ONLY_BBOX = ["--bbox", "14.45,48.95,14.50,49.00", "--crs", "EPSG:4326"]
 _PL_BBOX_2180 = [
     "--bbox",
     "530000,382000,533000,386000",
+    "--crs",
+    "EPSG:2180",
     "--country",
     "pl",
     "--sheet-system",
@@ -9024,8 +9090,7 @@ class TestCampaignOptions:
             ["elevation", "download", "--sheet", "N-34-130-D-d-2-4"]
         )
         assert args.all_campaigns is False
-        assert args.min_year is None
-        assert args.max_year is None
+        assert args.years is None
         assert args.year is None
 
         args = parser.parse_args(
@@ -9036,12 +9101,12 @@ class TestCampaignOptions:
                 "N-34-130-D-d-2-4",
                 "--year",
                 "2024",
-                "--max-year",
-                "2025",
+                "--years",
+                "-2025",
                 "--all-campaigns",
             ]
         )
-        assert (args.year, args.max_year, args.all_campaigns) == (2024, 2025, True)
+        assert (args.year, args.years, args.all_campaigns) == (2024, "-2025", True)
 
         args = parser.parse_args(
             [
@@ -9050,12 +9115,12 @@ class TestCampaignOptions:
                 "--sheet",
                 "N-34-130-D-d-2-4",
                 "--all-campaigns",
-                "--min-year",
-                "2024",
+                "--years",
+                "2024-",
             ]
         )
         assert args.all_campaigns is True
-        assert args.min_year == 2024
+        assert args.years == "2024-"
 
     @patch("kartograf.download.data.find_sheets_for_bbox")
     @patch("kartograf.download.data.DownloadManager")
@@ -9063,7 +9128,7 @@ class TestCampaignOptions:
         self, mock_manager_class, mock_find, tmp_path
     ):
         mock_manager_class.return_value = _mock_manager(tmp_path / "a.asc")
-        opts = ["--all-campaigns", "--min-year", "2024", "--root", str(tmp_path), "-q"]
+        opts = ["--all-campaigns", "--years", "2024-", "--root", str(tmp_path), "-q"]
 
         assert (
             main(
@@ -9139,8 +9204,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "1800",
+                "--years",
+                "1800-",
                 "--root",
                 str(tmp_path),
             ]
@@ -9150,10 +9215,10 @@ class TestCampaignOptions:
         mock_manager_class.assert_not_called()
 
     @pytest.mark.parametrize("product", ["laz", "nmt"])
-    @pytest.mark.parametrize("bound", ["--min-year", "--max-year"])
+    @pytest.mark.parametrize("bound", ["2024-", "-2024"])
     @patch("kartograf.download.data.DownloadManager")
     @patch("kartograf.providers.pl.gugik_laz.GugikLazProvider")
-    def test_cli_year_conflicts_with_min_max(
+    def test_cli_year_conflicts_with_years(
         self, mock_provider_cls, mock_manager_class, product, bound, capsys, tmp_path
     ):
         rc = main(
@@ -9176,23 +9241,23 @@ class TestCampaignOptions:
                 product,
                 "--year",
                 "2024",
+                "--years",
                 bound,
-                "2020",
                 "--root",
                 str(tmp_path),
                 "-q",
             ]
         )
         assert rc == 2
-        assert "--year wyklucza sie z --min-year/--max-year" in capsys.readouterr().err
+        assert "--year wyklucza sie z --years" in capsys.readouterr().err
         mock_provider_cls.assert_not_called()
         mock_manager_class.assert_not_called()
 
     @pytest.mark.parametrize(
         ("flags", "expected"),
         [
-            (["--min-year", "2025", "--max-year", "2023"], "--min-year (2025)"),
-            (["--max-year", "2200"], "--max-year must be"),
+            (["--years", "2025-2023"], "--years przyjmuje rok"),
+            (["--years", "-2200"], "--years przyjmuje rok"),
             (["--year", "2200"], "--year must be"),
         ],
     )
@@ -9264,9 +9329,9 @@ class TestCampaignOptions:
     @pytest.mark.parametrize(
         ("flags", "all_campaigns", "bounds"),
         [
-            (["--min-year", "2024"], False, (2024, None)),
-            (["--max-year", "2024"], False, (None, 2024)),
-            (["--all-campaigns", "--max-year", "2024"], True, (None, 2024)),
+            (["--years", "2024-"], False, (2024, None)),
+            (["--years", "-2024"], False, (None, 2024)),
+            (["--all-campaigns", "--years", "-2024"], True, (None, 2024)),
             (["--all-campaigns", "--year", "2025"], True, (2025, 2025)),
         ],
     )
@@ -9331,8 +9396,8 @@ class TestCampaignOptions:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 *_PL_BBOX_2180,
-                "--max-year",
-                "2022",
+                "--years",
+                "-2022",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -9392,7 +9457,7 @@ class TestCampaignOptions:
         assert lines[1] == ("  N-34-139-C-a-3-1: dostepne roczniki 2019, 2023, 2025")
         assert lines[2] == "  N-34-139-C-a-3-3: dostepne roczniki 2019, 2025"
         assert lines[3].startswith("Podpowiedz: ")
-        assert "--min-year 2024" in lines[3] and "--max-year 2024" in lines[3]
+        assert "--years 2024-" in lines[3] and "--years -2024" in lines[3]
         assert len(lines) == 4
         cache = mock_factory.call_args.kwargs["cache"]
         assert isinstance(cache, MetadataCache)
@@ -9519,7 +9584,7 @@ class TestCampaignOptions:
             ]
         )
         assert rc == 14
-        assert "inny rocznik: --year/--min-year/--max-year" in capsys.readouterr().err
+        assert "inny rocznik: --year/--years" in capsys.readouterr().err
 
     @patch("kartograf.download.laz._run_laz_download")
     @patch("kartograf.providers.pl.gugik_laz.GugikLazProvider")
@@ -9546,8 +9611,8 @@ class TestCampaignOptions:
                 "--product",
                 "laz",
                 "--all-campaigns",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -9596,7 +9661,7 @@ class TestCampaignOptions:
         mock_prepare.assert_not_called()
 
     @pytest.mark.parametrize("location", [_PL_BBOX_2180, _BORDER_BBOX])
-    @pytest.mark.parametrize("flag", ["--year", "--min-year", "--max-year"])
+    @pytest.mark.parametrize("flag", ["--year", "--years"])
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.cutout.download_pl_cutout")
     def test_cli_year_flags_rejected_with_cutout(
@@ -9747,8 +9812,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "302_5550",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
             ]
@@ -9833,7 +9898,7 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "18.4,49.55,18.8,49.75",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--country",
                 "cz",
@@ -9875,8 +9940,8 @@ class TestCampaignOptions:
                 str(gpkg),
                 "--country",
                 "cz",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path / "out"),
             ]
@@ -9936,8 +10001,8 @@ class TestCampaignOptions:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 *_CZ_ONLY_BBOX,
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
             ]
@@ -10201,7 +10266,7 @@ class TestCampaignOptions:
 
     @patch("kartograf.download.data.DownloadManager")
     def test_min_year_error_names_cli_flag(self, mock_manager_class, capsys, tmp_path):
-        """Fix 4: the CLI says --min-year, not min_year (a library parameter)."""
+        """Fix 4: the CLI says --years, not min_year (the bound of the library)."""
         rc = main(
             [
                 "elevation",
@@ -10218,15 +10283,15 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "1800",
+                "--years",
+                "1800-",
                 "--root",
                 str(tmp_path),
             ]
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --min-year musi byc" in err and "1800" in err
+        assert "Error: --years przyjmuje rok" in err and "1800" in err
         assert " min_year" not in err
 
     @patch("kartograf.download.data.DownloadManager")
@@ -10258,8 +10323,8 @@ class TestCampaignOptions:
                 "--scale",
                 "1:2000",
                 "--all-campaigns",
-                "--min-year",
-                "2021",
+                "--years",
+                "2021-",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -10307,8 +10372,8 @@ class TestCampaignOptions:
                 "--country",
                 "pl",
                 "--all-campaigns",
-                "--min-year",
-                "2022",
+                "--years",
+                "2022-",
                 "--root",
                 str(tmp_path / "out"),
                 "-q",
@@ -10327,8 +10392,7 @@ class TestCampaignOptions:
 
         manager = _mock_manager(None)
         manager.download_sheet.side_effect = NoCoverageError(
-            "N-34-130-D-d-2-4: najnowsza kampania 2019-05-21 starsza niz "
-            "--min-year 2024",
+            "N-34-130-D-d-2-4: najnowsza kampania 2019-05-21 starsza niz --years 2024-",
             sheet="N-34-130-D-d-2-4",
         )
         mock_manager_class.return_value = manager
@@ -10349,8 +10413,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "2024",
+                "--years",
+                "2024-",
                 "--root",
                 str(tmp_path),
             ]
@@ -10404,6 +10468,7 @@ class TestCampaignOptions:
             sheet="N-34-130-D-d-2-4",
             bbox=None,
             root=str(tmp_path),
+            upgrade=False,
             force=False,
             quiet=True,
             scale=None,
@@ -10771,6 +10836,8 @@ class TestListMessagesUx:
         "EVRF2007",
         "--bbox",
         "419000,230000,426000,237000",
+        "--crs",
+        "EPSG:2180",
         "--sheet-system",
         "2000",
         "--scale",
@@ -11010,8 +11077,8 @@ class TestSoilgridsHsgNoEarlyMkdir:
 
 
 _LAZ_ONLY_DENSITY_ERROR = (
-    "Error: --min-density dziala tylko z --product laz (podano {product}); pomin "
-    "--min-density"
+    "Error: --min-points-per-m2 dziala tylko z --product laz (podano {product}); pomin "
+    "--min-points-per-m2"
 )
 # Every download path rejects point density for non-LAZ products.
 _LAZ_ONLY_PATHS = {
@@ -11026,13 +11093,13 @@ _LAZ_ONLY_PATHS = {
     "cz_sheet": ["--sheet", "302_5550"],
     "cz_forced": [*_CZ_ONLY_BBOX, "--country", "cz"],
 }
-# elevation products other than LAZ (imagery has no --min-density at all:
+# elevation products other than LAZ (imagery has no --min-points-per-m2 at all:
 # TestCmdDownloadProduct.test_imagery_rejects_elevation_only_flags)
 _LAZ_ONLY_PRODUCTS = ["nmt", "nmpt"]
 
 
 class TestLazOnlyOptions:
-    """``--min-density`` is only available for ``--product laz``."""
+    """``--min-points-per-m2`` is only available for ``--product laz``."""
 
     @pytest.fixture
     def guards(self):
@@ -11070,7 +11137,7 @@ class TestLazOnlyOptions:
                 *_LAZ_ONLY_PATHS[path],
                 "--product",
                 product,
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
                 "--root",
                 str(out),
@@ -11088,7 +11155,7 @@ class TestLazOnlyOptions:
         ("flags", "bounds"),
         [
             (["--year", "2022"], (2022, 2022)),
-            (["--max-year", "2022"], (None, 2022)),
+            (["--years", "-2022"], (None, 2022)),
             (["--year", "2022", "--all-campaigns"], (2022, 2022)),
         ],
     )
@@ -11119,7 +11186,7 @@ class TestLazOnlyOptions:
                 "--product",
                 "laz",
                 *flags,
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
                 "--root",
                 str(tmp_path),
@@ -11348,8 +11415,8 @@ class TestFullSheetOption:
             "--sheet",
             self.G,
             "--all-campaigns",
-            "--max-year",
-            "2024",
+            "--years",
+            "-2024",
             "--root",
             out,
             "-q",
@@ -11407,8 +11474,8 @@ class TestFullSheetOption:
             "--sheet",
             self.G,
             "--full-sheet",
-            "--max-year",
-            "2024",
+            "--years",
+            "-2024",
             "--root",
             out,
             "-q",

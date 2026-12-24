@@ -83,7 +83,7 @@ def test_gui_rectangle_plan_and_its_three_outputs(open_page, answer_plan):
     _check(page)
 
     # The rectangle is the form's area in degrees; the plan gets the call, no target
-    assert options["bbox_crs"] == "EPSG:4326"
+    assert options["crs"] == "EPSG:4326"
     west, south, east, north = options["bbox"]
     assert 20.9 < west < east < 21.2 and 52.1 < south < north < 52.3
     expect(page.locator("#plan-body")).to_be_visible()
@@ -112,7 +112,7 @@ def test_gui_rectangle_plan_and_its_three_outputs(open_page, answer_plan):
     # (a) the command line, copied and saved
     text = page.locator("#output-text")
     expect(text).to_contain_text("kartograf elevation download --product nmt")
-    expect(text).to_contain_text("--bbox-crs EPSG:4326")
+    expect(text).to_contain_text("--crs EPSG:4326")
     expect(text).to_contain_text("-o ./nmt")
     page.get_by_role("tabpanel").get_by_role("button", name="Kopiuj").click()
     expect(page.locator("#output-status")).to_have_text("Skopiowano do schowka.")

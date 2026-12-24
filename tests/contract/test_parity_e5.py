@@ -64,6 +64,8 @@ def test_mesh_tiles_of_an_area(tmp_path, router, monkeypatch):
             "pl",
             "--bbox",
             "566100,244500,566300,244700",
+            "--crs",
+            "EPSG:2180",
         ],
         lambda out: download_collection(
             product="mesh", country="pl", bbox=MESH_AREA, root=out
@@ -104,6 +106,8 @@ def test_pl_control_network_of_an_area(tmp_path, router, monkeypatch):
             "vertical",
             "--bbox",
             "567600,240600,568300,241200",
+            "--crs",
+            "EPSG:2180",
         ],
         lambda out: download_collection(
             product="control",
@@ -131,7 +135,7 @@ def test_cz_control_network_of_an_area(tmp_path, router):
             "--network",
             "vertical",
             "--bbox=-452000,-1113000,-449000,-1110000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
         lambda out: download_collection(

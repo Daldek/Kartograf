@@ -392,8 +392,8 @@ def _operation(served: ServedCommand) -> dict[str, Any]:
         needed_names = [name for name, _, needed in offered if needed]
         if needed_names:
             body["required"] = needed_names
-        if "bbox" in body["properties"] and "bbox_crs" in body["properties"]:
-            body["dependentRequired"] = {"bbox": ["bbox_crs"]}
+        if "bbox" in body["properties"] and "crs" in body["properties"]:
+            body["dependentRequired"] = {"bbox": ["crs"]}
         content: dict[str, Any] = {"schema": body}
         if examples:
             content["examples"] = {

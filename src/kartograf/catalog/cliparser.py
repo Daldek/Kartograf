@@ -37,6 +37,7 @@ from kartograf.catalog.kinds import (
 from kartograf.catalog.spec import Command, Group, Param, resolve, sorted_groups
 from kartograf.exceptions import UsageError, ValidationError
 from kartograf.messages import DEFAULT_LANG, Lang, Message, localize, message, reason
+from kartograf.renames import REMOVED_IN, old_names_of
 
 _NORMALIZERS: dict[str, Callable[[str], str]] = {
     "lower": str.lower,
@@ -390,7 +391,7 @@ def _json_value(param: Param, value: object) -> object:
 
 
 def parsed_options(
-    command: Command, parsed: argparse.Namespace, *, given_only: bool = False
+    command: Command, parsed: argparse.Namespace
 ) -> tuple[dict[str, object], dict[str, object]]:
     """Return the flags of a parsed command line as the JSON form of the options.
 
@@ -403,11 +404,6 @@ def parsed_options(
         namespace has a value for it that is not ``None`` and not ``False``: with
         the parser of ``given_only`` that is a flag the line wrote, with the parser
         of the CLI (which has defaults) a flag the line wrote or a default.
-    given_only : bool
-        ``parsed`` comes from the parser of ``given_only``, whose namespace tells
-        what the line wrote: a ``--bbox-crs`` without ``--bbox`` is then a mistake
-        (the parser of the CLI has the default of the flag for it, so a lone
-        ``--bbox-crs`` cannot be told from none there).
 
     Returns
     -------
@@ -415,56 +411,51 @@ def parsed_options(
         ``(options, run)``: the options of the call (``Command.call_options``) and
         the other flags (``--root``, ``--workers``,
         ``--quiet``, ...), by parameter name, in the JSON form: ``--bbox`` is four
-        numbers with ``bbox_crs`` (the CRS of ``--bbox-crs``, else the default of the
-        flag), a per-country value a text or a ``{"pl": ..., "cz": ...}`` mapping, a
-        path a text, a list of codes a list.
+        numbers with ``crs``, a per-country value a text or a ``{"pl": ..., "cz":
+        ...}`` mapping, a path a text, a list of codes a list.
 
     Raises
     ------
     ValidationError
         A ``--bbox`` that is not four numbers, a per-country value that is not a
-        text or ``pl=..,cz=..`` pairs, or (``given_only``) a ``--bbox-crs`` without
-        ``--bbox`` (``option="bbox_crs"``).
+        text or ``pl=..,cz=..`` pairs, or one of ``--bbox`` and ``--crs`` without the
+        other (``option="crs"``).
     """
-    crs = next((param for param in command.params if param.kind == "bbox_crs"), None)
+    crs = next((param for param in command.params if param.kind == "crs"), None)
+    given_crs = None if crs is None else getattr(parsed, crs.cli_dest, None)
     named = {param.name for param in command.call_options}
     options: dict[str, object] = {}
     run: dict[str, object] = {}
     for param in command.params:
-        if param.kind == "bbox_crs" or (
-            param.cli_flag is None and not param.positional
-        ):
+        if param.kind == "crs" or (param.cli_flag is None and not param.positional):
             continue
         attribute = param.name if param.positional else param.cli_dest
         value = getattr(parsed, attribute, None)
         if value is None or value is False:
             continue
         if param.kind == "bbox":
-            assert crs is not None, f"{command.id}: bbox without bbox_crs"
-            given = getattr(parsed, crs.cli_dest, None) or crs.cli_default
-            box = parse_bbox_arg(str(value), str(given))
+            assert crs is not None, f"{command.id}: bbox without crs"
+            if given_crs is None:
+                raise ValidationError(
+                    message(
+                        "catalog.bbox_needs_crs", flag=crs.cli_flag, area=param.cli_flag
+                    ),
+                    option=crs.name,
+                    options=(param.name, crs.name),
+                )
+            box = parse_bbox_arg(str(value), str(given_crs))
             options[param.name] = [box.min_x, box.min_y, box.max_x, box.max_y]
             options[crs.name] = box.crs
             continue
         target = options if param.name in named else run
         target[param.name] = _json_value(param, value)
-    if (
-        given_only
-        and crs is not None
-        and crs.name not in options
-        and getattr(parsed, crs.cli_dest, None)
-    ):
+    if crs is not None and given_crs is not None and crs.name not in options:
         area = next(param for param in command.params if param.kind == "bbox")
         raise ValidationError(
             message("catalog.crs_needs_bbox", flag=crs.cli_flag, area=area.cli_flag),
             option=crs.name,
             options=(area.name, crs.name),
         )
-    # a line that leaves a required option to the default of its flag gives it: the
-    # call needs it
-    for param in command.call_options:
-        if param.required and param.cli_default is not None:
-            options.setdefault(param.name, _json_value(param, param.cli_default))
     order = [param.name for param in command.call_options]
     return {name: options[name] for name in order if name in options}, run
 
@@ -480,14 +471,20 @@ def _help(text: str, lang: Lang) -> str:
 
 
 def _epilog(command: Command, lang: Lang) -> str | None:
-    """Return ``Examples:`` and one command line per example.
+    """Return the old names of the command, then ``Examples:`` with a line for each.
 
-    The help formatter keeps them unwrapped, ready to copy.
+    The help formatter keeps the lines unwrapped, ready to copy.
     """
-    if not command.examples:
-        return None
-    lines = (f"  {example_command_line(command, e)}" for e in command.examples)
-    return _text(message("catalog.examples_header"), lang) + "\n" + "\n".join(lines)
+    blocks = []
+    if old := old_names_of(command):
+        lines = [message("renames.help_header", release=REMOVED_IN)]
+        lines += [message("renames.help_line", old=a, new=b) for a, b in old]
+        blocks.append("\n".join(_text(line, lang) for line in lines))
+    if command.examples:
+        examples = (f"  {example_command_line(command, e)}" for e in command.examples)
+        header = _text(message("catalog.examples_header"), lang)
+        blocks.append("\n".join((header, *examples)))
+    return "\n\n".join(blocks) or None
 
 
 def _type(param: Param) -> Callable[[str], Any] | None:
@@ -521,11 +518,10 @@ def _argument_kwargs(param: Param, given_only: bool, lang: Lang) -> dict[str, An
         return kwargs
     if param.metavar is not None:
         kwargs["metavar"] = _text(param.metavar, lang)
-    default = param.cli_default if param.cli_default is not None else param.default
     if given_only:
         kwargs["default"] = argparse.SUPPRESS
-    elif default is not None:
-        kwargs["default"] = default
+    elif param.default is not None:
+        kwargs["default"] = param.default
     converter = _type(param)
     if converter is not None:
         kwargs["type"] = converter
@@ -566,7 +562,9 @@ def _add_params(
                 exclusive[param.exclusive] = container.add_mutually_exclusive_group()
             container = exclusive[param.exclusive]
         names = [flag] if param.short is None else [flag, param.short]
-        container.add_argument(*names, **kwargs)
+        action = container.add_argument(*names, **kwargs)
+        if param.unit is not None:
+            action.unit = param.unit  # what the snapshot of the CLI reads
 
 
 def _add_command(

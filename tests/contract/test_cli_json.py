@@ -206,6 +206,8 @@ def test_json_pl_area(tmp_path):
                 "--product",
                 "nmt",
                 _bbox_arg(bbox),
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
                 "--sheet-system",
@@ -283,7 +285,16 @@ def test_json_landcover(tmp_path):
 def test_json_soil(tmp_path):
     with _providers(soilgrids=lambda: SoilGridsProvider(session=FakeSoilGrids())):
         run = run_both(
-            ["soil", "download", "--bbox", BBOX_ARG, *CLAY_ARGS, "--json"],
+            [
+                "soil",
+                "download",
+                "--bbox",
+                BBOX_ARG,
+                "--crs",
+                "EPSG:2180",
+                *CLAY_ARGS,
+                "--json",
+            ],
             lambda out: download_soil(root=out, bbox=BBOX, **CLAY),
             tmp_path,
         )
@@ -306,6 +317,8 @@ def test_json_hsg_with_summary(tmp_path):
                 "0-5cm",
                 "--bbox",
                 BBOX_ARG,
+                "--crs",
+                "EPSG:2180",
                 "--summary",
                 "--json",
             ],
@@ -353,7 +366,7 @@ def test_json_plan_file_feeds_the_upgrade(tmp_path):
             [*ELEVATION, "--upgrade", "--plan", str(plan_file), "--json"],
             lambda out: download_data(
                 root=out,
-                update="upgrade",
+                upgrade=True,
                 plan=checked.api_result,  # type: ignore[arg-type]
                 **NMT_SHEET,
             ),
@@ -527,6 +540,8 @@ def test_json_availability_bytes_equal_to_json(tmp_path, monkeypatch):
         "pl",
         "--bbox",
         "339000,744800,343000,747000",
+        "--crs",
+        "EPSG:2180",
     ]
     code, out, err = _availability(
         argv, RecordedIndex(areas, coast=True), tmp_path, monkeypatch
@@ -556,7 +571,7 @@ def test_json_availability_cz_has_its_notices_in_the_document(tmp_path, monkeypa
         "--country",
         "cz",
         "--bbox=-447000,-1114000,-446000,-1113000",
-        "--bbox-crs",
+        "--crs",
         "EPSG:5514",
     ]
     code, out, err = _availability(argv, CuzkSession(), tmp_path, monkeypatch)
@@ -600,16 +615,23 @@ def _offline_lines(base: Path) -> dict[str, list[str]]:
         "soil list-layers": ["soil", "list-layers"],
         "sheet parse": ["sheet", "parse", "N-34-130-D", "--hierarchy", "--children"],
         "sheet find": [
-            *("sheet", "find", "--bbox", "565000,242000,566000,243000"),
+            *(
+                "sheet",
+                "find",
+                "--bbox",
+                "565000,242000,566000,243000",
+                "--crs",
+                "EPSG:2180",
+            ),
             *("--scale", "1:10000", "--sheet-system", "1992"),
         ],
         "store overview": ["store", "overview", "--root", str(store)],
-        "store entries": [
-            *("store", "entries", "--root", str(store)),
+        "store list": [
+            *("store", "list", "--root", str(store)),
             *("--segment", PL_SEGMENT, "--limit", "3"),
         ],
         "store sidecar": [
-            *("store", "sidecar", "--path"),
+            *("store", "sidecar", "--data-file"),
             str(next(store.rglob("*.asc"), store / "none.asc")),
         ],
         "store init": ["store", "init", "--root", str(base / "marked")],

@@ -84,8 +84,8 @@ def test_pl_sheet_report_files_and_ok(tmp_path):
     [
         ({"product": None}, "--product required"),
         ({"vertical_crs": None}, "--vertical-crs required for --product nmt"),
-        ({"year": 2020, "min_year": 2019}, "--year excludes --min-year"),
-        ({"min_density": 4}, "--min-density works only with --product laz"),
+        ({"year": 2020, "years": "2019-"}, "--year excludes --years"),
+        ({"min_points_per_m2": 4}, "--min-points-per-m2 works only with --product laz"),
     ],
 )
 def test_validation_errors_before_any_download(tmp_path, kwargs, text):
@@ -231,7 +231,7 @@ def test_invalid_choices_and_bboxes_fail_before_source(
     [("M-33-20-D-a-3-2", "EPSG:2176"), ("N-34-130-D-d-2-4", "EPSG:2179")],
 )
 def test_pl2000_zone_bbox_selects_pl1992_sheets(tmp_path, sheet, zone_crs):
-    """``--bbox-crs EPSG:2176-2179`` with ``--sheet-system 1992`` (backlog 0.8.0)."""
+    """``--crs EPSG:2176-2179`` with ``--sheet-system 1992`` (backlog 0.8.0)."""
     frame = SheetParser(sheet).get_bbox(crs="EPSG:2180")
     cx, cy = (frame.min_x + frame.max_x) / 2, (frame.min_y + frame.max_y) / 2
     inner = BBox(cx - 50, cy - 50, cx + 50, cy + 50, "EPSG:2180")
@@ -412,7 +412,7 @@ def test_check_then_upgrade_with_plan_downloads_planned(tmp_path):
     with _pl_sheets(fake):
         plan = check_data(**selection)
         assert [i.status for i in plan.items] == ["missing"]
-        report = download_data(**selection, update="upgrade", plan=plan)
+        report = download_data(**selection, upgrade=True, plan=plan)
     assert report.ok and [f.unit for f in report.files] == [G]
     assert fake.downloads == [REC["84183"].url]
 
@@ -667,10 +667,10 @@ def test_year_conflict_is_year_out_of_range_in_the_download_and_the_check(tmp_pa
     names the conflicting sheets in ONE error, as the download does."""
     sheets = [f"N-34-139-C-a-3-{i}" for i in range(1, 5)]
     with _pl_sheets(c14_fake()), _area_sheets(sheets):
-        report = download_data(root=tmp_path, min_year=2026, **_area())
+        report = download_data(root=tmp_path, years="2026-", **_area())
         with pytest.raises(YearRangeError) as caught:
-            check_data(root=tmp_path, min_year=2026, **_area())
-        single = download_data(root=tmp_path, sheet=G, min_year=2026, **_NMT_1M)
+            check_data(root=tmp_path, years="2026-", **_area())
+        single = download_data(root=tmp_path, sheet=G, years="2026-", **_NMT_1M)
     assert [f.kind for f in report.failed] == ["year_out_of_range"]
     assert [f.kind for f in single.failed] == ["year_out_of_range"]
     assert set(caught.value.sheets) == {G, "N-34-139-C-a-3-3"}

@@ -5,11 +5,10 @@ from kartograf.messages import Text
 MESSAGES = {
     # ``catalog.shared``: the parameters every command has.
     "bbox_description": Text(
-        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as "
+        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as "
         "numbers (metres, or degrees for EPSG:4326).",
-        "Prostokąt obszaru: min_x,min_y,max_x,max_y (domyślny układ: EPSG:2180; "
-        "współrzędne S-JTSK: --bbox-crs EPSG:5514, np. --bbox "
-        "-447000,-1100000,-437000,-1090000)",
+        "Prostokąt obszaru: min_x,min_y,max_x,max_y w układzie --crs, "
+        "np. S-JTSK: --bbox -447000,-1100000,-437000,-1090000 --crs EPSG:5514",
     ),
     "sheet_area_description": Text(
         "Sheet code (for example N-34-130-D): the area is the extent of that sheet, "
@@ -34,16 +33,8 @@ MESSAGES = {
         "`output_dir`: write, replace or conflict per target.",
         "Sprawdź aktualność lokalnych wersji bez pobierania",
     ),
-    "update_description": Text(
-        "Update mode. Omitted: keep the local versions and fetch the missing ones. "
-        "upgrade: fetch newer content when the source signals it (store only). force: "
-        "fetch every file again (store: the same content is unchanged, other content "
-        "is a new version; `output_dir`: it replaces the files). CLI: --upgrade, "
-        "--force.",
-        "Tryb aktualizacji (pominięty: lokalne wersje, brakujące są pobierane)",
-    ),
     "plan_description": Text(
-        "Update plan (the result of a check) to run with update=upgrade; a position "
+        "Update plan (the result of a check) to run with `upgrade`; a position "
         "that changed since the plan stops the run. Store only. CLI: the file of "
         "--plan.",
         "Plan aktualizacji",
@@ -66,14 +57,14 @@ MESSAGES = {
         "Kraj źródła danych",
     ),
     "sheet_description": Text("Sheet code.", "Godło arkusza"),
-    "bbox_crs_description": Text(
-        "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-        "Układ współrzędnych --bbox (domyślnie EPSG:2180)",
+    "crs_description": Text(
+        "CRS of bbox, required with it.",
+        "Układ współrzędnych --bbox (wymagany z nim)",
     ),
     "output_dir_description": Text(
         "Directory for plain files named as in the store (no sidecar, no versions). A "
-        "repeated name, a store or an existing file (without `update` force) is a "
-        "`conflict` and nothing is written. Store only: `update` upgrade and `plan`.",
+        "repeated name, a store or an existing file (without `force`) is a "
+        "`conflict` and nothing is written. Store only: `upgrade` and `plan`.",
         "Katalog na zwykłe pliki (nazwy jak w magazynie, bez sidecara i wersji, "
         "tworzony; istniejący plik to konflikt, --force go zastępuje; magazyn jest "
         "odrzucony). Wyklucza się z --root, --upgrade i --plan",
@@ -115,6 +106,16 @@ MESSAGES = {
     ),
     "upgrade_description": Text("Fetch newer content", "Pobierz nowszą treść"),
     "force_description": Text("Fetch again", "Pobierz ponownie"),
+    "upgrade_common_description": Text(
+        "Fetch newer content when the source signals it (store only).{detail:skip}",
+        "{detail}",
+    ),
+    "force_common_description": Text(
+        "Fetch every file again: the same content is unchanged, other content a new "
+        "version; with `output_dir` it replaces the files. Not with "
+        "`upgrade`.{detail:skip}",
+        "{detail}",
+    ),
     "force_plain_description": Text(
         "{force}; with --output-dir it replaces the existing files",
         "{force}; z --output-dir zastępuje istniejące pliki",
@@ -278,7 +279,8 @@ MESSAGES = {
     ),
     # The placeholders of the values in ``--help`` and in the usage lines.
     "metavar_year": Text("YEAR", "ROK"),
-    "metavar_version": Text("VERSION", "WERSJA"),
+    "metavar_release": Text("RELEASE", "WYDANIE"),
+    "metavar_years": Text("YEARS", "LATA"),
     "metavar_scale": Text("SCALE", "SKALA"),
     "metavar_file": Text("FILE", "PLIK"),
     "metavar_name": Text("NAME", "NAZWA"),
@@ -381,8 +383,8 @@ MESSAGES = {
         "od 0.8.0 statystyki HSG wypisuje --summary",
     ),
     "hint_hydro_sheet": Text(
-        "a CZ area: --bbox (for example with --bbox-crs EPSG:5514) or --geometry",
-        "obszar CZ: --bbox (np. z --bbox-crs EPSG:5514) albo --geometry",
+        "a CZ area: --bbox (for example with --crs EPSG:5514) or --geometry",
+        "obszar CZ: --bbox (np. z --crs EPSG:5514) albo --geometry",
     ),
     "hint_json": Text(
         "give it after the command, for example kartograf elevation list-sources "
@@ -409,6 +411,10 @@ MESSAGES = {
     "repeated_option_hint": Text(
         "Give {flag} once, and run the command once for each value",
         "Podaj {flag} raz i uruchom komendę raz dla każdej wartości",
+    ),
+    "bbox_needs_crs": Text(
+        "{area} needs {flag}: the coordinate system of its numbers",
+        "{area} wymaga {flag}: układu współrzędnych jego liczb",
     ),
     "crs_needs_bbox": Text(
         "{flag} needs {area} (the CRS of the rectangle is given together with it)",

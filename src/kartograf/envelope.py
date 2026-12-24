@@ -24,8 +24,8 @@ Examples
 ('ok', 0, False)
 """
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from typing import Any, Final, Literal
 
 from kartograf._errors import OUTCOMES
@@ -157,6 +157,12 @@ class CommandResult[T: Document](Document):
     def exit_code(self) -> int:
         """Return the exit code of the CLI for the status (0, 10, 11 or 130)."""
         return OUTCOMES[self.status]
+
+    def noting(self, notices: Sequence[Notice]) -> "CommandResult[T]":
+        """Return the envelope with ``notices`` of the call before those of the run."""
+        if not notices:
+            return self
+        return replace(self, notices=(*notices, *self.notices))
 
     def to_dict(self) -> dict[str, object]:
         """Return the envelope as a JSON object; ``result`` keeps its ``schema``."""

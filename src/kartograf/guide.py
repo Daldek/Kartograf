@@ -70,8 +70,8 @@ _PRINCIPLES: Final[tuple[str, ...]] = (
     "**Select the data explicitly:** `{opt:product}` and, where the source "
     "requires them, `{opt:resolution}` and `{opt:vertical_crs}`; choose an area "
     "by `{opt:sheet}`, `{opt:bbox}` or `{opt:geometry}`, or a unit or country "
-    "file where the command offers it. With a bbox, set `{opt:bbox_crs}` when "
-    "it is not EPSG:2180 (the CLI default); `{opt:country}`, if the command has it "
+    "file where the command offers it. A bbox needs its `{opt:crs}`; "
+    "`{opt:country}`, if the command has it "
     "(`{cmd:landcover download}` has none), is required with a bbox or geometry. A "
     "missing required argument gives a hint.",
     "**Absolute paths, outside the repository and /tmp:** `{opt:output_dir}` (CLI "
@@ -185,20 +185,20 @@ _FLOWS: Final[tuple[_Flow, ...]] = (
     ),
     _Flow(
         "An area given as a bounding box, and the point cloud",
-        "A bbox needs its CRS (`--bbox-crs`, default EPSG:2180) and a country; an "
+        "A bbox needs its CRS (`--crs`) and a country; an "
         "area gets one request per sheet.",
         (
             _Step(
                 "the elevation model of the sheets that cover the area.",
                 "kartograf elevation download --product nmt --country pl --bbox "
-                "565000,242000,569000,246000 --sheet-system 1992 --resolution 1m "
-                f"--vertical-crs EVRF2007 --root {_STORE} --json",
+                "565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 "
+                f"--resolution 1m --vertical-crs EVRF2007 --root {_STORE} --json",
             ),
             _Step(
                 "LAZ point clouds of the area.",
                 "kartograf elevation download --product laz --country pl --bbox "
-                f"530000,382000,533000,386000 --vertical-crs KRON86 --root {_STORE} "
-                "--json",
+                f"530000,382000,533000,386000 --crs EPSG:2180 --vertical-crs KRON86 "
+                f"--root {_STORE} --json",
             ),
         ),
     ),
@@ -215,12 +215,14 @@ _FLOWS: Final[tuple[_Flow, ...]] = (
             _Step(
                 "a SoilGrids layer for an area.",
                 "kartograf soil download --property clay --depth 0-5cm --stat mean "
-                f"--bbox 626000,480000,628000,482000 --root {_STORE} --json",
+                f"--bbox 626000,480000,628000,482000 --crs EPSG:2180 "
+                f"--root {_STORE} --json",
             ),
             _Step(
                 "the HSG raster from the texture layers, with the share of each "
                 "group in `result.summary`.",
                 "kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 "
+                "--crs EPSG:2180 "
                 f"--root {_STORE} --summary --json",
             ),
         ),

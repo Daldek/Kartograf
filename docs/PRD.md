@@ -139,7 +139,7 @@ area has.
 - Parallel download of sheets (`--workers` = `download_data(workers=4)`;
   lower level `DownloadManager(workers=1)`); local versions are reused,
   a newer campaign is by default only reported (`--upgrade` downloads it).
-- GUGiK campaigns (`--all-campaigns`, `--year`/`--min-year`/`--max-year`) — section 3.11.
+- GUGiK campaigns (`--all-campaigns`, `--year`/`--years`) — section 3.11.
 
 #### Capabilities
 ```python
@@ -203,20 +203,20 @@ kartograf sheet parse N-34-130-D --hierarchy
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --sheet N-34-130-D --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # coarser sheet code -> 1:10000 sheets (without --scale)
 kartograf elevation download --sheet 7.171.21 --scale 1:2000 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # PL-2000: GUGiK sheet scale (USAGE 1.6)
-kartograf elevation download --bbox 771000,509000,772000,510000 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
-kartograf elevation download --bbox 19.93,50.05,19.95,50.07 --bbox-crs EPSG:4326 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
+kartograf elevation download --bbox 771000,509000,772000,510000 --crs EPSG:2180 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
+kartograf elevation download --bbox 19.93,50.05,19.95,50.07 --crs EPSG:4326 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation download --sheet N-34-130-D --resolution 5m --product nmt --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --sheet N-33-58-A-c-1-3 --product nmt --resolution 0.5m --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --product nmt --country pl --bbox 339000,744800,343000,747000 --sheet-system 1992 --format TBD --resolution 25m --vertical-crs KRON86 --year 2010 --root ./data
+kartograf elevation download --product nmt --country pl --bbox 339000,744800,343000,747000 --crs EPSG:2180 --sheet-system 1992 --format TBD --resolution 25m --vertical-crs KRON86 --year 2010 --root ./data
 kartograf elevation list-sources
-kartograf elevation availability --product nmt --country pl --bbox 565000,242000,569000,246000
+kartograf elevation availability --product nmt --country pl --bbox 565000,242000,569000,246000 --crs EPSG:2180
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product nmpt --resolution 1m --vertical-crs EVRF2007 --root ./data
 kartograf imagery download --sheet N-34-130-D-d-2-4 --product orto --root ./data
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product laz --vertical-crs EVRF2007 --root ./data
-kartograf imagery download --bbox 771000,509000,772000,510000 --product orto --country pl --sheet-system 1992 --root ./data
+kartograf imagery download --bbox 771000,509000,772000,510000 --crs EPSG:2180 --product orto --country pl --sheet-system 1992 --root ./data
 kartograf elevation download --geometry area.shp --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation download --geometry area.gpkg --layer catchments --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
-kartograf elevation download --bbox 7503200,5775000,7504800,5776000 --bbox-crs EPSG:2178 --sheet-system 2000 --scale 1:2000 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox 7503200,5775000,7504800,5776000 --crs EPSG:2178 --sheet-system 2000 --scale 1:2000 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --root ./data
 ```
 
 ---
@@ -256,7 +256,7 @@ provider.download_bbox(bbox, Path("./area.tif"))
 ```bash
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product nmpt --resolution 1m --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --sheet M-34-64-D-d-2-1 --product nmpt --resolution 0.5m --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --bbox 771000,509000,772000,510000 --product nmpt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
+kartograf elevation download --bbox 771000,509000,772000,510000 --crs EPSG:2180 --product nmpt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation availability --product nmpt --sheet M-34-64-D-d-2-1
 ```
 
@@ -290,9 +290,9 @@ provider.download_bbox(bbox, Path("./area.tif"), format="GTiff")
 #### CLI Commands
 ```bash
 kartograf imagery download --sheet N-34-130-D-d-2-4 --product orto --root ./data
-kartograf imagery download --bbox 771000,509000,772000,510000 --product orto --country pl --sheet-system 1992 --root ./data
+kartograf imagery download --bbox 771000,509000,772000,510000 --crs EPSG:2180 --product orto --country pl --sheet-system 1992 --root ./data
 # WCS cutout in the store (0.8.0, ADR-042 D14): variant and pixel explicit, EPSG:2180 only
-kartograf imagery download --bbox 566000,243000,566500,243500 --product orto --country pl --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data
+kartograf imagery download --bbox 566000,243000,566500,243500 --crs EPSG:2180 --product orto --country pl --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data
 # CZ orthophoto (0.8.0, ADR-042 D13): SM5 sheet = JPEG + 3 JGW files, current vintage
 kartograf imagery download --sheet CTES96 --product orto --root ./data
 ```
@@ -327,9 +327,9 @@ selection = provider.select_tiles(bbox, year=2024)  # LazTileSelection(tiles, su
 #### CLI Commands
 ```bash
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product laz --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --sheet N-34-130-D-d-2-4 --product laz --year 2024 --min-density 12 --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --bbox 530000,382000,533000,386000 --product laz --vertical-crs KRON86 --country pl --root ./data
-kartograf elevation download --bbox 530000,382000,533000,386000 --product laz --all-campaigns --country pl --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --sheet N-34-130-D-d-2-4 --product laz --year 2024 --min-points-per-m2 12 --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 --product laz --vertical-crs KRON86 --country pl --root ./data
+kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 --product laz --all-campaigns --country pl --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --geometry area.shp --product laz --country pl --vertical-crs EVRF2007 --root ./data
 ```
 
@@ -342,10 +342,10 @@ kartograf elevation download --geometry area.shp --product laz --country pl --ve
   with the area is already covered by the selected ones (frames in EPSG:2180, tolerance
   `COVERAGE_TOLERANCE_M`); skipped tiles = `Info:` on stderr.
 - `--year` — only that annual edition (checked against GetCapabilities);
-  `--min-year`/`--max-year` — closed range of `akt_rok`;
+  `--years` — closed range of `akt_rok`;
   `--all-campaigns` — all tiles whose frame intersects the area,
   without coverage deduplication (section 3.11).
-  `--year` is mutually exclusive with `--min-year`/`--max-year`.
+  `--year` is mutually exclusive with `--years`.
 - Failure of even one tile = `Error:` with the full list and status `partial` (exit code 10;
   `failed`, 11, when no tile came) (downloaded tiles
   are kept); tile sidecar, in `--bbox`/`--geometry` mode with `extra.parent_request`.
@@ -595,10 +595,10 @@ paths and sha256 of the inputs).
 ```bash
 kartograf soil hsg --sheet N-34-130-D --root ./data --depth 0-5cm
 kartograf soil hsg --sheet N-34-130-D --summary --root ./data --depth 0-5cm
-kartograf soil hsg --bbox 450000,550000,460000,560000 --root ./data --depth 0-5cm
+kartograf soil hsg --bbox 450000,550000,460000,560000 --crs EPSG:2180 --root ./data --depth 0-5cm
 kartograf soil hsg --geometry area.gpkg --layer catchments --root ./data --depth 0-5cm
 kartograf soil hsg --sheet N-34-130-D --root ./data --depth 0-5cm --check --plan plan.json
-kartograf soil hsg --bbox 450000,550000,460000,560000 --root ./data --depth-rule least-permeable
+kartograf soil hsg --bbox 450000,550000,460000,560000 --crs EPSG:2180 --root ./data --depth-rule least-permeable
 ```
 
 ---
@@ -627,8 +627,8 @@ Geonames and ZTM (3.25), Bodove pole and QGZU-2013 (3.26).
 - Options without a Czech counterpart (`--vertical-crs KRON86`, a resolution
   that CUZK does not have, e.g. `--resolution 1m` or `0.5m` for NMT — NMPT
   `0.5m` is DMP OK, `--format`, `--coverage` and `--resolution` of the orthophoto
-  cutout; for LAZ also `--year`, `--min-year`, `--max-year`,
-  `--all-campaigns`, `--min-density`) resolve the disputed area to PL
+  cutout; for LAZ also `--year`, `--years`,
+  `--all-campaigns`, `--min-points-per-m2`) resolve the disputed area to PL
   with `Info:`.
 - The raster model follows from `--product` and `--resolution` (NMT `2m` DMR 5G /
   `5m` DMR 4G, NMPT `0.5m` DMP OK / `2m` DMP 1G); the SM5 sheet exists only
@@ -654,7 +654,7 @@ Geonames and ZTM (3.25), Bodove pole and QGZU-2013 (3.26).
   pixel exactly 0.5 m / 2 m / 5 m (model step).
 - The SM5 sheet index is cached in `MetadataCache` (`sheet_cache`, TTL 30 days;
   `--force` queries again).
-- CZ has no campaigns: `--all-campaigns`/`--min-year` without a PL part = `Error:`
+- CZ has no campaigns: `--all-campaigns`/`--years` without a PL part = `Error:`
   before the network (section 3.11).
 - Report `elevation availability --country cz|auto` / `check_availability`:
   index sheets and one `HEAD` per file (publication date, size), without
@@ -686,13 +686,13 @@ clouds = download_cz_laz(model="dmr5g", vertical_crs="Bpv", root="./data",
 kartograf elevation download --sheet 302_5550 --country cz --product nmt --resolution 2m --vertical-crs Bpv --root ./data # DMR 5G (TM33), 2m, Bpv
 kartograf elevation download --sheet CTES96 --product nmt --vertical-crs Bpv --root ./data # DMR 4G (SM5, 5m only), country from sheet code
 kartograf elevation download --sheet 302_5550 --country cz --vertical-crs EVRF2007 --product nmt --resolution 2m --root ./data
-kartograf elevation download --bbox 18.60,49.752,18.65,49.768 --bbox-crs EPSG:4326 --country auto --cutout --horizontal-crs EPSG:5514 --product nmt --resolution pl=1m,cz=2m --vertical-crs pl=EVRF2007,cz=Bpv --root ./data
-kartograf elevation download --bbox 18.55,49.60,18.60,49.65 --bbox-crs EPSG:4326 --country cz --cutout --horizontal-crs EPSG:2180 --product nmt --resolution 2m --vertical-crs Bpv --root ./data
-kartograf elevation download "--bbox=-447000,-1114000,-446000,-1113000" --bbox-crs EPSG:5514 --country cz --cutout --horizontal-crs EPSG:5514 --resolution 5m --product nmt --vertical-crs Bpv --root ./data
+kartograf elevation download --bbox 18.60,49.752,18.65,49.768 --crs EPSG:4326 --country auto --cutout --horizontal-crs EPSG:5514 --product nmt --resolution pl=1m,cz=2m --vertical-crs pl=EVRF2007,cz=Bpv --root ./data
+kartograf elevation download --bbox 18.55,49.60,18.60,49.65 --crs EPSG:4326 --country cz --cutout --horizontal-crs EPSG:2180 --product nmt --resolution 2m --vertical-crs Bpv --root ./data
+kartograf elevation download "--bbox=-447000,-1114000,-446000,-1113000" --crs EPSG:5514 --country cz --cutout --horizontal-crs EPSG:5514 --resolution 5m --product nmt --vertical-crs Bpv --root ./data
 kartograf elevation download --sheet CTES96 --product nmpt --vertical-crs Bpv --root ./data # DMP OK (SM5, 0.5m only)
 kartograf elevation download --sheet 760_5518 --product nmpt --resolution 0.5m --vertical-crs EVRF2007 --root ./data # DMP OK, ETRS89 file
 kartograf elevation download --sheet CTES96 --product laz --model dmr5g --vertical-crs Bpv --root ./data # LAZ CZ
-kartograf elevation availability --product nmpt --country cz "--bbox=-447000,-1114000,-446600,-1113600" --bbox-crs EPSG:5514
+kartograf elevation availability --product nmpt --country cz "--bbox=-447000,-1114000,-446600,-1113600" --crs EPSG:5514
 ```
 
 ---
@@ -745,8 +745,8 @@ plan = check_pl_cutout(bbox=bbox, **selection)   # without downloading
 
 #### CLI Commands
 ```bash
-kartograf elevation download --bbox 530000,382000,533000,386000 --country pl --product nmt --cutout --horizontal-crs EPSG:5514 --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --bbox 530000,382000,533000,386000 --country pl --product nmpt --cutout --horizontal-crs EPSG:2180 --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 --country pl --product nmt --cutout --horizontal-crs EPSG:5514 --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 --country pl --product nmpt --cutout --horizontal-crs EPSG:2180 --vertical-crs EVRF2007 --root ./data
 ```
 
 ---
@@ -768,7 +768,7 @@ marks which one is "current".
   campaign is reported as available to download via `--upgrade`.
 - `--all-campaigns`: every campaign of a sheet (within the year range) after the hard
   [ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) filter, with no limit on the count.
-- Data year ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)): `--year YYYY` = `--min-year YYYY --max-year YYYY`,
+- Data year ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)): `--year YYYY` = `--years YYYY`,
   closed bounds 1900..2100; year flags determine only the permitted
   years, `--all-campaigns` the number of flights. First the full list of
   campaigns of each sheet is checked: data only from other years = `YearRangeError`
@@ -816,8 +816,8 @@ result.without_full                # sheets without a full flight in scope
 #### CLI Commands
 ```bash
 kartograf elevation download --sheet N-34-130-D-d-2-4 --all-campaigns --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --sheet N-34-130-D-d-2-4 --min-year 2024 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
-kartograf elevation download --bbox 530000,382000,533000,386000 --all-campaigns --min-year 2022 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
+kartograf elevation download --sheet N-34-130-D-d-2-4 --years 2024- --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 --all-campaigns --years 2022- --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation download --sheet N-34-139-C-a-3-1 --full-sheet --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
 ```
 
@@ -902,7 +902,7 @@ download_collection(product="admin", root="./data", teryt="12")
 
 #### CLI Commands
 ```bash
-kartograf boundaries download --product admin --country pl --level gmina --bbox 550000,220000,590000,270000 --root ./data
+kartograf boundaries download --product admin --country pl --level gmina --bbox 550000,220000,590000,270000 --crs EPSG:2180 --root ./data
 kartograf boundaries download --product admin --teryt 12 --root ./data
 kartograf boundaries download --product admin --country pl --whole-country --root ./data
 kartograf boundaries download --product admin --whole-country --country fi --root ./data
@@ -945,7 +945,7 @@ plan = check_collection(product="map", root="./data", teryt="1261")  # UpdatePla
 #### CLI Commands
 ```bash
 kartograf cadastre download --product map --teryt 1261 --root ./data
-kartograf cadastre download --product map --country pl --bbox 566000,244000,566400,244400 --root ./data
+kartograf cadastre download --product map --country pl --bbox 566000,244000,566400,244400 --crs EPSG:2180 --root ./data
 kartograf cadastre list-sources
 ```
 
@@ -984,7 +984,7 @@ download_collection(product="buildings", root="./data", teryt="1261", lod=2)
 #### CLI Commands
 ```bash
 kartograf models3d download --product buildings --lod 1 --year 2024 --teryt 1261 --root ./data
-kartograf models3d download --product buildings --lod 2 --country pl --bbox 566000,244000,566400,244400 --root ./data
+kartograf models3d download --product buildings --lod 2 --country pl --bbox 566000,244000,566400,244400 --crs EPSG:2180 --root ./data
 kartograf models3d list-sources
 ```
 
@@ -1065,7 +1065,7 @@ cut = download_image_cutout(
 #### CLI Commands
 ```bash
 kartograf imagery download --sheet CTES96 --product orto --root ./data
-kartograf imagery download --bbox 566000,243000,566500,243500 --product orto --country pl --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data
+kartograf imagery download --bbox 566000,243000,566500,243500 --crs EPSG:2180 --product orto --country pl --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data
 ```
 
 ---
@@ -1096,7 +1096,7 @@ versions, `--year`/`--all-campaigns`, signal `index`).
 ```bash
 kartograf imagery download --product intensity --sheet M-34-64-D-d-1-4 --root ./data
 kartograf imagery download --product true-orto --sheet N-34-50-A-c-3-2-3 --root ./data
-kartograf imagery download --product true-orto --country pl --bbox 470100,740100,470200,740200 --cutout --horizontal-crs EPSG:2180 --resolution 0.05m --root ./data
+kartograf imagery download --product true-orto --country pl --bbox 470100,740100,470200,740200 --crs EPSG:2180 --cutout --horizontal-crs EPSG:2180 --resolution 0.05m --root ./data
 kartograf imagery download --product oblique-orto --sheet 7.125.11.08 --direction n --root ./data
 ```
 
@@ -1126,7 +1126,7 @@ Two file products of the `elevation` group without a cutout: GUGiK NMT 100 m
 
 #### CLI Commands
 ```bash
-kartograf elevation download --product nmt --resolution 100m --country pl --bbox 564000,241000,570000,247000 --root ./data
+kartograf elevation download --product nmt --resolution 100m --country pl --bbox 564000,241000,570000,247000 --crs EPSG:2180 --root ./data
 kartograf elevation download --product contours --format SHP --sheet CTES96 --root ./data
 ```
 
@@ -1153,7 +1153,7 @@ per annual edition, stored 1:1 in the version store.
 #### CLI Commands
 ```bash
 kartograf landcover download --product bdoo --teryt 12 --year 2023 --root ./data
-kartograf landcover download --product bdoo --bbox 523000,253000,528000,258000 --year 2023 --layers KUIK,PTWP --root ./data
+kartograf landcover download --product bdoo --bbox 523000,253000,528000,258000 --crs EPSG:2180 --year 2023 --layers KUIK,PTWP --root ./data
 ```
 
 ---
@@ -1187,10 +1187,10 @@ the transfer.
 
 #### CLI Commands
 ```bash
-kartograf landcover download --product zabaged "--bbox=-460000,-1120000,-450000,-1110000" --bbox-crs EPSG:5514 --root ./data
-kartograf landcover download --product data50 --bbox 18.566,49.757,18.572,49.761 --bbox-crs EPSG:4326 --root ./data
-kartograf boundaries download --product admin --country cz --level obec "--bbox=-470000,-1130000,-440000,-1100000" --bbox-crs EPSG:5514 --root ./data
-kartograf boundaries download --product geomorphology --country cz --level celek "--bbox=-452000,-1112000,-450000,-1110000" --bbox-crs EPSG:5514 --root ./data
+kartograf landcover download --product zabaged "--bbox=-460000,-1120000,-450000,-1110000" --crs EPSG:5514 --root ./data
+kartograf landcover download --product data50 --bbox 18.566,49.757,18.572,49.761 --crs EPSG:4326 --root ./data
+kartograf boundaries download --product admin --country cz --level obec "--bbox=-470000,-1130000,-440000,-1100000" --crs EPSG:5514 --root ./data
+kartograf boundaries download --product geomorphology --country cz --level celek "--bbox=-452000,-1112000,-450000,-1110000" --crs EPSG:5514 --root ./data
 kartograf hydro download --product network --country cz --whole-country --root ./data
 ```
 
@@ -1227,8 +1227,8 @@ study area from the store.
 #### CLI Commands
 ```bash
 kartograf hydro download --product pgw --country pl --whole-country --root ./data
-kartograf hydro download --product pgw --country pl --layers PGW_WP --bbox 380000,540000,390000,550000 --root ./data
-kartograf hydro download --product pgw --country pl --layers PGW_WP --bbox 380000,540000,390000,550000 --check --root ./data
+kartograf hydro download --product pgw --country pl --layers PGW_WP --bbox 380000,540000,390000,550000 --crs EPSG:2180 --root ./data
+kartograf hydro download --product pgw --country pl --layers PGW_WP --bbox 380000,540000,390000,550000 --crs EPSG:2180 --check --root ./data
 ```
 
 ---
@@ -1248,7 +1248,7 @@ store to show a gauge's catchment.
 - `--whole-country --country pl`: `hydro/pl_camels/country/pl_catchments.gpkg` and `pl_gauging-stations.gpkg`, the
   members of the ZIP of the release as published (EPSG:2180), read by HTTP range requests (about 55.5 MB of a
   1.67 GB ZIP; the whole ZIP when the server does not answer range requests, `whole_archive`).
-- Releases: 2.0.0 and 2.1.0 (the default); `--version` chooses one; 1.0.0 and an unknown version are a
+- Releases: 2.0.0 and 2.1.0 (the default); `--release` chooses one; 1.0.0 and an unknown version are a
   `validation_error` before any request. A newer release on Zenodo is an `Info:` (`newer_release`), read only by
   the Kartograf release that adds it after checking its layout.
 - The length of the ZIP and the size, CRC and SHA-256 of each file are checked against the registry, and its
@@ -1264,7 +1264,7 @@ store to show a gauge's catchment.
 #### CLI Commands
 ```bash
 kartograf hydro download --product camels --country pl --whole-country --root ./data
-kartograf hydro download --product camels --country pl --whole-country --version 2.0.0 --root ./data
+kartograf hydro download --product camels --country pl --whole-country --release 2.0.0 --root ./data
 kartograf hydro download --product camels --country pl --whole-country --check --root ./data
 ```
 
@@ -1297,9 +1297,9 @@ boundaries, and the real estate price register.
 
 #### CLI Commands
 ```bash
-kartograf boundaries download --product addresses --country pl --bbox 566000,243500,566500,244000 --root ./data
+kartograf boundaries download --product addresses --country pl --bbox 566000,243500,566500,244000 --crs EPSG:2180 --root ./data
 kartograf boundaries download --product addresses --teryt 1261 --root ./data
-kartograf boundaries download --product special --country pl --bbox 21.0,52.22,21.01,52.23 --bbox-crs EPSG:4326 --root ./data
+kartograf boundaries download --product special --country pl --bbox 21.0,52.22,21.01,52.23 --crs EPSG:4326 --root ./data
 kartograf cadastre download --product prices --teryt 1201 --root ./data
 ```
 
@@ -1324,7 +1324,7 @@ to the version store.
 #### CLI Commands
 ```bash
 kartograf cadastre download --product map --ku 623164 --format SHP --root ./data
-kartograf cadastre download --product map --country cz --format SHP "--bbox=-452000,-1112000,-450000,-1110500" --bbox-crs EPSG:5514 --root ./data
+kartograf cadastre download --product map --country cz --format SHP "--bbox=-452000,-1112000,-450000,-1110500" --crs EPSG:5514 --root ./data
 ```
 
 ---
@@ -1355,7 +1355,7 @@ PL only.
 
 #### CLI Commands
 ```bash
-kartograf models3d download --product mesh --country pl --bbox 566200,244650,566250,244700 --root ./data
+kartograf models3d download --product mesh --country pl --bbox 566200,244650,566250,244700 --crs EPSG:2180 --root ./data
 kartograf models3d download --product trees --teryt 3063 --root ./data
 ```
 
@@ -1386,7 +1386,7 @@ GUGiK geographic names (PRNG RP and Polish names of the world) and CUZK
 
 #### CLI Commands
 ```bash
-kartograf names download --product geographic --country pl --bbox 19.93,50.055,19.945,50.065 --bbox-crs EPSG:4326 --root ./data
+kartograf names download --product geographic --country pl --bbox 19.93,50.055,19.945,50.065 --crs EPSG:4326 --root ./data
 kartograf names download --product geographic --country cz --whole-country --format GPKG --horizontal-crs EPSG:5514 --root ./data
 kartograf maps download --product topographic --country pl --sheet M-34-064-D-d-1 --scale 1:10000 --format TIFF --root ./data
 kartograf maps download --product topographic --country cz --sheet NM-34-07-1-D-15 --scale 1:10000 --format PDF --root ./data
@@ -1417,7 +1417,7 @@ and CUZK (Bodove pole) and the PL-geoid2021 and QGZU-2013 quasi-geoid models.
 
 #### CLI Commands
 ```bash
-kartograf geodesy download --product control --country pl --network vertical --bbox 560000,240000,575000,250000 --root ./data
+kartograf geodesy download --product control --country pl --network vertical --bbox 560000,240000,575000,250000 --crs EPSG:2180 --root ./data
 kartograf geodesy download --product control --network horizontal --teryt 1201 --root ./data
 kartograf geodesy download --product geoid --country pl --whole-country --root ./data
 kartograf geodesy list-sources
@@ -1494,7 +1494,7 @@ Europe from EMODnet Bathymetry, for coastal models (Koga), in the version store.
   level read out of the 2022 release's ZIP by HTTP range requests, checked against the length,
   size and CRC the registry pins (`data_error` on a difference); the coastline 2024 is refused
   with its reason.
-- `--vertical-crs` is required; `--version` defaults to the newest release Kartograf reads
+- `--vertical-crs` is required; `--release` defaults to the newest release Kartograf reads
   ([ADR-044](DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions)'s one exception, as for CAMELS-PL). Files go to
   `sea/eu_bathymetry_<lat|msl>_<netcdf|tiff|asc>/{bbox|tile}/...` and
   `sea/eu_coastline_<lat|msl|hat>/region/europe.zip`, labelled by the day the release was
@@ -1508,7 +1508,7 @@ from kartograf import check_sea, download_sea
 
 #### CLI Commands
 ```bash
-kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --crs EPSG:4326 --vertical-crs LAT --root ./data
 kartograf sea download --product coastline --region europe --vertical-crs MSL --root ./data
 kartograf sea list-sources
 ```
@@ -1984,7 +1984,7 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
       geomorphology, cadastral map, Geonames, ZTM, Bodove pole and
       QGZU-2013 (plans D and E, 0.8.0)
 - [x] GUGiK campaigns (0.7.0; in 0.8.0 `--all-campaigns` and
-      `--year`/`--min-year`/`--max-year`)
+      `--year`/`--years`)
 - [x] Interface for AI agents: `--json` in every command, `kartograf-*/1`
       documents, error and exit codes, command catalog, MCP server,
       `AGENTS.md`, `llms.txt`, `py.typed`, `scripts/gate.sh` ([ADR-046](DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server), [ADR-052](decisions/0052-command-catalog-documents-and-mcp-server.md), 0.8.0)

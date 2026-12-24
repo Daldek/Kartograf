@@ -46,8 +46,7 @@ def format_command_line(
     -------
     str
         ``kartograf elevation download --product nmt ... --root ./data``; a value is
-        quoted for a shell (``shlex.quote``), ``--bbox-crs`` is left out when it
-        is the default of the flag.
+        quoted for a shell (``shlex.quote``).
 
     Raises
     ------
@@ -92,8 +91,6 @@ def _words(command: Command, param: Param, value: object, *, short: bool) -> lis
     if flag is None and not param.positional:
         raise ValueError(f"{command.id}: {param.name} has no command line form")
     if value is None or (param.kind == "flag" and value is False):
-        return []
-    if param.cli_default is not None and value == param.cli_default:
         return []
     if param.kind == "flag":
         if value is not True or flag is None:

@@ -234,15 +234,22 @@ def test_legacy_kampanie_info_once(tmp_path, capsys):
 
 # --- every download track (plan 2/3 Task 11) ---------------------------------
 
-CZ_BBOX = ("--bbox=-447000,-1114000,-446000,-1113000", "--bbox-crs", "EPSG:5514")
+CZ_BBOX = ("--bbox=-447000,-1114000,-446000,-1113000", "--crs", "EPSG:5514")
 CZ_2M = ("--resolution", "2m", "--vertical-crs", "Bpv")
 CZ_2M_PATH = "nmt/cz_dmr5g_bpv/302/5550/302_5550.tif"
 SM5_PATH = "nmt/cz_dmr4g_bpv/CTES/96/CTES96.tif"
 PL_1M = ("--resolution", "1m", "--vertical-crs", "EVRF2007")
-PL_BBOX = ("--bbox", "500000,300000,501000,301000", "--country", "pl")
+PL_BBOX = (
+    "--bbox",
+    "500000,300000,501000,301000",
+    "--crs",
+    "EPSG:2180",
+    "--country",
+    "pl",
+)
 LAZ_SHEET = "N-34-130-D-d-2-4"
 # Cieszyn: a bbox crossing the PL-CZ border (EPSG:4326)
-BORDER = ("--bbox", "18.60,49.73,18.66,49.76", "--bbox-crs", "EPSG:4326")
+BORDER = ("--bbox", "18.60,49.73,18.66,49.76", "--crs", "EPSG:4326")
 AUTO = (
     "--country",
     "auto",

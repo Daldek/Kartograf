@@ -91,6 +91,7 @@ from kartograf.download.fetch import (
     new_staging,
     refreshes_cache,
     store_file,
+    update_mode,
     use_local,
     validate_update,
 )
@@ -147,6 +148,7 @@ from kartograf.providers.soilgrids import (
     is_empty,
     units_for,
 )
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     AccessChannel,
@@ -1904,7 +1906,7 @@ class LandCoverManager:
             return None, ()
         if update != "upgrade":
             raise ValidationError(
-                message("landcover.plan_requires_upgrade"), options=("plan", "update")
+                message("landcover.plan_requires_upgrade"), options=("plan", "upgrade")
             )
         require_store(plan, store_id(self._root))
         todo, stale = select_planned(plan, inspect(), _TRACK)
@@ -2239,6 +2241,7 @@ def _soil_manager(
     return LandCoverManager("soilgrids", root=root, output_dir=output_dir, cache=cache)
 
 
+@old_keywords("upgrade", "force")
 def download_landcover(
     *,
     product: str | None,
@@ -2255,7 +2258,8 @@ def download_landcover(
     layers: Sequence[str] | None = None,
     keep_raw: bool = False,
     horizontal_crs: str | None = None,
-    update: UpdateMode | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int = 1,
     cache: MetadataCache | bool = True,
@@ -2266,8 +2270,8 @@ def download_landcover(
 
     The store is ``root``; ``output_dir`` writes plain files named as in the store
     instead (the data files and, with ``keep_raw``, the original ZIPs; no sidecar, no
-    version, no link; ``update="force"`` replaces existing files and a conflict stops
-    before the first byte; it excludes ``root``, ``update="upgrade"`` and ``plan``).
+    version, no link; ``force`` replaces existing files and a conflict stops
+    before the first byte; it excludes ``root``, ``upgrade`` and ``plan``).
 
     Parameter names and values are the flags of the command in
     ``snake_case``; every data choice is explicit. ``product``:
@@ -2307,8 +2311,8 @@ def download_landcover(
 
     Files: ``landcover/<kraj>_<zrodlo>[_<tokeny>]/{teryt/<T>|bbox/<coords>|
     <arkusz>|country/cz}`` with versions in ``versions/`` (spec 3.4).
-    ``update``/``plan`` as in every store command (``plan`` from
-    ``check_landcover`` with ``update="upgrade"``); ``cache``: metadata
+    ``upgrade``, ``force`` and ``plan`` as in every store command (``plan``
+    from ``check_landcover``, with ``upgrade``); ``cache``: metadata
     cache of the PRG powiat query and of the ATOM feed index (``True``:
     default file in the current directory, ``False``: none);
     ``on_progress``: the units of an area of BDOT10k powiats or BDOO
@@ -2327,7 +2331,7 @@ def download_landcover(
         Invalid or missing choice or an argument of a wrong type
         (``year="2018"``, ``layers="SWRS,PTWP"``; never converted) - before
         any request; a plan of another store or without
-        ``update="upgrade"``; an area of a collection source over the volume
+        ``upgrade``; an area of a collection source over the volume
         limits or too little disk space for BDOT10k of the whole country
         (before any transfer).
     UnsupportedError
@@ -2356,7 +2360,7 @@ def download_landcover(
         bbox=bbox,
         geometry=geometry,
         layer=layer,
-        update=update,
+        update=update_mode(upgrade, force),
         plan=plan,
         workers=workers,
         on_notice=on_notice,
@@ -2458,6 +2462,7 @@ def validate_landcover_request(
     )
 
 
+@old_keywords("upgrade", "force")
 def download_soil(
     *,
     root: str | Path | None = None,
@@ -2470,7 +2475,8 @@ def download_soil(
     property: str | None = None,
     depth: str | None = None,
     stat: str | None = None,
-    update: UpdateMode | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
@@ -2490,8 +2496,8 @@ def download_soil(
     60-100cm, 100-200cm below surface) and ``stat`` (mean, Q0.05, Q0.5,
     Q0.95, uncertainty). File:
     ``soil/global_soilgrids_<property>_<depth>_<stat>/{bbox/<coords>|<arkusz>}.tif``,
-    labelled by the SoilGrids edition (e.g. ``2.0``). ``update``/``plan``
-    (from ``check_soil``), ``cache`` (SoilGrids capabilities) and
+    labelled by the SoilGrids edition (e.g. ``2.0``). ``upgrade``, ``force`` and
+    ``plan`` (from ``check_soil``), ``cache`` (SoilGrids capabilities) and
     ``on_notice`` as in ``download_landcover``.
     ``output_dir`` writes the raster as a plain file (``<coordinates or sheet>.tif``)
     as in ``download_landcover``.
@@ -2505,7 +2511,7 @@ def download_soil(
     ------
     ValidationError
         Invalid or missing choice - before any request; a plan of another
-        store or without ``update="upgrade"``.
+        store or without ``upgrade``.
 
     Examples
     --------
@@ -2520,7 +2526,7 @@ def download_soil(
         bbox=bbox,
         geometry=geometry,
         layer=layer,
-        update=update,
+        update=update_mode(upgrade, force),
         plan=plan,
         on_notice=on_notice,
         **_given(locals(), _SOIL_CHOICES),

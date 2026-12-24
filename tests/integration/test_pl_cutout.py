@@ -201,7 +201,14 @@ class TestPreparePlCutout:
 class TestTargetCrsValidations:
     """Spec 6.3 through main() - readable errors, code 2."""
 
-    _BBOX = ["--bbox", "530010,382010,530190,382090", "--country", "pl"]
+    _BBOX = [
+        "--bbox",
+        "530010,382010,530190,382090",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
 
     def test_pl_sheet_rejected(self, tmp_path, capsys):
         rc = main(

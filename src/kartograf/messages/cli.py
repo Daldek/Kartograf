@@ -336,12 +336,6 @@ MESSAGES = {
         "korzeń magazynu nie jest pusty i nie jest magazynem (podaj nowy albo pusty "
         "katalog)",
     ),
-    "upgrade_force_exclusive": Text(
-        "--upgrade and --force exclude each other (--upgrade fetches newer content, "
-        "--force fetches everything again)",
-        "--upgrade i --force wykluczają się (--upgrade pobiera nowszą treść, "
-        "--force pobiera wszystko od nowa)",
-    ),
     "relabeled_same_as": Text(
         " (file identical to {same_as})",
         " (plik identyczny z {same_as})",
@@ -562,8 +556,8 @@ MESSAGES = {
         "Segment {segment}: {entries_count} entries (limit {limit}{more})",
         "Segment {segment}: {entries_count} wpisów (limit {limit}{more})",
     ),
-    "path_required": Text(
-        "--path is required (store file)",
-        "--path jest wymagane (plik magazynu)",
+    "data_file_required": Text(
+        "--data-file is required (store file)",
+        "--data-file jest wymagane (plik magazynu)",
     ),
 }

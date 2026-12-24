@@ -53,7 +53,7 @@ def test_prng_rp_two_pages(tmp_path, monkeypatch):
             "--country",
             "pl",
             "--bbox=19.93,50.055,19.945,50.065",
-            "--bbox-crs",
+            "--crs",
             "EPSG:4326",
         ],
         lambda out: download_collection(
@@ -90,7 +90,7 @@ def test_prng_world_outside_europe(tmp_path, monkeypatch):
             "--country",
             "pl",
             "--bbox=-74.02,40.69,-73.92,40.79",
-            "--bbox-crs",
+            "--crs",
             "EPSG:4326",
         ],
         lambda out: download_collection(
@@ -116,7 +116,7 @@ def test_geonames_cz_bbox(tmp_path, monkeypatch):
             "--country",
             "cz",
             "--bbox=-452000,-1112000,-450000,-1110000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
         lambda out: download_collection(

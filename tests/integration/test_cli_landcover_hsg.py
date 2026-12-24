@@ -27,7 +27,7 @@ from tests.support.errors import error_line, without_error_document
 BBOX_ARG = "770000,509000,772000,511000"
 COORDS = "770000_509000_772000_511000"
 SOIL = ["--property", "clay", "--depth", "0-5cm", "--stat", "mean"]
-SOIL += ["--bbox", BBOX_ARG]
+SOIL += ["--bbox", BBOX_ARG, "--crs", "EPSG:2180"]
 CLAY = f"soil/global_soilgrids_clay_0-5cm_mean/bbox/{COORDS}.tif"
 
 
@@ -54,7 +54,7 @@ def _soil(tmp_path, *argv):
 
 def _hsg(tmp_path, *argv):
     return main(
-        ["soil", "hsg", "--bbox", BBOX_ARG, "--depth", "0-5cm"]
+        ["soil", "hsg", "--bbox", BBOX_ARG, "--crs", "EPSG:2180", "--depth", "0-5cm"]
         + ["--root", str(tmp_path / "out"), *argv]
     )
 
@@ -142,7 +142,9 @@ def test_landcover_status_lines_and_summary(tmp_path, capsys, caplog):
         ),
         patch.object(Bdot10kProvider, "download_package", side_effect=package),
     ):
-        rc = _lc(tmp_path, "--product", "bdot10k", "--bbox", BBOX_ARG)
+        rc = _lc(
+            tmp_path, "--product", "bdot10k", "--bbox", BBOX_ARG, "--crs", "EPSG:2180"
+        )
     assert rc == 10
     captured = capsys.readouterr()
     assert "landcover/pl_bdot10k_gpkg/teryt/0208.gpkg: nowa wersja " in captured.out
@@ -185,7 +187,15 @@ def test_landcover_check_keep_raw_lines_name_each_file(tmp_path, capsys):
         "kartograf.providers.pl.bdot10k.discover_teryts_for_bbox",
         return_value=["0208"],
     ):
-        argv = ["--product", "bdot10k", "--bbox", BBOX_ARG, "--keep-raw"]
+        argv = [
+            "--product",
+            "bdot10k",
+            "--bbox",
+            BBOX_ARG,
+            "--crs",
+            "EPSG:2180",
+            "--keep-raw",
+        ]
         rc = _lc(tmp_path, *argv, "--check")
     assert rc == 0
     assert capsys.readouterr().out.splitlines() == [
@@ -199,7 +209,17 @@ def test_landcover_corine_preview_line(tmp_path, capsys, caplog):
         _session(FakeCorine()),
         patch.object(CorineProvider, "has_clms_token", new=False),
     ):
-        rc = _lc(tmp_path, "--product", "corine", "--year", "2018", "--bbox", BBOX_ARG)
+        rc = _lc(
+            tmp_path,
+            "--product",
+            "corine",
+            "--year",
+            "2018",
+            "--bbox",
+            BBOX_ARG,
+            "--crs",
+            "EPSG:2180",
+        )
     assert rc == 0
     captured = capsys.readouterr()
     assert captured.err == (
@@ -286,7 +306,19 @@ def test_invalid_landcover_bbox_matches_cli_and_api(
     with pytest.raises(ValidationError) as exc:
         getattr(manager, mode)(bbox=bbox)
     flags = ["--check"] if mode == "check" else []
-    assert _lc(tmp_path, "--product", "bdot10k", "--bbox", coordinates, *flags) == 2
+    assert (
+        _lc(
+            tmp_path,
+            "--product",
+            "bdot10k",
+            "--bbox",
+            coordinates,
+            "--crs",
+            "EPSG:2180",
+            *flags,
+        )
+        == 2
+    )
     captured = capsys.readouterr()
     assert captured.out == ""
     assert without_error_document(captured.err) == f"{error_line(exc.value)}\n"
@@ -314,6 +346,8 @@ def test_invalid_hsg_bbox_matches_cli_and_api(
                 "hsg",
                 "--bbox",
                 coordinates,
+                "--crs",
+                "EPSG:2180",
                 "--depth",
                 "0-5cm",
                 "--root",
@@ -351,7 +385,16 @@ def test_hsg_cli_output_tif_rejected(tmp_path, capsys):
     fake = FakeSoilGrids()
     with _session(fake):
         rc = main(
-            ["soil", "hsg", "--bbox", BBOX_ARG, "--depth", "0-5cm"]
+            [
+                "soil",
+                "hsg",
+                "--bbox",
+                BBOX_ARG,
+                "--crs",
+                "EPSG:2180",
+                "--depth",
+                "0-5cm",
+            ]
             + ["--root", str(tmp_path / "hsg.tif")]
         )
     assert rc == 2
@@ -469,7 +512,7 @@ def test_hsg_unexpected_error_uses_main_barrier(tmp_path, capsys, monkeypatch):
             _hsg(tmp_path)
 
 
-# --- R7 flags: --layers, --keep-raw, --bbox-crs, --workers, --quiet ----------
+# --- R7 flags: --layers, --keep-raw, --crs, --workers, --quiet ----------
 
 _LANDCOVER = "kartograf.cli.landcover_cmd.download_landcover"
 _HSG = "kartograf.cli.soil_cmd.calculate_hsg"
@@ -533,8 +576,8 @@ def test_landcover_flags_reach_the_api(tmp_path):
         argv = _bdot(tmp_path, "--geometry", "obszar.gpkg", "--layer", "obszar")
         assert main(argv) == 0
         assert call.call_args.kwargs["layer"] == "obszar"
-        argv = _bdot(tmp_path, "--bbox", "18.6,49.7,18.7,49.8")
-        assert main([*argv, "--bbox-crs", "EPSG:4326"]) == 0
+        argv = _bdot(tmp_path, "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:2180")
+        assert main([*argv, "--crs", "EPSG:4326"]) == 0
         assert call.call_args.kwargs["bbox"] == BBox(
             18.6, 49.7, 18.7, 49.8, "EPSG:4326"
         )
@@ -555,7 +598,16 @@ def test_landcover_quiet_drops_status_lines_keeps_notices(tmp_path, capsys):
             patch.object(Bdot10kProvider, "download_package", side_effect=package),
         ):
             rc = main(
-                ["landcover", "download", "--product", "bdot10k", "--bbox", BBOX_ARG]
+                [
+                    "landcover",
+                    "download",
+                    "--product",
+                    "bdot10k",
+                    "--bbox",
+                    BBOX_ARG,
+                    "--crs",
+                    "EPSG:2180",
+                ]
                 + ["--root", str(out), *flags]
             )
         assert rc == 0
@@ -582,8 +634,8 @@ def test_hsg_bbox_crs_and_layer_reach_the_api(tmp_path):
 
     with patch(_HSG) as call:
         call.return_value = HsgReport((), (), (), (), (), True)
-        argv = ["soil", "hsg", "--bbox", "18.6,49.7,18.7,49.8"]
-        argv += ["--bbox-crs", "EPSG:4326", "--depth", "0-5cm", "--layer", "x"]
+        argv = ["soil", "hsg", "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:2180"]
+        argv += ["--crs", "EPSG:4326", "--depth", "0-5cm", "--layer", "x"]
         assert main([*argv, "--root", str(tmp_path / "out")]) == 0
     assert call.call_args.kwargs["bbox"] == BBox(18.6, 49.7, 18.7, 49.8, "EPSG:4326")
     assert call.call_args.kwargs["layer"] == "x"
@@ -591,7 +643,7 @@ def test_hsg_bbox_crs_and_layer_reach_the_api(tmp_path):
 
 def test_soil_download_failure_line_and_exit_code(tmp_path, capsys):
     with _session(FakeSoilGrids(404)):
-        assert _soil(tmp_path, "--bbox", BBOX_ARG, *SOIL) == 11
+        assert _soil(tmp_path, "--bbox", BBOX_ARG, "--crs", "EPSG:2180", *SOIL) == 11
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith(

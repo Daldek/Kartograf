@@ -309,7 +309,7 @@ def test_contours_http_signal(tmp_path, openzu):
     assert reported.status == "local" and reported.newer is None
     assert check_data(**selection).items[0].status == "newer"
 
-    upgraded = download_data(**selection, update="upgrade").files[0].file
+    upgraded = download_data(**selection, upgrade=True).files[0].file
     assert upgraded.status == "new"
     assert upgraded.label != first.label or upgraded.sha256 != first.sha256
     assert upgraded.path.read_bytes() == new_zip
