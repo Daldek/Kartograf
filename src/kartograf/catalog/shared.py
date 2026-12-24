@@ -133,7 +133,13 @@ QUIET = Param(
     message("catalog.quiet_description"),
     argument=None,
     short="-q",
-    section=OUTPUT_TITLE,
+)
+VERBOSE = Param(
+    "verbose",
+    "flag",
+    message("catalog.verbose_description"),
+    argument=None,
+    short="-v",
 )
 JSON = Param(
     "json",
@@ -151,6 +157,8 @@ LANG = Param(
     normalize="lower",
     metavar=message("catalog.metavar_lang"),
 )
+GENERAL = (JSON, LANG, VERBOSE, QUIET)
+"""The flags every command has, and the levels above it (AGI-3.10)."""
 CHECK = Param(
     "check",
     "flag",
@@ -158,6 +166,12 @@ CHECK = Param(
     argument=None,
     exclusive="update",
     section=OUTPUT_TITLE,
+)
+YES = Param(
+    "yes",
+    "flag",
+    message("catalog.yes_description"),
+    argument=None,
 )
 UPGRADE = Param(
     "upgrade",

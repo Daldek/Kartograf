@@ -11,7 +11,7 @@ documents show the new names only. When the time ends, the entry is deleted here
 
 import functools
 import warnings
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final, Protocol, cast
 
 from kartograf.exceptions import ValidationError
@@ -34,6 +34,8 @@ _YEAR_BOUNDS: Final = ("min_year", "max_year")
 """The two options that ``years`` replaces."""
 _OLD_CRS: Final = "EPSG:2180"
 """The CRS of a ``--bbox`` without ``--crs``."""
+_PARSE: Final = "sheet parse"
+"""The command that took its sheet code without a flag."""
 _UPDATE: Final = "update"
 _UPDATE_MODES: Final = ("upgrade", "force")
 """The values of ``update``: each is an option of its own now."""
@@ -52,6 +54,8 @@ _SHORT_FLAGS: Final[Mapping[str, tuple[str, tuple[str, ...]]]] = {
 class _Param(Protocol):
     @property
     def name(self) -> str: ...
+    @property
+    def kind(self) -> str: ...
 
 
 class _Command(Protocol):
@@ -214,6 +218,8 @@ def _old_flags(command: _Command) -> dict[str, tuple[str, ...]]:
         for old, new in _old_options_of(command.id, names).items()
         if old != _UPDATE  # it never had a flag
     }
+    if command.id == "elevation availability":
+        flags["--details"] = ("--verbose",)
     for short, (name, groups) in _SHORT_FLAGS.items():
         if name in names and (not groups or command.group in groups):
             flags[short] = (cli_flag(name),)
@@ -256,8 +262,9 @@ def renamed_line(
     """Return the words of a command line by the names now, and the notices.
 
     ``commands`` are the declared commands by id. A line that names none of them, and
-    a word that is no old name, stay as they are. A ``--bbox`` without ``--crs`` is an
-    old form too: the line gets the CRS it had, for the same time.
+    a word that is no old name, stay as they are. A ``--bbox`` without ``--crs`` and the
+    sheet code of ``sheet parse`` without ``--sheet`` are old forms too: the line gets
+    the flag, for the same time.
     """
     found = _command_at(argv, commands)
     if found is None:
@@ -270,10 +277,12 @@ def renamed_line(
     notices = dict.fromkeys(renamed)
     bounds: dict[str, str] = {}
     years_at = 0
-    words: Iterator[str] = iter(argv[index + 2 :])
-    for word in words:
+    words = list(reversed(argv[index + 2 :]))
+    while words:
+        word = words.pop()
         flag, value = _split(word, flags)
-        if flag not in flags:
+        version = flag == "--version" and value is None  # it may ask for the program's
+        if flag not in flags or (version and (not words or words[-1][:1] == "-")):
             line.append(word)
             continue
         new = flags[flag][0]
@@ -281,7 +290,7 @@ def renamed_line(
         if new != "--years":
             line.append(new if value is None else f"{new}={value}")
             continue
-        value = next(words, None) if value is None else value
+        value = (words.pop() if words else None) if value is None else value
         if value is None:
             line.append(new)  # the parser says that a value is missing
             continue
@@ -291,6 +300,18 @@ def renamed_line(
     if bounds:
         low, high = (bounds.get(cli_flag(bound)) for bound in _YEAR_BOUNDS)
         line.insert(years_at, f"--years={years_text(low, high)}")
+    if name == _PARSE and not _has(line, "--sheet"):
+        kinds = {cli_flag(param.name): param.kind for param in command.params}
+        at = _bare_word(line, index + 2, kinds)
+        if at is not None:
+            line.insert(at, "--sheet")
+            notices[
+                Notice(
+                    "warning",
+                    DEPRECATED,
+                    message("renames.sheet_without_flag", release=REMOVED_IN),
+                )
+            ] = None
     if "crs" in names and _has(line, "--bbox") and not _has(line, "--crs"):
         line.append(f"--crs={_OLD_CRS}")
         notices[
@@ -301,6 +322,20 @@ def renamed_line(
             )
         ] = None
     return line, tuple(notices)
+
+
+def _bare_word(line: Sequence[str], start: int, kinds: Mapping[str, str]) -> int | None:
+    """Return where the first word that is no flag and no value of one stands."""
+    value = False
+    for index in range(start, len(line)):
+        word = line[index]
+        if value:
+            value = False
+        elif word.startswith("-"):
+            value = "=" not in word and kinds.get(word, "flag") != "flag"
+        else:
+            return index
+    return None
 
 
 def _has(line: Sequence[str], flag: str) -> bool:

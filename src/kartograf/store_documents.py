@@ -32,7 +32,7 @@ from pathlib import Path
 
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message
 from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
@@ -192,6 +192,7 @@ def list_store_entries(
         raise ValidationError(
             message("store.segment_required", segment=segment),
             option="segment",
+            reason="missing_option",
         )
     # A string is passed through unchanged: iter_store rejects it by name.
     scoped = units if units is None or isinstance(units, str) else tuple(units)
@@ -223,7 +224,12 @@ def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
 
     Raises
     ------
+    NotFoundError
+        ``data_file`` does not exist.
     InvalidSidecarError
         The sidecar is missing, unreadable or of another schema (``path``).
     """
-    return StoreSidecar(Path(data_file), read_sidecar(data_file))
+    path = Path(data_file)
+    if not path.exists():
+        raise missing_file(path, "data_file")
+    return StoreSidecar(path, read_sidecar(path))

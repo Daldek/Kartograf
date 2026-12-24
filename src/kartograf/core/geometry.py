@@ -9,11 +9,13 @@ geometry meets, not every sheet of its envelope (ADR-058).
 """
 
 import logging
+import os
 import sqlite3
 import struct
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import shapely
 import shapely.geometry
@@ -28,7 +30,7 @@ from kartograf.core.coverage import (
     rectangle,
 )
 from kartograf.core.sheet_parser import find_sheets_for_shape, shape_parts
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message, reason
 
 logger = logging.getLogger(__name__)
@@ -493,6 +495,14 @@ def _resolve_gpkg_layer(
     return choice.name
 
 
+def _open_gpkg(filepath: Path) -> sqlite3.Connection:
+    """Open a GeoPackage for reading only: a missing file is an error, never created."""
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
+    uri = f"file:{quote(os.fspath(filepath.absolute()), safe='/')}?mode=ro"
+    return sqlite3.connect(uri, uri=True)
+
+
 def resolve_layer(filepath: Path, layer: str | None = None) -> LayerChoice:
     """
     Which layer of a geometry file is read, without reading features.
@@ -523,7 +533,7 @@ def resolve_layer(filepath: Path, layer: str | None = None) -> LayerChoice:
     if ext == ".shp" or ext in _GEOJSON_EXTENSIONS:
         return LayerChoice(None, (), defaulted=False)
     if ext == ".gpkg":
-        conn = sqlite3.connect(str(filepath))
+        conn = _open_gpkg(filepath)
         try:
             return _gpkg_layer_choice(conn, filepath, layer)
         finally:
@@ -549,7 +559,7 @@ def _read_gpkg_bboxes(filepath: Path, layer: str | None, target_crs: str) -> lis
     list[BBox]
         Per-feature bboxes in target CRS
     """
-    conn = sqlite3.connect(str(filepath))
+    conn = _open_gpkg(filepath)
     try:
         table_name = _resolve_gpkg_layer(conn, filepath, layer)
         source_label = _read_gpkg_crs(conn, table_name).to_wkt()
@@ -620,7 +630,7 @@ def _read_gpkg_shapes(filepath: Path, layer: str | None) -> tuple[CRS, list[Any]
         As ``_read_gpkg_bboxes``, and a blob whose WKB cannot be read
         (``core.unreadable_feature_geometry``)
     """
-    conn = sqlite3.connect(str(filepath))
+    conn = _open_gpkg(filepath)
     try:
         table_name = _resolve_gpkg_layer(conn, filepath, layer)
         crs = _read_gpkg_crs(conn, table_name)
@@ -942,7 +952,7 @@ def read_source_crs(filepath: Path, layer: str | None = None) -> CRS:
     if ext == ".shp":
         return _read_shp_crs(filepath)
     if ext == ".gpkg":
-        conn = sqlite3.connect(str(filepath))
+        conn = _open_gpkg(filepath)
         try:
             return _read_gpkg_crs(conn, _resolve_gpkg_layer(conn, filepath, layer))
         finally:

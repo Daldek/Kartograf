@@ -110,6 +110,7 @@ def test_error_table_equals_the_spec():
         (0, "ok"),
         (1, "internal_error"),
         (2, "validation_error"),
+        (3, "not_found"),
         (4, "conflict"),
         (5, "source_unavailable"),
         (6, "missing_dependency"),
@@ -193,7 +194,7 @@ def test_validation_error_attributes_and_details():
     assert full.options == ("sheet", "bbox")
     assert full.allowed == ("EVRF2007", "KRON86")
     assert full.details() == {
-        "reason": "invalid_input",
+        "reason": "not_allowed",
         "option": "vertical_crs",
         "options": ["sheet", "bbox"],
         "allowed": ["EVRF2007", "KRON86"],
@@ -327,7 +328,7 @@ def test_error_report_document():
         "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data",
         "details": {
-            "reason": "invalid_input",
+            "reason": "not_allowed",
             "option": "vertical_crs",
             "allowed": ["EVRF2007", "KRON86"],
         },
@@ -406,7 +407,7 @@ def test_validation_hint_has_flag_and_example_from_the_catalog():
     assert error_report(exc).hint == bare
     assert error_report(exc, command="no such command").hint == bare
     assert error_report(exc, command="sheet parse").hint == (
-        f"{bare} Example: kartograf sheet parse N-34-130-D-d-2-4"
+        f"{bare} Example: kartograf sheet parse --sheet N-34-130-D-d-2-4"
     )
 
 
@@ -441,7 +442,7 @@ def test_usage_error_command_and_hint_sources():
     # without a command of its own the error is about the command that was run
     assert error_report(UsageError("m"), command="sheet parse").hint == (
         'The options of the command: kartograf commands schema --command "sheet '
-        'parse". Example: kartograf sheet parse N-34-130-D-d-2-4'
+        'parse". Example: kartograf sheet parse --sheet N-34-130-D-d-2-4'
     )
     # a hint set where the error is raised wins, an unknown id is no command
     own = UsageError("m", command="elevation download", hint="Wlasna podpowiedz")

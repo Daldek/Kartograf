@@ -146,6 +146,7 @@ def normalize_layers(layers: Sequence[str]) -> list[str]:
         raise ValidationError(
             message("providers.layers_required"),
             option="layers",
+            reason="missing_option",
         )
     if "" in wanted:
         raise ValidationError(

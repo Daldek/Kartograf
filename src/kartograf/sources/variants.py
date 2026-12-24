@@ -450,6 +450,7 @@ def variant_error(
             ),
             option="resolution",
             allowed=tuple(labels),
+            reason="missing_option",
         )
     if not labels:
         return ValidationError(
@@ -540,6 +541,7 @@ def find_variant(
             ),
             option="vertical_crs",
             allowed=tuple(_named_systems(found)),
+            reason="missing_option",
         )
     return candidates[0]
 
@@ -660,6 +662,7 @@ def cz_variant_error(
                 ),
                 option="resolution",
                 allowed=tuple(_sorted_labels(found)),
+                reason="missing_option",
             )
     elif resolution not in {v.label for v in found}:
         return ValidationError(
@@ -746,6 +749,7 @@ def cz_laz_error(
             message("sources.cz_laz_model_required", cz_model_text=cz_model_text()),
             option="model",
             allowed=cz_models(),
+            reason="missing_option",
         )
     rows = variants(product="laz", country="CZ", model=model)
     if not rows:

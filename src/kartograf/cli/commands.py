@@ -9,7 +9,8 @@ the ``*_cmd`` modules. This module re-exports public names only
 (``create_parser``, ``cmd_*``, formatters); private helpers are imported from
 the target module (e.g. ``kartograf.cli.download_cmd``). ``kartograf server`` is
 no command of the catalog (ADR-063 decision 7): ``main`` hands a line that starts
-with ``server`` to ``kartograf.cli.server_cmd``.
+with ``server`` to ``kartograf.cli.server_cmd``, one with ``mcp`` to
+``kartograf.mcp_server``.
 
 Every command except ``config show`` first checks the user settings
 (``kartograf.config.check_config``: a ``nogat.toml`` that cannot be used is a
@@ -19,12 +20,13 @@ Exit codes come from the shared Nogat registry (``kartograf._errors``): 0 ok, 10
 ``partial`` and 11 ``failed`` (a result with ``ok: false``: some or no unit
 succeeded, the outcomes of ERR §1), and for an error 1 ``internal_error`` (a
 program error), 2 ``validation_error`` (argparse, ``ValidationError`` and its
-subclasses), 5 ``source_unavailable``, 7 ``data_error``, 8 ``store_unavailable``, 9
-``io_error``, 12 ``forbidden``, 13 ``calculation_error``, 14 ``no_data``, 15
-``unsupported``, 130 ``cancelled`` (Ctrl-C), 143 ``terminated`` (SIGTERM, handled
-like Ctrl-C). With ``--json`` the result is the envelope ``kartograf-result/1`` on
-stdout (also for the outcomes 10 and 11). An error writes nothing to stdout: the last
-line of stderr is the document ``kartograf-error/1`` in both modes (AGI-3.3).
+subclasses), 3 ``not_found``, 5 ``source_unavailable``, 7 ``data_error``, 8
+``store_unavailable``, 9 ``io_error``, 12 ``forbidden``, 13 ``calculation_error``, 14
+``no_data``, 15 ``unsupported``, 130 ``cancelled`` (Ctrl-C), 143 ``terminated``
+(SIGTERM, handled like Ctrl-C). With ``--json`` the result is the envelope
+``kartograf-result/1`` on stdout (also for the outcomes 10 and 11). An error writes
+nothing to stdout: the last line of stderr is the document ``kartograf-error/1`` in
+both modes (AGI-3.3).
 """
 
 import argparse
@@ -39,7 +41,7 @@ from kartograf.cli._json import (
     json_mode,
     line_notices,
     set_line_notices,
-    use_utf8_stdout,
+    use_utf8,
 )
 from kartograf.cli._language import language_of, localized, set_language
 from kartograf.cli._parser import (
@@ -50,7 +52,7 @@ from kartograf.cli._parser import (
 from kartograf.cli.cache_cmd import cmd_cache
 from kartograf.cli.download_cmd import cmd_download, create_progress_callback
 from kartograf.cli.parse_cmd import cmd_parse, format_sheet
-from kartograf.config import check_config, debug
+from kartograf.config import check_config, debug, log_level
 from kartograf.error_report import error_report
 from kartograf.exceptions import KartografError, UsageError, ValidationError
 from kartograf.interrupt import sigterm_interrupts
@@ -72,10 +74,14 @@ def _dispatch(parser: argparse.ArgumentParser, parsed_args: argparse.Namespace) 
     """Dispatch the parsed arguments to the handler of their command."""
     command = getattr(parsed_args, "_command_id", None)
     if command is None:
-        # no command, or a group without its command: that level's help on
-        # stderr and exit 2, like any other missing argument (a script with a
-        # typo must not "pass"); the error document is the last line (AGI-3.3)
-        getattr(parsed_args, "_group_parser", parser).print_help(sys.stderr)
+        group = getattr(parsed_args, "_group_parser", None)
+        if group is None:  # the program alone: its help (AGI-3.2)
+            parser.print_help()
+            return 0
+        # a group without its command: its help on stderr and exit 2, like any
+        # other missing argument (a script with a typo must not "pass"); the error
+        # document is the last line (AGI-3.3)
+        group.print_help(sys.stderr)
         return emit_error(error_report(UsageError(message("cli.no_command"))))
     if command != _CONFIG_SHOW:  # `config show` reports unusable settings itself
         check_config()
@@ -92,43 +98,53 @@ def _dispatch(parser: argparse.ArgumentParser, parsed_args: argparse.Namespace) 
 
 _HTTP_LOGGER = "kartograf.transport.http"
 _CONFIG_SHOW = "config show"
+_MCP = "mcp"
+"""``kartograf mcp``: a process as ``server``, no command of the catalog."""
 
 
 class _StderrLines(logging.Handler):
-    """Print warning and error records of the library as prefixed lines on stderr.
+    """Print the log records of the library as prefixed lines on stderr.
 
-    The prefixes are ``Warning:`` and ``Error:``; without this handler Python's
-    fallback prints them as bare messages.
+    The prefix is the level (``Warning:``, ``Error:``, ...); without this handler
+    Python's fallback prints them as bare messages. The level is that of ``--verbose``
+    or ``--quiet``, else of the setting ``log_level`` (DEV-12.2).
 
     ``--json`` keeps stderr empty (USAGE 8.2): of all the records only the
     failed attempts of the HTTP transport (before their retry) pass; the other
     records are diagnostics of the library, and what concerns the result is in
-    the document (``notices``, the verdict of the command). ``KARTOGRAF_DEBUG``
-    lets every record through.
+    the document (``notices``, the verdict of the command). A level that the user
+    chose and ``KARTOGRAF_DEBUG`` let every record of the level through.
     """
 
     def __init__(self) -> None:
         super().__init__(logging.WARNING)
         self.as_json = False
+        self.chosen = False
 
     def emit(self, record: logging.LogRecord) -> None:
-        if self.as_json and record.name != _HTTP_LOGGER and not debug():
+        if (
+            self.as_json
+            and not self.chosen
+            and record.name != _HTTP_LOGGER
+            and not debug()
+        ):
             return
-        prefix = "Error" if record.levelno >= logging.ERROR else "Warning"
+        prefix = record.levelname.capitalize()
         shown = record.getMessage()
         if isinstance(record.msg, Message) and not record.args:
-            # a catalog message: the text for a person follows --lang (folded to
-            # ASCII), the lines of the --json mode are English like the rest of it
+            # a catalog message: the text for a person follows --lang, the lines of
+            # the --json mode are English like the rest of it
             shown = (
                 localize(record.msg, "en") if self.as_json else localized(record.msg)
             )
         print(f"{prefix}: {shown}", file=sys.stderr)
 
 
-def _stderr_lines(as_json: bool) -> None:
-    """Install the handler of the library records and set its mode.
+def _stderr_lines(as_json: bool, args: argparse.Namespace | None = None) -> None:
+    """Install the handler of the library records, set its mode and its level.
 
-    The handler is installed once per process; the mode is that of this command line.
+    The handler is installed once per process; the mode and the level are those of
+    this command line (``args`` once it is parsed).
     """
     log = logging.getLogger("kartograf")
     handler = next((h for h in log.handlers if isinstance(h, _StderrLines)), None)
@@ -136,6 +152,15 @@ def _stderr_lines(as_json: bool) -> None:
         handler = _StderrLines()
         log.addHandler(handler)
     handler.as_json = as_json
+    level, chosen = log_level()
+    if getattr(args, "verbose", False):
+        level, chosen = logging.DEBUG, True
+    elif getattr(args, "quiet", False):
+        level, chosen = logging.ERROR, True
+    handler.setLevel(level)
+    handler.chosen = chosen
+    # the records below the level that Python lets through on its own
+    log.setLevel(level if level < logging.WARNING else logging.NOTSET)
 
 
 def _print_line_notices() -> None:
@@ -159,7 +184,7 @@ def _fail(
     The last line of stderr is the document ``kartograf-error/1`` in both modes
     (``given``: the arguments the line gave, for the example of its hint); stdout
     stays empty. Text mode first prints one ``Error:`` line in the language of the
-    line, folded to ASCII - the message of a ``KartografError`` (its hint is not
+    line - the message of a ``KartografError`` (its hint is not
     printed twice: the texts of ``hints`` are in the message), with the remedy of an
     unavailable coordinate transformation; any other exception with its class and the
     way to a traceback.
@@ -197,23 +222,26 @@ def main(args: list[str] | None = None) -> int:
     int
         Exit code: 0 ok, 10 partial and 11 failed (a result with ``ok: false``), 1
         ``internal_error``, 2 wrong use or wrong input, another registry code for a
-        failure of that kind (5, 7, 8, 9, 12, 13, 14, 15), 130 cancelled (Ctrl-C),
+        failure of that kind (3, 5, 7, 8, 9, 12, 13, 14, 15), 130 cancelled (Ctrl-C),
         143 terminated (SIGTERM). ``--help`` and ``--version`` end the process
         (``SystemExit``) as argparse does.
     """
     argv = sys.argv[1:] if args is None else args
+    use_utf8()
     as_json = json_mode(argv)
     set_language(language_of(argv))
     if argv[:1] == [server_cmd.SERVER_COMMAND]:
         # outside the catalog (ADR-063 decision 7): it serves until a signal stops it
         return server_cmd.main(argv[1:])
+    if argv[:1] == [_MCP]:  # the same server as kartograf-mcp (AGI-5.1)
+        from kartograf.mcp_server import main as serve_mcp
+
+        return serve_mcp(argv[1:], prog=f"kartograf {_MCP}")
     _stderr_lines(as_json)
     argv, notices = renamed_line(argv, declared_commands())
     set_line_notices(notices)
     if not as_json:
         _print_line_notices()
-    if as_json:
-        use_utf8_stdout()
     command: str | None = None
     given: dict[str, object] | None = None
     with sigterm_interrupts():
@@ -226,6 +254,7 @@ def main(args: list[str] | None = None) -> int:
             parsed_args = parse_command_line(parser, argv)
             command = getattr(parsed_args, "_command_id", None)
             given = dict(vars(parsed_args))
+            _stderr_lines(as_json, parsed_args)
             return _dispatch(parser, parsed_args)
         except KeyboardInterrupt as e:
             return _fail(e, command, as_json)

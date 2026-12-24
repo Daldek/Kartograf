@@ -6,14 +6,14 @@ The CLI only translates flags into the library arguments (``library_arguments``:
 the catalog says what each flag is), reads and writes the plan file, prints
 the ``DataReport`` (status lines, summary, ``Error:`` of failed parts),
 prints data notices (``Info:``/``Warning:``) when the library emits them and
-draws the progress bar. Every data decision is in ``kartograf.download``.
+prints the progress on stderr. Every data decision is in ``kartograf.download``.
 The helpers below are shared by ``landcover download``, ``soil download``
 and ``soil hsg``.
 """
 
 import argparse
+import json
 import sys
-import threading
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -21,137 +21,39 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from kartograf.cli._args import library_arguments, store_dir, target_arguments
-from kartograf.cli._json import command_id, emit_result, wants_json
+from kartograf.cli._json import add_line_notice, command_id, emit_result, wants_json
 from kartograf.cli._language import localized
 from kartograf.download.data import DataReport, check_data, download_data
 from kartograf.download.fetch import UpdateMode, VersionedFile, update_mode
 from kartograf.download.manager import DownloadProgress
 from kartograf.download.options import require_product
 from kartograf.download.plan import PlanItem, UpdatePlan
-from kartograf.envelope import exit_code_of
-from kartograf.exceptions import ValidationError
+from kartograf.envelope import CommandResult, exit_code_of
+from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message, reason
-from kartograf.notices import CACHE_DISABLED, SHEET_LIST, Notice
+from kartograf.notices import CACHE_DISABLED, DEPRECATED, SHEET_LIST, Notice
 from kartograf.output import store_only
+from kartograf.renames import REMOVED_IN
 from kartograf.serialization import Document
 
 
 class _ProgressPrinter:
-    r"""Progress bar callback; ``pending`` = last line without a line ending.
-
-    With ``--workers > 1`` ``pending`` reflects the last write (at worst
-    a redundant or missing ``\n`` before ``Error:``). ``used``: something was
-    drawn (a blank line separates the bar from the status lines). Campaign
-    lines may come from worker threads: one lock keeps them whole.
-    """
-
-    def __init__(self, workers: int = 1) -> None:
-        self.pending = False
-        self.used = False
-        self.workers = workers
-        self._lock = threading.Lock()
+    """Print the progress of a download on stderr: a line ``[3/12] <unit>`` each."""
 
     def __call__(self, progress: DownloadProgress) -> None:
-        """Print progress bar and status.
-
-        ``start``: a transfer begins; ``tiles``: LAZ tile counter;
-        ``campaigns``/``campaign``: flights of a sheet with several selected campaigns.
-        """
-        if progress.status in ("campaigns", "campaign"):
-            with self._lock:
-                self._campaign_line(progress)
-            return
-        if progress.status == "start":
-            if progress.total > 1:  # a sheet hierarchy: "<code> w skali <scale>"
-                print(
-                    localized(
-                        message(
-                            "cli.download_sheets_progress",
-                            total=progress.total,
-                            sheet=progress.sheet,
-                            message=progress.message,
-                        )
-                    )
-                )
-                print()
-            else:
-                print(
-                    localized(
-                        message(
-                            "cli.download_sheet_progress",
-                            sheet=progress.sheet,
-                            message=progress.message,
-                        )
-                    )
-                )
-            return
-        if progress.status == "tiles":
-            if progress.current == 0:
-                print(
-                    localized(
-                        message(
-                            "cli.laz_tiles_found",
-                            total=progress.total,
-                            workers=self.workers,
-                        )
-                    )
-                )
-                print()
-                return
-            print(
-                "\r"
-                + localized(
+        """Print the line of an event; the start of a transfer has none."""
+        text: str = progress.sheet
+        match progress.status:
+            case "start":
+                text = localized(
                     message(
-                        "cli.tiles_progress",
-                        current=progress.current,
-                        total=progress.total,
+                        "cli.download_sheet_progress",
+                        sheet=progress.sheet,
+                        message=progress.message,
                     )
-                ),
-                end="",
-                flush=True,
-            )
-            self.pending = True
-            return
-        bar_width = 30
-        filled = int(bar_width * progress.current / max(progress.total, 1))
-        bar = "=" * filled + "-" * (bar_width - filled)
-
-        status_icon = {
-            "downloading": ">",
-            "completed": "+",
-            "skipped": "o",
-            "failed": "x",
-            # D11: a sheet with no data at the source (sea, area abroad) is an
-            # expected state, not a failure - a different icon than a download failure
-            "no_coverage": "0",
-        }.get(progress.status, " ")
-
-        line = (
-            f"\r[{bar}] {progress.current}/{progress.total} "
-            f"{status_icon} {progress.sheet}"
-        )
-        line = line.ljust(80)  # overwrite previous longer lines
-        if progress.status in ("completed", "failed", "no_coverage"):
-            print(line, flush=True)
-            self.pending = False
-        else:
-            print(line, end="", flush=True)
-            self.pending = True
-
-    def _campaign_line(self, progress: DownloadProgress) -> None:
-        """Print the campaign lines of a sheet.
-
-        ``Campaigns <sheet> (to download k of n): ...`` before the first flight download
-        of a sheet, then ``Downloading <sheet> <label> (k/n)...`` before each one;
-        ends a pending bar line first.
-        """
-        if self.pending:
-            print()
-            self.pending = False
-        self.used = True
-        if progress.status == "campaigns":
-            print(
-                localized(
+                )
+            case "campaigns":
+                text = localized(
                     message(
                         "cli.campaigns_to_download",
                         sheet=progress.sheet,
@@ -159,41 +61,33 @@ class _ProgressPrinter:
                         total=progress.total,
                         message=progress.message,
                     )
-                ),
-                flush=True,
-            )
-        else:
-            print(
-                localized(
-                    message(
-                        "cli.campaign_download_progress",
-                        sheet=progress.sheet,
-                        message=progress.message,
-                        current=progress.current,
-                        total=progress.total,
-                    )
-                ),
-                flush=True,
-            )
+                )
+            case "campaign":
+                text = f"[{progress.current}/{progress.total}] {text} "
+                text += localized(progress.message)
+            case "downloading":
+                return
+            case "tiles" if progress.current == 0:
+                return
+            case status:
+                text = f"[{progress.current}/{progress.total}] {text}"
+                if status in _PROGRESS_TEXT:
+                    text += f": {localized(_PROGRESS_TEXT[status])}"
+        # one write a line: campaigns come from worker threads
+        sys.stderr.write(f"{text}\n")
+        sys.stderr.flush()
 
 
-def create_progress_callback(
-    quiet: bool = False, workers: int = 1
-) -> _ProgressPrinter | None:
+_PROGRESS_TEXT = {
+    "failed": message("cli.progress_failed"),
+    "no_coverage": message("cli.progress_no_data"),
+    "skipped": message("cli.status_current"),
+}
+
+
+def create_progress_callback(quiet: bool = False) -> _ProgressPrinter | None:
     """Progress callback for downloads (``None`` under ``quiet``)."""
-    if quiet:
-        return None
-    return _ProgressPrinter(workers)
-
-
-def _end_progress(on_progress: Any) -> None:
-    """End a bar line left unterminated before the status lines and errors.
-
-    It is the last unit ``skipped`` or a LAZ tile counter.
-    """
-    if getattr(on_progress, "pending", False) is True:
-        print()
-        on_progress.pending = False
+    return None if quiet else _ProgressPrinter()
 
 
 # Cache warnings already printed by the current command (several tracks may
@@ -230,14 +124,9 @@ def notice_printer(args: argparse.Namespace) -> Callable[[Notice], None] | None:
     return None if wants_json(args) else _print_notice
 
 
-def progress_printer(
-    args: argparse.Namespace, workers: int = 1
-) -> _ProgressPrinter | None:
-    """Return the ``on_progress`` of a command.
-
-    The bar of ``create_progress_callback`` (none under ``--quiet`` and ``--json``).
-    """
-    return create_progress_callback(args.quiet or wants_json(args), workers)
+def progress_printer(args: argparse.Namespace) -> _ProgressPrinter | None:
+    """Return the ``on_progress`` of a command: none with ``--quiet`` and ``--json``."""
+    return create_progress_callback(args.quiet or wants_json(args))
 
 
 # =============================================================================
@@ -295,15 +184,31 @@ def _ran_nothing(document: Document | None) -> bool:
 
 
 def read_plan_file(plan_file: str) -> UpdatePlan:
-    """Return the plan of the file of ``--plan``.
+    """Return the plan of the file of ``--plan``: the output of ``--check --json``.
+
+    A file with the plan alone, as ``--check --plan`` writes it, is read too.
 
     Raises
     ------
+    NotFoundError
+        The file does not exist.
     ValidationError
         The file cannot be read or holds no plan (``option`` ``plan``).
     """
     try:
-        return UpdatePlan.from_json(Path(plan_file).read_text(encoding="utf-8"))
+        text = Path(plan_file).read_text(encoding="utf-8")
+        payload = json.loads(text)
+        if isinstance(payload, dict) and payload.get("schema") == CommandResult.SCHEMA:
+            payload = payload.get("result")
+        return UpdatePlan.from_dict(payload)
+    except FileNotFoundError as e:
+        raise missing_file(Path(plan_file), "plan") from e
+    except ValueError as e:
+        if isinstance(e, ValidationError):
+            raise
+        raise ValidationError(
+            message("download.plan_not_json", error=reason(e)), option="plan"
+        ) from e
     except OSError as e:
         raise ValidationError(
             message("cli.plan_read_failed", plan_file=plan_file, error=reason(e)),
@@ -340,6 +245,7 @@ def run_with_plan_file(
     if getattr(args, "upgrade", False) and plan_file:
         ctx.loaded = read_plan_file(plan_file)
     if getattr(args, "check", False) and plan_file:
+        _notice_written_plan(args)
         if Path(plan_file).is_dir():
             raise ValidationError(
                 message(
@@ -381,6 +287,16 @@ def run_with_plan_file(
             file=sys.stderr,
         )
     return rc
+
+
+def _notice_written_plan(args: argparse.Namespace) -> None:
+    """Say that ``--check --plan`` is an old form: a check writes nothing (AGI-3.7)."""
+    notice = Notice(
+        "warning", DEPRECATED, message("renames.check_plan", release=REMOVED_IN)
+    )
+    add_line_notice(notice)
+    if not wants_json(args):
+        _print_notice(notice)
 
 
 def _update_mode(args: argparse.Namespace) -> UpdateMode | None:
@@ -673,31 +589,25 @@ def _cmd_download(args: argparse.Namespace) -> int:
             ),
         )
     workers = getattr(args, "workers", 4)
-    on_progress = progress_printer(args, workers)
     report = download_data(
         **arguments,
         upgrade=args.upgrade,
         force=args.force,
         plan=_plan_context(args).loaded,
         workers=workers,
-        on_progress=on_progress,
+        on_progress=progress_printer(args),
         on_notice=on_notice,
     )
-    return _present(args, report, lambda: _print_report(args, report, on_progress))
+    return _present(args, report, lambda: _print_report(args, report))
 
 
-def _print_report(
-    args: argparse.Namespace, report: DataReport, on_progress: object
-) -> int:
+def _print_report(args: argparse.Namespace, report: DataReport) -> int:
     """Print status lines, summary, failures and stale positions of a report.
 
     The status lines name the path of each file below ``--root``.
     """
     update = _update_mode(args)
-    _end_progress(on_progress)
     if not args.quiet:
-        if getattr(on_progress, "used", False):
-            print()  # campaign lines: a blank line before the status lines
         output = _written_to(args, report)
         for unit_file in report.files:
             print(

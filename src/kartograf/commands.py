@@ -327,8 +327,7 @@ def _run_kinds(declaration: Command) -> dict[str, Kind]:
     return {
         param.name: "path" if param.kind == "plan" else param.kind
         for param in declaration.params
-        if param.name not in options
-        and (param.cli_flag is not None or param.positional)
+        if param.name not in options and param.cli_flag is not None
     }
 
 

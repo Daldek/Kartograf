@@ -29,13 +29,7 @@ _SELECTIONS = ("teryt", "ku", "sheet", "bbox", "geometry", "whole_country")
 
 
 def _shows(command: Command, param: Param, example: Example) -> bool:
-    """Check whether the command line of ``example`` has ``param``.
-
-    It has its flag (not dropped as a default of the flag) or, for a positional
-    argument, its value.
-    """
-    if param.positional:
-        return param.name in example.options or param.name in example.run
+    """Check whether the command line of ``example`` has the flag of ``param``."""
     flags = {flag for flag in (param.cli_flag, param.short) if flag}
     return bool(flags & set(shlex.split(example_command_line(command, example))))
 
@@ -104,8 +98,8 @@ def example_for(
     -------
     tuple of (str or None, str or None)
         ``(flag, command_line)``: ``flag`` is the CLI flag of the argument
-        (``--vertical-crs``; ``None`` for an unknown argument, a positional one
-        or one only the API has); ``command_line`` is the first example of the
+        (``--vertical-crs``; ``None`` for an unknown argument or one
+        only the API has); ``command_line`` is the first example of the
         command that shows the argument, else its first example - of the
         product of ``given`` when it has one (``None`` for a command without
         examples or without an example of that product).

@@ -45,11 +45,12 @@ def command_id(args: argparse.Namespace) -> str:
     return str(getattr(args, "_command_id", ""))
 
 
-def use_utf8_stdout() -> None:
-    """Write the document in UTF-8 whatever the locale of the terminal or pipe."""
-    reconfigure = getattr(sys.stdout, "reconfigure", None)
-    if reconfigure is not None:
-        reconfigure(encoding="utf-8")
+def use_utf8() -> None:
+    """Write both streams in UTF-8 whatever the locale of the terminal or pipe."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
 
 
 _line_notices: tuple[Notice, ...] = ()
@@ -65,6 +66,11 @@ def set_line_notices(notices: Sequence[Notice]) -> None:
     _line_notices = tuple(notices)
 
 
+def add_line_notice(notice: Notice) -> None:
+    """Add a notice of the command line while its command runs."""
+    set_line_notices((*_line_notices, notice))
+
+
 def line_notices() -> tuple[Notice, ...]:
     """Return the notices of the running command line."""
     return _line_notices
@@ -78,7 +84,7 @@ def emit_result(command: str, document: Document, *, check: bool = False) -> int
     11 ``failed``); the document is printed in every case.
     """
     result = wrap(command, document, check=check).noting(_line_notices)
-    sys.stdout.write(result.to_json())
+    print(result.to_json(indent=None))
     return result.exit_code
 
 

@@ -2,7 +2,7 @@
 The canonical command line of a catalog command (spec 8.7).
 
 ``format_command_line`` writes ``kartograf <group> <command> <flags>`` from the
-values of a call: the flags (and positional values) in the order of the
+values of a call: the flags in the order of the
 declaration, so the same call gives the same text.
 ``example_command_line`` writes the line of a declared example; it is the text
 of the ``epilog`` of the command, of ``ExampleInfo.command_line`` and of the
@@ -83,25 +83,16 @@ def example_command_line(command: Command, example: Example) -> str:
 
 
 def _words(command: Command, param: Param, value: object, *, short: bool) -> list[str]:
-    """Return the words of one parameter.
-
-    They are its flag and value, or a positional's values.
-    """
+    """Return the words of one parameter: its flag and value."""
     flag = param.cli_flag
-    if flag is None and not param.positional:
+    if flag is None:
         raise ValueError(f"{command.id}: {param.name} has no command line form")
     if value is None or (param.kind == "flag" and value is False):
         return []
     if param.kind == "flag":
-        if value is not True or flag is None:
+        if value is not True:
             raise ValueError(f"{param.name}: a flag is true or false, got {value!r}")
         return [param.short if short and param.short else flag]
-    if param.positional:
-        values = value if param.nargs == "*" else [value]
-        if isinstance(values, str) or not isinstance(values, Sequence):
-            raise ValueError(f"{param.name}: expected a list of words, got {value!r}")
-        return [shlex.quote(_text(param, item)) for item in values]
-    assert flag is not None
     text = shlex.quote(_text(param, value))
     return [param.short if short and param.short else flag, text]
 
@@ -134,7 +125,7 @@ def _text(param: Param, value: object) -> str:
         if isinstance(value, bool) or not isinstance(value, int):
             raise ValueError(f"{param.name}: expected an integer, got {value!r}")
         return str(value)
-    if kind == "str_list" and not param.positional:
+    if kind == "str_list":
         if isinstance(value, str) or not isinstance(value, Sequence):
             raise ValueError(f"{param.name}: expected a list of texts, got {value!r}")
         return ",".join(str(item) for item in value)

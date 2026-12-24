@@ -6,7 +6,7 @@ the ``AvailabilityReport`` per country: PL - a table of the combinations
 (newest year first) and the newest complete one; CZ - a table per model and
 sheet system with the publication date and size of the files (CUZK publishes
 no survey years) and the commands of the complete combinations (at most
-``MAX_HINT_LINES`` each); ``--details`` lists the partial and missing sheets,
+``MAX_HINT_LINES`` each); ``--verbose`` lists the partial and missing sheets,
 the uncovered area, PL the share of the land in full sheets, each campaign on
 its own and the campaigns of the records to download (KD-1/KD-2), and every
 command; ``--json`` prints the report as the one
@@ -66,7 +66,7 @@ def cmd_availability(args: argparse.Namespace) -> int:
     if args.json:
         return emit_result(command_id(args), report)
     _print_tables(report)
-    if args.details:
+    if args.verbose:
         _print_details(report)
     _print_footer(report)
     return exit_code_of(report)

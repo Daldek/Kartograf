@@ -510,7 +510,7 @@ def test_validation_error_points_into_the_query(client):
     assert response.status_code == 400
     errors = response.json()["errors"]
     assert [(e["pointer"], e["type"]) for e in errors] == [
-        ("/query/sheet", "invalid_input")
+        ("/query/sheet", "missing_option")
     ]
 
 

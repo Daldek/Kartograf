@@ -3,6 +3,7 @@
 from kartograf.messages import Text
 
 MESSAGES = {
+    "path_missing": Text("no file {path}", "Brak pliku {path}"),
     # ``error_report``: the errors the hierarchy has no class for.
     "interrupted": Text("interrupted (Ctrl-C)", "przerwano (Ctrl-C)"),
     "terminated": Text("terminated (SIGTERM)", "przerwano (SIGTERM)"),

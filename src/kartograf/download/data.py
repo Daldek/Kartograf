@@ -1212,6 +1212,7 @@ def _validate_cross_country(task: SimpleNamespace, countries: tuple[str, ...]) -
             message("download.area_reaches_cz_model", cz_model_text=cz_model_text()),
             option="model",
             allowed=cz_models(),
+            reason="missing_option",
         )
     for code in countries:
         if code == "PL":

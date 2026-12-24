@@ -344,7 +344,7 @@ class TestLandCoverCLI:
         assert result == 0
         captured = capsys.readouterr()
         assert "PTLZ" in captured.out
-        assert "Tereny lesne" in captured.out
+        assert "Tereny leśne" in captured.out
 
     def test_landcover_list_layers_corine(self, capsys):
         """Test list-layers for CORINE."""
@@ -398,7 +398,7 @@ class TestLandCoverCLI:
         )
         assert result == 2
         captured = capsys.readouterr()
-        assert "Error: Podaj dokladnie jeden wybor" in captured.err
+        assert "Error: Podaj dokładnie jeden wybór" in captured.err
 
     def test_landcover_download_invalid_bbox(self, capsys):
         """Test download with invalid bbox."""
@@ -420,7 +420,7 @@ class TestLandCoverCLI:
         )
         assert result == 2
         captured = capsys.readouterr()
-        assert "Nieprawidlowy bbox" in captured.err
+        assert "Nieprawidłowy bbox" in captured.err
         # the "Oczekiwano" hint goes to stderr together with the error (review-1 D4)
         assert "Oczekiwano" in captured.err
         assert "Oczekiwano" not in captured.out
@@ -450,7 +450,7 @@ class TestLandCoverCLI:
         assert result == 2
         manager.assert_not_called()
         captured = capsys.readouterr()
-        assert "Error: Nieprawidlowy bbox" in captured.err
+        assert "Error: Nieprawidłowy bbox" in captured.err
         assert "ValueError" not in captured.err
         assert "Oczekiwano" not in captured.out
 
@@ -471,15 +471,15 @@ class TestLandCoverInvalidOptions:
         [
             (
                 [*_SOIL, "--property", "foo", "--depth", "0-5cm", "--stat", "mean"],
-                "Nieprawidlowa wlasciwosc",
+                "Nieprawidłowa właściwość",
             ),
             (
                 [*_SOIL, "--property", "soc", "--depth", "1-2cm", "--stat", "mean"],
-                "Nieprawidlowa glebokosc",
+                "Nieprawidłowa głębokość",
             ),
             (
                 [*_SOIL, "--property", "soc", "--depth", "0-5cm", "--stat", "median"],
-                "Nieprawidlowa statystyka",
+                "Nieprawidłowa statystyka",
             ),
             (
                 ["landcover", "download", "--product", "corine", "--year", "1999"],
@@ -1983,7 +1983,7 @@ class TestBdot10kSidecarSource:
             )
         assert rc == 11
         err = capsys.readouterr().err
-        assert "Error: 0262: Nie udalo sie rozpakowac ani zapisac paczki BDOT10k" in err
+        assert "Error: 0262: Nie udało się rozpakować ani zapisać paczki BDOT10k" in err
         assert "Cannot allocate memory" in err
         assert "OSError" not in err
 
@@ -2077,4 +2077,4 @@ class TestLandCoverCliManyCounties:
         assert seen["cache"] is not None  # U5
         # the sea answer (no powiat) reaches the user as an error, not a crash
         assert rc == 14
-        assert "nie przecina zadnego powiatu" in capsys.readouterr().err
+        assert "nie przecina żadnego powiatu" in capsys.readouterr().err

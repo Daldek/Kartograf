@@ -368,8 +368,8 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 
 ```bash
 # Commands:
-kartograf sheet parse <sheet_code>                    # info about the sheet code (PL-1992 or PL-2000)
-kartograf sheet parse 6.179.12.20               # PL-2000 auto-detection
+kartograf sheet parse --sheet <sheet_code>                    # info about the sheet code (PL-1992 or PL-2000)
+kartograf sheet parse --sheet 6.179.12.20               # PL-2000 auto-detection
 kartograf sheet find --bbox ... --sheet-system 1992 --scale 1:10000 # sheet codes of an area (also --geometry)
 kartograf elevation download --sheet <sheet_code> --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # download NMT
 kartograf elevation download --sheet <sheet_code> --product nmpt --resolution 1m --vertical-crs EVRF2007 --root ./data # download NMPT (--resolution required since 0.8.0)
@@ -393,7 +393,7 @@ kartograf elevation download --sheet <sheet_code> --resolution 0.5m --product nm
 kartograf elevation download --bbox ... --country pl --sheet-system 1992 --product nmt --format TBD --resolution 25m --vertical-crs KRON86 --root ./data # GUGiK archive as a source file (ADR-041)
 kartograf elevation list-sources                   # NMT/NMPT/LAZ variants from the registry (ready-made flags), no network
 kartograf elevation availability --product nmt --country pl --bbox ... # availability report: set of full sheets per year/system/resolution/format, without downloading
-kartograf elevation availability --product nmpt --sheet <sheet_code> --details # codes of incomplete sheets and download commands; --json = check_availability
+kartograf elevation availability --product nmpt --sheet <sheet_code> --verbose # codes of incomplete sheets and download commands; --json = check_availability
 kartograf elevation download --sheet 302_5550 --country cz --product nmt --resolution 2m --vertical-crs Bpv --root ./data # DMR 5G (CZ), sheet code TM33
 kartograf elevation download --sheet CTES96 --product nmt --vertical-crs Bpv --root ./data # DMR 4G (CZ, 5m), sheet code SM5, country from the sheet code
 kartograf elevation download --sheet CTES96 --product nmpt --resolution 0.5m --vertical-crs Bpv --root ./data # DMP OK CZ, sheet SM5
@@ -442,13 +442,13 @@ kartograf geodesy download --product control --country pl --network vertical --b
 kartograf geodesy download --product geoid --country pl --whole-country --root ./data # PL-geoid2021 (CZ: QGZU-2013)
 kartograf geodesy list-sources
 kartograf cache stats|clear|path           # metadata cache (SQLite)
-kartograf store overview|list --root ./data # read the store without writing (ADR-045); `store sidecar --path <file>`: sidecar of one file; `store init --root ./data` writes the store marker kartograf-store.json
+kartograf store overview|list --root ./data # read the store without writing (ADR-045); `store sidecar --data-file <file>`: sidecar of one file; `store init --root ./data` writes the store marker kartograf-store.json
 kartograf config show                      # settings in force (nogat.toml, variables) and where each comes from
 kartograf commands list --json                   # command catalog (groups, commands, ...); `commands schema --command "<group> <command>"`: options, allowed values, examples (ADR-052)
 kartograf commands guide --format agents|llms|agents-md-block # guide for AI agents (AGENTS.md, llms.txt) generated from the catalog
 kartograf script generate --shell bash|powershell --command "<line>" [--direct [--target DIR]] # script of a data command for another machine: runs the line with the pinned release, or curl/Invoke-WebRequest of the URLs of its plan; `--direct --plan FILE` of a saved plan (USAGE 1.15)
 kartograf elevation availability --product nmt --sheet <sheet_code> --json # --json in every command: one kartograf-result/1 envelope, error kartograf-error/1 on stderr, exit codes of the Nogat registry (USAGE 8.3)
-kartograf-mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 39 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
+kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 39 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
 kartograf server [--host 127.0.0.1] [--port 8065] # read-only HTTP server (extra `kartograf[server]`): the catalog, the queries without paths, the plans and `script generate` at /api/v1, OpenAPI, problem documents, limits per client; never runs or writes (USAGE 8.8, ADR-063)
 kartograf gui serve [--host 127.0.0.1] [--port 8065] [--no-browser] # the page of plans and scripts with the read-only server on this computer (extra `kartograf[gui]`): map, form, plan, then the line, the Kartograf script or the direct script; downloads and stores nothing (USAGE 1.16, ADR-063)
 # Full list of options: kartograf <group> <command> --help
@@ -1111,7 +1111,7 @@ from kartograf import (
   WFS sheet index (since 0.8.0); the server ignores FILTER, paging only by
   `next`, a multi-type response with `next` is rejected and queried per type
   (the server pages several types inconsistently); an inconsistent page = DownloadError
-  („wynik bylby niepelny”), never an empty result. Ortho: WMS GetFeatureInfo.
+  („wynik byłby niepełny”), never an empty result. Ortho: WMS GetFeatureInfo.
   A record must have the whole sheet code, a matching CRS, resolution and (NMT/NMPT)
   format matching the URL; the newest date wins. No record gives
   NoCoverageError; extra.source preserves provenance.
@@ -1433,7 +1433,7 @@ kartograf/
     ├── _language.py           # language of the human-readable output (--lang, KARTOGRAF_LANG; machine output English)
     ├── parse_cmd.py           # `kartograf sheet parse` -> describe_sheet; `sheet find` -> find_sheets
     ├── download_cmd.py        # `elevation download` / `imagery download` -> download_data/check_data
-    ├── availability_cmd.py    # `elevation availability` -> check_availability (table, --details, --json)
+    ├── availability_cmd.py    # `elevation availability` -> check_availability (table, --verbose, --json)
     ├── landcover_cmd.py       # `landcover download` -> download_landcover/check_landcover
     ├── layers_cmd.py          # `landcover list-layers` / `soil list-layers` -> list_layers
     ├── sources_cmd.py         # `<group> list-sources` -> list_sources

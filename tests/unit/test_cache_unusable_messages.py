@@ -32,7 +32,7 @@ def test_clear_without_a_database_says_there_was_nothing_to_clear(
     tmp_path, monkeypatch, capsys
 ):
     monkeypatch.chdir(tmp_path)
-    assert main(["cache", "clear"]) == 0
+    assert main(["cache", "clear", "--yes"]) == 0
     out = capsys.readouterr().out
     assert "wyczyszczony" not in out and "nie ma pliku cache" in out
     assert not (tmp_path / ".kartograf_cache.db").exists()

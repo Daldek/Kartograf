@@ -2,7 +2,6 @@
 declarations and the constraints the library enforces (spec 8.4, 12.5); the documents
 of the catalog are in ``test_catalog_documents.py``."""
 
-import argparse
 import shlex
 import subprocess
 import sys
@@ -107,8 +106,8 @@ def test_example_for_is_an_example_of_the_product_of_the_call():
         example_for("models3d download", "bbox")[1],
     )
     assert example_for("sheet parse", "sheet", {"product": "x"}) == (
-        None,
-        "kartograf sheet parse N-34-130-D-d-2-4",
+        "--sheet",
+        "kartograf sheet parse --sheet N-34-130-D-d-2-4",
     )
 
 
@@ -169,11 +168,10 @@ def test_example_for_elevation_and_imagery_is_of_the_country_and_mode_of_the_cal
     assert orto_cutout["--country"] == "pl" and "--cutout" in orto_cutout
 
 
-def test_example_for_positional_and_unknown_arguments():
-    # a positional argument has no flag; its example shows the value
+def test_example_for_unknown_arguments():
     assert example_for("sheet parse", "sheet") == (
-        None,
-        "kartograf sheet parse N-34-130-D-d-2-4",
+        "--sheet",
+        "kartograf sheet parse --sheet N-34-130-D-d-2-4",
     )
     # an unknown argument has no flag; the first example of the command is shown
     assert example_for("sheet find", "scale")[0] == "--scale"
@@ -277,11 +275,20 @@ def test_real_parser_matches_the_catalog():
         expected_flags = {
             flag for p in command.params for flag in (p.cli_flag, p.short) if flag
         }
+        expected_flags |= {
+            f"--{p.cli_flag.removeprefix('--no-')}"
+            if p.cli_flag.startswith("--no-")
+            else f"--no-{p.cli_flag[2:]}"
+            for p in command.params
+            if p.kind == "flag"
+            and p.cli_flag
+            and p.name not in ("check", "force", "json", "quiet", "verbose", "yes")
+        }
         flags = {
             flag
             for action in leaf._actions
             for flag in action.option_strings
-            if flag not in ("-h", "--help")
+            if flag not in ("-h", "--help", "-V", "--version")
         }
         assert flags == expected_flags, command_id
         exclusive = {
@@ -289,15 +296,8 @@ def test_real_parser_matches_the_catalog():
             for name in {p.exclusive for p in command.params if p.exclusive}
         }
         assert _exclusive_groups(leaf) == exclusive, command_id
-        positional = list(leaf._get_positional_actions())
-        assert [a.dest for a in positional] == [
-            p.name for p in command.params if p.positional
-        ], command_id
+        assert leaf._get_positional_actions() == [], command_id
         for param in command.params:
-            if param.positional:
-                action = next(a for a in positional if a.dest == param.name)
-                assert action.nargs == param.nargs, (command_id, param.name)
-                continue
             if param.cli_flag is None:
                 continue
             action = leaf._option_string_actions[param.cli_flag]
@@ -307,7 +307,7 @@ def test_real_parser_matches_the_catalog():
             if param.short:
                 assert param.short in action.option_strings, where
             if param.kind == "flag":
-                assert isinstance(action, argparse._StoreTrueAction), where
+                assert (action.nargs, action.default) == (0, False), where
                 continue
             if param.kind == "int":
                 assert action.type is int, where

@@ -112,32 +112,6 @@ def test_run_options_append_output_as_short_flag():
     )
 
 
-def test_positional_arguments_stay_where_they_are_declared():
-    parse = _declared(
-        Param("sheet", "str", positional=True),
-        Param("hierarchy", "flag"),
-        Param("descendants", "str"),
-        id="sheet parse",
-    )
-    entries = _declared(
-        Param("root", "path", flag="--root", dest="output"),
-        Param("segment", "str", positional=True),
-        Param("paths", "str_list", positional=True, nargs="*"),
-        id="store list",
-    )
-
-    assert (
-        format_command_line(parse, {"sheet": "N-34-130-D", "descendants": "1:10000"})
-        == "kartograf sheet parse N-34-130-D --descendants 1:10000"
-    )
-    assert (
-        format_command_line(
-            entries, {"segment": "nmt"}, run={"root": "/p q", "paths": ["a", "b"]}
-        )
-        == "kartograf store list --root '/p q' nmt a b"
-    )
-
-
 def test_the_line_parses_back_to_the_given_values():
     options = {
         "product": "nmt",

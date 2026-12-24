@@ -122,8 +122,8 @@
             ]
           },
           "command_name": {
-            "description": "`<group> <verb>` as typed in the CLI; `server` and `jobs` are reserved and never a group (AGI-6.1)",
-            "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `docs` are reserved and never a group; `jobs` is one of an `app` alone, which the checker's NC-CLI holds, since a document does not name its project's profile (AGI-6.1)",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
           "computation_version": {
@@ -893,7 +893,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -1398,7 +1398,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -2698,7 +2698,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "429": {
             "content": {
@@ -3275,7 +3275,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -3831,7 +3831,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -4370,7 +4370,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -5020,7 +5020,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -5560,7 +5560,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -6249,7 +6249,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -6765,7 +6765,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -7282,7 +7282,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -7797,7 +7797,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -8243,7 +8243,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -8794,6 +8794,24 @@
             },
             "description": "`forbidden`: Not allowed"
           },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "not_found",
+                  "detail": "Referenced file, resource, station, project or identifier does not exist; an ended job a server no longer keeps (details.reason job_expired).",
+                  "instance": "/api/v1/...",
+                  "status": 404,
+                  "title": "Not found",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#not_found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`not_found`: Not found"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -9277,7 +9295,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {
@@ -9597,7 +9615,7 @@
                 }
               }
             },
-            "description": "`no_data`: No data"
+            "description": "`no_data`: No data; `not_found`: Not found"
           },
           "422": {
             "content": {

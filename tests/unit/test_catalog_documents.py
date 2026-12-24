@@ -200,7 +200,6 @@ def _commands() -> tuple[Command, ...]:
                     "sheet",
                     "str",
                     "Sheet code.",
-                    positional=True,
                     required=True,
                 ),
             ),

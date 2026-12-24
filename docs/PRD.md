@@ -129,7 +129,7 @@ area has.
   years, combinations of year × sheet system × resolution × vertical CRS ×
   format (also NMPT and LAZ tiles) with the number of full/incomplete sheets
   and completeness on PRG land (1 m grid), a download command hint
-  (without `--root`), `--details`,
+  (without `--root`), `--verbose`,
   `--json` (`kartograf-availability/1`; fields `full_m2`, `sheet_records`
   and `campaign_coverage`, [ADR-047](DECISIONS.md#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2)); without downloading data, metadata
   cache (`--force`). [USAGE 1.7](USAGE.md#17-availability-report-elevation-availability).
@@ -198,8 +198,8 @@ print(complete[0].download_hint if complete else availability.to_json())
 
 #### CLI Commands
 ```bash
-kartograf sheet parse N-34-130-D-d-2-4
-kartograf sheet parse N-34-130-D --hierarchy
+kartograf sheet parse --sheet N-34-130-D-d-2-4
+kartograf sheet parse --sheet N-34-130-D --hierarchy
 kartograf elevation download --sheet N-34-130-D-d-2-4 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --sheet N-34-130-D --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # coarser sheet code -> 1:10000 sheets (without --scale)
 kartograf elevation download --sheet 7.171.21 --scale 1:2000 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # PL-2000: GUGiK sheet scale (USAGE 1.6)
@@ -597,7 +597,7 @@ kartograf soil hsg --sheet N-34-130-D --root ./data --depth 0-5cm
 kartograf soil hsg --sheet N-34-130-D --summary --root ./data --depth 0-5cm
 kartograf soil hsg --bbox 450000,550000,460000,560000 --crs EPSG:2180 --root ./data --depth 0-5cm
 kartograf soil hsg --geometry area.gpkg --layer catchments --root ./data --depth 0-5cm
-kartograf soil hsg --sheet N-34-130-D --root ./data --depth 0-5cm --check --plan plan.json
+kartograf soil hsg --sheet N-34-130-D --root ./data --depth 0-5cm --check --json > plan.json
 kartograf soil hsg --bbox 450000,550000,460000,560000 --crs EPSG:2180 --root ./data --depth-rule least-permeable
 ```
 
@@ -1437,7 +1437,7 @@ fix an error without parsing text.
 #### Requirements
 - `--json` in every CLI command: stdout is one `kartograf-result/1` envelope (`status`, `result`
   with the `kartograf-<kind>/1` document of the command, `items`, `notices`; first key `schema`;
-  21 documents of the library), with no progress bar and no status lines
+  21 documents of the library), with no progress and no status lines
   (notices go in `notices`); an error is `kartograf-error/1` (`code`, `title`, `message`, `hint`,
   `details`, `exit_code`, `command`) on the last line of stderr, with nothing on stdout. The
   documents are returned by the library (`to_dict()`/`to_json()`), and the CLI and MCP only print them.
@@ -1470,7 +1470,7 @@ fix an error without parsing text.
 ```bash
 kartograf commands list --json
 kartograf elevation availability --product nmt --sheet N-34-130-D-d-2-4 --json
-claude mcp add kartograf -- kartograf-mcp
+claude mcp add kartograf -- kartograf mcp
 ```
 
 ---

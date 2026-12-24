@@ -1095,8 +1095,6 @@ def test_laz_bbox_4326_min_density(tmp_path):
                 "laz",
                 "--bbox",
                 "18.60,49.73,18.66,49.76",
-                "--crs",
-                "EPSG:2180",
             ]
             + ["--crs", "EPSG:4326", "--country", "pl"]
             + ["--vertical-crs", "EVRF2007", "--min-points-per-m2", "4", "-q"],

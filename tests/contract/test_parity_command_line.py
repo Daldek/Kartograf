@@ -15,6 +15,7 @@ from kartograf import (
 from kartograf.cli import main
 from kartograf.envelope import wrap
 from kartograf.error_report import error_report
+from tests.support.errors import json_line
 
 LINE = (
     "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4"
@@ -45,7 +46,7 @@ def test_parse_prints_the_line_and_the_document_of_the_library(capsys):
     layer = run_command("commands parse", {"line": LINE})
     assert (code, err, json_code) == (0, "", 0)
     assert out == f"{document.line}\n" == f"{LINE}\n"
-    assert envelope == wrap("commands parse", document).to_json() == layer.to_json()
+    assert envelope == json_line(wrap("commands parse", document)) == json_line(layer)
 
 
 def test_format_prints_the_line_and_the_document_of_the_library(capsys):
@@ -61,7 +62,7 @@ def test_format_prints_the_line_and_the_document_of_the_library(capsys):
     )
     assert (code, err, json_code) == (0, "", 0)
     assert out == f"{document.line}\n" == f"{LINE}\n"
-    assert envelope == wrap("commands format", document).to_json() == layer.to_json()
+    assert envelope == json_line(wrap("commands format", document)) == json_line(layer)
 
 
 def test_format_without_options_is_the_bare_command(capsys):

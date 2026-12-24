@@ -24,8 +24,8 @@ them, so a rename needs a time in which both work.
 2. **A warning in every place.** The notice `deprecated` names the old name, the new one and the release that removes it: in
    `notices` of the envelope, on stderr of a run in text and before the error of a failed one, and in `--help` of the command.
    A Python keyword warns with `DeprecationWarning`. Lists, schemas and written lines have the new names alone.
-3. **An old name beside its new one** is `validation_error` (`exclusive_options`), but for two flags of a line, where the last
-   one counts, as for any repeated flag.
+3. **An old name beside its new one** is `validation_error` (`exclusive_options`); on a line it is the new flag given
+   twice (`repeated_option`).
 4. **`years` is one range.** The indexes are asked for a range, so `2018`, `2018-2022`, `2018-`, `-2022` and a list without a
    gap are accepted, and a list that leaves a year out is refused. `year` stays: it is a year of an edition in other groups.
 5. **`crs` is written always.** `--bbox` without `--crs` still means EPSG:2180, with the same warning, and a line

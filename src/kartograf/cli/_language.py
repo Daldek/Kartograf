@@ -11,8 +11,7 @@ the language of ``--lang``, else of ``KARTOGRAF_LANG``, ``NOGAT_LANG`` and
 ``main`` sets the language once per command line (``set_language``); the modules of
 the CLI read it (``language``) and render every catalog message they print with
 ``localized``: a text the library made, and ``localized(message("cli.<name>", ...))``
-for a text of the CLI. A terminal reads ASCII whatever its code page, so
-``localized`` folds the Polish letters of the catalog to ASCII (ADR-053 amendment 1).
+for a text of the CLI.
 """
 
 from collections.abc import Sequence
@@ -39,12 +38,10 @@ def set_language(lang: Lang) -> None:
 def localized(text: str) -> str:
     """Return ``text`` for the terminal, in the language of the command line.
 
-    A catalog message is rendered in that language with the Polish letters of its
-    catalog texts folded to ASCII (``ą`` -> ``a``, ``ł`` -> ``l``) and its values (a
-    path, the name of a unit) as they are; any other text (the text of a foreign
-    exception, a name) is returned as it is.
+    A catalog message is rendered in that language; any other text (the text of a
+    foreign exception, a name) is returned as it is.
     """
-    return localize(text, _language, folded=True)
+    return localize(text, _language)
 
 
 def yes_no(value: bool) -> str:

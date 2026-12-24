@@ -50,4 +50,9 @@ def error_line(error: BaseException) -> str:
     The catalog text of the error in Polish, its Polish letters folded for the terminal
     and its values as they are (``cli._language.localized``).
     """
-    return f"Error: {localize(reason(error), 'pl', folded=True)}"
+    return f"Error: {localize(reason(error), 'pl')}"
+
+
+def json_line(result) -> str:
+    """The stdout of ``--json``: the envelope in one line (AGI-3.2)."""
+    return str(result.to_json(indent=None)) + "\n"

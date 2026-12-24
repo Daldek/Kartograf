@@ -168,6 +168,7 @@ def _coverage_error(key: str, coverage: object) -> ValidationError | None:
             ),
             option="coverage",
             allowed=allowed,
+            reason="missing_option",
         )
     if coverage not in allowed:
         return ValidationError(
@@ -235,6 +236,7 @@ def cutout_choice_error(
             ),
             option="resolution",
             allowed=tuple(labels),
+            reason="missing_option",
         )
     if not isinstance(resolution, str) or resolution not in labels:
         variant = _params(wcs_cutout_channel(key, coverage)).variant

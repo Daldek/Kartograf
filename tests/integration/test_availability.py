@@ -309,7 +309,7 @@ def test_failure_is_error_not_empty():
 
     with pytest.raises(DownloadError, match="PRG"):
         _check(
-            RecordedIndex(fail={PRG: wfs_response("<html>blad</html>")}),
+            RecordedIndex(fail={PRG: wfs_response("<html>błąd</html>")}),
             product="nmt",
             country="pl",
             bbox=KRAKOW,
@@ -1340,6 +1340,6 @@ def test_auto_one_country_failed():
     assert country.error and country.error.isascii()
 
     both = _Border("nmpt", _FailingHead(TILE_DMPOK))
-    both.pl = RecordedIndex(fail={PRG: wfs_response("<html>blad</html>")})
+    both.pl = RecordedIndex(fail={PRG: wfs_response("<html>błąd</html>")})
     with patch("time.sleep"), pytest.raises(DownloadError, match="PRG"):
         _check(both, product="nmpt", country="auto", bbox=CIESZYN)

@@ -44,4 +44,4 @@ def _sea_download(args: argparse.Namespace) -> int:
         plan=_plan_context(args).loaded,
         on_notice=on_notice,
     )
-    return _present(args, report, lambda: _print_collection(args, report, None, update))
+    return _present(args, report, lambda: _print_collection(args, report, update))

@@ -80,6 +80,7 @@ from tests.integration.test_hsg import RasterSoilGrids
 from tests.integration.test_landcover_output_params import FakePackages
 from tests.integration.test_laz_download import _selection, _tile
 from tests.integration.test_manager_campaigns import C14, FakeCampaignProvider
+from tests.support.errors import json_line
 from tests.support.fake_packages import package_route
 from tests.support.parity import run_both
 
@@ -131,7 +132,7 @@ def test_emit_result_prints_the_envelope_and_returns_the_code_of_its_status(
     envelope = wrap("elevation download", plan, check=True)
 
     assert emit_result("elevation download", plan, check=True) == code
-    assert capsys.readouterr().out == envelope.to_json()
+    assert capsys.readouterr().out == json_line(envelope)
     assert json.loads(envelope.to_json())["result"] == plan.to_dict()
 
 
@@ -169,7 +170,7 @@ def _same_document(run, schema: str, command: str, *, check: bool = False) -> di
     domain document of the envelope."""
     envelope = wrap(command, run.api_result, check=check)
     cli = _without_store(run.cli_stdout, run.cli_store)
-    api = _without_store(envelope.to_json(), run.api_store)
+    api = _without_store(json_line(envelope), run.api_store)
 
     assert run.cli_stderr == ""
     assert cli == api
@@ -335,33 +336,44 @@ def test_json_hsg_with_summary(tmp_path):
 
 @pytest.mark.usefixtures("frozen_clock")
 def test_json_check_plan(tmp_path):
-    """``--check`` is the plan document; ``--plan FILE`` writes the same
-    document, and the line ``Info: zapisano plan`` is not printed."""
-    plan_file = tmp_path / "plan.json"
+    """``--check`` is the plan document."""
     with _pl_store(FakeCampaignProvider(C14)):
         run = run_both(
-            [*ELEVATION, "--check", "--plan", str(plan_file), "--json"],
+            [*ELEVATION, "--check", "--json"],
             lambda out: check_data(root=out, **NMT_SHEET),
             tmp_path,
         )
 
     document = _same_document(run, "kartograf-plan/1", "elevation download", check=True)
-    assert json.loads(plan_file.read_text(encoding="utf-8")) == document
     assert document["items"] and document["ok"] is True
     assert isinstance(run.api_result, UpdatePlan)
 
 
+def test_a_check_with_a_plan_file_still_writes_it_and_warns(tmp_path, capsys):
+    """The old form, for the time of the old names: a check writes nothing now."""
+    plan_file = tmp_path / "plan.json"
+    with _pl_store(FakeCampaignProvider(C14)):
+        argv = [*ELEVATION, "--root", str(tmp_path / "s"), "--check", "--json"]
+        assert main([*argv, "--plan", str(plan_file)]) == 0
+
+    envelope = json.loads(capsys.readouterr().out)
+    assert json.loads(plan_file.read_text(encoding="utf-8")) == envelope["result"]
+    (notice,) = envelope["notices"]
+    assert notice["code"] == "deprecated" and "--check --json" in notice["message"]
+
+
 @pytest.mark.usefixtures("frozen_clock")
 def test_json_plan_file_feeds_the_upgrade(tmp_path):
-    """The plan file written by ``--check --json`` is read by ``--upgrade
-    --plan``, which prints the document of ``download_data(update="upgrade")``."""
+    """What ``--check --json`` printed is the plan of ``--upgrade --plan``, which
+    prints the document of ``download_data(upgrade=True)`` (AGI-3.7)."""
     plan_file = tmp_path / "plan.json"
     with _pl_store(FakeCampaignProvider(C14)):
         checked = run_both(
-            [*ELEVATION, "--check", "--plan", str(plan_file), "--json"],
+            [*ELEVATION, "--check", "--json"],
             lambda out: check_data(root=out, **NMT_SHEET),
             tmp_path,
         )
+        plan_file.write_text(checked.cli_stdout, encoding="utf-8")
         upgraded = run_both(
             [*ELEVATION, "--upgrade", "--plan", str(plan_file), "--json"],
             lambda out: download_data(
@@ -464,7 +476,7 @@ def test_json_mode_has_no_progress_and_no_notice_lines(tmp_path):
 
 FAILED = DataReport(
     files=(),
-    failed=(UnitFailure(G, "PL", "brak odpowiedzi zrodla", "download"),),
+    failed=(UnitFailure(G, "PL", "brak odpowiedzi źródła", "download"),),
     stale=(),
     superseded=(),
     notices=(),
@@ -486,17 +498,17 @@ def test_json_ok_false_is_a_result_with_the_exit_code_of_its_status(capsys, tmp_
     code, out, err = _with_report(FAILED, capsys, tmp_path, "--json")
 
     assert code == 11
-    assert out == wrap("elevation download", FAILED).to_json()
+    assert out == json_line(wrap("elevation download", FAILED))
     assert err == ""
     envelope = json.loads(out)
     assert envelope["status"] == "failed"
-    assert envelope["result"]["failed"][0]["error"] == "brak odpowiedzi zrodla"
+    assert envelope["result"]["failed"][0]["error"] == "brak odpowiedzi źródła"
     assert envelope["items"] == [
         {
             "id": G,
             "status": "failed",
             "code": "source_unavailable",
-            "message": "brak odpowiedzi zrodla",
+            "message": "brak odpowiedzi źródła",
         }
     ]
 
@@ -528,7 +540,7 @@ def _availability(argv: list[str], session, tmp_path, monkeypatch):
 @pytest.mark.usefixtures("frozen_clock")
 def test_json_availability_bytes_equal_to_json(tmp_path, monkeypatch):
     """The report of Pomorze (the coast): the text of ``check_availability(...)
-    .to_json()``, and nothing on stderr."""
+    .to_json(indent=None)``, and nothing on stderr."""
     areas = {
         f"nmt_{vcrs}": [f"area_nmt_{vcrs}_pomorze.xml.gz"]
         for vcrs in ("evrf2007", "kron86")
@@ -558,7 +570,7 @@ def test_json_availability_bytes_equal_to_json(tmp_path, monkeypatch):
         )
 
     assert code == 0 and err == ""
-    assert out == wrap("elevation availability", report).to_json()
+    assert out == json_line(wrap("elevation availability", report))
 
 
 @pytest.mark.usefixtures("frozen_clock")
@@ -584,7 +596,7 @@ def test_json_availability_cz_has_its_notices_in_the_document(tmp_path, monkeypa
 
     assert code == 0 and report.combinations and report.notices
     assert err == ""
-    assert out == wrap("elevation availability", report).to_json()
+    assert out == json_line(wrap("elevation availability", report))
     assert json.loads(out)["result"]["notices"] == json.loads(out)["notices"] != []
 
 
@@ -613,7 +625,14 @@ def _offline_lines(base: Path) -> dict[str, list[str]]:
         **{f"{group} list-sources": [group, "list-sources"] for group in SOURCE_GROUPS},
         "landcover list-layers": ["landcover", "list-layers", "--product", "corine"],
         "soil list-layers": ["soil", "list-layers"],
-        "sheet parse": ["sheet", "parse", "N-34-130-D", "--hierarchy", "--children"],
+        "sheet parse": [
+            "sheet",
+            "parse",
+            "--sheet",
+            "N-34-130-D",
+            "--hierarchy",
+            "--children",
+        ],
         "sheet find": [
             *(
                 "sheet",
@@ -645,7 +664,7 @@ def _offline_lines(base: Path) -> dict[str, list[str]]:
         ],
         "cache stats": ["cache", "stats"],
         "cache path": ["cache", "path"],
-        "cache clear": ["cache", "clear"],
+        "cache clear": ["cache", "clear", "--yes"],
         "config show": ["config", "show"],
         "script generate": [
             *("script", "generate", "--shell", "bash", "--command", SCRIPTED_LINE)
@@ -731,12 +750,20 @@ def test_gui_serve_prints_one_envelope_after_the_stop(capsys, monkeypatch):
     [
         (
             "sheet parse",
-            ["sheet", "parse", "N-34-130-D", "--hierarchy", "--descendants", "1:25000"],
+            [
+                "sheet",
+                "parse",
+                "--sheet",
+                "N-34-130-D",
+                "--hierarchy",
+                "--descendants",
+                "1:25000",
+            ],
             lambda: describe_sheet("N-34-130-D", hierarchy=True, descendants="1:25000"),
         ),
         (
             "sheet parse",
-            ["sheet", "parse", "CTES96"],
+            ["sheet", "parse", "--sheet", "CTES96"],
             lambda: describe_sheet("CTES96"),
         ),
         (
@@ -782,13 +809,13 @@ def test_json_is_the_envelope_of_the_document_of_the_library_function(
 ):
     assert main([*argv, "--json"]) == 0
 
-    assert capsys.readouterr().out == wrap(command, document()).to_json()
+    assert capsys.readouterr().out == json_line(wrap(command, document()))
 
 
 def test_parse_prints_no_text_before_an_error(capsys):
     """The code is described before anything is printed: a scale that does not
     exist is the error alone (stdout is what a script can use or nothing)."""
-    assert main(["sheet", "parse", SHEET, "--descendants", "1:77"]) == 2
+    assert main(["sheet", "parse", "--sheet", SHEET, "--descendants", "1:77"]) == 2
 
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -806,14 +833,14 @@ def test_cache_documents(tmp_path, monkeypatch, capsys):
     assert main(["cache", "path", "--json"]) == 0
     path = capsys.readouterr().out
     info = get_cache_info()
-    assert stats == wrap("cache stats", info).to_json()
-    assert path == wrap("cache path", get_cache_path()).to_json()
+    assert stats == json_line(wrap("cache stats", info))
+    assert path == json_line(wrap("cache path", get_cache_path()))
     assert json.loads(stats)["result"]["entries"]["records"] == 1
     # the path says where the cache is and does not count what is in it
     assert json.loads(path)["result"]["action"] == "path"
     assert json.loads(path)["result"]["entries"] is None
 
-    assert main(["cache", "clear", "--json"]) == 0
+    assert main(["cache", "clear", "--yes", "--json"]) == 0
     cleared = json.loads(capsys.readouterr().out)["result"]
     assert cleared["action"] == "clear" and cleared["cleared"] is True
     assert cleared["removed_unreadable"] is False

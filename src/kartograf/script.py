@@ -351,7 +351,10 @@ def _writer(shell: object) -> "_Writer":
     """
     if shell is None:
         raise ValidationError(
-            message("script.give_shell"), option="shell", allowed=SHELLS
+            message("script.give_shell"),
+            option="shell",
+            allowed=SHELLS,
+            reason="missing_option",
         )
     if shell not in SHELLS:
         raise ValidationError(

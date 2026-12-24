@@ -93,16 +93,29 @@ MESSAGES = {
         "Produkt (wymagany): {choices}",
     ),
     "quiet_description": Text(
-        "No progress bar or status lines on stdout (Info:, Warning: and Error: stay "
-        "on stderr)",
-        "Bez paska postępu i linii statusu na stdout (Info:, Warning: i Error: na "
-        "stderr zostają)",
+        "No progress and status lines, and only errors of the log (the notices of the "
+        "result stay on stderr)",
+        "Bez postępu i linii statusu, a z logu tylko błędy (uwagi do wyniku zostają "
+        "na stderr)",
     ),
+    "verbose_description": Text(
+        "The whole log on stderr, from the level debug",
+        "Cały log na stderr, od poziomu debug",
+    ),
+    "help_help": Text("show this help and exit", "pokaż tę pomoc i zakończ"),
+    "usage_prefix": Text("usage:", "użycie:"),
+    "section_options": Text("Options", "Opcje"),
+    "section_general": Text("General options", "Opcje ogólne"),
     "json_description": Text(
         "Print the result as one JSON document on stdout (the schema field names its "
-        "type), without progress bar and text; an error as kartograf-error/1",
+        "type), without progress and text; an error as kartograf-error/1",
         "Wypisz wynik jako jeden dokument JSON na stdout (pole schema nazywa jego "
-        "typ), bez paska postępu i tekstu; błąd jako kartograf-error/1",
+        "typ), bez postępu i tekstu; błąd jako kartograf-error/1",
+    ),
+    "yes_description": Text(
+        "Do it without the question; without a terminal nothing is asked, and the flag "
+        "is needed",
+        "Wykonaj bez pytania; bez terminala nie ma pytania i flaga jest wymagana",
     ),
     "upgrade_description": Text("Fetch newer content", "Pobierz nowszą treść"),
     "force_description": Text("Fetch again", "Pobierz ponownie"),
@@ -323,14 +336,12 @@ MESSAGES = {
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"
         "  kartograf boundaries download --product admin --teryt 12 --root ./data\n"
-        "  kartograf elevation list-sources\n"
-        "Command options: kartograf <group> <command> --help",
+        "  kartograf elevation list-sources",
         "Przykłady:\n"
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"
         "  kartograf boundaries download --product admin --teryt 12 --root ./data\n"
-        "  kartograf elevation list-sources\n"
-        "Opcje komendy: kartograf <grupa> <komenda> --help",
+        "  kartograf elevation list-sources",
     ),
     "version_help": Text(
         "show the version of the program and exit",
@@ -386,11 +397,6 @@ MESSAGES = {
         "a CZ area: --bbox (for example with --crs EPSG:5514) or --geometry",
         "obszar CZ: --bbox (np. z --crs EPSG:5514) albo --geometry",
     ),
-    "hint_json": Text(
-        "give it after the command, for example kartograf elevation list-sources "
-        "--json",
-        "podaj ją za komendą, np. kartograf elevation list-sources --json",
-    ),
     "hint_owners": Text("these have it: {owners}", "mają ją: {owners}"),
     "unknown_argument": Text(
         "unknown argument {argument}. Options: {prog} --help",
@@ -403,6 +409,22 @@ MESSAGES = {
     "unknown_option_hint": Text(
         "unknown option {flag} ({hint}). Options: {prog} --help",
         "nieznana opcja {flag} ({hint}). Opcje: {prog} --help",
+    ),
+    "unknown_command_line": Text(
+        "unknown command '{command}'; the commands here: {commands}",
+        "nieznana komenda '{command}'; komendy w tym miejscu: {commands}",
+    ),
+    "value_not_allowed": Text(
+        "{flag}: {value!r} is not allowed; allowed: {allowed}",
+        "{flag}: wartość {value!r} jest niedozwolona; dozwolone: {allowed}",
+    ),
+    "value_not_integer": Text(
+        "{flag}: {value!r} is not a whole number",
+        "{flag}: {value!r} to nie jest liczba całkowita",
+    ),
+    "value_missing": Text("{flag} needs a value", "{flag} wymaga wartości"),
+    "flags_exclusive": Text(
+        "{flag} and {other} exclude each other", "{flag} i {other} wykluczają się"
     ),
     "repeated_option": Text(
         "{flag} is given more than once, but it takes one value",

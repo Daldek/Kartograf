@@ -284,6 +284,7 @@ def require_landcover_product(product: object) -> str:
             ),
             option="product",
             allowed=LANDCOVER_PRODUCTS,
+            reason="missing_option",
         )
     if not isinstance(product, str) or product not in LANDCOVER_PRODUCTS:
         raise ValidationError(
@@ -1610,6 +1611,7 @@ class LandCoverManager:
                     _REQUIRED_MESSAGES[name],
                     option=name,
                     allowed=_required_allowed(name, kwargs),
+                    reason="missing_option",
                 )
         for name in kwargs:
             if name not in _OPTIONS[kind] and kwargs[name] is not None:

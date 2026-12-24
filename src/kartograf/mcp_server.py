@@ -951,9 +951,9 @@ class _ServerParser(argparse.ArgumentParser):
         raise UsageError(message, hint=f"Run {self.prog} --help for the options.")
 
 
-def _parser() -> argparse.ArgumentParser:
+def _parser(prog: str = "kartograf-mcp") -> argparse.ArgumentParser:
     parser = _ServerParser(
-        prog="kartograf-mcp",
+        prog=prog,
         description="MCP server (stdio): the tools of Kartograf for AI agents - the "
         "command catalog, sheet codes, availability, downloads and update "
         "checks of the data, and reading the store. By default the server "
@@ -979,7 +979,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--allow-writes",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help="the tools that write do write (only in the --allow-dir directories, "
         "which is then required); without this flag they plan (check)",
     )
@@ -991,9 +992,17 @@ def _parser() -> argparse.ArgumentParser:
         help="metadata cache file (default: <user cache "
         "directory>/kartograf/metadata.db)",
     )
-    caching.add_argument("--no-cache", action="store_true", help="no metadata cache")
+    caching.add_argument(
+        "--cache",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="read and write the metadata cache",
+    )
     parser.add_argument(
-        "--version", action="version", version=f"kartograf-mcp {kartograf.__version__}"
+        "--version",
+        "-V",
+        action="version",
+        version=f"kartograf-mcp {kartograf.__version__}",
     )
     return parser
 
@@ -1042,8 +1051,8 @@ def _start_line(args: argparse.Namespace) -> str:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """``kartograf-mcp``: serve the tools over stdio until the client closes it.
+def main(argv: Sequence[str] | None = None, prog: str = "kartograf-mcp") -> int:
+    """``kartograf mcp`` and ``kartograf-mcp``: serve the tools until the client ends.
 
     Returns
     -------
@@ -1056,8 +1065,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         (``SystemExit``) as argparse does.
     """
     try:
-        args = _parser().parse_args(argv)
-        cache: Path | bool | None = False if args.no_cache else args.cache_file
+        args = _parser(prog).parse_args(argv)
+        cache: Path | bool | None = args.cache_file if args.cache else False
         server = create_server(
             families=args.tools,
             cache=cache,

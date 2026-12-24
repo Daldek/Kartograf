@@ -685,6 +685,7 @@ def _validated(
             message("availability.product_required", choices=choices),
             option="product",
             allowed=AVAILABILITY_PRODUCTS,
+            reason="missing_option",
         )
     if product not in AVAILABILITY_PRODUCTS:
         raise ValidationError(
@@ -699,6 +700,7 @@ def _validated(
             ),
             option="country",
             allowed=tuple(AVAILABILITY_COUNTRIES),
+            reason="missing_option",
         )
     if country is not None and country not in AVAILABILITY_COUNTRIES:
         raise ValidationError(

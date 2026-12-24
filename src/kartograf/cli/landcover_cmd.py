@@ -11,7 +11,6 @@ import sys
 from kartograf.cli._args import library_arguments, target_arguments
 from kartograf.cli._language import localized
 from kartograf.cli.download_cmd import (
-    _end_progress,
     _plan_context,
     _present,
     _print_version_summary,
@@ -56,7 +55,6 @@ def _landcover_task(args: argparse.Namespace) -> int:
             ),
         )
     update = _update_mode(args)
-    on_progress = progress_printer(args, args.workers)
     result = download_landcover(
         **arguments,
         upgrade=args.upgrade,
@@ -64,24 +62,20 @@ def _landcover_task(args: argparse.Namespace) -> int:
         plan=_plan_context(args).loaded,
         workers=args.workers,
         on_notice=on_notice,
-        on_progress=on_progress,
+        on_progress=progress_printer(args),
     )
-    return _present(
-        args, result, lambda: _print_landcover(args, result, on_progress, update)
-    )
+    return _present(args, result, lambda: _print_landcover(args, result, update))
 
 
 def _print_landcover(
     args: argparse.Namespace,
     result: LandCoverReport,
-    on_progress: object,
     update: UpdateMode | None,
 ) -> int:
     """Print a status line per file, the errors per unit and the summary.
 
     It is for a land cover report and returns the exit code.
     """
-    _end_progress(on_progress)
     out = _written_to(args, result)
     statuses = []
     for item in (*result.files, *result.raw):

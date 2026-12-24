@@ -507,6 +507,7 @@ def require_collection_product(product: str | None, group: str) -> None:
             ),
             option="product",
             allowed=products,
+            reason="missing_option",
         )
     if product not in products:
         raise ValidationError(
@@ -668,6 +669,7 @@ def _descriptors(product: str | None) -> dict[str, SourceDescriptor]:
             ),
             option="product",
             allowed=collection_products(),
+            reason="missing_option",
         )
     found = {d.country: d for d in sources_for(product=product) if _is_collection(d)}
     if not found:
@@ -1317,6 +1319,7 @@ def _channel_for(
                     ),
                     option=key,
                     allowed=values,
+                    reason="missing_option",
                 )
     return admitted[0]
 
@@ -1865,6 +1868,7 @@ def _feature_content(
             ),
             option=selector,
             allowed=codes,
+            reason="missing_option",
         )
     if value not in codes:
         raise ValidationError(
@@ -2191,6 +2195,7 @@ def _resolve(
             ),
             option="country",
             allowed=COUNTRIES,
+            reason="missing_option",
         )
     return CollectionRequest(
         product, root, None, False, _area_parts(args, descriptors, part, sink)

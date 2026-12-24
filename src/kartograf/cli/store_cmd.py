@@ -164,7 +164,11 @@ def cmd_store_init(args: argparse.Namespace) -> int:
 def cmd_store_sidecar(args: argparse.Namespace) -> int:
     """Print the sidecar of ``--data-file`` (``--json``: the document)."""
     if not args.data_file:
-        raise ValidationError(message("cli.data_file_required"), option="data_file")
+        raise ValidationError(
+            message("cli.data_file_required"),
+            option="data_file",
+            reason="missing_option",
+        )
     document = read_store_sidecar(args.data_file)
     if wants_json(args):
         return emit_result(command_id(args), document)

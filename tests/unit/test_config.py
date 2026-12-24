@@ -13,7 +13,7 @@ from kartograf.cache.defaults import default_cache_path
 from kartograf.cli import main
 from kartograf.envelope import wrap
 from kartograf.messages import message
-from tests.support.errors import error_document
+from tests.support.errors import error_document, json_line
 
 
 def write_config(tmp_path: Path, monkeypatch, text: str) -> Path:
@@ -216,7 +216,7 @@ def test_a_credential_in_the_settings_file_is_ignored_and_named(tmp_path, monkey
 
     report = get_config()
 
-    assert {c.state for c in report.credentials.values()} == {"missing"}
+    assert {c.state for c in report.credentials} == {"missing"}
     assert [(item.key, item.reason) for item in report.config_file.ignored] == [
         ("clms_credentials", "credential"),
         ("front_key", "credential"),
@@ -347,9 +347,9 @@ def test_every_command_but_config_show_stops_on_an_unusable_file(
     assert main(["cache", "path"]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err.startswith("Error: Nie mozna uzyc pliku ustawien ")
+    assert captured.err.startswith("Error: Nie można użyć pliku ustawień ")
     assert main(["config", "show"]) == 0
-    assert "blad: plik nie jest poprawnym TOML" in capsys.readouterr().out
+    assert "błąd: plik nie jest poprawnym TOML" in capsys.readouterr().out
 
 
 def test_a_language_other_than_pl_or_en_is_not_valid(monkeypatch, capsys):
@@ -504,7 +504,7 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
 
     out = capsys.readouterr().out
     envelope = json.loads(out)  # exactly one document
-    assert out == wrap("config show", get_config()).to_json()  # byte for byte
+    assert out == json_line(wrap("config show", get_config()))  # byte for byte
     report = envelope["result"]
     assert (report["schema"], report["tool"], report["version"]) == (
         "kartograf-config/1",
@@ -517,6 +517,7 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "cache_dir",
         "state_dir",
         "lang",
+        "log_level",
         "debug",
         "port",
         "index_max_age",
@@ -539,7 +540,11 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "error": None,
     }
     assert report["keys"]["debug"]["source"] == "default"
-    assert report["credentials"]["KARTOGRAF_FRONT_KEY"] == {
+    assert report["settings"] == [
+        {"key": key, **setting} for key, setting in report["keys"].items()
+    ]
+    assert report["credentials"][0] == {
+        "name": "KARTOGRAF_FRONT_KEY",
         "state": "missing",
         "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
         "source": None,
@@ -559,9 +564,9 @@ def test_config_show_text_and_a_store_that_does_not_exist_yet(capsys, user_envir
 
     out = capsys.readouterr().out
     root = user_environment / "data" / "kartograf"
-    assert f"  root = {root}  [domyslnie]" in out
+    assert f"  root = {root}  [domyślnie]" in out
     assert "  CLMS_CREDENTIALS: brak" in out
-    assert f"Magazyn: {root}  [domyslnie]  brak katalogu" in out
+    assert f"Magazyn: {root}  [domyślnie]  brak katalogu" in out
     assert get_config().store.size_bytes is None
 
 

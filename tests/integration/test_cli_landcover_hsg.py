@@ -21,6 +21,7 @@ from kartograf.providers.corine import CorineProvider
 from kartograf.providers.pl.bdot10k import Bdot10kPackage, Bdot10kProvider
 from tests.conftest import FakeCorine, FakeSoilGrids
 from tests.integration.test_hsg import RasterSoilGrids
+from tests.support.command_lines import last_of_each
 from tests.support.data_fixtures import landcover_sources
 from tests.support.errors import error_line, without_error_document
 
@@ -66,14 +67,14 @@ def test_landcover_check_and_upgrade_are_exclusive(tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
         _soil(tmp_path, *SOIL, "--check", "--upgrade")
     assert exc.value.code == 2
-    assert "not allowed with" in capsys.readouterr().err
+    assert "--upgrade i --check wykluczają się" in capsys.readouterr().err
 
 
 def test_landcover_upgrade_and_force_are_an_error_line(tmp_path, capsys):
     rc = _soil(tmp_path, *SOIL, "--upgrade", "--force")
 
     assert rc == 2
-    assert "Error: --upgrade i --force wykluczaja sie" in capsys.readouterr().err
+    assert "Error: --upgrade i --force wykluczają się" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", [["landcover", "download"], ["soil", "hsg"]])
@@ -123,7 +124,7 @@ def test_landcover_upgrade_plan_stale_exit_1(tmp_path, capsys):
         rc = _soil(tmp_path, *SOIL, "--upgrade", "--plan", str(plan_file))
     assert rc == 10
     assert fake.coverages == 0
-    assert f"Error: {CLAY}: zrodlo zmienilo sie od planu (2.1)" in (
+    assert f"Error: {CLAY}: źródło zmieniło się od planu (2.1)" in (
         capsys.readouterr().err
     )
 
@@ -151,7 +152,7 @@ def test_landcover_status_lines_and_summary(tmp_path, capsys, caplog):
     error = "Error: 0224: BDOT10k TERYT 0224: HTTP 500"
     assert captured.err.splitlines().count(error) == 1
     assert (
-        "Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 0, bledy: 1 "
+        "Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 1 "
         f"({tmp_path / 'out'})"
     ) in captured.out
     assert not any(
@@ -223,8 +224,8 @@ def test_landcover_corine_preview_line(tmp_path, capsys, caplog):
     assert rc == 0
     captured = capsys.readouterr()
     assert captured.err == (
-        "Info: CORINE 2018: podglad WMS (stylizowany PNG, nie dane; dane CLMS "
-        "wymagaja pliku klucza CLMS_CREDENTIALS)\n"
+        "Info: CORINE 2018: podgląd WMS (stylizowany PNG, nie dane; dane CLMS "
+        "wymagają pliku klucza CLMS_CREDENTIALS)\n"
     )
     assert (
         f"landcover/eu_corine_2018_preview/bbox/{COORDS}.png: nowa wersja "
@@ -425,7 +426,7 @@ def test_hsg_cli_reused_line(tmp_path, capsys):
         assert _hsg(tmp_path, "--force") == 0
     out = capsys.readouterr().out
     assert f"{CLAY}: bez zmian 2.0" in out
-    assert f"{hsg}: uzyta ponownie 2.0" in out
+    assert f"{hsg}: użyta ponownie 2.0" in out
     assert fake.coverages == 3
 
 
@@ -502,13 +503,13 @@ def test_hsg_cli_summary_from_store_path(tmp_path, capsys):
 
 
 def test_hsg_unexpected_error_uses_main_barrier(tmp_path, capsys, monkeypatch):
-    with patch(_HSG, side_effect=RuntimeError("nieoczekiwany blad")):
+    with patch(_HSG, side_effect=RuntimeError("nieoczekiwany błąd")):
         assert _hsg(tmp_path) == 1
         (line, hint) = without_error_document(capsys.readouterr().err).splitlines()
-        assert line == "Error: RuntimeError: nieoczekiwany blad"
-        assert hint == "Ustaw KARTOGRAF_DEBUG=1, aby zobaczyc pelny traceback."
+        assert line == "Error: RuntimeError: nieoczekiwany błąd"
+        assert hint == "Ustaw KARTOGRAF_DEBUG=1, aby zobaczyć pełny traceback."
         monkeypatch.setenv("KARTOGRAF_DEBUG", "1")
-        with pytest.raises(RuntimeError, match="nieoczekiwany blad"):
+        with pytest.raises(RuntimeError, match="nieoczekiwany błąd"):
             _hsg(tmp_path)
 
 
@@ -558,7 +559,7 @@ def test_bdot_only_flags_rejected_for_other_sources(tmp_path, capsys, flag):
         *(["SWRS"] if flag == "--layers" else []),
     ]
     assert main(argv) == 2
-    assert f"Error: {flag} dziala tylko z --product bdot10k" in capsys.readouterr().err
+    assert f"Error: {flag} działa tylko z --product bdot10k" in capsys.readouterr().err
 
 
 def _landcover_report():
@@ -577,7 +578,7 @@ def test_landcover_flags_reach_the_api(tmp_path):
         assert main(argv) == 0
         assert call.call_args.kwargs["layer"] == "obszar"
         argv = _bdot(tmp_path, "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:2180")
-        assert main([*argv, "--crs", "EPSG:4326"]) == 0
+        assert main(last_of_each([*argv, "--crs", "EPSG:4326"])) == 0
         assert call.call_args.kwargs["bbox"] == BBox(
             18.6, 49.7, 18.7, 49.8, "EPSG:4326"
         )
@@ -617,7 +618,7 @@ def test_landcover_quiet_drops_status_lines_keeps_notices(tmp_path, capsys):
     assert "nowa wersja" in loud.out and "Nowe: 2" in loud.out
     quiet = run("-q")
     assert quiet.out == ""
-    assert quiet.err == loud.err
+    assert quiet.err and loud.err == f"{quiet.err}[1/2] 0208\n[2/2] 0224\n"
 
 
 def test_hsg_quiet_prints_nothing_on_stdout(tmp_path, capsys):
@@ -634,8 +635,8 @@ def test_hsg_bbox_crs_and_layer_reach_the_api(tmp_path):
 
     with patch(_HSG) as call:
         call.return_value = HsgReport((), (), (), (), (), True)
-        argv = ["soil", "hsg", "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:2180"]
-        argv += ["--crs", "EPSG:4326", "--depth", "0-5cm", "--layer", "x"]
+        argv = ["soil", "hsg", "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:4326"]
+        argv += ["--depth", "0-5cm", "--layer", "x"]
         assert main([*argv, "--root", str(tmp_path / "out")]) == 0
     assert call.call_args.kwargs["bbox"] == BBox(18.6, 49.7, 18.7, 49.8, "EPSG:4326")
     assert call.call_args.kwargs["layer"] == "x"
@@ -643,7 +644,7 @@ def test_hsg_bbox_crs_and_layer_reach_the_api(tmp_path):
 
 def test_soil_download_failure_line_and_exit_code(tmp_path, capsys):
     with _session(FakeSoilGrids(404)):
-        assert _soil(tmp_path, "--bbox", BBOX_ARG, "--crs", "EPSG:2180", *SOIL) == 11
+        assert _soil(tmp_path, *SOIL) == 11
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith(

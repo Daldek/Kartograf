@@ -231,11 +231,17 @@ CAMELS = "hydro download --product camels --country pl --whole-country"
         "unbalanced-quote",
     ],
 )
-def test_parse_command_syntax_error_is_usage_error(line):
+def test_parse_command_syntax_error_is_usage_error(line, request):
     with pytest.raises(UsageError) as caught:
         parse_command(line)
 
-    assert (caught.value.code, caught.value.reason) == ("validation_error", "usage")
+    reason = {
+        "unknown-command": "unknown_command",
+        "unknown-flag": "unknown_option",
+        "value-outside-choices": "not_allowed",
+        "exclusive-flags": "exclusive_options",
+    }.get(request.node.callspec.id, "usage")
+    assert (caught.value.code, caught.value.reason) == ("validation_error", reason)
     assert caught.value.exit_code == 2
 
 

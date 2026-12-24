@@ -327,6 +327,7 @@ def list_layers(*, group: str, product: str | None = None) -> LayerList:
             ),
             option="product",
             allowed=LANDCOVER_PRODUCTS,
+            reason="missing_option",
         )
     if product not in LANDCOVER_PRODUCTS:
         raise ValidationError(

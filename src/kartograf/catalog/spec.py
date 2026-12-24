@@ -44,7 +44,6 @@ Kind = Literal[
     "json",
 ]
 Normalize = Literal["lower", "upper", "strip"]
-Nargs = Literal["?", "*"]
 CommandKind = Literal["data", "query", "manage"]
 Effect = Literal["network", "store_write", "cache_write", "cache_delete"]
 ConstraintType = Literal[
@@ -61,7 +60,6 @@ Family = Literal["discovery", "availability", "data", "store"]
 
 KINDS: Final[tuple[str, ...]] = get_args(Kind)
 NORMALIZERS: Final[tuple[str, ...]] = get_args(Normalize)
-NARGS: Final[tuple[str, ...]] = get_args(Nargs)
 COMMAND_KINDS: Final[tuple[str, ...]] = get_args(CommandKind)
 EFFECTS: Final[tuple[str, ...]] = get_args(Effect)
 CONSTRAINT_TYPES: Final[tuple[str, ...]] = get_args(ConstraintType)
@@ -135,9 +133,8 @@ class Param:
     ``name``, ``kind``, ``description`` and the fields from ``required`` to
     ``default`` and from ``unit`` on describe the option in every
     interface (the catalog document, the MCP tool); ``flag``, ``short``,
-    ``positional``, ``section``, ``dest``, ``metavar``,
-    ``normalize``, ``exclusive``, ``choices`` and ``nargs`` are used by the CLI
-    parser only (spec 8.3).
+    ``section``, ``dest``, ``metavar``, ``normalize``, ``exclusive`` and ``choices``
+    are used by the CLI parser only (spec 8.3).
 
     Parameters
     ----------
@@ -151,15 +148,12 @@ class Param:
         values are not listed in it: ``allowed`` and the meanings of
         ``kartograf.catalog.meanings`` say them.
     flag : str, None or AUTO
-        CLI flag; AUTO derives ``--<name with dashes>`` (none for a positional
-        parameter), ``None`` = API only.
+        CLI flag; AUTO derives ``--<name with dashes>``, ``None`` = API only.
     argument : str, None or AUTO
         Name of the argument of the library function; AUTO = ``name``,
         ``None`` = CLI only.
     short : str, optional
         Short flag (``-o``).
-    positional : bool
-        A positional CLI argument.
     required : bool
         The library rejects the call without it (needs an API argument).
     allowed : sequence of str or callable, optional
@@ -180,8 +174,6 @@ class Param:
         Id of the mutually exclusive group of flags the flag belongs to.
     choices : bool
         ``allowed`` are also the ``choices`` of the parser.
-    nargs : {"?", "*"}, optional
-        Number of values of a positional argument.
     unit : str, optional
         Unit of a physical value (``1/m2``), a text of Nogat's units table.
     minimum, maximum : int, optional
@@ -203,7 +195,6 @@ class Param:
     flag: str | _Auto | None = AUTO
     argument: str | _Auto | None = AUTO
     short: str | None = None
-    positional: bool = False
     required: bool = False
     allowed: Values | None = None
     default: object = None
@@ -214,7 +205,6 @@ class Param:
     normalize: Normalize | None = None
     exclusive: str | None = None
     choices: bool = False
-    nargs: Nargs | None = None
     unit: str | None = None
     minimum: int | None = None
     maximum: int | None = None
@@ -233,8 +223,6 @@ class Param:
             raise ValueError(f"Param {name}: flag {self.flag!r} is not a long flag")
         if self.short is not None and not _SHORT.fullmatch(self.short):
             raise ValueError(f"Param {name}: short {self.short!r} is not a short flag")
-        if self.positional and isinstance(self.flag, str):
-            raise ValueError(f"Param {name}: a positional parameter has no flag")
         flagged = self.cli_flag is not None
         if self.short is not None and not flagged:
             raise ValueError(f"Param {name}: short without a flag")
@@ -242,8 +230,6 @@ class Param:
             raise ValueError(f"Param {name}: dest without a flag")
         if self.exclusive is not None and not flagged:
             raise ValueError(f"Param {name}: exclusive without a flag")
-        if self.nargs is not None and (not self.positional or self.nargs not in NARGS):
-            raise ValueError(f"Param {name}: nargs only for a positional parameter")
         if self.normalize is not None and self.normalize not in NORMALIZERS:
             raise ValueError(f"Param {name}: unknown normalize {self.normalize!r}")
         if isinstance(self.allowed, str):
@@ -274,12 +260,7 @@ class Param:
 
     @property
     def cli_flag(self) -> str | None:
-        """Return the CLI flag (``--vertical-crs``).
-
-        ``None`` for an API-only or a positional parameter.
-        """
-        if self.positional:
-            return None
+        """The CLI flag (``--vertical-crs``); ``None`` for an API-only parameter."""
         if isinstance(self.flag, _Auto):
             return "--" + self.name.replace("_", "-")
         return self.flag

@@ -430,18 +430,13 @@ _AVAILABILITY_PARAMS = (
         section=message("catalog.section_year_availability"),
         examples=("2018-2022",),
     ),
-    Param(
-        "details",
-        "flag",
-        argument=None,
-        section=message("catalog.section_result"),
-        description=message("catalog_elevation.details_description"),
+    replace(
+        shared.VERBOSE, description=message("catalog_elevation.verbose_description")
     ),
     Param(
         "json",
         "flag",
         argument=None,
-        section=message("catalog.section_result"),
         description=message("catalog_elevation.json_description"),
     ),
     Param(
@@ -528,7 +523,7 @@ COMMANDS = (
                 title=message(
                     "catalog_elevation.example_laz_availability_pl_since_2020_geometry"
                 ),
-                run={"details": True},
+                run={"verbose": True},
             ),
         ),
         rules=(message("catalog_elevation.elevation_availability_rule"),),

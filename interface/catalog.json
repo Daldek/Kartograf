@@ -18,7 +18,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -648,7 +649,7 @@
       "summary": "List the registered data sources of the boundaries group (offline)"
     },
     {
-      "check": null,
+      "check": "cache clear",
       "description": "Deletes every entry of the metadata cache (the next commands query the sources again); an unreadable database file is removed. The data files of the store stay.",
       "effects": {
         "destructive": true,
@@ -664,7 +665,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf cache clear",
+          "call": "kartograf cache clear --yes",
           "result": {
             "action": "stats",
             "entries": {
@@ -692,7 +693,14 @@
       },
       "name": "cache clear",
       "operation_id": "kartograf_cache_clear",
-      "options": [],
+      "options": [
+        {
+          "description": "Say what the cache holds and delete nothing",
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
       "rest": null,
       "result": {
         "cardinality": "single",
@@ -826,7 +834,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -1957,7 +1966,8 @@
         "no_data",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -2007,7 +2017,7 @@
           "title": "NMPT availability for a CZ sheet"
         },
         {
-          "call": "kartograf elevation availability --product laz --country pl --geometry zlewnia.gpkg --years 2020- --details",
+          "call": "kartograf elevation availability --product laz --country pl --geometry zlewnia.gpkg --years 2020- -v",
           "result": {
             "combinations": [
               {
@@ -2233,7 +2243,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -3011,7 +3022,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -3542,7 +3554,8 @@
         "store_unavailable",
         "io_error",
         "forbidden",
-        "data_error"
+        "data_error",
+        "not_found"
       ],
       "examples": [
         {
@@ -4026,7 +4039,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -4680,7 +4694,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -5321,7 +5336,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -5770,7 +5786,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -6221,7 +6238,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -6646,7 +6664,8 @@
         "no_data",
         "calculation_error",
         "store_unavailable",
-        "io_error"
+        "io_error",
+        "not_found"
       ],
       "examples": [
         {
@@ -6791,7 +6810,8 @@
         "store_unavailable",
         "io_error",
         "forbidden",
-        "data_error"
+        "data_error",
+        "not_found"
       ],
       "examples": [
         {
@@ -7528,7 +7548,8 @@
       "errors": [
         "validation_error",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -7744,7 +7765,7 @@
       ],
       "examples": [
         {
-          "call": "kartograf sheet parse N-34-130-D-d-2-4",
+          "call": "kartograf sheet parse --sheet N-34-130-D-d-2-4",
           "result": {
             "commands": [
               "elevation download",
@@ -7760,7 +7781,7 @@
           "title": "A PL-1992 sheet code"
         },
         {
-          "call": "kartograf sheet parse N-34-130-D --descendants 1:10000",
+          "call": "kartograf sheet parse --sheet N-34-130-D --descendants 1:10000",
           "result": {
             "commands": [
               "elevation download",
@@ -7776,7 +7797,7 @@
           "title": "Descendant sheets down to 1:10000"
         },
         {
-          "call": "kartograf sheet parse 6.179.12.20",
+          "call": "kartograf sheet parse --sheet 6.179.12.20",
           "result": {
             "commands": [
               "elevation download",
@@ -7792,7 +7813,7 @@
           "title": "A PL-2000 sheet code"
         },
         {
-          "call": "kartograf sheet parse CTES96",
+          "call": "kartograf sheet parse --sheet CTES96",
           "result": {
             "commands": [
               "elevation download",
@@ -7882,7 +7903,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -8238,7 +8260,8 @@
         "calculation_error",
         "store_unavailable",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {
@@ -8915,7 +8938,8 @@
         "validation_error",
         "data_error",
         "io_error",
-        "forbidden"
+        "forbidden",
+        "not_found"
       ],
       "examples": [
         {

@@ -199,7 +199,7 @@ def test_claude_md_has_the_agent_rule_and_points_to_the_generated_guides():
         "llms.txt",
         "kartograf commands guide",
         "kartograf commands list --json",
-        "kartograf-mcp",
+        "kartograf mcp",
     ):
         assert needed in rule, needed
     assert "scripts/gate.sh" in _section(text, "Critical rules")

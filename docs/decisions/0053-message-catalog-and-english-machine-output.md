@@ -152,3 +152,8 @@ every catalog edit.
 
 The amendment's first commit changes no text of the catalog; the diacritics follow in their
 own commit, each Polish text checked to fold to the text it replaces.
+
+**Amendment 2 (2026-12-24, [ADR-073](0073-the-command-line-behaves-as-in-every-tool.md), Nogat AGI-3.17):** The terminal shows
+the Polish of the catalog with its letters. The CLI writes both streams in UTF-8, which the reason of amendment 1, a code page
+that cannot print a Polish letter, does not concern; decision 2 of amendment 1, with `fold` and `localize(folded=True)`, is
+gone. The error document stays English and ASCII.

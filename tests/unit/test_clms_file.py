@@ -66,7 +66,8 @@ def test_the_credentials_come_from_the_fixed_file_first(
     assert available is True
     assert credentials._credentials is not None
     assert credentials._credentials["client_id"] == places[0]
-    assert json.loads(out)["result"]["credentials"][NAME] == {
+    assert json.loads(out)["result"]["credentials"][1] == {
+        "name": NAME,
         "state": "present",
         "files": list(FILES),
         "source": FILES[places == ("named",)],
@@ -80,7 +81,7 @@ def test_without_a_file_there_are_no_credentials():
 
     assert credentials.is_available is False
     assert credentials.file_error is None
-    assert get_config().credentials[NAME].state == "missing"
+    assert {c.name: c for c in get_config().credentials}[NAME].state == "missing"
 
 
 def test_a_value_in_the_environment_is_an_error_even_beside_a_file(
