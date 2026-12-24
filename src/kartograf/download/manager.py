@@ -491,9 +491,8 @@ def _label_of(path: Path | None) -> str | None:
     return version.label if version is not None else None
 
 
-def _version_coverage(path: Path) -> float | None:
+def _version_coverage(version: LocalVersion | None) -> float | None:
     """``extra.coverage`` of a version sidecar (measured at commit, D13)."""
-    version = read_version(path.parent, path.name)
     extra = version.meta.get("extra") if version is not None else None
     value = extra.get("coverage") if isinstance(extra, dict) else None
     if isinstance(value, (float, int)) and not isinstance(value, bool):
@@ -1809,8 +1808,10 @@ class DownloadManager:
         version with the record's label is kept. Default mode, newest flight
         not local: another local version in range (the standard link target
         first) is kept and ``newer`` says whether the record is newer than
-        it. Anything else is downloaded. Used by downloads and by
-        ``inspect_sheets`` (used by ``check_sheets``), so both read one rule.
+        it. Anything else is downloaded. A kept version stored without a single
+        height is no full sheet, whatever its record declares (ADR-033 erratum 2).
+        Used by downloads and by ``inspect_sheets`` (used by ``check_sheets``), so
+        both read one rule.
         """
         std = self._storage.get_path(sheet, self._default_ext)
         root = self._storage.get_versions_root(sheet)
@@ -1835,7 +1836,9 @@ class DownloadManager:
                 known[name] = list_versions(root, name)
             same = newest_version(v for v in known[name] if v.label == ref.dirname)
             if update != "force" and same is not None:
-                picks.append(_Pick(record, ref, ext, name, same, ref, False))
+                empty = _version_coverage(same) == 0
+                kept = replace(ref, full_sheet=False) if empty else ref
+                picks.append(_Pick(record, ref, ext, name, same, kept, False))
                 continue
             if (
                 update is None
@@ -2129,7 +2132,7 @@ class DownloadManager:
                 "full_sheet": ref.full_sheet,
             }
             if measure:
-                coverage = _version_coverage(path)
+                coverage = _version_coverage(read_version(path.parent, path.name))
                 if coverage is not None:
                     flight["coverage"] = coverage
                 # a declared-full flight is not measured (D13): fully covered

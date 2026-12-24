@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Final
 
-from kartograf import _clock
+from kartograf import _clock, config
 from kartograf.download.arguments import require_bool, require_int, require_str
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message
@@ -97,7 +97,8 @@ def serve_gui(
     ``/``, the regulamin of a public GUI at ``/terms.html``, the settings of the
     page at ``/site.json`` and every route of ``kartograf server`` under ``/api/v1``,
     read only, until Ctrl+C or ``SIGTERM``. The record ``start`` on standard error
-    names the address; the page opens in a web browser unless ``no_browser``.
+    names the address; the page opens in a web browser unless ``no_browser``. A key
+    file of the server's clients is a warning first: no browser sends such a key.
 
     Parameters
     ----------
@@ -120,7 +121,8 @@ def serve_gui(
         (``option`` names it).
     ConfigError
         A setting of the page cannot be used: ``basemaps``, ``basemap_mirrors``,
-        ``basemap_extra`` (``option`` and ``value`` name it).
+        ``basemap_extra`` (``option`` and ``value`` name it), or the key file of
+        the server's clients.
     MissingDependencyError
         The extra ``gui`` (Starlette, uvicorn) is not installed.
     ConflictError
@@ -132,6 +134,10 @@ def serve_gui(
     from kartograf.gui.site import GuiSite
 
     site = GuiSite.from_config()
+    clients = config.client_keys()
+    if clients is not None and clients.source is not None:
+        file = clients.source.source
+        logger.warning("%s", message("gui.front_key", file=file))
     started = _clock.now()
     url = run_app(
         lambda settings, log: create_gui_app(settings, site, log=log),

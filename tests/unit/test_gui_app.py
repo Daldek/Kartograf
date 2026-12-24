@@ -339,6 +339,25 @@ def test_gui_site_refuses_basemaps_of_nogat_toml_that_are_no_list(nogat_toml):
     assert raised.value.option == "[nogat] basemaps"
 
 
+def test_serve_gui_warns_of_a_key_file_no_browser_can_answer(
+    nogat_toml, user_environment, monkeypatch, caplog
+):
+    nogat_toml("")
+    monkeypatch.setattr(kartograf.gui, "run_app", lambda *_, **__: "http://localhost/")
+    serve_gui(no_browser=True)
+    without = list(caplog.messages)
+    file = user_environment / "config" / "keys" / "kartograf-front.key"
+    file.parent.mkdir(parents=True)
+    file.write_text(f"latarnik {'1a' * 32}\n", encoding="utf-8")
+    file.chmod(0o600)
+
+    serve_gui(no_browser=True)
+
+    assert without == []
+    (warning,) = caplog.messages
+    assert "keys/kartograf-front.key" in warning and "401" in warning
+
+
 def test_serve_gui_serves_the_page_until_a_signal_stops_it(
     tmp_path, nogat_toml, monkeypatch
 ):

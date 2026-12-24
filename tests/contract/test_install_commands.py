@@ -44,13 +44,11 @@ _JOINED = re.compile(r"[\"']\s*\n\s*f?[\"']")
 def problems(text: str) -> list[str]:
     """Return the install commands of ``text`` that do not name one exact version."""
     text = _JOINED.sub("", text)
-    found = [
+    return [
         text[match.start() : match.end() + 40].split("\n")[0]
         for pattern in (_BARE, _LOOSE)
         for match in pattern.finditer(text)
     ]
-    # Tuga is declared without a commit until it is published with one to pin.
-    return [line for line in found if not line.endswith("/Tuga.git")]
 
 
 def _text(path: Path) -> str:

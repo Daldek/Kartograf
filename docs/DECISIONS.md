@@ -2439,7 +2439,9 @@ sheets whose part in Poland has no cell in the file (M-34-74-C-c-2-4, N-33-138-A
 A downloaded NMT or NMPT grid that is nodata only is stored with `extra.campaign.full_sheet` `false`
 and `extra.coverage` `0.0`, gets no `full_sheet/` link and the `warning` `all_nodata`;
 `extra.source.full_sheet` keeps the declaration. Reading stops at the first height, so a sheet with
-data costs one chunk of 64 KiB. A border sheet with any height in Poland stays full. A sidecar
+data costs one chunk of 64 KiB. A border sheet with any height in Poland stays full. A later run
+that keeps the stored file reads the coverage `0.0` of its sidecar, not the index's declaration, so
+the link stays on the older flight with heights. A sidecar
 written before stays as it is (versions are immutable): delete the version and download it again.
 
 ---
