@@ -138,7 +138,13 @@ def test_a_plan_without_conflicts_passes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "marker", ["kartograf-store.json", "obserwator-store.json", "obserwator-data.json"]
+    "marker",
+    [
+        "kartograf-store.json",
+        "obserwator-store.json",
+        "obserwator-data.json",
+        "koga-store.json",
+    ],
 )
 def test_a_directory_that_is_or_lies_in_a_store_of_any_tool_is_refused(
     tmp_path, marker
