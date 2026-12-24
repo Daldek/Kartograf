@@ -272,6 +272,24 @@ def area(
     return tuple(replace(param, section=section) for param in params)
 
 
+def whole_country(description: Text | None = None) -> Param:
+    """``--whole-country`` of a download command (ADR-071).
+
+    Every download command has it. ``description`` says which products take it; without
+    one no product of the group does: the library refuses it (``unsupported``) and it is
+    no choice of the area (``one_of``).
+    """
+    return Param(
+        "whole_country",
+        "flag",
+        message("catalog.whole_country_refused_description")
+        if description is None
+        else description,
+        default=False,
+        section=SELECTION_TITLE,
+    )
+
+
 def target(files: Text, *, sheets: bool = False) -> tuple[Param, Param]:
     """``--output-dir`` and ``--root``: where a data command writes (DEV-19.1).
 

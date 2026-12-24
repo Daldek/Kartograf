@@ -460,6 +460,12 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": 1,
               "name": "--workers",
               "required": false,
@@ -1069,6 +1075,12 @@
               "name": "--vertical-crs",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": 4,
@@ -1772,6 +1784,12 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": 4,
               "name": "--workers",
               "required": false,
@@ -2257,6 +2275,12 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": 1,
               "name": "--workers",
               "required": false,
@@ -2447,6 +2471,12 @@
               "name": "--version",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": 1,
@@ -2912,6 +2942,12 @@
               "name": "--vertical-crs",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
             }
           ]
         },
@@ -3244,6 +3280,12 @@
               "name": "--version",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--whole-country",
+              "required": false,
+              "type": "boolean"
             }
           ]
         },

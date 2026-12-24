@@ -155,6 +155,7 @@ _DOWNLOAD_PARAMS = (
         accepts=_ACCEPTS,
         geometry=message("catalog_elevation.geometry_description"),
     ),
+    shared.whole_country(),
     Param(
         "resolution",
         "per_country",

@@ -131,7 +131,6 @@ def test_data250_whole_country(tmp_path, monkeypatch):
             ["--teryt", "12", "--year", "2023", "--format", "GML"],
             {"teryt": "12", "year": 2023, "format": "GML"},
         ),
-        ("bdoo", ["--whole-country"], {"whole_country": True}),
         ("data50", ["--whole-country"], {"whole_country": True}),
         ("data250", ["--teryt", "12"], {"teryt": "12"}),
         (

@@ -55,7 +55,6 @@ track; the ``layers`` of BDOO keep the files of the chosen classes of each
 package (``UnitPackageParams.class_pattern``).
 """
 
-import concurrent.futures
 import contextlib
 import functools
 import logging
@@ -69,6 +68,7 @@ from typing import Any
 
 import requests
 
+from kartograf.bounds import carried
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.config import resolve_root
@@ -163,7 +163,12 @@ from kartograf.download.versions import (
     list_versions,
     newest_version,
 )
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    NoCoverageError,
+    UnsupportedError,
+    ValidationError,
+)
 from kartograf.interrupt import run_parallel
 from kartograf.messages import message, reason
 from kartograf.notices import (
@@ -258,6 +263,8 @@ SIZE_TIMEOUT = 120
 VOLUME_FILES = 100
 VOLUME_BYTES = 10 * 10**9
 VOLUME_SAMPLE = 5
+# Parallel HEADs that ask the sizes of the packages of a whole country.
+SIZE_WORKERS = 8
 
 _TRACK: Track = "collection"
 # Land cover products are ``download_landcover``'s (ADR-042 D10, ADR-044).
@@ -883,6 +890,50 @@ def _selection_names(
         for kind, names in _SELECTION_ARGUMENTS.items()
         if kind in kinds
         for name in names
+    )
+
+
+def _require_whole_country(
+    descriptors: Mapping[str, SourceDescriptor], country: object
+) -> None:
+    """Refuse ``whole_country`` of a product without a national file (ADR-071).
+
+    Judged for the country of the request, or for every country of the product when the
+    request names none of them.
+
+    Raises
+    ------
+    UnsupportedError
+        No national file; the text names the selections the product offers.
+    """
+    shown = _shown_descriptors(descriptors, country)
+    if any(_candidates(d, "whole_country", None)[0] for d in shown):
+        return
+    texts = [
+        message(
+            "collections.selection_missing_available",
+            missing=_candidates(d, "whole_country", None)[1],
+            available=_available(d),
+        )
+        for d in shown
+    ]
+    raise UnsupportedError(
+        texts[0] if len(texts) == 1 else message("notices.joined", items=texts),
+        reason="no_whole_country",
+        option="whole_country",
+        options=_selection_names(descriptors, country),
+    )
+
+
+def whole_country_products(products: Sequence[str]) -> tuple[str, ...]:
+    """Return the ``products`` with a national file in one of their countries."""
+    return tuple(
+        product
+        for product in products
+        if any(
+            _candidates(d, "whole_country", None)[0]
+            for d in _descriptors(product).values()
+        )
     )
 
 
@@ -2099,6 +2150,7 @@ def _resolve(
             )
         return CollectionRequest(product, root, None, False, (part("CZ", "ku"),), ku=ku)
     if kind == "whole_country":
+        _require_whole_country(descriptors, country)
         if country not in (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS):
             # the countries of this product: hydro has CZ only, so no --country pl
             countries = tuple(
@@ -4349,6 +4401,113 @@ def _volume_error(
     )
 
 
+def _measured(
+    jobs: Sequence[UnitJob],
+    *,
+    workers: int,
+    cache: MetadataCache | None = None,
+    refresh: bool = False,
+    sessions: Callable[[], requests.Session] | None = None,
+) -> list[UnitJob]:
+    """Return the jobs with the size of each file asked (`_sized`), in their order."""
+    size = functools.partial(_sized, cache=cache, refresh=refresh, sessions=sessions)
+    if workers > 1 and len(jobs) > 1:
+        return run_parallel(carried(size), jobs, workers=workers)
+    return [size(job) for job in jobs]
+
+
+def announce_country(
+    product: str,
+    jobs: list[UnitJob],
+    *,
+    update: UpdateMode | None,
+    planned: set[_SLOT_KEY] | None,
+    sink: NoticeSink,
+    growth: float,
+    at_most: bool = False,
+    target: Path | None = None,
+    sessions: Callable[[], requests.Session] | None = None,
+) -> list[UnitJob]:
+    """Announce a whole country made of unit packages (ADR-071).
+
+    The packages the request would transfer (``_transfers``) have no limit of number
+    or size: each is asked for its size (``HEAD``) and one ``WHOLE_COUNTRY_SIZE``
+    warning gives their number, their bytes and the disk space of the files.
+    ``growth``: the bytes of the files written per byte of the packages; ``at_most``:
+    that is an upper bound (only chosen layers are kept). The jobs are returned with
+    the sizes asked. ``target``: the directory a run writes into, whose free space is
+    compared with the need before the first transfer; ``None``: a plan. A package
+    without a known size counts as the mean of the others.
+
+    Raises
+    ------
+    ValidationError
+        Less free space at ``target`` than the files need (not with ``at_most``).
+    """
+    todo = _transfers(jobs, update, planned)
+    if not todo:
+        return jobs
+    sized = _measured(todo, workers=SIZE_WORKERS, sessions=sessions)
+    by_key = {job.key: job for job in sized}
+    jobs = [by_key.get(job.key, job) for job in jobs]
+    known = [job.size for job in sized if job.size is not None]
+    count = len(todo)
+    if not known:
+        sink.emit(
+            "warning",
+            WHOLE_COUNTRY_SIZE,
+            message(
+                "collections.country_packages",
+                product=product,
+                count=count,
+                size=message("notices.size_unknown"),
+            ),
+        )
+        return jobs
+    total = sum(known)
+    need = round(total * count / len(known) * growth)
+    size = (
+        message("collections.size_total_head", bytes_text=_bytes_text(total))
+        if len(known) == count
+        else message(
+            "collections.size_at_least",
+            bytes_text=_bytes_text(total),
+            known=len(known),
+            count=count,
+        )
+    )
+    sink.emit(
+        "warning",
+        WHOLE_COUNTRY_SIZE,
+        message(
+            "collections.country_packages_disk_at_most"
+            if at_most
+            else "collections.country_packages_disk",
+            product=product,
+            count=count,
+            size=size,
+            disk=_bytes_text(need),
+        ),
+    )
+    if target is None or at_most:
+        return jobs
+    probe = target
+    while not probe.exists():
+        probe = probe.parent
+    free = shutil.disk_usage(probe).free
+    if free < need:
+        raise ValidationError(
+            message(
+                "collections.country_disk_space_low",
+                product=product,
+                disk=_bytes_text(need),
+                free=_bytes_text(free),
+                probe=probe,
+            )
+        )
+    return jobs
+
+
 def within_volume(
     product: str,
     units: Sequence[str],
@@ -4384,14 +4543,13 @@ def within_volume(
     if not count:
         return jobs
     asked = todo if count <= VOLUME_FILES else _spread(todo, VOLUME_SAMPLE)
-    size = functools.partial(
-        _sized, cache=cache, refresh=update == "upgrade", sessions=sessions
+    sized = _measured(
+        asked,
+        workers=workers,
+        cache=cache,
+        refresh=update == "upgrade",
+        sessions=sessions,
     )
-    if workers > 1 and len(asked) > 1:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-            sized = list(pool.map(size, asked))
-    else:
-        sized = [size(job) for job in asked]
     known = [job.size for job in sized if job.size is not None]
     total: int | None = None
     if known:

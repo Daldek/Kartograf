@@ -3,9 +3,10 @@
 // and a pasted line read by `commands parse`. The first version offers `elevation download`
 // (NMT, NMPT, LAZ) and `imagery download` (the orthophoto), the plan's question 3: the page
 // narrows their `product` to those, hides the options a person cannot give here (`check` and
-// `plan`, which the page drives, and the input file `geometry` with its `layer`, which the
-// server refuses) and fills each product's usual choices (Poland, the 1992 sheets, 1 m,
-// EVRF2007), which the person may change. Every other option comes from the catalog.
+// `plan`, which the page drives, the input file `geometry` with its `layer`, which the
+// server refuses, and `whole_country`, which no product of these commands takes) and fills
+// each product's usual choices (Poland, the 1992 sheets, 1 m, EVRF2007), which the person
+// may change. Every other option comes from the catalog.
 
 import { formTexts, lang, t } from "./i18n.js";
 
@@ -25,7 +26,7 @@ export const COMMANDS = {
   },
 };
 /** The options the form does not show. */
-const HIDDEN = ["check", "plan", "geometry", "layer"];
+const HIDDEN = ["check", "plan", "geometry", "layer", "whole_country"];
 /** The options a call keeps when the person picks the other command: the area, the target. */
 const KEPT = ["country", "sheet", "bbox", "bbox_crs", "output_dir", "root"];
 

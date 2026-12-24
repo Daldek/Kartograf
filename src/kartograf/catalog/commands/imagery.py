@@ -132,6 +132,7 @@ _DOWNLOAD_PARAMS = (
         accepts=_ACCEPTS,
         geometry=message("catalog_imagery.geometry_description"),
     ),
+    shared.whole_country(),
     Param(
         "direction",
         "str_list",

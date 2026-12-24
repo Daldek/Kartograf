@@ -15,7 +15,7 @@ from kartograf import calculate_hsg, check_soil, download_landcover, download_so
 from kartograf.core.bbox import BBox
 from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import exit_code_of
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
 from kartograf.notices import Notice
 from kartograf.providers.corine import CorineProvider
@@ -117,6 +117,34 @@ def test_bdot_area_of_powiats_one_failing(tmp_path):
     _same(run, result.notices, result.ok)
     assert not result.ok and [f.unit for f in result.failed] == ["0224"]
     assert f"Error: 0224: {result.failed[0].error}" in run.cli_stderr
+
+
+def test_bdot_whole_country_one_failing(tmp_path, monkeypatch):
+    """Every county of PRG, its size announced; the failed one makes it partial."""
+    monkeypatch.setattr(
+        "kartograf.download.collections._head_length", lambda session, url: 1000
+    )
+    download, teryts = _bdot(["0208", "0224", "0261"], FakePackages(fail={"0224"}))
+    with download, teryts:
+        run = _landcover(tmp_path, "bdot10k", ["--whole-country"], whole_country=True)
+    result = run.api_result
+    _same(run, result.notices, result.ok)
+    assert run.cli_code == 10 and [f.unit for f in result.failed] == ["0224"]
+    assert "whole_country_size" in {n.code for n in result.notices}
+
+
+@pytest.mark.parametrize(
+    ("source", "options"),
+    [("corine", {}), ("soilgrids", CLAY)],
+)
+def test_whole_country_refusal_matches_cli_and_api(tmp_path, source, options):
+    flags = CLAY_ARGS if options else []
+    run = _landcover(
+        tmp_path, source, ["--whole-country", *flags], whole_country=True, **options
+    )
+    assert run.cli_code == 15 and isinstance(run.api_error, UnsupportedError)
+    assert run.cli_text == f"{error_line(run.api_error)}\n"
+    assert not run.cli_store.exists() and not run.api_store.exists()
 
 
 def test_bdot_year_archive(tmp_path):

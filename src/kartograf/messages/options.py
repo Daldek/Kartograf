@@ -480,6 +480,12 @@ MESSAGES = {
         "--direction {value!r}: nieznana wartość - dostępne: {codes} (północ, wschód, "
         "południe, zachód)",
     ),
+    "no_whole_country": Text(
+        "--whole-country: {product} is not offered for a whole country; give one of "
+        "{areas:join}",
+        "--whole-country: {product} nie jest dostępne dla całego kraju; podaj jedno z "
+        "{areas:join}",
+    ),
     "campaign_opt_with_cutout": Text(
         "{flag} does not work with --cutout - a cutout from GUGiK WCS uses the "
         "server's flight composition (no year selection); for the data year, download "

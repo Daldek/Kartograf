@@ -24,7 +24,7 @@ from kartograf.catalog.spec import (
 )
 from kartograf.cli._parser import create_parser
 from kartograf.data_commands import DATA_COMMANDS
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 
 # =============================================================================
 # example_for: the example of an error hint (spec 6.3, part (b))
@@ -627,7 +627,8 @@ def test_constraint_violations_raise_validation_error_naming_the_option(
 ):
     """A call derived from an example that breaks one declared constraint is
     refused by ``validate`` without network, and the error names an option of
-    the constraint that the edit touched; the call before the edit passes."""
+    the constraint that the edit touched; the call before the edit passes. A
+    product that is not offered for a whole country is ``unsupported`` (ADR-071)."""
     data_command = DATA_COMMANDS[command.id]
 
     def validate(call: _Call) -> None:
@@ -636,6 +637,11 @@ def test_constraint_violations_raise_validation_error_naming_the_option(
         )
 
     validate(base)
+    if (constraint.type, constraint.param) == ("applies_to", "whole_country"):
+        with pytest.raises(UnsupportedError) as refused:
+            validate(violation)
+        assert refused.value.option == "whole_country"
+        return
     with pytest.raises(ValidationError) as error:
         validate(violation)
 

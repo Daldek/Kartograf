@@ -870,6 +870,32 @@ CLMS credentials downloads a PNG preview (section 6). BDOT10k layers,
 SoilGrids parameters and CORINE years: [PRD 3.5](PRD.md#35-feature-bdot10k-land-cover---gugik)–3.7. ZABAGED, Data50 and Data250
 (`--product zabaged|data50|data250`, CZ: an area or a national file): section 1.9.
 
+**BDOT10k of the whole of Poland.** `--whole-country` instead of an area downloads the package of every
+county of PRG, one after another or `--workers` at a time. The limit of 100 files and 10 GB (section 1.8) does
+not hold for it; the free disk space does.
+
+```bash
+# First the plan: the counties, their number, the bytes to download and the disk space (one HEAD per package)
+kartograf landcover download --product bdot10k --whole-country --check --root ~/kartograf-data
+#   Info: bdot10k: powiaty obszaru wg PRG (380): 0201, 0202, ... i 370 innych
+#   Warning: bdot10k: caly kraj: 380 paczek do pobrania, razem ok. 18,2 GB wg HEAD; pliki zajma ok. 54,5 GB na dysku
+kartograf landcover download --product bdot10k --whole-country --workers 4 --root ~/kartograf-data
+#   landcover/pl_bdot10k_gpkg/teryt/0201.gpkg: nowa wersja ...
+```
+
+- **Resuming.** After an interruption (Ctrl+C) or a failure run the same command again: it downloads only the
+  counties without a local version, and over a complete store it downloads nothing. Each county is an entry of
+  `items` in the `--json` envelope; when some fail the status is `partial` (exit code 10). `--force` downloads every
+  county again. A plain write (`--output-dir`) cannot be resumed: its files already exist, which is a `conflict`.
+- **Disk space.** Before the first transfer the free space of the target is compared with what the missing files
+  need; too little is an `Error:` (code 2) and nothing is downloaded. A GeoPackage is counted as three times its
+  package (measured on all 380), an SHP or archive package as its own size, and `--keep-raw` adds the package. With
+  `--layers` the size is an upper bound: it is told, not enforced. Merging a county also takes up to about 2 GB of
+  the system's temporary directory (`TMPDIR`) for each worker.
+- **Files.** They are the ones `--teryt` writes, one per county, with the same options (`--format`, `--layers`,
+  `--keep-raw`, `--year` with `--format GML|SHP`); a county already downloaded by TERYT or by an area is reused. The
+  sidecar has `extra.parent_request` `{"whole_country": true, "countries": ["PL"]}`.
+
 **BDOO.** `--product bdoo` downloads the GUGiK general geographic objects database
 (1:250 000) as GUGiK publishes it: a voivodeship GML package per
 vintage (`--year` required; vintages 2014 and 2016–2020 do not exist — `Error:`
@@ -1335,7 +1361,7 @@ map, `--product map`; RCN prices, `--product prices`)
 and `models3d` (3D building models, `--product buildings`)
 share a common shape ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)): exactly one choice — `--teryt` (unit
 package), an `--bbox`/`--sheet`/`--geometry` area (with `--country`) or
-`--whole-country` (national file; `boundaries` only) — and the modes
+`--whole-country` (the whole country, below) — and the modes
 `--check`/`--upgrade`/`--force`/`--plan`, `--workers` and `-q` as
 in the other groups. Each group has only its own content flags (`--level`
 and `--format` in `boundaries`, `--format` and `--ku` in `cadastre`,
@@ -1347,6 +1373,20 @@ of this chapter are also there; the PL products of that group, the water managem
 the catchments of CAMELS-PL, are in sections 1.13 and 1.14). The archive of BDOT10k annual editions is in the group
 `landcover` (`--year`). 3D mesh and tree models (`models3d`) and control networks
 and quasi-geoids (group `geodesy`) are described in section 1.11.
+
+**`--whole-country`** is an option of every `download` command and means one thing: the whole country instead of an
+area. A product that is not offered for a whole country refuses it before any request with `unsupported` (exit code
+15, `details.reason` `no_whole_country`); the message and `details.options` name what to give instead.
+
+| Command | Products with `--whole-country` | What it downloads |
+|---|---|---|
+| `landcover download` | `bdot10k` | the package of every county (section 1.5) |
+| `landcover download` | `zabaged`, `data50`, `data250` | the national file; needs `--horizontal-crs` |
+| `boundaries download` | `admin`, `addresses`, `special` | the national file of `--country`; `addresses` and `special` need `--format` |
+| `names download` | `geographic`, `world` | the national files; need `--format` |
+| `hydro download` | `network`, `pgw`, `camels` | the national file or, `camels`, the files of a release |
+| `geodesy download` | `geoid` | the national quasi-geoid model |
+| `elevation`, `imagery`, `soil`, `cadastre`, `models3d`, `maps` and `sea download` | none | `unsupported` |
 
 The state territories of Estonia, Finland, Lithuania, Latvia and Slovakia are
 available as their registers' national files only, with
@@ -1537,7 +1577,8 @@ an estimate from 5 files) and what to do — narrow the area, choose a unit
 --plan PLIK`, edit the file, then `--upgrade --plan PLIK`). Only
 files to be downloaded count: versions already local do not (with `--force` — all).
 Choosing a unit (`--teryt`, `--ku`) and `--whole-country` have no limit —
-the size of a large file appears as a `Warning:` before the transfer. The limit
+the size of a large file appears as a `Warning:` before the transfer; `--whole-country` of
+BDOT10k, many packages in one command, is checked against the free disk space (section 1.5). The limit
 applies to all collections, also ZABAGED, BDOO, Data50 and Data250
 in `landcover`, the BDOT10k area (county packages, current and from the archive) and
 NMT 100 m (voivodeship files of the area).
@@ -4113,7 +4154,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `calculation_error` | `transform_failed` | `TransformError` | 13 | coordinate transformation failed (for example an infinite result) |
 | `unsupported` | `transform_unavailable` | `TransformUnavailableError` | 15 | no safe operation for the pair of coordinate systems |
 | `unsupported` | `command_not_rebuildable` | `CommandNotRebuildableError` | 15 | command_for_file: no command selects the stored file again (details.family; details.field names a missing sidecar field): a land cover, soil or collection file chosen by an area, soil hsg, a reprojected PL cutout |
-| `unsupported` | - | `UnsupportedError` | 15 | script generate cannot write the script asked for (reasons: development_version, a Kartograf script of a development version, which no released tag pins; no_direct_files, a direct script of a plan none of whose files a URL serves, details.files naming each with its reason) |
+| `unsupported` | - | `UnsupportedError` | 15 | script generate cannot write the script asked for (reasons: development_version, a Kartograf script of a development version, which no released tag pins; no_direct_files, a direct script of a plan none of whose files a URL serves, details.files naming each with its reason), or the product of a download is not offered for whole_country (no_whole_country; details.options names the areas and units it takes) |
 | `io_error` | - | `OSError` | 9 | directory or file unavailable: missing, permissions, no space, disconnected share |
 | `cancelled` | - | `KeyboardInterrupt` | 130 | cancelled by the user (Ctrl-C); versions are committed atomically, so units unfinished at the interrupt (also those queued with --workers > 1) do not exist and no half-written file is left |
 | `terminated` | - | `Terminated` | 143 | terminated by SIGTERM (timeout, docker stop, kill): cleanup as after Ctrl-C |
@@ -4569,7 +4610,7 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 <!-- generated: mcp-instructions from kartograf.mcp_server by scripts/generate_docs.py; do not edit -->
 ```text
 Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability. Read the store: kartograf_store_overview, kartograf_store_entries, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
-Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, path) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in bbox_crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt, ku or whole_country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
+Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, path) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in bbox_crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt or ku, and whole_country is unsupported where a product is not offered for a whole country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. update omitted fetches what is missing, update=upgrade fetches newer content when the source signals it (store only), update=force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with update=upgrade and plan.
 This server does not write: a command that writes only plans (check is true; update, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
 Results. A result is the envelope kartograf-result/1: status (ok, partial, failed), result (the document of the command), items (one per unit; a failed one has code and reason) and notices. partial and failed are results (isError false): read items. An error (isError true) is kartograf-error/1 with code, message, hint and details; details.option names the argument to fix. forbidden is a path outside --allow-dir or a write on a server that only plans.

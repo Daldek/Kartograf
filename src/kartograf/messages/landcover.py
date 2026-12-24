@@ -77,8 +77,10 @@ MESSAGES = {
         "--geometry albo --whole-country",
     ),
     "bdot10k_one_selection": Text(
-        "Give exactly one selection for --product bdot10k: {selection_choices}",
-        "Podaj dokładnie jeden wybór dla --product bdot10k: {selection_choices}",
+        "Give exactly one selection for --product bdot10k: {selection_choices}, "
+        "--whole-country (the packages of every county)",
+        "Podaj dokładnie jeden wybór dla --product bdot10k: {selection_choices}, "
+        "--whole-country (paczki wszystkich powiatów)",
     ),
     "where_corine": Text(" for --product corine", " dla --product corine"),
     "one_area_selection": Text(

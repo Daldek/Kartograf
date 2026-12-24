@@ -181,6 +181,11 @@ MESSAGES = {
         "The sources of the {group} group",
         "Źródła grupy {group}",
     ),
+    "whole_country_refused_description": Text(
+        "Refused (`unsupported`): no product here is offered for a whole country.",
+        "Cały kraj zamiast obszaru: żaden produkt tej komendy nie jest dla niego "
+        "dostępny (błąd unsupported); podaj obszar",
+    ),
     # ``catalog.commands._collection``: the collection groups.
     "collection_country_description": Text(
         "Country of the source; required with bbox or geometry{whole}. auto splits "
@@ -243,6 +248,10 @@ MESSAGES = {
     "rule_collection_whole_country": Text(
         "--whole-country needs {countries:join( or )}",
         "--whole-country wymaga {countries:join( albo )}",
+    ),
+    "rule_collection_whole_country_products": Text(
+        "--whole-country applies only to --product {products:join( or )}",
+        "--whole-country dotyczy tylko --product {products:join( albo )}",
     ),
     # The titles of the sections of ``--help``.
     "section_result": Text("Result", "Wynik"),

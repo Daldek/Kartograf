@@ -106,13 +106,7 @@ _DOWNLOAD_PARAMS = (
         sheet=message("catalog_landcover.sheet_description", sheet=SHEET_AREA_HELP),
         accepts=PL_SHEETS,
     ),
-    Param(
-        "whole_country",
-        "flag",
-        message("catalog_landcover.whole_country_description"),
-        default=False,
-        section=SELECTION_TITLE,
-    ),
+    shared.whole_country(message("catalog_landcover.whole_country_description")),
     Param(
         "year",
         "int",
@@ -170,6 +164,9 @@ _DOWNLOAD_PARAMS = (
     replace(shared.JSON, section=OUTPUT_TITLE),
 )
 
+# The products whose national file is published in several CRSs.
+_NATIONAL_FILE_PRODUCTS = ["zabaged", "data50", "data250"]
+
 _DOWNLOAD_CONSTRAINTS = (
     Constraint(
         "one_of",
@@ -177,10 +174,11 @@ _DOWNLOAD_CONSTRAINTS = (
         message("catalog_landcover.rule_give_exactly_one_area_teryt_sheet_bbox"),
     ),
     Constraint(
-        "requires",
-        ("horizontal_crs",),
+        "required_when",
+        (),
         message("catalog_landcover.rule_whole_country_needs_horizontal_crs"),
-        "whole_country",
+        "horizontal_crs",
+        {"whole_country": True, "product": _NATIONAL_FILE_PRODUCTS},
     ),
     Constraint(
         "applies_to",
@@ -192,9 +190,9 @@ _DOWNLOAD_CONSTRAINTS = (
     Constraint(
         "applies_to",
         (),
-        message("catalog_landcover.rule_whole_country_applies_only_zabaged_data50"),
+        message("catalog_landcover.rule_whole_country_products"),
         "whole_country",
-        {"product": ["zabaged", "data50", "data250"]},
+        {"product": ["bdot10k", *_NATIONAL_FILE_PRODUCTS]},
     ),
     *shared.target_constraints(),
 )
@@ -218,6 +216,11 @@ COMMANDS = (
             Example(
                 {"product": "bdot10k", "teryt": "1465"},
                 title=message("catalog_landcover.example_bdot10k_county_package"),
+            ),
+            Example(
+                {"product": "bdot10k", "whole_country": True},
+                title=message("catalog_landcover.example_bdot10k_whole_country"),
+                run={"workers": 4},
             ),
             Example(
                 {"product": "bdoo", "teryt": "12", "year": 2023},

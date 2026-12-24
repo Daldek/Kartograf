@@ -381,6 +381,13 @@
           "type": "string"
         },
         {
+          "applies_to": {
+            "product": [
+              "admin",
+              "addresses",
+              "special"
+            ]
+          },
           "default": false,
           "description": "National file of one country (needs `country`: pl, cz, or for `admin` also ee, fi, lt, lv or sk; `addresses` and `special` also need `format`). The size is in a notice before the download. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
           "name": "whole_country",
@@ -1051,6 +1058,13 @@
           "name": "layer",
           "required": false,
           "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
         },
         {
           "description": "Format of a CZ cadastral-area package (required for `product=map` CZ): SHP, DXF, DGN or VFK.",
@@ -2538,6 +2552,13 @@
           "type": "string"
         },
         {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
+        },
+        {
           "description": "Grid resolution label such as `1m`; required where the product offers a choice. One value applies to every country of the task, or give {\"pl\": \"1m\", \"cz\": \"2m\"}. Choices per source: `elevation list-sources`. Not used for LAZ and contours.",
           "enum": [
             {
@@ -3228,6 +3249,11 @@
           "type": "string"
         },
         {
+          "applies_to": {
+            "product": [
+              "geoid"
+            ]
+          },
           "default": false,
           "description": "The national quasi-geoid model (`product=geoid`; needs `country` pl or cz). The size is in a notice before the download. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `whole_country`.",
           "name": "whole_country",
@@ -4306,6 +4332,13 @@
           "type": "string"
         },
         {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
+        },
+        {
           "applies_to": {
             "product": [
               "oblique-orto"
@@ -4656,7 +4689,7 @@
     },
     {
       "check": "landcover download",
-      "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`): BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).",
+      "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`) or for the `whole_country`: BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -4696,6 +4729,28 @@
             "schema": "kartograf-download/1"
           },
           "title": "BDOT10k: a county package"
+        },
+        {
+          "call": "kartograf landcover download --product bdot10k --whole-country --root ./data -w 4",
+          "result": {
+            "failed": [],
+            "files": [
+              {
+                "country": "PL",
+                "label": "2022-05-10_83233",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "sha256": "10be475e6b5c43d5...",
+                "size_bytes": 4096,
+                "status": "new",
+                "unit": "N-34-130-D-d-2-4"
+              }
+            ],
+            "mode": "store",
+            "ok": true,
+            "root": "/srv/data",
+            "schema": "kartograf-download/1"
+          },
+          "title": "BDOT10k of Poland: the packages of all counties"
         },
         {
           "call": "kartograf landcover download --product bdoo --teryt 12 --year 2023 --root ./data",
@@ -4771,7 +4826,7 @@
       "function": "download_landcover",
       "i18n": {
         "pl": {
-          "description": "Pobierz dane wybranego produktu (--product) dla jednego obszaru: --teryt, --sheet, --bbox albo --geometry. BDOT10k obszaru = paczki każdego powiatu, który obszar przecina (PRG); z --year paczki z archiwum roczników BDOT10k (GML albo SHP, zapis 1:1). BDOO (--year wymagany): oryginalna paczka GML województwa (--teryt 2 cyfry; obszar = paczki województw, które przecina, wg PRG); --layers zostawia pliki wybranych klas. ZABAGED, Data50 i Data250 (CZ): obszar (--bbox/--geometry) = jeden GeoPackage warstw usługi w EPSG:5514 (ZABAGED: pokrycie terenu i wody, Data50/Data250: wszystkie warstwy obiektowe; nazwy CUZK, bez przeliczenia na kody BDOT10k; lista: landcover list-layers), --whole-country = plik krajowy z feedu ATOM CUZK (ZABAGED: GPKG, Data50/Data250: SHP; zapis 1:1). --output-dir zapisuje zwykłe pliki, nie magazyn.",
+          "description": "Pobierz dane wybranego produktu (--product) dla jednego obszaru: --teryt, --sheet, --bbox albo --geometry. BDOT10k obszaru = paczki każdego powiatu, który obszar przecina (PRG); z --year paczki z archiwum roczników BDOT10k (GML albo SHP, zapis 1:1), a z --whole-country paczki wszystkich powiatów. BDOO (--year wymagany): oryginalna paczka GML województwa (--teryt 2 cyfry; obszar = paczki województw, które przecina, wg PRG); --layers zostawia pliki wybranych klas. ZABAGED, Data50 i Data250 (CZ): obszar (--bbox/--geometry) = jeden GeoPackage warstw usługi w EPSG:5514 (ZABAGED: pokrycie terenu i wody, Data50/Data250: wszystkie warstwy obiektowe; nazwy CUZK, bez przeliczenia na kody BDOT10k; lista: landcover list-layers), --whole-country = plik krajowy z feedu ATOM CUZK (ZABAGED: GPKG, Data50/Data250: SHP; zapis 1:1). --output-dir zapisuje zwykłe pliki, nie magazyn.",
           "rules": [
             "`year` jest wymagany dla CORINE i BDOO."
           ],
@@ -4918,19 +4973,17 @@
         {
           "applies_to": {
             "product": [
+              "bdot10k",
               "zabaged",
               "data50",
               "data250"
             ]
           },
           "default": false,
-          "description": "ZABAGED, Data50 and Data250 only: the national file instead of an area (a ZIP as published: ZABAGED GeoPackage of the whole base, several GB; Data50 and Data250 Shapefile, 230-760 MB; needs `horizontal_crs`). The size is in a notice before the download. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
+          "description": "BDOT10k: the packages of all counties (about 380, 18 GB); run again, it fetches only the missing ones. ZABAGED, Data50 and Data250: the national ZIP (0.2-6 GB; needs `horizontal_crs`). A notice gives the size first. BDOO and CORINE refuse it (`unsupported`). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
           "name": "whole_country",
           "one_of": "area",
           "required": false,
-          "requires": [
-            "horizontal_crs"
-          ],
           "type": "boolean"
         },
         {
@@ -4992,6 +5045,14 @@
           ],
           "name": "horizontal_crs",
           "required": false,
+          "required_when": {
+            "product": [
+              "zabaged",
+              "data50",
+              "data250"
+            ],
+            "whole_country": true
+          },
           "type": "string"
         },
         {
@@ -5043,7 +5104,7 @@
         },
         {
           "default": 1,
-          "description": "BDOT10k or BDOO area only (several counties or voivodeships): parallel transfers, default 1.",
+          "description": "BDOT10k or BDOO of several counties or voivodeships: parallel transfers, default 1.",
           "min": 1,
           "name": "workers",
           "required": false,
@@ -5491,6 +5552,13 @@
           "name": "layer",
           "required": false,
           "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
         },
         {
           "description": "Map scale (required): `topographic` PL 1:10000 to 1:100000, CZ 1:5000 to 1:250000.",
@@ -5951,6 +6019,13 @@
           "name": "layer",
           "required": false,
           "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
         },
         {
           "description": "Level of detail of the packages; required when the product has several (buildings: 1 or 2; trees: 1), may be omitted for the only one.",
@@ -7255,6 +7330,13 @@
           "type": "string"
         },
         {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
+        },
+        {
           "description": "Vertical reference (required): LAT for a cutout, LAT or MSL (EMODnet's GTSM conversion, ASC) for a tile, LAT, MSL or HAT for the coastline.",
           "enum": [
             {
@@ -8105,6 +8187,13 @@
           "name": "layer",
           "required": false,
           "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+          "name": "whole_country",
+          "required": false,
+          "type": "boolean"
         },
         {
           "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `update` force) is a `conflict` and nothing is written. Store only: `update` upgrade and `plan`. Give at most one of `output_dir`, `root`.",

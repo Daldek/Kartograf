@@ -417,6 +417,7 @@ cover and hydrography classes:
 ```bash
 kartograf landcover download --product bdot10k --teryt 1465 --root ./data
 kartograf landcover download --product bdot10k --sheet N-34-130-D --root ./data
+kartograf landcover download --product bdot10k --whole-country --check --root ./data  # every county of Poland
 kartograf landcover list-layers --product bdot10k
 ```
 
@@ -2002,8 +2003,8 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
 - [ ] Assembling campaigns into a single surface
 - [ ] CZ cadastral map in VKM format (when CUZK extends the pilot)
 - [ ] MCP server HTTP transport, download cancellation (KC), download size estimate (KH)
-- [ ] BDOT10k of the whole of Poland in one command and `--whole-country` across groups
-      ([issue #5](https://github.com/Daldek/Kartograf/issues/5))
+- [x] BDOT10k of the whole of Poland in one command and `--whole-country` across groups
+      ([issue #5](https://github.com/Daldek/Kartograf/issues/5), [ADR-071](decisions/0071-a-whole-country-is-one-selection.md))
 - [ ] CORINE Land Cover 2024 from CLMS, which needs a CLMS account
 
 ### Version 1.0.0 — roadmap (order and rules: `docs/SCOPE.md` 3.3)

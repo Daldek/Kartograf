@@ -9,7 +9,7 @@ from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.download.collections import validate_collection_request
 from kartograf.download.data import download_data, validate_data_request
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
 
 SHEET = "N-34-130-D-d-2-4"
@@ -101,7 +101,7 @@ def test_missing_selection_names_only_the_selections_of_the_product(tmp_path):
 
 def test_survey_control_hint_names_the_network_of_each_selection(tmp_path):
     # UX-14: the hint listed --bbox/--sheet/--geometry twice, without --network
-    with pytest.raises(ValidationError) as error:
+    with pytest.raises(UnsupportedError) as error:
         validate_collection_request(
             product="control", root=tmp_path, country="pl",
             whole_country=True, network="horizontal",

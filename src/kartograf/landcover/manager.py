@@ -21,7 +21,8 @@ the download date (signal ``none``), the BDOT10k yearly archive (``year``)
 and BDOO by their year (ADR-042 D11, ADR-043), the national files of
 ZABAGED, Data50 and Data250 by the edition of their ATOM feed. Files outside
 the store: ``provider.download_by_*``. BDOT10k by an area covers every
-powiat of it (in parallel with ``workers``), BDOO every voivodeship of it.
+powiat of it (in parallel with ``workers``), BDOO every voivodeship of it;
+BDOT10k of the whole country is every powiat of PRG (ADR-071).
 The BDOT10k archive runs on the unit jobs of the collection orchestrator
 (``download.collections``), the sources without a provider class (ZABAGED,
 BDOO, Data50, Data250) on its requests - both on the plan track
@@ -53,6 +54,7 @@ from kartograf.download.arguments import (
 from kartograf.download.collections import (
     CollectionRequest,
     UnitJob,
+    announce_country,
     collection_classes,
     collection_layers,
     inspect_job,
@@ -97,6 +99,7 @@ from kartograf.download.options import (
     canonical_crs,
     canonical_format,
     check_layer,
+    refuse_whole_country,
     validate_request_bbox,
 )
 from kartograf.download.plan import (
@@ -152,7 +155,12 @@ from kartograf.sources.descriptor import (
     TransportKind,
     UnitPackageParams,
 )
-from kartograf.sources.registry import channel_signal, get_source, sources_for
+from kartograf.sources.registry import (
+    channel_signal,
+    get_country,
+    get_source,
+    sources_for,
+)
 from kartograf.sources.sidecar import emit_sidecar
 from kartograf.transport.unit_package import select_variant
 
@@ -192,6 +200,10 @@ _TERYT_PRODUCTS = message("landcover.teryt_products")
 # The area selections of a product without TERYT units (CORINE, SoilGrids).
 _AREA_CHOICES = message("landcover.area_choices")
 _AREA_ARGUMENTS = ("sheet", "bbox", "geometry")
+# Bytes of the GeoPackage merged from a BDOT10k package per byte of the package: the
+# 380 packages of December 2026 have 18.2 GB, their GeoPackages 54.4 GB (3.0; from
+# 1.9 to 4.1 in one powiat).
+_GPKG_GROWTH = 3.0
 
 # Options belonging to a different product are input errors; options not
 # belonging to any product are programming errors (e.g. removed output_path).
@@ -199,9 +211,10 @@ _AREA_ARGUMENTS = ("sheet", "bbox", "geometry")
 # release (required), CORINE ``year`` = the CORINE edition; BDOO ``layers`` =
 # the classes kept from each package; ``whole_country`` = the national file
 # of the ATOM feed of ZABAGED, Data50 or Data250 in the CRS
-# ``horizontal_crs``.
+# ``horizontal_crs``, or the packages of every powiat of BDOT10k; a product
+# without it refuses it as ``unsupported`` (``refuse_whole_country``).
 _PRODUCT_OPTIONS: dict[str, frozenset[str]] = {
-    "bdot10k": frozenset({"format", "layers", "keep_raw", "year"}),
+    "bdot10k": frozenset({"whole_country", "format", "layers", "keep_raw", "year"}),
     "bdoo": frozenset({"year", "layers"}),
     "corine": frozenset({"year"}),
     "soilgrids": frozenset({"property", "depth", "stat"}),
@@ -490,6 +503,12 @@ class _Job:
     @property
     def key(self) -> _SlotKey:
         return (self.slot.segment, self.slot.hierarchy, self.slot.name)
+
+    def with_size(self, size: int | None) -> "_Job":
+        """Return the job whose ``fetch`` has the bytes asked of its package."""
+        if size is None or self.fetch is None:
+            return self
+        return replace(self, fetch=replace(self.fetch, size_bytes=size))
 
     def version(self) -> VersionRef:
         """Label of a new version: the edition or the download date."""
@@ -812,13 +831,15 @@ class LandCoverManager:
         """
         Download the files of one request into the store, or as plain files.
 
-        Exactly one of ``teryt``, ``sheet``, ``bbox``, ``geometry`` (the
-        collection sources also ``whole_country``); ``options`` are the
+        Exactly one of ``teryt``, ``sheet``, ``bbox``, ``geometry`` (BDOT10k,
+        ZABAGED, Data50 and Data250 also ``whole_country``); ``options`` are the
         content choices of the source given (``None`` and ``False`` values
         left out): see ``download_landcover`` and ``download_soil``.
         BDOT10k by an area: the package of EVERY powiat intersecting it
         (PRG), one file ``teryt/<T>`` each, in TERYT order, with
-        ``extra.parent_request`` (``workers`` in parallel); BDOO by an area:
+        ``extra.parent_request`` (``workers`` in parallel); BDOT10k with
+        ``whole_country``: every powiat of PRG, without the volume limits, its
+        size announced and the free disk space checked first; BDOO by an area:
         the package of every voivodeship of it. A file that fails lands in
         ``failed`` (``UnitFailure`` of its unit), the other units still run.
         ``on_progress``: one ``DownloadProgress`` per unit of an area of
@@ -834,7 +855,9 @@ class LandCoverManager:
             a wrong type (``year="2018"``, ``layers="SWRS,PTWP"``; never
             converted), a plan of another store or without
             ``update="upgrade"``, an area over the volume limits of the
-            collection engines.
+            collection engines, too little disk space for ``whole_country``.
+        UnsupportedError
+            ``whole_country`` of BDOO, CORINE or SoilGrids.
         TypeError
             An option that belongs to no source (e.g. ``timeout``).
         NoCoverageError
@@ -960,7 +983,9 @@ class LandCoverManager:
         BDOT10k (also the archive of ``year``), BDOO, the CORINE preview and
         the areas of ZABAGED, Data50 and Data250 have no cheap signal
         (``unverifiable``/``missing``). BDOT10k and BDOO by an area ask PRG
-        for its units (every powiat or voivodeship is a position).
+        for its units (every powiat or voivodeship is a position), and BDOT10k
+        of the whole country also asks the size of every package to download
+        (``HEAD``; the notice ``WHOLE_COUNTRY_SIZE``).
         ``keep_raw`` adds the raw ZIP position of the same unit. The source
         is always asked: the metadata cache opened here is refreshed, never
         read (an instance ``MetadataCache`` too: its file, refreshing).
@@ -989,6 +1014,8 @@ class LandCoverManager:
                     else self._area_teryts(bbox, sheet, sink)[0]
                 )
                 archive = self._archive_jobs(teryts, options, parent=None)
+                if options.get("whole_country"):
+                    archive = self._announce(archive, options, None, None, sink)
                 plan = new_plan(
                     self._root, [self._inspect_archive(job) for job in archive]
                 )
@@ -997,7 +1024,17 @@ class LandCoverManager:
                 jobs = self._jobs(teryt=teryt, kwargs=options)
             elif isinstance(self._provider, Bdot10kProvider):
                 teryts, _ = self._area_teryts(bbox, sheet, sink)
-                jobs = [j for t in teryts for j in self._jobs(teryt=t, kwargs=options)]
+                groups = {t: self._jobs(teryt=t, kwargs=options) for t in teryts}
+                sizes: dict[str, int | None] = {}
+                if options.get("whole_country"):
+                    packages = self._packages(groups, options, None, None)
+                    sized = self._announce(packages, options, None, None, sink)
+                    sizes = {package.unit: package.size for package in sized}
+                jobs = [
+                    job.with_size(sizes.get(job.unit))
+                    for group in groups.values()
+                    for job in group
+                ]
             else:
                 jobs, _ = self._area_jobs(bbox=bbox, sheet=sheet, kwargs=options)
             plan = new_plan(self._root, [self._inspect(job) for job in jobs])
@@ -1049,7 +1086,8 @@ class LandCoverManager:
         if bbox is not None:  # the CLI parses --bbox first: the same first error
             bbox = validate_request_bbox(bbox)
         self._check_options(options)
-        return self._selection(teryt, sheet, bbox, geometry, layer, sink)
+        whole = bool(options.get("whole_country"))
+        return self._selection(teryt, sheet, bbox, geometry, layer, whole, sink)
 
     def _collection_request(
         self,
@@ -1075,6 +1113,12 @@ class LandCoverManager:
         if unknown:
             raise TypeError(
                 f"{source}: unknown options {unknown} (allowed: {sorted(allowed)})"
+            )
+        if "whole_country" not in allowed:  # BDOO: a voivodeship or an area
+            refuse_whole_country(
+                options.get("whole_country", False),
+                source,
+                ("teryt", *_AREA_ARGUMENTS),
             )
         for name, value in options.items():
             if name not in allowed and value is not None:
@@ -1159,7 +1203,8 @@ class LandCoverManager:
     ) -> tuple[list[_PowiatOutcome], tuple[PlanItem, ...]]:
         """Process the BDOT10k packages of EVERY powiat of an area (PRG).
 
-        They come in TERYT order, after the volume check (``_bdot_volume``).
+        They come in TERYT order, after the volume check (``_bdot_volume``); those of
+        the whole country after the check of the disk space (``_announce``).
         """
         teryts, parent = self._area_teryts(bbox, sheet, sink)
         jobs = {t: self._jobs(teryt=t, kwargs=options) for t in teryts}
@@ -1169,7 +1214,11 @@ class LandCoverManager:
             update,
             plan,
         )
-        self._bdot_volume(jobs, options.get("format", "GPKG"), update, planned, workers)
+        packages = self._packages(jobs, options, update, planned)
+        if options.get("whole_country"):
+            self._announce(packages, options, update, planned, sink, run=True)
+        else:
+            self._bdot_volume(packages, update, planned, workers)
 
         def one(teryt: str, started: Callable[[], None] | None) -> _PowiatOutcome:
             return self._unit(
@@ -1187,28 +1236,18 @@ class LandCoverManager:
 
         return _each_powiat(teryts, one, workers, on_progress), stale
 
-    def _bdot_volume(
+    def _packages(
         self,
         groups: dict[str, list[_Job]],
-        fmt: str,
+        options: dict[str, Any],
         update: UpdateMode | None,
         planned: set[_SlotKey] | None,
-        workers: int,
-    ) -> None:
-        """Check the volume limits of an area of BDOT10k powiat packages.
-
-        The rule and the refusal are the same as for the collections (``within_volume``:
-        more than ``VOLUME_FILES`` packages to download or more than ``VOLUME_BYTES`` by
-        ``HEAD``), before the first transfer.
+    ) -> list[UnitJob]:
+        """Return the BDOT10k packages the files of ``groups`` would transfer.
 
         A powiat is counted once, however many of its files (the GPKG and the
         raw ZIP of ``keep_raw``) the package makes: the package is downloaded
         once.
-
-        Raises
-        ------
-        ValidationError
-            The area is over the limits.
         """
         provider = self._provider
         assert isinstance(provider, Bdot10kProvider)
@@ -1228,9 +1267,67 @@ class LandCoverManager:
                         unit=teryt,
                         slot=due[0].slot,
                         request=due[0].selection,
-                        url=provider.package_url(teryt, fmt),
+                        url=provider.package_url(teryt, options.get("format", "GPKG")),
                     )
                 )
+        return packages
+
+    def _announce(
+        self,
+        jobs: list[UnitJob],
+        options: dict[str, Any],
+        update: UpdateMode | None,
+        planned: set[_SlotKey] | None,
+        sink: NoticeSink,
+        *,
+        run: bool = False,
+    ) -> list[UnitJob]:
+        """Announce the packages of the whole country, with the disk space they need.
+
+        ``announce_country``; ``run``: the free space is checked before the first
+        transfer. A package stored as published (SHP, the archive) takes its own size,
+        a GeoPackage ``_GPKG_GROWTH`` times as much, ``keep_raw`` the package too.
+        """
+        provider = self._provider
+        assert isinstance(provider, Bdot10kProvider)
+        packed = options.get("format", "GPKG") != "GPKG"
+        target: Path | None = None
+        if run:
+            plain = plain_of(self._root)
+            target = self._root if plain is None else plain.directory
+        return announce_country(
+            get_source(self._descriptor_key()).product,
+            jobs,
+            update=update,
+            planned=planned,
+            sink=sink,
+            growth=1.0 if packed else _GPKG_GROWTH + bool(options.get("keep_raw")),
+            at_most=options.get("layers") is not None,
+            target=target,
+            sessions=provider.session,
+        )
+
+    def _bdot_volume(
+        self,
+        packages: list[UnitJob],
+        update: UpdateMode | None,
+        planned: set[_SlotKey] | None,
+        workers: int,
+    ) -> None:
+        """Check the volume limits of an area of BDOT10k powiat packages.
+
+        The rule and the refusal are the same as for the collections (``within_volume``:
+        more than ``VOLUME_FILES`` packages to download or more than ``VOLUME_BYTES`` by
+        ``HEAD``), before the first transfer.
+
+        Raises
+        ------
+        ValidationError
+            The area is over the limits.
+        """
+        provider = self._provider
+        assert isinstance(provider, Bdot10kProvider)
+        descriptor = get_source(self._descriptor_key())
         within_volume(
             descriptor.product,
             unit_choices([descriptor]),
@@ -1274,7 +1371,9 @@ class LandCoverManager:
         planned, stale = self._planned(
             lambda: [self._inspect_archive(job) for job in jobs], update, plan
         )
-        if teryt is None:
+        if options.get("whole_country"):
+            jobs = self._announce(jobs, options, update, planned, sink, run=True)
+        elif teryt is None:
             descriptor = get_source(self._descriptor_key())
             jobs = within_volume(
                 descriptor.product,
@@ -1362,14 +1461,17 @@ class LandCoverManager:
         bbox: BBox | None,
         geometry: str | Path | None,
         layer: str | None,
+        whole_country: bool,
         sink: NoticeSink,
     ) -> tuple[str | None, str | None, BBox | None]:
         """Exactly one selection; ``geometry`` -> its EPSG:2180 envelope.
 
         A raster bbox goes to EPSG:2180 (the store slot); a BDOT10k bbox
-        stays in its CRS (PRG converts it, ``parent_request`` keeps it).
+        stays in its CRS (PRG converts it, ``parent_request`` keeps it). The whole
+        country (BDOT10k) is none of the three values.
         """
-        given = [v for v in (teryt, sheet, bbox, geometry) if v is not None]
+        whole = whole_country or None
+        given = [v for v in (teryt, sheet, bbox, geometry, whole) if v is not None]
         provider = self._provider
         bdot = isinstance(provider, Bdot10kProvider)
         corine = isinstance(provider, CorineProvider)  # else SoilGrids (soil group)
@@ -1381,10 +1483,15 @@ class LandCoverManager:
                     ("sheet", sheet),
                     ("bbox", bbox),
                     ("geometry", geometry),
+                    ("whole_country", whole),
                 )
                 if value is not None
             )
-            offered = ("teryt", *_AREA_ARGUMENTS) if bdot else _AREA_ARGUMENTS
+            offered = (
+                ("teryt", *_AREA_ARGUMENTS, "whole_country")
+                if bdot
+                else _AREA_ARGUMENTS
+            )
             if bdot:
                 raise ValidationError(
                     message(
@@ -1489,6 +1596,12 @@ class LandCoverManager:
                 f"{sorted(_OPTIONS[kind])}; file outside the store: "
                 f"provider.download_by_*)"
             )
+        whole_country = kwargs.get("whole_country", False)
+        if "whole_country" in _OPTIONS[kind]:
+            require_bool(whole_country, "--whole-country")
+        else:  # CORINE, SoilGrids: an area only
+            product = get_source(self._descriptor_key()).product
+            refuse_whole_country(whole_country, product, _AREA_ARGUMENTS)
         for name in _REQUIRED[kind]:
             if kwargs.get(name) is None:
                 raise ValidationError(
@@ -1710,7 +1823,7 @@ class LandCoverManager:
         """Return the powiats of a BDOT10k area (PRG, its 30 s timeout - P7).
 
         They are listed in a ``UNIT_LIST`` notice; the second value is its
-        ``extra.parent_request``.
+        ``extra.parent_request``. Without ``bbox`` and ``sheet``: the whole country.
         """
         provider = self._provider
         assert isinstance(provider, Bdot10kProvider)  # callers: BDOT10k only
@@ -1749,7 +1862,9 @@ class LandCoverManager:
             parser = SheetParser(sheet)
             parent: dict[str, Any] = {"sheet": parser.sheet, "countries": ["PL"]}
             return parent, parser.get_bbox(crs="EPSG:2180")
-        assert bbox is not None
+        if bbox is None:
+            whole = {"whole_country": True, "countries": ["PL"]}
+            return whole, get_country("PL").extent_wgs84
         parent = {
             "bbox": bbox_coords(bbox),
             "bbox_crs": bbox.crs,
@@ -2089,7 +2204,7 @@ _LANDCOVER_CHOICES = (
     "keep_raw",
     "horizontal_crs",
 )
-_SOIL_CHOICES = ("property", "depth", "stat")
+_SOIL_CHOICES = ("whole_country", "property", "depth", "stat")
 
 
 def _given(arguments: dict[str, Any], names: Sequence[str]) -> dict[str, Any]:
@@ -2161,7 +2276,7 @@ def download_landcover(
     Exactly one selection: ``teryt`` (BDOT10k: a powiat, 4 digits; BDOO: a
     voivodeship, 2 digits), ``sheet``, ``bbox`` (any supported CRS),
     ``geometry`` (SHP/GPKG; its envelope, ``layer`` of a GPKG) or
-    ``whole_country`` (ZABAGED, Data50, Data250).
+    ``whole_country`` (BDOT10k, ZABAGED, Data50, Data250; BDOO and CORINE refuse it).
 
     - BDOT10k: ``format`` ``"GPKG"`` (default) or ``"SHP"`` (the ZIP of the
       package), optional ``layers`` (layer codes, e.g. ``["PTWP", "SWRS"]``;
@@ -2170,7 +2285,11 @@ def download_landcover(
       parallel. With ``year`` 2014-2025 the yearly archive (state at the
       start of the year): the powiat package 1:1 with a required ``format``
       ``"GML"`` or ``"SHP"``, labelled by its year, identical years stored
-      once (``relabeled``, ADR-042 D7, D11).
+      once (``relabeled``, ADR-042 D7, D11). ``whole_country=True`` = the
+      packages of every powiat of PRG without the volume limits (ADR-071):
+      their number, size and disk space first (``WHOLE_COUNTRY_SIZE``), too
+      little free space is refused before the first transfer; called again
+      it downloads only the powiats without a local version.
     - BDOO (PL): required ``year`` 2015, 2021-2026 - the original GML
       package of each voivodeship (of ``teryt`` or of the area); optional
       ``layers`` - class codes of that release (``["ADJA", "PTWP"]``): a ZIP
@@ -2209,7 +2328,10 @@ def download_landcover(
         (``year="2018"``, ``layers="SWRS,PTWP"``; never converted) - before
         any request; a plan of another store or without
         ``update="upgrade"``; an area of a collection source over the volume
-        limits (before any transfer).
+        limits or too little disk space for BDOT10k of the whole country
+        (before any transfer).
+    UnsupportedError
+        ``whole_country`` of a product that is not offered for a whole country.
     NoCoverageError
         A BDOT10k or BDOO area intersecting no powiat.
     DownloadError
@@ -2273,8 +2395,9 @@ def check_landcover(
     areas of the CZ sources have no cheap signal (``unverifiable``/
     ``missing``). An area of BDOT10k or BDOO asks PRG for its units (every
     powiat or voivodeship is a position); ``keep_raw`` adds the position of
-    the raw ZIP. The source is always asked: the metadata cache is
-    refreshed, never read.
+    the raw ZIP. BDOT10k with ``whole_country`` also asks the size of every
+    package to download (``HEAD``, ``WHOLE_COUNTRY_SIZE``). The source is
+    always asked: the metadata cache is refreshed, never read.
 
     Raises
     ------
@@ -2343,6 +2466,7 @@ def download_soil(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     property: str | None = None,
     depth: str | None = None,
     stat: str | None = None,
@@ -2358,7 +2482,8 @@ def download_soil(
     Parameter names and values are the flags of the command in
     ``snake_case``; every choice is required: one area (``sheet``,
     ``bbox`` in any supported CRS - the store slot is its EPSG:2180
-    envelope - or ``geometry`` with ``layer`` of a GPKG), ``property`` (bdod
+    envelope - or ``geometry`` with ``layer`` of a GPKG; ``whole_country`` is
+    refused, ``UnsupportedError``), ``property`` (bdod
     density, cec exchange capacity, cfvo coarse fragments, clay, nitrogen,
     ocd organic carbon density, ocs organic carbon stock, phh2o pH, sand,
     silt, soc organic carbon), ``depth`` (0-5cm, 5-15cm, 15-30cm, 30-60cm,
@@ -2419,6 +2544,7 @@ def check_soil(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     property: str | None = None,
     depth: str | None = None,
     stat: str | None = None,
@@ -2454,6 +2580,7 @@ def validate_soil_request(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     property: str | None = None,
     depth: str | None = None,
     stat: str | None = None,
