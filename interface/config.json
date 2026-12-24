@@ -3,12 +3,23 @@
     "CLMS_CREDENTIALS": {
       "secret": true
     },
+    "KARTOGRAF_FRONT_KEY": {
+      "files": [
+        "keys/kartograf-front.key",
+        "KARTOGRAF_FRONT_KEY_FILE"
+      ],
+      "secret": true
+    },
     "allowed_hosts": {
       "default": [],
       "secret": false
     },
     "cache_dir": {
       "default": "<cache_dir>",
+      "secret": false
+    },
+    "client_calls": {
+      "default": 2,
       "secret": false
     },
     "data_dir": {
@@ -41,6 +52,10 @@
     },
     "plan_window": {
       "default": 600,
+      "secret": false
+    },
+    "port": {
+      "default": 8065,
       "secret": false
     },
     "request_limit": {

@@ -427,7 +427,7 @@
                   "type": "array"
                 },
                 "gui": {
-                  "description": "The address of the GUI served with the API (`kartograf gui serve`), from `[nogat.gui]` of `nogat.toml`, else `/`.",
+                  "description": "The address of the GUI served with the API (`kartograf gui serve`), from `[nogat.gui]` of `nogat.toml`, else the root of the server, relative to this document.",
                   "type": "string"
                 },
                 "terms": {
@@ -471,10 +471,17 @@
         ],
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "ClientKey": {
+        "description": "The key of a client (a front or another tool), on a server with a file of its clients' keys: keys/kartograf-front.key, else the file KARTOGRAF_FRONT_KEY_FILE names. Such a server asks every request but `/health` for one (401 `unauthorized`).",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
-    "description": "The read-only HTTP server of Kartograf (ADR-063): the command catalog, the queries without paths, the plans of the data commands and the scripts of a request for the user's own machine. It runs no download and writes no data; the data bytes go between the user and the source. A route of a command is the `rest` of its entry in `GET /commands/list`; its answer is the envelope `kartograf-result/1`, as `kartograf ... --json` prints it, and an error is `application/problem+json` in the language of `Accept-Language` (en, pl). Limits per client: `request_limit` requests per `request_window` and `plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), `plan_max_units` units per plan and `search_max_sheets` sheets per search (400 `too_many_units`), `plan_max_requests` requests to the sources per plan (400 `too_many_requests`). A `POST` is `application/json`.",
+    "description": "The read-only HTTP server of Kartograf (ADR-063): the command catalog, the queries without paths, the plans of the data commands and the scripts of a request for the user's own machine. It runs no download and writes no data; the data bytes go between the user and the source. A route of a command is the `rest` of its entry in `GET /commands/list`; its answer is the envelope `kartograf-result/1`, as `kartograf ... --json` prints it, and an error is `application/problem+json` in the language of `Accept-Language` (en, pl). Limits per client, a key of the clients' file or without one an address: `request_limit` requests per `request_window` and `plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), `plan_max_units` units per plan and `search_max_sheets` sheets per search (400 `too_many_units`), `plan_max_requests` requests to the sources per plan (400 `too_many_requests`). A `POST` is `application/json`.",
     "license": {
       "identifier": "MIT",
       "name": "MIT"
@@ -487,7 +494,7 @@
   "paths": {
     "/boundaries/download": {
       "post": {
-        "description": "`admin`: PRG (PL) voivodeship package, national file or the units of one `level` in an area; RUIAN (CZ) national file or units of a level; national file of EE, FI, LT, LV, SK. `addresses` (PL): address points and streets, a county package or the national file. `special` (PL): special boundaries. `geomorphology` (CZ): units of a `level`. Never overwrites. `output_dir` writes plain files, not the store.\n\nGive `level` with an area for `admin` and `geomorphology`.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "`admin`: PRG (PL) voivodeship package, national file or the units of one `level` in an area; RUIAN (CZ) national file or units of a level; national file of EE, FI, LT, LV, SK. `addresses` (PL): address points and streets, a county package or the national file. `special` (PL): special boundaries. `geomorphology` (CZ): units of a `level`. Never overwrites. `output_dir` writes plain files, not the store.\n\nGive `level` with an area for `admin` and `geomorphology`.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_boundaries_download",
         "parameters": [
           {
@@ -834,6 +841,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -1047,6 +1072,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -1092,7 +1153,7 @@
     },
     "/cadastre/download": {
       "post": {
-        "description": "`map`: EGiB (PL) county export or the parcels and buildings of an area (GeoPackage); the CZ cadastral map as a cadastral-area package (`ku`) or the areas of an area. `prices`: RCN (PL) county or voivodeship export, or the counties of an area (transaction layers). Never overwrites. `output_dir` writes plain files, not the store.\n\nUse `teryt` for a PL export and `ku` for a CZ cadastral area.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "`map`: EGiB (PL) county export or the parcels and buildings of an area (GeoPackage); the CZ cadastral map as a cadastral-area package (`ku`) or the areas of an area. `prices`: RCN (PL) county or voivodeship export, or the counties of an area (transaction layers). Never overwrites. `output_dir` writes plain files, not the store.\n\nUse `teryt` for a PL export and `ku` for a CZ cadastral area.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_cadastre_download",
         "parameters": [
           {
@@ -1279,6 +1340,24 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
           },
           "403": {
             "content": {
@@ -1491,6 +1570,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -1641,6 +1756,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -1750,6 +1901,42 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
           },
           "429": {
             "content": {
@@ -1864,6 +2051,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -1977,6 +2200,42 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
           },
           "429": {
             "content": {
@@ -2109,6 +2368,42 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
           },
           "429": {
             "content": {
@@ -2353,6 +2648,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -2470,7 +2783,7 @@
     },
     "/elevation/download": {
       "post": {
-        "description": "Fetches the DTM (NMT), DSM (NMPT), LAZ point clouds or CZ contours of GUGiK (PL) and CUZK (CZ) into the versioned store; `cutout` gives one WCS raster instead of sheets. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for imagery (`imagery download`).\n\nRun `elevation availability` first if you do not know which years, grids and CRSs exist.\n\nSet `vertical_crs` and `resolution` yourself: nothing is guessed.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches the DTM (NMT), DSM (NMPT), LAZ point clouds or CZ contours of GUGiK (PL) and CUZK (CZ) into the versioned store; `cutout` gives one WCS raster instead of sheets. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for imagery (`imagery download`).\n\nRun `elevation availability` first if you do not know which years, grids and CRSs exist.\n\nSet `vertical_crs` and `resolution` yourself: nothing is guessed.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_elevation_download",
         "parameters": [
           {
@@ -2908,6 +3221,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -3121,6 +3452,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -3166,7 +3533,7 @@
     },
     "/geodesy/download": {
       "post": {
-        "description": "`control`: network points that cross an area (GeoPackage; PL EPSG:2180, CZ EPSG:5514), a county package of the horizontal or vertical network (`teryt`), or the archive catalogues of 1:100000 sheets (`network` archive-*). `geoid`: the national quasi-geoid model, with `whole_country`. Files are stored as published; no model is applied. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "`control`: network points that cross an area (GeoPackage; PL EPSG:2180, CZ EPSG:5514), a county package of the horizontal or vertical network (`teryt`), or the archive catalogues of 1:100000 sheets (`network` archive-*). `geoid`: the national quasi-geoid model, with `whole_country`. Files are stored as published; no model is applied. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_geodesy_download",
         "parameters": [
           {
@@ -3410,6 +3777,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -3621,6 +4006,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -3666,7 +4087,7 @@
     },
     "/hydro/download": {
       "post": {
-        "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_hydro_download",
         "parameters": [
           {
@@ -3895,6 +4316,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -4107,6 +4546,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -4152,7 +4627,7 @@
     },
     "/imagery/download": {
       "post": {
-        "description": "Fetches orthophoto, LIDAR intensity, true and oblique orthophoto of GUGiK (PL) and the SM5 orthophoto sheets of CUZK (CZ) into the versioned store. Sheets are the source files 1:1; `cutout` (PL orthophoto and true orthophoto) gives one WCS GeoTIFF. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for terrain (`elevation download`).\n\nUse `cutout` for one image of an area, sheets for the source files.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches orthophoto, LIDAR intensity, true and oblique orthophoto of GUGiK (PL) and the SM5 orthophoto sheets of CUZK (CZ) into the versioned store. Sheets are the source files 1:1; `cutout` (PL orthophoto and true orthophoto) gives one WCS GeoTIFF. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for terrain (`elevation download`).\n\nUse `cutout` for one image of an area, sheets for the source files.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_imagery_download",
         "parameters": [
           {
@@ -4487,6 +4962,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -4700,6 +5193,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -4745,7 +5274,7 @@
     },
     "/landcover/download": {
       "post": {
-        "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`): BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).\n\n`year` is required for CORINE and BDOO.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`): BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).\n\n`year` is required for CORINE and BDOO.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_landcover_download",
         "parameters": [
           {
@@ -4966,6 +5495,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -5174,6 +5721,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -5299,6 +5882,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -5344,7 +5963,7 @@
     },
     "/maps/download": {
       "post": {
-        "description": "Fetches the original map files of the sheets that cover an area: BDOT10k visualisations (PL, PL-1992 sheets) or ZTM maps (CZ; sheet system `sjtsk` or `etrs89`). `scale` and `format` are required. ZTM TIFF, DGN and SHP are ZIPs, PDF is a .pdf; BDOT10k TIFF and PDF are the index files. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches the original map files of the sheets that cover an area: BDOT10k visualisations (PL, PL-1992 sheets) or ZTM maps (CZ; sheet system `sjtsk` or `etrs89`). `scale` and `format` are required. ZTM TIFF, DGN and SHP are ZIPs, PDF is a .pdf; BDOT10k TIFF and PDF are the index files. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_maps_download",
         "parameters": [
           {
@@ -5560,6 +6179,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -5770,6 +6407,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -5815,7 +6488,7 @@
     },
     "/models3d/download": {
       "post": {
-        "description": "`buildings` and `trees` (CityGML; `lod` and `year` choose the release): a county package (`teryt`) or the packages of the counties an area crosses. `mesh`: the city mesh tiles (OBJ with textures) that cross an area. Packages are stored as published. An area above 100 files or 10 GB is refused before any download: narrow it or choose a county. `output_dir` writes plain files, not the store.\n\nGive `lod`, and `year` when the level has several releases.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "`buildings` and `trees` (CityGML; `lod` and `year` choose the release): a county package (`teryt`) or the packages of the counties an area crosses. `mesh`: the city mesh tiles (OBJ with textures) that cross an area. Packages are stored as published. An area above 100 files or 10 GB is refused before any download: narrow it or choose a county. `output_dir` writes plain files, not the store.\n\nGive `lod`, and `year` when the level has several releases.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_models3d_download",
         "parameters": [
           {
@@ -6016,6 +6689,24 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
           },
           "403": {
             "content": {
@@ -6229,6 +6920,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -6274,7 +7001,7 @@
     },
     "/names/download": {
       "post": {
-        "description": "`geographic`: PRNG (PL) or Geonames (CZ); `world`: Polish names of the world (PRNG). An area gives its features in one GeoPackage; `whole_country` fetches the original national files (PRNG: two files, settlements and physiographic objects) and needs `format`. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "`geographic`: PRNG (PL) or Geonames (CZ); `world`: Polish names of the world (PRNG). An area gives its features in one GeoPackage; `whole_country` fetches the original national files (PRNG: two files, settlements and physiographic objects) and needs `format`. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_names_download",
         "parameters": [
           {
@@ -6479,6 +7206,24 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
           },
           "403": {
             "content": {
@@ -6691,6 +7436,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -6748,6 +7529,42 @@
               }
             },
             "description": "OpenAPI 3.1."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
           },
           "429": {
             "content": {
@@ -6905,6 +7722,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -7040,7 +7875,7 @@
     },
     "/sea/download": {
       "post": {
-        "description": "Bathymetry: a NetCDF cutout of an area in LAT (every layer) or a published tile (LAT NETCDF, TIFF or ASC; MSL ASC). Coastline: one level (LAT, MSL, HAT) of the 2022 release, read by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nRead extra.vertical_reference of the sidecar: bathymetry is LAT unless a tile is MSL.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Bathymetry: a NetCDF cutout of an area in LAT (every layer) or a published tile (LAT NETCDF, TIFF or ASC; MSL ASC). Coastline: one level (LAT, MSL, HAT) of the 2022 release, read by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nRead extra.vertical_reference of the sidecar: bathymetry is LAT unless a tile is MSL.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_sea_download",
         "parameters": [
           {
@@ -7328,6 +8163,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -7539,6 +8392,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -7584,7 +8473,7 @@
     },
     "/server": {
       "get": {
-        "description": "What this server serves (AGI-6.7): the tool, its version, the base of each major of its API and its capabilities (catalog, plan, script). A client finds the API with this one request, here and behind a proxy. Not for the commands: use `GET /commands/list`.",
+        "description": "What this server serves (AGI-6.7): the tool, its version, the base of each major of its API, relative to this document, and its capabilities (catalog, plan, script). A client finds the API with this one request, here and behind a proxy. Not for the commands: use `GET /commands/list`.",
         "operationId": "kartograf_server",
         "responses": {
           "200": {
@@ -7595,7 +8484,7 @@
                   "services": [
                     {
                       "api": {
-                        "1": "/api/v1"
+                        "1": "../v1"
                       },
                       "capabilities": [
                         "catalog",
@@ -7613,6 +8502,42 @@
               }
             },
             "description": "`nogat-server/1`."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
           },
           "429": {
             "content": {
@@ -7805,6 +8730,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -7970,6 +8913,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8015,7 +8994,7 @@
     },
     "/soil/download": {
       "post": {
-        "description": "Fetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, `bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest neighbour); values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.\n\nTake `property`, `depth` and `stat` from `soil list-layers`.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, `bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest neighbour); values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.\n\nTake `property`, `depth` and `stat` from `soil list-layers`.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_soil_download",
         "parameters": [
           {
@@ -8213,6 +9192,24 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
           "403": {
             "content": {
               "application/problem+json": {
@@ -8348,7 +9345,7 @@
     },
     "/soil/hsg": {
       "post": {
-        "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.\n\nGive `depth` or `depth_rule`; add `summary` for the share and area of each group.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.\n\nGive `depth` or `depth_rule`; add `summary` for the share and area of each group.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_soil_hsg",
         "parameters": [
           {
@@ -8514,6 +9511,24 @@
               }
             },
             "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
           },
           "403": {
             "content": {
@@ -8702,6 +9717,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8822,6 +9873,42 @@
             },
             "description": "`validation_error`: Invalid input"
           },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8866,6 +9953,12 @@
       }
     }
   },
+  "security": [
+    {},
+    {
+      "ClientKey": []
+    }
+  ],
   "servers": [
     {
       "description": "The base of the API, relative to this document: /api/v1 on the server, the route of a proxy behind one.",

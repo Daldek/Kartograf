@@ -1,8 +1,14 @@
 """
 The Starlette application of ``kartograf server`` (ADR-063 decisions 2, 7 and 8).
 
-``create_app`` serves ``GET /health`` for an uptime monitor (Nogat AGI-6.11, standard
-1.11), ``GET /api/v1/server`` (``nogat-server/1``), ``GET /api/v1/openapi.json`` and
+Tuga's layer (``tuga.Layer``, AGI-6.9 to AGI-6.13) stands around the application,
+inside the access log. It checks the clients' keys where the server has a file of them
+(``ServerSettings.clients``; else the ``Host`` and the writes of other sites), the type
+of a body and the request limit of each client, believes a trusted proxy, and answers
+itself ``GET /health``, the uptime check, without a key and never limited, and ``GET
+/api/v1/server`` (``nogat-server/1``). Its refusals are problem documents of Tuga.
+
+``create_app`` serves ``GET /api/v1/openapi.json`` and
 the route of every command whose catalog entry has a ``rest``
 (``kartograf.server.routes``): a ``GET`` reads its options from the query, a ``POST``
 from a JSON object (``application/json``, at most ``BODY_MAX_BYTES``, received in
@@ -12,33 +18,26 @@ prints it, ``Content-Language: en`` (AGI-9.2); an error is
 ``application/problem+json`` in the language of ``Accept-Language``
 (``kartograf.server.problems``): ``404 not_found`` for a path that is no route,
 ``405 method_not_allowed`` with ``Allow`` for another method, ``403 forbidden``
-(``not_served``) for a command of the user's own store, cache or settings, ``500
+(``not_served``) for a command of the user's own store, cache or settings and for the
+run of a data command (``writes_disabled``; ``public_read_only`` to a client with a
+key, AGI-6.8), ``500
 internal_error`` with a fixed text for a failure of the server, whose cause goes to
 the application log.
-
-``/health`` answers ``200`` with ``{"status": "ok", "app": "kartograf", "version":
-...}`` and ``Cache-Control: no-store``, without authentication; it reads neither the
-metadata cache nor anything else of the server, asks no provider, and is neither
-limited nor counted (it is not under ``/api/`` nor a page); the access log records it
-as any request. It is not an ``/api/v1`` route, so the OpenAPI document leaves it out.
 
 ``/api/v1/docs/`` is the kit's API page, which draws ``/api/v1/openapi.json`` (Nogat
 AGI-6.12, standard 1.11): its three files, the kit's copies in ``server/nogat/``, read
 once and answered from memory with their own Content-Security-Policy, ``/api/v1/docs``
-a ``308`` to it. Like ``/health``, the OpenAPI document leaves them out.
+a ``308`` to it. The OpenAPI document leaves them out.
 
-Every request under ``/api/`` is a request of its client (the address of the
-connection, or of ``X-Forwarded-For`` from a trusted proxy, AGI-6.9): it counts its
-visitor in the daily totals and the request limit (``429 rate_limited`` with
-``Retry-After``). A plan, a script that plans and a query that asks a source also
+A client is the one the layer counts: a key of the clients' file, or without one the
+address of the connection or of ``X-Forwarded-For`` from a trusted proxy (AGI-6.9).
+Every request under ``/api/`` that the layer passes on counts its visitor in the daily
+totals. A plan, a script that plans and a query that asks a source also
 count by the plan limit; a plan answered and a script generated count as
 ``analyses_run``. The library calls run in worker threads, at most ``NETWORK_CALLS`` of
 them with the network and ``SEARCH_CALLS`` searches of sheets at once, and of one client
-``CLIENT_CALLS`` of both, its further ones waiting (``kartograf.server.calls``).
+``client_calls`` of both, its further ones waiting (``kartograf.server.calls``).
 
-A request for a name that is not the server's, and a ``POST`` that a page of another
-site sends, are ``403 forbidden`` (``_Guard``: ``invalid_host``, ``cross_site``) before
-they are counted.
 With a ``ServerLog`` the outermost middleware is Nogat's ``AccessLog`` (DEV-12.8).
 The daily totals are written every ``FLUSH_S`` and at shutdown, when the metadata
 cache is closed too.
@@ -46,16 +45,17 @@ cache is closed too.
 With a ``Page`` (``kartograf gui serve``, ADR-063 decision 9) the application also
 serves a GUI: its routes after the API's, its headers on every answer that does not
 carry its own (the API page keeps its Content-Security-Policy), its HTML pages
-counted like the requests of the API and, when served, as page views (DEV-15.9,
-DEV-15.11; a page over the limit gets the page's own ``429``), and its address and
+counted like the requests of the API, by its own limit in place of the layer's, and,
+when served, as page views (DEV-15.9, DEV-15.11; a page over the limit gets the page's
+own ``429``), and its address and
 regulamin in ``nogat-server/1``.
 """
 
 import contextlib
 import functools
 import hashlib
-import ipaddress
 import json
+import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -71,10 +71,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import BaseRoute, Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from tuga import Layer, caller
 
-from kartograf._version import PRODUCER, build_version
+from kartograf._version import build_version
 from kartograf.catalog.spec import CHECK_OPTION
-from kartograf.config import host_name
+from kartograf.config import tuga_errors
 from kartograf.exceptions import (
     ForbiddenError,
     KartografError,
@@ -95,7 +96,7 @@ from kartograf.server.openapi import (
     OPENAPI_PATH,
     SERVER_PATH,
     openapi_document,
-    server_document,
+    service_of,
 )
 from kartograf.server.problems import (
     PROBLEM_MEDIA_TYPE,
@@ -120,9 +121,6 @@ BODY_MAX_BYTES: Final = 4 * 1024 * 1024
 """The largest body of a request (a saved plan of ``script generate`` among them)."""
 BODY_SECONDS: Final = 60.0
 """The longest the body of a request may take to arrive [s]."""
-_UNSAFE: Final = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-_OTHER_SITES: Final = frozenset({"cross-site", "same-site"})
-"""``Sec-Fetch-Site`` of a request that a page of another origin sends."""
 _COUNTED_PREFIX: Final = "/api/"
 _HEALTH_PATH: Final = "/health"
 _JSON: Final = "application/json"
@@ -177,13 +175,6 @@ class Page:
     headers: Mapping[str, str]
     gui: str
     terms: Mapping[str, str] | None = None
-
-
-def _client(request: Request, state: ServerState) -> str:
-    """Return the address of the client of a request (AGI-6.9)."""
-    peer = request.client.host if request.client is not None else None
-    forwarded = ", ".join(request.headers.getlist("x-forwarded-for")) or None
-    return state.client(peer, forwarded)
 
 
 def _problem_response(
@@ -256,8 +247,7 @@ async def _body(request: Request, served: ServedCommand) -> dict[str, object]:
     ------
     ValidationError
         A body larger than ``BODY_MAX_BYTES`` (``body_too_large``) or not received in
-        ``BODY_SECONDS`` (``body_timeout``), another ``Content-Type`` than
-        ``application/json`` (``content_type``), no JSON, or JSON that is no object.
+        ``BODY_SECONDS`` (``body_timeout``), no JSON, or JSON that is no object.
     """
     declared = request.headers.get("content-length", "")
     too_large = ValidationError(
@@ -279,16 +269,6 @@ async def _body(request: Request, served: ServedCommand) -> dict[str, object]:
         ) from error
     if not data.strip():
         return {}
-    given = request.headers.get("content-type", "").partition(";")[0].strip()
-    if given.lower() != _JSON:
-        raise ValidationError(
-            message(
-                "server.body_not_json_type",
-                route=request.url.path,
-                given=given or "-",
-            ),
-            reason="content_type",
-        )
     try:
         value = json.loads(bytes(data))
     except ValueError as error:
@@ -330,15 +310,15 @@ def _command_endpoint(
             call = await anyio.to_thread.run_sync(
                 functools.partial(prepare, served, options, check=check, state=state)
             )
-            address = _client(request, state)
+            client = caller(request.scope).client
             if call.limited:
-                state.hit_plan(address)
+                state.hit_plan(client)
 
             def answer() -> bytes:
                 return call.run().to_json(indent=None).encode("utf-8")
 
             limiter = network if call.network else searches if call.searches else None
-            turn = state.turn(address) if limiter else contextlib.nullcontext()
+            turn = state.turn(client) if limiter else contextlib.nullcontext()
             async with turn:
                 body = await anyio.to_thread.run_sync(answer, limiter=limiter)
         except (KartografError, RecursionError) as failure:
@@ -409,58 +389,15 @@ async def _defect(request: Request, error: Exception) -> Response:
     return _problem_response(error, request)
 
 
-class _Guard:
-    """ASGI middleware: the names the server answers to and the pages that may write.
+class _Visits:
+    """ASGI middleware: the visitors of the daily totals and the limit of a GUI.
 
-    A request for another ``Host`` than ``localhost``, an IP address or one of
-    ``ServerSettings.hosts`` is ``forbidden`` (``invalid_host``), but for ``/health``:
-    a page of another site whose name leads here cannot read the server's answers. A
-    ``POST``, ``PUT``, ``PATCH`` or ``DELETE`` that a page of another origin sends
-    (``Sec-Fetch-Site``) is ``forbidden`` (``cross_site``).
-    """
-
-    def __init__(self, app: ASGIApp, hosts: frozenset[str]) -> None:
-        self.app = app
-        self.hosts = hosts
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Refuse a request of another name or another site; pass on the rest."""
-        error = self._refusal(Request(scope)) if scope["type"] == "http" else None
-        if error is None:
-            await self.app(scope, receive, send)
-            return
-        await _problem_response(error, Request(scope))(scope, receive, send)
-
-    def _refusal(self, request: Request) -> ForbiddenError | None:
-        host = request.headers.get("host", "")
-        if request.url.path != _HEALTH_PATH and not self._answers(host_name(host)):
-            return ForbiddenError(
-                message("server.other_host", host=host or "-"),
-                hint=message("server.other_host_hint"),
-                reason="invalid_host",
-            )
-        site = request.headers.get("sec-fetch-site", "").strip().lower()
-        if request.method in _UNSAFE and site in _OTHER_SITES:
-            return ForbiddenError(message("server.cross_site"), reason="cross_site")
-        return None
-
-    def _answers(self, name: str) -> bool:
-        if name in self.hosts:
-            return True
-        try:
-            ipaddress.ip_address(name)
-        except ValueError:
-            return False
-        return True
-
-
-class _RequestLimit:
-    """ASGI middleware: the request limit and the visitors (DEV-15.9, DEV-15.11).
-
-    Every HTTP request under ``/api/``, and of an HTML page of a ``Page``, counts:
-    its visitor in the daily totals and its client's request limit, over which it is
-    answered ``429`` with ``Retry-After`` (the problem of ``rate_limited``, or the
-    page's refusal) and goes no further. A page answered ``200`` is a page view.
+    Every HTTP request under ``/api/`` that Tuga's layer passed on, and of an HTML page
+    of a ``Page``, counts its visitor (DEV-15.11). With a ``Page`` the layer limits no
+    request, since one opening of the page asks for its many files: this middleware
+    counts those requests for the request limit, over which one is answered ``429``
+    with ``Retry-After`` (the problem of ``rate_limited``, or the page's refusal). A
+    page answered ``200`` is a page view.
     """
 
     def __init__(self, app: ASGIApp, state: ServerState, page: Page | None) -> None:
@@ -469,26 +406,27 @@ class _RequestLimit:
         self.page = page
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Count a request of the API or of a page; refuse it over the limit."""
+        """Count a request of the API or of a page; refuse a GUI's over the limit."""
         path = str(scope.get("path", "")) if scope["type"] == "http" else ""
         page = self.page if self.page is not None and path in self.page.paths else None
         if not path.startswith(_COUNTED_PREFIX) and page is None:
             await self.app(scope, receive, send)
             return
         request = Request(scope)
-        address = _client(request, self.state)
         stats = self.state.stats
         if stats is not None:
+            address = request.client.host if request.client is not None else ""
             stats.visit(address, request.headers.get("user-agent", ""))
-        try:
-            self.state.hit_request(address)
-        except RateLimitedError as error:
-            if page is not None:
-                response = page.refusal(request, error)
-            else:
-                response = _problem_response(error, request)
-            await response(scope, receive, send)
-            return
+        if self.page is not None:
+            try:
+                self.state.hit_request(caller(scope).client)
+            except RateLimitedError as error:
+                if page is not None:
+                    response = page.refusal(request, error)
+                else:
+                    response = _problem_response(error, request)
+                await response(scope, receive, send)
+                return
         if page is None or stats is None:
             await self.app(scope, receive, send)
             return
@@ -580,6 +518,11 @@ def _api_docs_file(name: str, media_type: str) -> Endpoint:
     return endpoint
 
 
+async def _by_the_layer(request: Request) -> Response:
+    """Stand for ``/health`` and ``/server`` in the routes of the application."""
+    raise RuntimeError("the application runs without its layer")
+
+
 async def _to_api_docs(request: Request) -> Response:
     """Answer ``/api/v1/docs``: ``308`` to the page, relative so a prefix stays."""
     return RedirectResponse("docs/", status_code=308)
@@ -610,6 +553,11 @@ def create_app(
     -------
     Starlette
         The application; ``app.state.server`` is its ``ServerState``.
+
+    Raises
+    ------
+    ConfigError
+        A host or a trusted proxy of the settings is none.
     """
     settings = ServerSettings.from_config() if settings is None else settings
     state = ServerState(settings, stats=DailyStats(settings.stats_path), clock=clock)
@@ -617,25 +565,18 @@ def create_app(
     searches = anyio.CapacityLimiter(SEARCH_CALLS)
     version = build_version()
     openapi = _encoded(openapi_document(version))
-    server = _encoded(
-        server_document(version)
+    service = (
+        service_of(version)
         if page is None
-        else server_document(version, gui=page.gui, terms=page.terms)
+        else service_of(version, gui=page.gui, terms=page.terms)
     )
-    health = _encoded({"status": "ok", "app": PRODUCER, "version": version})
-
-    async def answer_health(request: Request) -> Response:
-        return Response(health, media_type=_JSON, headers={"Cache-Control": "no-store"})
-
-    async def describe_server(request: Request) -> Response:
-        return _document_response(server)
 
     async def describe_api(request: Request) -> Response:
         return _document_response(openapi)
 
     routes: list[BaseRoute] = [
-        Route(_HEALTH_PATH, answer_health, methods=["GET"]),
-        Route(SERVER_PATH, describe_server, methods=["GET"]),
+        Route(_HEALTH_PATH, _by_the_layer, methods=["GET"]),
+        Route(SERVER_PATH, _by_the_layer, methods=["GET"]),
         Route(OPENAPI_PATH, describe_api, methods=["GET"]),
         Route(_API_DOCS_PATH.removesuffix("/"), _to_api_docs, methods=["GET"]),
         *(
@@ -675,18 +616,32 @@ def create_app(
         Exception: _defect,
     }
     middleware = [
-        Middleware(_Guard, hosts=settings.hosts),
-        Middleware(_RequestLimit, state=state, page=page),
+        Middleware(
+            Layer,
+            service=service,
+            clients=settings.clients,
+            request_limit=settings.request_limit if page is None else sys.maxsize,
+            request_window=settings.request_window,
+            trusted_proxies=settings.trusted_proxies,
+            hosts=settings.hosts,
+        ),
+        Middleware(_Visits, state=state, page=page),
     ]
     if page is not None:
         middleware.insert(0, Middleware(_Headers, headers=page.headers))
+    if log is not None:
+        middleware.insert(0, Middleware(AccessLog, log=log))
     app = Starlette(
         routes=routes,
         middleware=middleware,
         exception_handlers=handlers,
         lifespan=lifespan,
     )
-    if log is not None:
-        app.add_middleware(AccessLog, log=log)
+    try:  # now, not at the first request: a bad host stops the start
+        with tuga_errors():
+            app.middleware_stack = app.build_middleware_stack()
+    except BaseException:
+        state.close()
+        raise
     app.state.server = state
     return app

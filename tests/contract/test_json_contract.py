@@ -27,7 +27,14 @@ from kartograf.catalog.model import (
     OptionI18nEntry,
     OptionPolishTexts,
 )
-from kartograf.config import Config, ConfigFileInfo, IgnoredKey, Setting, StoreInfo
+from kartograf.config import (
+    Config,
+    ConfigFileInfo,
+    Credential,
+    IgnoredKey,
+    Setting,
+    StoreInfo,
+)
 from kartograf.core.bbox import BBox
 from kartograf.download.availability import (
     AvailabilityArea,
@@ -397,7 +404,14 @@ def _config() -> Document:
             "lang": Setting("pl", "file", "[nogat]"),
             "debug": Setting(False, "default", None),
         },
-        credentials={"CLMS_CREDENTIALS": "present"},
+        credentials={
+            "KARTOGRAF_FRONT_KEY": Credential(
+                "present",
+                ("keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"),
+                "keys/kartograf-front.key",
+                False,
+            )
+        },
         store=StoreInfo(root, "default", None, True, 4096),
     )
 

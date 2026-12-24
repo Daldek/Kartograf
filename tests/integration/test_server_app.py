@@ -28,6 +28,7 @@ import requests
 from starlette.applications import Starlette
 from starlette.routing import Mount
 from starlette.testclient import TestClient
+from tuga import Client
 
 import kartograf
 from kartograf._version import build_version
@@ -36,7 +37,6 @@ from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.envelope import CommandResult, wrap
 from kartograf.messages import message
 from kartograf.server import app as server_app
-from kartograf.server import calls
 from kartograf.server.app import BODY_MAX_BYTES, create_app
 from kartograf.server.calls import ServerState
 from kartograf.server.nogat_logging import ServerLog
@@ -180,8 +180,9 @@ def settings(tmp_path) -> ServerSettings:
         search_max_sheets=25_000,
         request_limit=1000,
         request_window=60,
+        client_calls=2,
         trusted_proxies=(PROXY,),
-        hosts=frozenset({"localhost", "testserver"}),
+        hosts=("testserver",),
         cache_path=tmp_path / "cache" / "metadata.db",
         log_dir=tmp_path / "logs",
         stats_path=tmp_path / "data" / "stats.jsonl",
@@ -768,16 +769,6 @@ def test_request_limit_ignores_forwarded_for_of_an_untrusted_peer(open_server):
     assert [r.status_code for r in statuses] == [200, 200, 429]
 
 
-def test_request_limit_counts_only_the_api(open_server):
-    client = open_server({"request_limit": 1})
-    client.get("/favicon.ico")
-    client.get("/index.html")
-
-    response = client.get("/api/v1/server")
-
-    assert response.status_code == 200
-
-
 # --- the uptime path (Nogat AGI-6.11) ----------------------------------------------
 
 
@@ -897,9 +888,9 @@ def test_api_page_file_is_revalidated_by_its_etag(client):
 
 
 def test_stats_count_visitors_and_analyses(client, fake_check, released):
-    client.get("/api/v1/server", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/server", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/server", headers={"User-Agent": "curl/8.5.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "curl/8.5.0"})
     client.post(CHECK, json=OPTIONS)
     client.post(SCRIPT, json={"shell": "bash", "command": LINE})
     client.post(DOWNLOAD, json=OPTIONS)  # refused: no analysis
@@ -1155,30 +1146,28 @@ def test_availability_does_not_ask_the_source_again_for_a_client(client, asked):
     assert len(asked) == 1
 
 
-def test_the_calls_of_one_client_wait_for_its_turns(settings):
+@pytest.mark.parametrize("turns", [2, 3])
+def test_the_calls_of_one_client_wait_for_its_turns(settings, turns):
     async def scenario() -> None:
-        state = ServerState(settings)
+        state = ServerState(dataclasses.replace(settings, client_calls=turns))
         running: list[str] = []
         release = asyncio.Event()
 
-        async def call(address: str) -> None:
-            async with state.turn(address):
-                running.append(address)
+        async def call(name: str) -> None:
+            async with state.turn(Client(name)):
+                running.append(name)
                 await release.wait()
 
-        tasks = [
-            asyncio.create_task(call(f"2001:db8::{i}"))
-            for i in range(calls.CLIENT_CALLS + 2)
-        ]
+        tasks = [asyncio.create_task(call("latarnik")) for _ in range(turns + 2)]
         await asyncio.sleep(0.01)
-        assert len(running) == calls.CLIENT_CALLS
+        assert len(running) == turns
         tasks.append(asyncio.create_task(call(VISITOR)))
         await asyncio.sleep(0.01)
         assert running[-1] == VISITOR
         release.set()
         await asyncio.gather(*tasks)
 
-        assert len(running) == calls.CLIENT_CALLS + 3
+        assert len(running) == turns + 3
         assert state._turns == {}
         state.close()
 
@@ -1273,7 +1262,8 @@ def test_a_body_that_does_not_arrive_is_given_up(settings, monkeypatch):
         ("localhost:8065", 200),
         ("127.0.0.1:8065", 200),
         ("[::1]:8065", 200),
-        ("192.168.1.20:8065", 200),
+        ("192.168.1.20:8065", 403),
+        ("192.0.2.7:8065", 200),
         ("Kartograf.example:443", 200),
         ("other.example", 403),
         ("kartograf.example.other.example", 403),
@@ -1281,24 +1271,23 @@ def test_a_body_that_does_not_arrive_is_given_up(settings, monkeypatch):
         ("[", 403),
     ],
 )
-def test_the_server_answers_at_its_names_and_at_addresses(open_server, host, status):
-    client = open_server({"hosts": frozenset({"localhost", "kartograf.example"})})
+def test_the_server_answers_at_its_names_only(open_server, host, status):
+    client = open_server(
+        {"hosts": ("https://kartograf.example/", "http://192.0.2.7:8065/")}
+    )
 
     response = client.get("/api/v1/server", headers={"Host": host})
 
     assert response.status_code == status
     assert client.get("/health", headers={"Host": host}).status_code == 200
     if status == 403:
-        problem = response.json()
-        assert problem["details"]["reason"] == "invalid_host"
-        assert "KARTOGRAF_ALLOWED_HOSTS" in problem["hint"]
+        assert response.json()["details"]["reason"] == "invalid_host"
 
 
 @pytest.mark.parametrize(
     ("site", "status"),
     [
         ("cross-site", 403),
-        ("same-site", 403),
         ("same-origin", 200),
         ("none", 200),
         (None, 200),

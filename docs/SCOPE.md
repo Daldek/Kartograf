@@ -1458,6 +1458,7 @@ numpy >= 1.24.0        # Array operations (HSG, CZ per-pixel vertical transforma
 pyshp >= 2.3.0         # Shapefile reading
 pyogrio >= 0.10        # Vector GDAL: writing GPKG of collection area results (ADR-042)
 platformdirs >= 4      # user data, cache and config directories (config.py)
+tuga                   # the layer of kartograf server: clients' keys, hosts, limits, /health (ADR-063, amendment 2)
 shapely >= 2.1         # geometry: geometry files, sheet outlines, PL-2000 zone areas
 mcp >= 2.3.0, < 3      # optional extra `kartograf[mcp]`: MCP server (ADR-046)
 starlette >= 1.9, < 2  # optional extras `kartograf[server]` and `kartograf[gui]`: kartograf server, gui serve (ADR-063)

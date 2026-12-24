@@ -703,13 +703,12 @@ kartograf/
 │   ├── calls.py         # ServerState (settings, metadata cache, limiters, totals), prepare -> Call:
 │   │                    # refusals, validate_command, the detached plan or run_command, plan_max_units
 │   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
-│   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), server_document (nogat-server/1)
-│   ├── app.py           # create_app: Starlette routes, the API page /api/v1/docs/, request-limit middleware,
-│   │                    # 404/405/500 handlers, the names it answers to (_Guard)
+│   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), service_of (what nogat-server/1 says)
+│   ├── app.py           # create_app: Tuga's layer (clients' keys, hosts, request limit, proxy, /health,
+│   │                    # nogat-server/1) around the Starlette routes, the API page /api/v1/docs/, the
+│   │                    # visitors (_Visits) and the 404/405/500 handlers
 │   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
-│   ├── settings.py      # ServerSettings.from_config: the limits, trusted_proxies, the files
-│   ├── limits.py        # RateLimiter (window per client), client_key (an IPv6 /64), client_address
-│   │                    # (X-Forwarded-For, AGI-6.9)
+│   ├── settings.py      # ServerSettings.from_config: the limits, hosts, trusted_proxies, the clients' keys, the files
 │   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
 │   ├── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
 │   └── nogat/           # Nogat's API page nogat-api-docs.html, .js, .css (kit 1.6.0), byte for byte
@@ -4660,8 +4659,8 @@ option kinds from the declaration), `routes.local_commands()` the others, whose 
 `forbidden`/`not_served`; `openapi.py` writes OpenAPI 3.1 and `nogat-server/1` from the same
 declarations (`servers` `../v1`, so the document reads right behind Latarnik's
 `/kartograf/v1/`). Beside the API, `GET /health` answers an uptime monitor (Nogat AGI-6.11,
-standard 1.11): `{"status", "app", "version"}` built once at start, `Cache-Control: no-store`,
-no read of the cache or of anything else; it is not under `/api/`, so step 1 neither limits nor
+standard 1.11), from Tuga's layer: `{"status", "app", "version"}`, `Cache-Control: no-store`,
+no read of the cache or of anything else; step 1 neither limits nor
 counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat's API page
 (Nogat AGI-6.12, standard 1.11): the kit's `nogat-api-docs.html`, `.js` and `.css` from
 `server/nogat/` (kit 1.6.0, byte for byte), read once with `importlib.resources`, at
@@ -4670,20 +4669,25 @@ counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat
 before the GUI's mount of `/`, and `_Headers` adds the GUI's headers only where an answer carries
 none of its own, so the page keeps its policy. The flow of a request:
 
-1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_Guard`: another
-   `Host` than `ServerSettings.hosts` or an IP address is `forbidden`/`invalid_host` (not `/health`),
-   a `POST` of another site's page `forbidden`/`cross_site`; then `_RequestLimit`: the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
-   that is no trusted proxy) is a visitor of the daily totals and a hit of the request limit
-   (`429 rate_limited`, `Retry-After`); a limit counts an IPv6 address by its /64 (`client_key`).
+1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), of a GUI `_Headers`, then
+   `tuga.Layer` (Nogat AGI-6.9, AGI-6.13; the dependency `tuga`, which imports the standard library only). With
+   `ServerSettings.clients` (the key file, `config.client_keys`) a request needs a client's key
+   (`401`), else a `Host` of the server and no other site behind a write (`403`, `invalid_host`,
+   `cross_site`); then the type of a body (`400`, `content_type`) and the request limit (`429`). It
+   answers `/health` and `/api/v1/server` itself; its refusals are Tuga's problem documents. The client it
+   found, a key, an IPv4 address or an IPv6 /64, is `tuga.caller(scope).client`. Then `_Visits`: the
+   visitor of the daily totals and, of a GUI, whose page asks for many files at once and which the layer
+   does not limit, the request limit of the API and the HTML pages.
 2. Starlette's routing: no route is `404 not_found`, another method `405 method_not_allowed`
    with `Allow` (`app._http_error`).
 3. The endpoint reads the options: the query of a `GET` (`routes.query_options`), the JSON body
    of a `POST` (`application/json`, at most 4 MiB, within 60 s) and its only query parameter `check`.
-4. `calls.prepare` in a worker thread, without network: the refusals (`path_option`,
+4. `calls.prepare` in a worker thread, without network: the refusals (`public_read_only` of a run
+   asked by a client with a key, `path_option`,
    `writes_disabled`, an input file of the line of a direct script), then `validate_command`, so
    a mistake costs no plan; the result is a `Call`.
 5. A call that plans, or asks a source (`elevation availability`), hits the plan limit; `Call.run`
-   runs in a worker thread, at most four with the network and two searches of sheets at once, two of
+   runs in a worker thread, at most four with the network and two searches of sheets at once, `client_calls` of
    one client (`ServerState.turn`), within the bounds of `kartograf.bounds` (`call_bounds`): the
    sheets a search may collect (`check_sheets`, before any request), the requests to the sources
    (`count_request`, in `transport.http` before each) and the size of an answer in memory: `check_command(..., detached=True, cache=...)` of a data command, else

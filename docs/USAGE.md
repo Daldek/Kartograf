@@ -2317,7 +2317,9 @@ or an unfilled regulamin is logged and the page goes without the menu or the reg
 Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
 /api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
-`page_views`. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
+`page_views`, the page's other files do not. A browser sends no client's key, so the account that serves the page has no
+`keys/kartograf-front.key` (section 8.8): with one every visitor gets `401`. The setting `port` is that of `kartograf
+server`; here `--port` alone moves the page. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
 The API page `/api/v1/docs/` (section 8.8) is the server's too, before the page's files and under its own
 Content-Security-Policy, which names no base map.
 In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
@@ -4030,7 +4032,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
-| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
+| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
 | `not_found` | - | `NotFoundError` | 3 | kartograf server has no route of that path (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
 | `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
@@ -4532,7 +4534,9 @@ Results. A result is the envelope kartograf-result/1: status (ok, partial, faile
 `kartograf server` serves the command catalog over HTTP, read only ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decisions 2, 7 and
 8; Nogat AGI section 6): the catalog, the queries without paths, the plans of the data commands
 and `script generate`, for the page of the GUI and for any other client. It runs no download,
-writes no data, takes no path from a client and reads no key of any source. Like
+writes no data, takes no path from a client and reads no key of any source. What every server of
+the ecosystem shares (the clients' keys, the hosts, the request limit, the proxy, `/health`) is
+[Tuga](https://github.com/Daldek/Tuga)'s layer around it. Like
 `kartograf-mcp` it is no catalog command (it starts a process); its answers are the documents
 of `--json` (8.1).
 
@@ -4547,12 +4551,12 @@ kartograf server --host 0.0.0.0 --port 8080 --lang en
 
 | Option | Meaning |
 |---|---|
-| `--host HOST` | the address to listen on; default `127.0.0.1`, which a server behind a reverse proxy keeps |
-| `--port PORT` | the TCP port, 0 to 65535; default `8065`; `0` takes a free one, which the record `start` names |
+| `--host HOST` | the address to listen on; default `127.0.0.1`, which a server behind a reverse proxy keeps. The server answers to that address; of `0.0.0.0` to the names of `allowed_hosts` |
+| `--port PORT` | the TCP port, 0 to 65535; default the setting `port` (section 9), `8065`; `0` takes a free one, which the record `start` names |
 | `--lang pl\|en` | the language of the `Error:` line of a failed start; the answers do not depend on it |
 
 The command checks the settings first (an unusable `nogat.toml` or limit ends with 2,
-`invalid_config`), then serves until Ctrl+C or `SIGTERM`: both stop it gracefully (open
+`invalid_config`; so does a key file, below, with a reason of its own), then serves until Ctrl+C or `SIGTERM`: both stop it gracefully (open
 requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, reason
 `port_in_use`), an unknown host with 2; a failure to start prints `Error: ...` and the
 `kartograf-error/1` document as the last line of stderr.
@@ -4591,19 +4595,49 @@ curl -s -X POST 'http://127.0.0.1:8065/api/v1/elevation/download?check=true' \
   -d '{"product": "nmt", "sheet": "N-34-130-D-d-2-4", "resolution": "1m", "vertical_crs": "EVRF2007"}'
 ```
 
+**A server of a front (Nogat AGI-6.13).** A front such as Latarnik, or another tool, calls the
+server as a client with a key of its own. The keys stand in one file of mode `0600` (`0640` for a
+container's group), read once at the start and never from a variable: `keys/kartograf-front.key`
+of nogat's configuration directory (`~/.config/nogat/` on Linux; `NOGAT_CONFIG` does not move it),
+and only without it the file that `KARTOGRAF_FRONT_KEY_FILE` names. A line per key: the client's
+name, a space and 64 hexadecimal digits:
+
+```sh
+umask 077; mkdir -p ~/.config/nogat/keys
+printf 'latarnik %s\n' "$(openssl rand -hex 32)" >> ~/.config/nogat/keys/kartograf-front.key
+```
+
+- With this file every request but `/health` needs `Authorization: Bearer <key>`, else `401
+  unauthorized`, reason `front_key_missing` or `front_key_invalid`. No log holds a key.
+- A client has two lines while its key changes: add the new line, start the server again, give the
+  client the new key, remove the old line and start the server again.
+- Each key is one client of every limit below, whatever address `X-Forwarded-For` names, so a
+  front's server needs `request_limit`, `plan_limit` and `client_calls` for its whole traffic; the
+  front limits each visitor.
+- A client with a key gets what the public gets: the run of a data command answers `403
+  forbidden`, `public_read_only`.
+- A key in the variable `KARTOGRAF_FRONT_KEY`, a blank `KARTOGRAF_FRONT_KEY_FILE` and a file that
+  is empty, malformed or open to others stop the start (exit code 2, `details.reason`
+  `credential_in_environment`, `key_file_unnamed`, `key_file_malformed`, `key_file_open`,
+  `key_file_unreadable`); the message names the variable or the file, never the key.
+
+Without the file the server asks for no key.
+
 **What it refuses.** `403 forbidden`, before anything is read, with `details.reason`:
 
 | Reason | When |
 |---|---|
 | `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`update`, `plan`, `workers`, `summary`) |
+| `public_read_only` | a data command without `check=true` asked by a client with a key |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
 | `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
-| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, at any IP address, at the hosts of the addresses in `[nogat.gui]` and at those of `allowed_hosts` (section 9); `/health` answers at every name |
-| `cross_site` | a `POST` that a page of another site sends (`Sec-Fetch-Site` `cross-site` or `same-site`) |
+| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host`, the hosts of the addresses in `[nogat.gui]` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
+| `cross_site` | a write that a page of another site sends (`Sec-Fetch-Site: cross-site`, or an `Origin` that is none of those hosts) |
 
-A public server or one behind a proxy that passes the visitor's `Host` needs its name in `[nogat.gui]` (its own GUI's
-or the front's address) or in `allowed_hosts`; the hint of `invalid_host` says so.
+The last two hold for a server without a file of its clients' keys, since no page has a key. A public server, one behind
+a proxy that passes the visitor's `Host`, one in a container that others call by its name and one on `--host 0.0.0.0`
+need their name or address in `[nogat.gui]` or in `allowed_hosts`.
 
 A path that is no route is `404 not_found` (reason `unknown_route`, `details.route`); a route
 asked with another method is `405 method_not_allowed` with `Allow` (`details.method`,
@@ -4638,7 +4672,8 @@ line ends with them, so the exit code table leaves them out, and `error_report` 
 `method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry giving them none
 (8.3).
 
-**Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its IP
+**Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its key
+(above), or on a server without a file of keys its IP
 address: the address of the connection, or, when that is a trusted proxy (`trusted_proxies`,
 `127.0.0.1` by default), the right-most address of `X-Forwarded-For` that is no trusted proxy
 (AGI-6.9). The limits count an IPv6 address by its /64 network. An address stays in memory
@@ -4646,17 +4681,17 @@ for its window only and is written nowhere.
 
 | Limit | Default | Over it |
 |---|---|---|
-| `request_limit` per `request_window`: every request under `/api/` | 300 per 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 per 600 s | `429 rate_limited`, reason `plan_limit` |
+| `request_limit` per `request_window`: every request but `/health`; of `kartograf gui serve` those under `/api/` but `/api/v1/server`, and its HTML pages | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
+| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
 | `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
 | `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
 | `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
 
-A `429` carries `Retry-After` in seconds and `details` `retry_after_s`, `limit` and `window_s`.
+A `429` carries `Retry-After` in seconds and `details` `retry_after_s`.
 The options of a plan are checked before the plan limit counts it, so a mistake costs no plan.
 The plans read the sources' indexes through the server's metadata cache
 (`<cache_dir>/kartograf/metadata.db`), whose index answers younger than `index_max_age` (1 day)
-are reused without a request. At most four calls use the network and two search sheets at once, two
+are reused without a request. At most four calls use the network and two search sheets at once, `client_calls` (2)
 of one client; its further ones wait. An answer of a source is read up to 128 MB. The data bytes never
 pass through the server: a URL of a plan is the source's.
 
@@ -4666,8 +4701,11 @@ finds its API, the same under `kartograf server` and behind Latarnik, which rout
 
 ```json
 {"schema": "nogat-server/1", "services": [{"tool": "kartograf", "version": "0.9.0",
-  "api": {"1": "/api/v1"}, "capabilities": ["catalog", "plan", "script"]}]}
+  "api": {"1": "../v1"}, "capabilities": ["catalog", "plan", "script"]}]}
 ```
+
+`api` is relative to the document (`/api/v1/server`), so it reads right behind a prefix; `gui` and `terms`, which only
+`kartograf gui serve` names, are the address of `[nogat.gui]` or relative too.
 
 **`GET /api/v1/openapi.json`** is OpenAPI 3.1 built from the catalog: one operation per route,
 `operationId` the command's `operation_id`, its summary, its description with its rules, its
@@ -4699,8 +4737,8 @@ at the root the server serves (`<prefix>/health` behind a proxy with a prefix), 
 authentication: `200`, `Cache-Control: no-store`, `application/json`
 `{"status": "ok", "app": "kartograf", "version": "<installed version>"}` (`HEAD`: the same
 headers, no body). It reads nothing (neither the metadata cache nor the settings' files) and asks
-no source, so it says only that the process answers. It is not under `/api/`: the request limit
-and the daily totals do not count it, the access log records it as any request, and it is not in
+no source, so it says only that the process answers. The request limit
+and the daily totals do not count it, it needs no client's key, the access log records it as any request, and it is not in
 the OpenAPI document. A monitor asks this path, not `/api/v1/server`, the discovery document:
 
 ```bash
@@ -4727,7 +4765,7 @@ shutdown (after a restart the day's line grows):
 | Key | What `kartograf server` counts |
 |---|---|
 | `date` | the UTC day, `YYYY-MM-DD` |
-| `visitors` | the distinct clients of the day's API requests (not of `/health`): a client is the HMAC-SHA-256 of its address and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
+| `visitors` | the distinct visitors of the day's API requests (not of `/health` and `/api/v1/server`): a visitor is the HMAC-SHA-256 of its address (of a front that of the front, which counts its own visitors) and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
 | `page_views` | the HTML pages of the GUI served; 0 from the server alone |
 | `stations_opened` | always 0: Kartograf has no stations |
 | `analyses_run` | the plans answered and the scripts generated |
@@ -4761,20 +4799,24 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `state_dir` | `KARTOGRAF_STATE_DIR`, `NOGAT_STATE_DIR` | user state directory of `nogat` | parent of the state kept between runs: the logs of `kartograf server` are `<state_dir>/kartograf/logs` |
 | `lang` | `KARTOGRAF_LANG`, `NOGAT_LANG` | `pl` | `pl` or `en`, and `--lang` on every command: the language of the text for people (the `Error:` line, the status lines); the `--json` document, the error line on stderr and the MCP server are English ([ADR-053](decisions/0053-message-catalog-and-english-machine-output.md)) |
 | `debug` | `KARTOGRAF_DEBUG` | off | tracebacks of unexpected errors and every library log record in the `--json` mode |
+| `port` | `KARTOGRAF_PORT` | `8065` | the TCP port of `kartograf server` without `--port`; no shared key gives it |
 | `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
 | `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
 | `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
 | `plan_max_requests` | `KARTOGRAF_PLAN_MAX_REQUESTS` | `2500` | `kartograf server`: requests to the sources of one plan or availability report |
 | `search_max_sheets` | `KARTOGRAF_SEARCH_MAX_SHEETS` | `25000` | `kartograf server`: sheets of one search |
 | `request_limit`, `request_window` | `KARTOGRAF_REQUEST_LIMIT`, `KARTOGRAF_REQUEST_WINDOW` | `300`, `60` | `kartograf server`: requests of one client per that many seconds (DEV-15.9) |
-| `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9); a TOML list, or the addresses joined by `,` in the variable |
-| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server` and `kartograf gui serve`: the names they answer to beside `localhost`, any IP address and the hosts of `[nogat.gui]` (section 8.8); a TOML list, or the names joined by `,` in the variable |
+| `client_calls` | `KARTOGRAF_CLIENT_CALLS` | `2` | `kartograf server`: calls of one client that use the network or search sheets at a time; its further ones wait |
+| `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9), `unix` for a Unix socket; a TOML list, or the addresses joined by `,` in the variable |
+| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server` and `kartograf gui serve`: the names and addresses they answer to beside `localhost`, the loopback addresses, the address of `--host` and the hosts of `[nogat.gui]` (section 8.8); a TOML list, or the names joined by `,` in the variable |
 
 The limits of the server are whole numbers of at least 1; another value, like an address that is not one,
 is refused as every invalid setting is (`invalid_config`) and `config show` reports it.
 
-The credential `CLMS_CREDENTIALS` (section 6) is read from the environment only, never from
-`nogat.toml`, and is never printed. A directory may start with `~`. Kartograf writes no cache
+No credential stands in `nogat.toml` and none is printed. `KARTOGRAF_FRONT_KEY`, the keys of the server's
+clients, comes from the key file `keys/kartograf-front.key` or the one `KARTOGRAF_FRONT_KEY_FILE` names
+(section 8.8), never from a variable of that name: set, it stops the server and `config show`. The credential
+`CLMS_CREDENTIALS` (section 6) is read from the environment only. A directory may start with `~`. Kartograf writes no cache
 and no state into the current directory.
 
 ```toml
@@ -4787,7 +4829,7 @@ cache_dir = "/var/cache/kartograf"
 ```
 
 `kartograf config show` (the library function `get_config`) prints every setting with its
-value and source, each credential as present or missing, and the store root with its size
+value and source, where each credential comes from, and the store root with its size
 (a hard-linked file counted once). `--json` prints the envelope (8.1) whose `result` is the document `kartograf-config/1`:
 
 ```json
@@ -4801,14 +4843,20 @@ value and source, each credential as present or missing, and the store root with
     "root": {"value": "/srv/nogat/kartograf", "source": "default", "name": null, "error": null},
     "cache_dir": {"value": "/var/cache/kartograf", "source": "file", "name": "[kartograf]", "error": null}
   },
-  "credentials": {"CLMS_CREDENTIALS": "missing"},
+  "credentials": {
+    "KARTOGRAF_FRONT_KEY": {"state": "present",
+                            "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
+                            "source": "keys/kartograf-front.key", "hidden": false}
+  },
   "store": {"root": "/srv/nogat/kartograf", "source": "default", "name": null,
             "exists": true, "size_bytes": 1835008}
 }
 ```
 
-(`keys` is shortened here: the real document has all thirteen keys. `source` is `default`, `env`
-or `file`; `name` is the variable or the table.) `config_file.ignored` lists the keys of
+(`keys` and `credentials` are shortened here: the real document has every one. `source` of a key is
+`default`, `env` or `file`; `name` is the variable or the table. A credential (Nogat DEV-18.6) has its `state`,
+`present` or `missing`, its two places in their order, the one it comes from and whether the key file hides the one
+the variable names.) `config_file.ignored` lists the keys of
 `[kartograf]` that nothing reads: an unknown key, or a credential (`clms_credentials`).
 
 **The default root without the size.** `kartograf.store_root()` returns `StoreRoot(root, source,

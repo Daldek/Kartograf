@@ -66,8 +66,9 @@ def client(tmp_path) -> Iterator[TestClient]:
         search_max_sheets=25_000,
         request_limit=100000,
         request_window=60,
+        client_calls=2,
         trusted_proxies=("127.0.0.1",),
-        hosts=frozenset({"localhost", "testserver"}),
+        hosts=("testserver",),
         cache_path=directory / "metadata.db",
         log_dir=directory / "logs",
         stats_path=directory / "stats.jsonl",
@@ -167,7 +168,7 @@ def test_server_document_validates_against_server_1(client):
     _nogat("server-1").validate(document)
     (service,) = document["services"]
     assert service["tool"] == "kartograf"
-    assert f"{service['api']['1']}/server" == f"{API}/server"
+    assert urljoin(f"{API}/server", service["api"]["1"]) == API
 
 
 @pytest.mark.parametrize(("path", "options"), _served_get_examples())
@@ -253,8 +254,7 @@ def test_openapi_paths_resolve_to_the_routes_from_its_address(openapi, catalog, 
     assert resolved["kartograf_openapi"] == f"http://localhost{base}/openapi.json"
 
 
-def test_openapi_operations_have_texts_a_result_and_problems(openapi, catalog):
-    data = {row["operation_id"] for row in catalog.values() if _is_data(row)}
+def test_openapi_operations_have_texts_a_result_and_problems(openapi):
     for path, method, operation in _operations(openapi):
         name = f"{method} {path}"
         assert operation["summary"], name
@@ -266,11 +266,9 @@ def test_openapi_operations_have_texts_a_result_and_problems(openapi, catalog):
             for status, response in responses.items()
             if PROBLEM in response.get("content", {})
         }
-        expected = {"429", "500"}
+        expected = {"401", "403", "429", "500"}
         if operation["operationId"] not in ("kartograf_server", "kartograf_openapi"):
             expected.add("400")
-        if operation["operationId"] in data:
-            expected.add("403")
         assert expected <= problems, name
 
 

@@ -18,6 +18,9 @@ import functools
 from collections.abc import Iterable, Mapping
 from typing import Any, Final
 
+from tuga import Service
+from tuga import server_document as nogat_server
+
 from kartograf._errors import BY_CODE, CODES
 from kartograf._output_schema import OUTPUT_SCHEMA
 from kartograf.catalog.build import declared_options
@@ -30,7 +33,13 @@ from kartograf.server.calls import FRESH_OPTION
 from kartograf.server.problems import PROBLEM_MEDIA_TYPE, REGISTRY_PAGE, http_status
 from kartograf.server.routes import API_BASE, ServedCommand, served_commands
 
-__all__ = ["CAPABILITIES", "OPENAPI_PATH", "SERVER_PATH", "openapi_document"]
+__all__ = [
+    "CAPABILITIES",
+    "OPENAPI_PATH",
+    "SERVER_PATH",
+    "openapi_document",
+    "service_of",
+]
 
 OPENAPI_PATH: Final = f"{API_BASE}/openapi.json"
 SERVER_PATH: Final = f"{API_BASE}/server"
@@ -41,9 +50,20 @@ paths, the plans of the data commands and ``script generate``."""
 _OPENAPI: Final = "3.1.0"
 _SERVERS_URL: Final = "../v1"
 _JSON: Final = "application/json"
-# Every route can answer these: an invalid query or body, the request limit and a
-# failure of the server.
-_ALWAYS: Final = ("validation_error", "rate_limited", "internal_error")
+# Every route can answer these: a client's key, another host, the request limit and a
+# failure of the server; a route of a command also an invalid query or body.
+_ALWAYS: Final = ("unauthorized", "forbidden", "rate_limited", "internal_error")
+_SECURITY: Final[tuple[dict[str, list[str]], ...]] = ({}, {"ClientKey": []})
+_SECURITY_SCHEMES: Final = {
+    "ClientKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The key of a client (a front or another tool), on a server "
+        "with a file of its clients' keys: keys/kartograf-front.key, else the file "
+        "KARTOGRAF_FRONT_KEY_FILE names. Such a server asks every request but "
+        "`/health` for one (401 `unauthorized`).",
+    }
+}
 _RESULT_REF: Final = {"$ref": "#/components/schemas/Result"}
 _PROBLEM_REF: Final = {"$ref": "#/components/schemas/Problem"}
 _DESCRIPTION: Final = (
@@ -54,7 +74,8 @@ _DESCRIPTION: Final = (
     "`rest` of its entry in `GET /commands/list`; its answer is the envelope "
     "`kartograf-result/1`, as `kartograf ... --json` prints it, and an error is "
     "`application/problem+json` in the language of `Accept-Language` (en, pl). "
-    "Limits per client: `request_limit` requests per `request_window` and "
+    "Limits per client, a key of the clients' file or without one an address: "
+    "`request_limit` requests per `request_window` and "
     "`plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), "
     "`plan_max_units` units per plan and `search_max_sheets` sheets per search (400 "
     "`too_many_units`), `plan_max_requests` requests to the sources per plan (400 "
@@ -70,7 +91,8 @@ _DATA_NOTE: Final = (
     "(`output_dir` `.`, the paths relative to it, every file `write`), with the URL, "
     "size, source and licence of each file. Without `check=true`, with an option of "
     "a run or with an option that is a path the answer is 403 `forbidden` "
-    "(`writes_disabled`, `path_option`). Counted by `plan_limit`; more than "
+    "(`writes_disabled`, a run asked by a client with a key `public_read_only`, "
+    "`path_option`). Counted by `plan_limit`; more than "
     "`plan_max_units` units answer 400 `too_many_units`."
 )
 _PATH_NOTE: Final = (
@@ -170,7 +192,7 @@ _SERVER_SCHEMA: Final = {
                         "type": "string",
                         "description": "The address of the GUI served with the API "
                         "(`kartograf gui serve`), from `[nogat.gui]` of `nogat.toml`, "
-                        "else `/`.",
+                        "else the root of the server, relative to this document.",
                     },
                     "terms": {
                         "type": "object",
@@ -379,9 +401,7 @@ def _operation(served: ServedCommand) -> dict[str, Any]:
                 for number, (title, options) in enumerate(examples, start=1)
             }
         operation["requestBody"] = {"required": True, "content": {_JSON: content}}
-    codes = [*_ALWAYS, *entry.errors]
-    if served.plans or served.paths or served.command.id in PLANNED_LINES:
-        codes.append("forbidden")
+    codes = ["validation_error", *_ALWAYS, *entry.errors]
     operation["responses"] = {
         "200": {
             "description": f"The envelope `kartograf-result/1` with "
@@ -406,7 +426,8 @@ def _own_paths(version: str) -> dict[str, Any]:
                 "operationId": "kartograf_server",
                 "summary": "Describe this server: nogat-server/1",
                 "description": "What this server serves (AGI-6.7): the tool, its "
-                "version, the base of each major of its API and its capabilities "
+                "version, the base of each major of its API, relative to this "
+                "document, and its capabilities "
                 f"({', '.join(CAPABILITIES)}). A client finds the API with this one "
                 "request, here and behind a proxy. Not for the commands: use "
                 "`GET /commands/list`.",
@@ -417,11 +438,11 @@ def _own_paths(version: str) -> dict[str, Any]:
                         "content": {
                             _JSON: {
                                 "schema": {"$ref": "#/components/schemas/Server"},
-                                "example": server_document(version),
+                                "example": nogat_server([service_of(version)]),
                             }
                         },
                     },
-                    **_problems(("rate_limited", "internal_error")),
+                    **_problems(_ALWAYS),
                 },
             }
         },
@@ -438,20 +459,20 @@ def _own_paths(version: str) -> dict[str, Any]:
                         "description": "OpenAPI 3.1.",
                         "content": {_JSON: {"schema": {"type": "object"}}},
                     },
-                    **_problems(("rate_limited", "internal_error")),
+                    **_problems(_ALWAYS),
                 },
             }
         },
     }
 
 
-def server_document(
+def service_of(
     version: str,
     *,
     gui: str | None = None,
     terms: Mapping[str, str] | None = None,
-) -> dict[str, Any]:
-    """Return ``nogat-server/1`` of this server (AGI-6.7, ADR-063 decision 7).
+) -> Service:
+    """Return what ``nogat-server/1`` says of this server (AGI-6.7, ADR-063).
 
     Parameters
     ----------
@@ -462,17 +483,14 @@ def server_document(
     terms : Mapping, optional
         ``{url, version}`` of the regulamin of a public GUI (DEV-15.7).
     """
-    service: dict[str, Any] = {
-        "tool": "kartograf",
-        "version": version,
-        "api": {"1": API_BASE},
-        "capabilities": list(CAPABILITIES),
-    }
-    if gui is not None:
-        service["gui"] = gui
-    if terms is not None:
-        service["terms"] = dict(terms)
-    return {"schema": "nogat-server/1", "services": [service]}
+    return Service(
+        tool="kartograf",
+        version=version,
+        api={"1": _SERVERS_URL},
+        capabilities=CAPABILITIES,
+        gui=gui,
+        terms=terms,
+    )
 
 
 @functools.cache
@@ -507,12 +525,14 @@ def openapi_document(version: str) -> Mapping[str, Any]:
             {"name": "server", "description": "The server's own routes."},
             *({"name": name, "description": text} for name, text in groups.items()),
         ],
+        "security": [dict(option) for option in _SECURITY],
         "paths": paths,
         "components": {
+            "securitySchemes": _SECURITY_SCHEMES,
             "schemas": {
                 "Result": _result_schema(),
                 "Problem": _PROBLEM_SCHEMA,
                 "Server": _SERVER_SCHEMA,
-            }
+            },
         },
     }
