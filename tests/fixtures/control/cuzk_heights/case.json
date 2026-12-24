@@ -1,0 +1,35 @@
+{
+  "spec": "cuzk_heights",
+  "function": "kartograf.providers.cuzk.raster.CuzkRasterProvider._apply_vertical_shift",
+  "source": {
+    "url": "https://openzu.cuzk.gov.cz/opendata/DMR4G-TIFF/epsg-3045/760_5518.zip",
+    "retrieved": "2026-10-15",
+    "piece": "four cells of 760_5518.tif, rows 257 and 258, columns 47 and 48"
+  },
+  "arguments": {
+    "crs": "EPSG:3045",
+    "west": 760235.0,
+    "north": 5518715.0,
+    "cell_m": 5.0,
+    "values": [
+      [
+        262.0994567871094,
+        -9999.0
+      ],
+      [
+        262.0792541503906,
+        262.1203918457031
+      ]
+    ]
+  },
+  "expected": [
+    [
+      262.2273,
+      -9999.0
+    ],
+    [
+      262.2071,
+      262.2483
+    ]
+  ]
+}

@@ -141,6 +141,8 @@ module = [
     "affine.*",
     "pyogrio.*",
     "jsonschema.*",
+    # Imported by the copy scripts/nogat_formulas.py only inside its test helpers.
+    "hypothesis.*",
     "shapely",
     "shapely.*",
 ]

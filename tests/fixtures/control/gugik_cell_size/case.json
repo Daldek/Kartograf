@@ -1,0 +1,19 @@
+{
+  "spec": "gugik_cell_size",
+  "function": "kartograf.download.campaigns._cell_size",
+  "source": {
+    "url": "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/77912/77912_1384976_7.125.11.19.asc",
+    "retrieved": "2026-10-06",
+    "piece": "the last 100 of 1626 columns of the first two rows; ncols, nrows and xllcenter, yllcenter in the header changed to match"
+  },
+  "arguments": {
+    "path": {
+      "file": "piece.asc"
+    },
+    "ext": ".asc"
+  },
+  "expected": [
+    0.9993671653521061,
+    0.9993671653521061
+  ]
+}

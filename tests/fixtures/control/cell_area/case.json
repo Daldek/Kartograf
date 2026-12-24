@@ -1,0 +1,23 @@
+{
+  "spec": "cell_area",
+  "function": "kartograf.hydrology.areas.cell_areas",
+  "source": {
+    "url": "https://maps.isric.org/mapserv?map=/map/clay.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=clay_0-5cm_mean&FORMAT=image/tiff&SUBSET=long(14.60,14.72)&SUBSET=lat(53.78,53.84)&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326",
+    "retrieved": "2026-12-24",
+    "sha256": "e1a0d87909beb1b4959fda6fdb54c962fdc37ed7958fa90162f0c0e06c60b19e",
+    "piece": "the first and the last row of the raster of 25 x 53 cells, whose values play no part"
+  },
+  "arguments": {
+    "crs": "EPSG:4326",
+    "west": 14.6,
+    "north": 53.84,
+    "cell_x": 0.002264150943396236,
+    "cell_y": 0.0024000000000003277,
+    "rows": 25,
+    "columns": 53
+  },
+  "expected": {
+    "first_m2": 39814.00717969918,
+    "last_m2": 39868.23892205093
+  }
+}
