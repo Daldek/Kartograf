@@ -137,7 +137,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   account).
 - An NMT or NMPT sheet whose file has no height at all is no longer a full sheet when GUGiK's index
   says so (border sheets): no `full_sheet/` link, `extra.campaign.full_sheet` `false`,
-  `extra.coverage` `0.0` and the `warning` `all_nodata`. Sheets stored before keep their sidecars.
+  `extra.coverage` `0.0` and the `warning` `all_nodata`. A later run keeps it so: a `full_sheet/`
+  link to an older flight with heights stays there. Sheets stored before keep their sidecars.
 - `landcover download --product bdot10k --layers BUIB` takes GUGiK's misspelt table `OT_BIUB_L`
   too; it was left out without a word.
 - The documentation and the catalog give the cell of a SoilGrids file, about 155 x 266 m in

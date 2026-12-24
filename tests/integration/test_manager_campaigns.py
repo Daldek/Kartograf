@@ -2137,3 +2137,40 @@ def test_a_sheet_without_heights_is_not_a_full_sheet(tmp_path, plain):
     assert extra["empty"]["coverage"] == 0.0
     assert extra["corner"]["campaign"]["full_sheet"] is True
     assert "coverage" not in extra["corner"]
+
+
+@pytest.mark.parametrize("again", [None, "upgrade", "force"])
+def test_a_stored_sheet_without_heights_is_not_a_full_sheet_in_the_next_run(
+    tmp_path, again
+):
+    """The index still declares it full: the link stays on the older flight with
+    heights, and a sheet that has no other flight gets none."""
+    bodies = [asc_pixels(G, (-9999,) * 3 + (value,)) for value in (-9999, 215)]
+    cell = float(bodies[0].split(b"cellsize ")[1].split()[0])
+    newest, older = (
+        dataclasses.replace(REC[flight], resolution_m=cell, full_sheet=True)
+        for flight in ("84183", "83233")
+    )
+    contents = {newest.url: bodies[0], older.url: bodies[1]}
+
+    links = {}
+    for name, first in (("one", None), ("two", older)):
+        root = tmp_path / name
+        for record, update in ((first, None), (newest, "upgrade"), (newest, again)):
+            if record is None:
+                continue
+            fake = FakeCampaignProvider({"newest": [record]}, contents=contents)
+            fake.checks_cell_size = True
+            result = DownloadManager(provider=fake, root=root).download_sheet(
+                G, update=update
+            )
+        links[name] = result.full_links
+
+    assert links == {"one": {}, "two": {G: full_path(tmp_path / "two")}}
+    assert not full_path(tmp_path / "one").exists()
+    assert linked_version(full_path(tmp_path / "two")) == campaign_path(
+        tmp_path / "two", older
+    )
+    assert linked_version(std_path(tmp_path / "two")) == campaign_path(
+        tmp_path / "two", newest
+    )
