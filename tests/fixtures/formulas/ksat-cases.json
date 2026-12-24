@@ -1,0 +1,255 @@
+[
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-sand",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: sand 8.27 in/h"
+    },
+    "inputs": {
+      "texture_class": "sand"
+    },
+    "expected": {
+      "ksat": 21.0058
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-loamy-sand",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: loamy sand 2.41 in/h"
+    },
+    "inputs": {
+      "texture_class": "loamy_sand"
+    },
+    "expected": {
+      "ksat": 6.1214
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-sandy-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: sandy loam 1.02 in/h"
+    },
+    "inputs": {
+      "texture_class": "sandy_loam"
+    },
+    "expected": {
+      "ksat": 2.5908
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: loam 0.52 in/h"
+    },
+    "inputs": {
+      "texture_class": "loam"
+    },
+    "expected": {
+      "ksat": 1.3208
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-silt-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: silt loam 0.27 in/h"
+    },
+    "inputs": {
+      "texture_class": "silt_loam"
+    },
+    "expected": {
+      "ksat": 0.6858
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-sandy-clay-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: sandy clay loam 0.17 in/h"
+    },
+    "inputs": {
+      "texture_class": "sandy_clay_loam"
+    },
+    "expected": {
+      "ksat": 0.4318
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-clay-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: clay loam 0.09 in/h"
+    },
+    "inputs": {
+      "texture_class": "clay_loam"
+    },
+    "expected": {
+      "ksat": 0.2286
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-silty-clay-loam",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: silty clay loam 0.06 in/h"
+    },
+    "inputs": {
+      "texture_class": "silty_clay_loam"
+    },
+    "expected": {
+      "ksat": 0.1524
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-sandy-clay",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: sandy clay 0.05 in/h"
+    },
+    "inputs": {
+      "texture_class": "sandy_clay"
+    },
+    "expected": {
+      "ksat": 0.127
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-silty-clay",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: silty clay 0.04 in/h"
+    },
+    "inputs": {
+      "texture_class": "silty_clay"
+    },
+    "expected": {
+      "ksat": 0.1016
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "texture_ksat",
+    "case_id": "massdep-clay",
+    "source": {
+      "citation": "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1",
+      "url": "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1",
+      "access": "open",
+      "locator": "table 2.3.3, '1982 Rawls Rates', p. 22: clay 0.02 in/h"
+    },
+    "inputs": {
+      "texture_class": "clay"
+    },
+    "expected": {
+      "ksat": 0.0508
+    },
+    "printed_precision": {
+      "ksat": 0.0254
+    },
+    "conventions": [
+      "printed in in/h with two decimals; 1 in = 2.54 cm exactly"
+    ],
+    "status": "single_source"
+  }
+]
