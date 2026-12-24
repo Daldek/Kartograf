@@ -685,7 +685,8 @@ class ForbiddenError(KartografError):
     read (ADR-063 decision 7): the run of a data command (``writes_disabled``, or
     ``public_read_only`` on a server with a file of its clients' keys), an option with
     a ``path_role`` (``path_option``), a command the server does not serve
-    (``not_served``) or an option that asks a source again (``force_option``). The
+    (``not_served``), an option that asks a source again (``force_option``) or, on a
+    public server, the plan of every package of a country (``whole_country_plan``). The
     library functions never raise it.
 
     Attributes

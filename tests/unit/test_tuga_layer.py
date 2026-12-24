@@ -203,11 +203,17 @@ def test_a_client_with_a_key_plans_and_never_runs(front_file, make_client, plann
 
     runs = [client.post(DOWNLOAD, json=b, headers=_bearer(FRONT)) for b in bodies]
     plan = client.post(CHECK, json=OPTIONS, headers=_bearer(FRONT))
+    country = client.post(
+        "/api/v1/landcover/download?check=true",
+        json={"product": "bdot10k", "whole_country": True},
+        headers=_bearer(FRONT),
+    )
 
     for answer in runs:
         assert (answer.status_code, answer.json()["code"]) == (403, "forbidden")
         assert answer.json()["details"]["reason"] == "public_read_only"
     assert plan.status_code == 200
+    assert country.json()["details"]["reason"] == "whole_country_plan"
 
 
 def test_the_plans_of_each_client_key_are_limited_apart(

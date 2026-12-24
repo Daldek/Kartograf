@@ -132,7 +132,12 @@ def test_gui_app_public_gui_serves_its_filled_regulamin(tmp_path, nogat_toml):
         former = client.get("/regulamin.html", follow_redirects=False)
         followed = client.get("/regulamin.html#operator")
         service = client.get("/api/v1/server").json()["services"][0]
+        country = client.post(
+            "/api/v1/landcover/download?check=true",
+            json={"product": "bdot10k", "whole_country": True},
+        )
 
+    assert country.json()["details"]["reason"] == "whole_country_plan"
     assert settings["terms"] == "terms.html"
     assert former.status_code == 308
     assert former.headers["location"] == "terms.html"  # relative: a mount prefix stays
