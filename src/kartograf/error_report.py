@@ -219,8 +219,10 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "kartograf server refuses the run of a data command (writes_disabled, or "
         "public_read_only to a client with a key), an option with a path_role "
         "(path_option), a command it does not serve (not_served), an option that "
-        "asks a source again (force_option), a request under a name that is not its "
-        "own (invalid_host) and a POST of another site's page (cross_site)",
+        "asks a source again (force_option), on a public server the plan of every "
+        "BDOT10k package of the country (whole_country_plan), a request under a name "
+        "that is not its own (invalid_host) and a POST of another site's page "
+        "(cross_site)",
     ),
     ErrorCodeSpec(
         "NotFoundError",

@@ -560,7 +560,13 @@ def create_app(
         A host or a trusted proxy of the settings is none.
     """
     settings = ServerSettings.from_config() if settings is None else settings
-    state = ServerState(settings, stats=DailyStats(settings.stats_path), clock=clock)
+    state = ServerState(
+        settings,
+        stats=DailyStats(settings.stats_path),
+        clock=clock,
+        public=settings.clients is not None
+        or (page is not None and page.terms is not None),
+    )
     network = anyio.CapacityLimiter(NETWORK_CALLS)
     searches = anyio.CapacityLimiter(SEARCH_CALLS)
     version = build_version()

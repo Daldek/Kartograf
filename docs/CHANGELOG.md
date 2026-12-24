@@ -17,7 +17,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
   again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
   counties and gives the bytes to download and the disk space; a run without that space stops before
-  its first transfer. `--year` does the same for a yearly archive.
+  its first transfer. `--year` does the same for a yearly archive. A public `kartograf server` does not
+  make this plan (403, `whole_country_plan`): it asks GUGiK for the size of every package.
 - **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
   for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
   areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).

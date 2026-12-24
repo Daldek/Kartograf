@@ -1146,6 +1146,53 @@ def test_availability_does_not_ask_the_source_again_for_a_client(client, asked):
     assert len(asked) == 1
 
 
+COUNTRY = {"product": "bdot10k", "whole_country": True}
+
+
+@pytest.mark.parametrize(
+    ("url", "body"),
+    [
+        pytest.param("/api/v1/landcover/download?check=true", COUNTRY, id="plan"),
+        pytest.param(
+            SCRIPT,
+            {
+                "shell": "bash",
+                "command": "landcover download --product bdot10k --whole-country"
+                " --format SHP -o ./out",
+                "direct": True,
+            },
+            id="direct_script",
+        ),
+    ],
+)
+def test_only_a_public_server_refuses_the_plan_of_every_package_of_a_country(
+    client, fake_check, url, body
+):
+    own = client.post(url, json=body)
+    _state(client).public = True
+    public = client.post(url, json=body)
+
+    assert own.status_code == 200 and len(fake_check.calls) == 1
+    problem = public.json()
+    assert (public.status_code, problem["code"]) == (403, "forbidden")
+    assert problem["details"]["reason"] == "whole_country_plan"
+    assert "own machine" in problem["hint"]
+
+
+def test_a_public_server_plans_an_area_and_a_national_file(client, fake_check):
+    _state(client).public = True
+    url = "/api/v1/landcover/download?check=true"
+    area = {"product": "bdot10k", "teryt": "1465"}
+    national = {
+        "product": "zabaged",
+        "whole_country": True,
+        "horizontal_crs": "EPSG:5514",
+    }
+
+    assert client.post(url, json=area).status_code == 200
+    assert client.post(url, json=national).status_code == 200
+
+
 @pytest.mark.parametrize("turns", [2, 3])
 def test_the_calls_of_one_client_wait_for_its_turns(settings, turns):
     async def scenario() -> None:
