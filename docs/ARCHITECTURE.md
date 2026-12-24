@@ -240,11 +240,11 @@ messages ──> (leaf, nothing internal; edges TO it omitted, as for exceptions
 imports, so the full set of edges is given by:
 
 ```bash
-grep -rnE '^\s*(from|import) kartograf' kartograf/ --include=*.py
+grep -rnE '^\s*(from|import) kartograf' src/kartograf/ --include=*.py
 ```
 
-An edge is the package of the source file (the second component of the path
-`kartograf/<package>/...`) -> the package of the target module (`kartograf.<package>`);
+An edge is the package of the source file (the third component of the path
+`src/kartograf/<package>/...`) -> the package of the target module (`kartograf.<package>`);
 imports within the same package are skipped. An indented line is usually
 a lazy import, but imports under `if TYPE_CHECKING:`/`try:`
 at module level are indented too — the position of the statement in the AST decides (an
