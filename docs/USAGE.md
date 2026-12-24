@@ -1,6 +1,6 @@
 # User guide — Kartograf
 
-How to use Kartograf in a browser, from the command line and as a Python library. The document
+How to use Kartograf from the command line and as a Python library. The document
 describes user-visible behaviour; technical details and
 contracts are in the canonical documents that the sections refer to:
 scope and limitations — [SCOPE.md](SCOPE.md), architecture, `data/` layout
@@ -25,19 +25,18 @@ countries Kartograf serves, use another provider such as OpenTopography.
 **Install a release.** Python 3.12 or newer, Git and
 [uv](https://docs.astral.sh/uv/getting-started/installation/) are required.
 Kartograf is not published on PyPI. The core CLI, the library in an existing uv
-project, the MCP server and the browser page use these separate installs:
+project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
 uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
 uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
 uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
-uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
-The `server` extra adds the read-only HTTP server, and `gui` adds its page;
-the `mcp` extra adds the MCP SDK. The GUI is started with `kartograf gui serve`
-and opens `http://127.0.0.1:8065/` (section 1.16). For development, clone the repository and run
+The `server` extra adds the read-only HTTP server (section 8.8) and the `mcp` extra the MCP SDK;
+where Kartograf's web page is now is in section 1.16. For development, clone the repository and run
 `uv sync --locked --all-extras`. No `.env` file is read (section 9).
 
 Kartograf is an alpha release (0.x); the source and user documentation are
@@ -61,7 +60,7 @@ licensed under [MIT](../LICENSE). Author: [Piotr de Bever](https://www.linkedin.
    - [1.13 PGW water management plans: the geodatabase and the layers of an area (Poland)](#113-pgw-water-management-plans-the-geodatabase-and-the-layers-of-an-area-poland)
    - [1.14 CAMELS-PL: catchments and gauging stations (Poland)](#114-camels-pl-catchments-and-gauging-stations-poland)
    - [1.15 Scripts for another machine (`script generate`)](#115-scripts-for-another-machine-script-generate)
-   - [1.16 The GUI: plans and scripts in a browser (`gui serve`)](#116-the-gui-plans-and-scripts-in-a-browser-gui-serve)
+   - [1.16 The page: plans and scripts in a browser](#116-the-page-plans-and-scripts-in-a-browser)
    - [1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)](#117-emodnet-bathymetry-and-coastline-of-the-european-seas-sea)
 2. [Python library](#2-python-library)
 3. [Download result](#3-download-result)
@@ -102,8 +101,7 @@ Commands are grouped by data type (`kartograf <group> <command>`, [ADR-039](DECI
 | `store` | `overview`, `entries`, `sidecar`, `init` | store reads (no network, no writes): segments, entries with sidecars, the sidecar of one file; `init` writes the marker `kartograf-store.json` of a store (section 1.12) |
 
 Outside the data groups there are `kartograf sheet parse` and `kartograf sheet find` (group `sheet`), `kartograf cache`, `kartograf config` (settings, section 9),
-`kartograf script generate` (group `script`: a bash or PowerShell script of a data command for another machine, section 1.15),
-`kartograf gui serve` (group `gui`: the page of plans and scripts with the read-only server, section 1.16)
+`kartograf script generate` (group `script`: a bash or PowerShell script of a data command for another machine, section 1.15)
 and `kartograf commands list`, `kartograf commands schema`, `kartograf commands guide`, `kartograf commands parse` and `kartograf commands format` (group `commands`: the command catalog, the guide for agents and the line of a call, sections 8.4 and 8.7). `kartograf <group>
 --help` prints the group's commands, `<group> <command> --help` — options and command
 examples, `list-sources` — the group's sources from the registry (no network): `WYBOR` (the complete
@@ -2258,121 +2256,18 @@ without a BOM. In the library: `generate_script(shell=..., command=... | plan=..
 returns `ScriptResult`. The MCP tool `kartograf_script_generate` is read-only; the input paths of a line it plans
 with `direct: true` (`geometry`) are held to the rule of its own paths (absolute, inside `--allow-dir`).
 
-### 1.16 The GUI: plans and scripts in a browser (`gui serve`)
+### 1.16 The page: plans and scripts in a browser
 
-`kartograf gui serve` (extra `gui`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 9) serves a page of plans and scripts and the read-only API of
-`kartograf server` (section 8.8) in one process on this computer, and opens the page in a browser. The page downloads
-and stores nothing: a person picks an area and a product, sees the plan of the request and leaves with something to
-run on their own machine.
+Kartograf has no web page of its own. Its page, in Polish and English, is served by Latarnik, the front of a
+deployment of the Nogat tools (its entry in the
+[registry](https://github.com/Daldek/Nogat/blob/main/ecosystem.yaml)): a person marks an area on a map, chooses a
+product, sees the plan of the request and takes away the line, the Kartograf script or the direct script (section 1.15).
+The page has its own user guide. It downloads and stores nothing: every plan and script is an answer of
+`kartograf server` (section 8.8), which a program may ask as well.
 
-```text
-kartograf gui serve                          # http://127.0.0.1:8065/, opens the browser
-kartograf gui serve --port 8066 --no-browser # another port, no browser
-```
-
-| Option | Meaning |
-|---|---|
-| `--host HOST` | the address to listen on; default `127.0.0.1` |
-| `--port PORT` | the TCP port, 0 to 65535; default `8065` |
-| `--no-browser` | do not open the page in a browser |
-
-It serves until Ctrl+C or `SIGTERM` and ends with 0; the startup message on stderr gives the actual address.
-Text mode prints nothing on stdout; `--json` prints
-`kartograf-gui/1` (`url`, `started_at`, `stopped_at`) after the stop. A port in use ends with 4 (`conflict`, reason
-`port_in_use`), a missing extra with 6 (`missing_dependency`), an unusable base map setting with 2 before anything
-listens. It is a catalog command without an MCP tool, and `kartograf server` does not serve it (`rest` `null`).
-
-**From an area on the map to a script.** Install the `gui` extra as shown at the top
-of this guide. Run `kartograf gui serve` and leave the terminal open while you work.
-Use a browser with WebGL 2 and a network connection for the base map and plan.
-The screenshots use the Polish interface and example plan data; use the plan on
-your own screen to decide what to download.
-
-1. In **Dane** (Data), leave **Model wysokościowy** and `nmt` selected for a
-   terrain model. For this example, keep Poland (`pl`), 1 m, `EVRF2007` and the
-   PL-1992 sheets (`1992`). The other products are `nmpt` (surface model),
-   `laz` (point cloud) and `orto` under **Ortofotomapa**.
-2. Zoom in on the map; for example, find Warsaw and zoom in until local roads
-   are visible. Click **Zaznacz prostokąt** (the dotted rectangle), then drag
-   from one corner of a small area to the opposite corner. On a phone, drag
-   with one finger. The form switches to `bbox` and fills the bounds in WGS 84
-   (`EPSG:4326`). `Esc` cancels drawing; the × button clears the selected area.
-   To use a whole sheet instead, zoom in and turn on **Arkusze widoku** (the grid).
-   Click a sheet on the map; the form fills `sheet`. You can also type a sheet
-   code or enter `bbox` and its `bbox_crs` directly, without using the map. The
-   map does not draw polygons.
-
-   ![NMT selected in the form and a small rectangle drawn over Warsaw](images/gui-area.png)
-3. Scroll down in **Dane** to **Zapis plików**. Select `output_dir` and enter
-   `./dane/nmt` for plain files, or choose `root` for a versioned store. These
-   paths are for the computer that runs the command or script, not for the
-   browser server. Click **Sprawdź plan**. The server queries the source but
-   does not download the data. Scroll to **Plan** below the form on a phone.
-
-   ![Checked plan showing the files, their sizes and sources, and the outlines of the sheets around the rectangle](images/gui-plan.png)
-
-   Check the file names, sizes where known, licences and notices. A row with
-   an outline lets you highlight it on the map. **Źródła i warunki** opens the
-   source and licence details. If the check fails, read the message in
-   **Plan** and any hint beneath the field it names. Adjust the settings and
-   check again. Changing an option hides the earlier outputs until you check
-   the plan again or undo the change.
-4. Under **Wynik** (Output), choose what to copy or save:
-   - **Polecenie** saves `kartograf.txt`. Run the line on a computer that has
-     Kartograf installed. To check it without writing data, append `--check`.
-   - **Skrypt Kartografa** runs the command with the pinned Kartograf release.
-     Use it for a cutout, a versioned store or Kartograf metadata. It needs
-     `uv` on the computer where it runs.
-   - **Skrypt bezpośredni** downloads only files the plan has direct URLs for.
-     Check the file count and any omissions before saving. It does not create
-     cutouts, Kartograf metadata or a versioned store. It writes plain files
-     and `ATTRIBUTION.txt`. If none of the files can be downloaded directly, use the
-     Kartograf script or command instead (section 1.15).
-
-   ![Direct script in the bash tab, with the file count and Copy and Save buttons](images/gui-script.png)
-
-   For this example, choose **Skrypt Kartografa** and **bash**, then **Zapisz**.
-   In the directory containing the downloaded `kartograf.sh`, run
-   `bash -n kartograf.sh` to check its syntax without downloading anything.
-   Run `bash kartograf.sh` when ready to download. A relative target such as
-   `./dane/nmt` is relative to the directory you run the script from. For
-   PowerShell, select **PowerShell** and save `kartograf.ps1`; run
-   `.\kartograf.ps1` in PowerShell. A direct bash script needs `curl`; its
-   PowerShell counterpart uses `Invoke-WebRequest`. Both script tabs use the
-   same file name for a given shell, so rename a saved file if keeping both.
-
-Use **Wklej polecenie** and **Wczytaj** to load an existing elevation or imagery
-command into the form. **PL** and **EN** switch the interface language; the
-moon button changes the theme. If tiles fail, try another base map in
-**Podkłady kartograficzne**, below the outputs. The choices normally include
-OpenFreeMap (default), GUGiK's OSM and aerial imagery, and no base map.
-**O stronie** describes what runs on the browser server and what runs on your
-computer; a public deployment may also show an app menu and **Regulamin**.
-Stop a local server with Ctrl+C in the terminal where you started it.
-
-**Deployment.** The GUI never asks for an API key or sends one. Its map uses
-Nogat's shared catalogue (`openfreemap`, `gugik-osm`, `gugik-ortho`). The
-settings of a deployment are read once at the start (section 9: `nogat.toml`):
-
-| Setting | Meaning |
-|---|---|
-| `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
-| `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
-| `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
-| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18); the server answers at the hosts of these addresses (section 8.8) |
-| `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/terms.html` (DEV-15.7); its former path `/regulamin.html` answers `308` to it |
-
-A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
-or an unfilled regulamin is logged and the page goes without the menu or the regulamin. Every answer carries a
-Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
-/api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
-The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
-`page_views`, the page's other files do not. A browser sends no client's key, so the account that serves the page has no
-`keys/kartograf-front.key` (section 8.8): with one every visitor gets `401`. The setting `port` is that of `kartograf
-server`; here `--port` alone moves the page. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
-The API page `/api/v1/docs/` (section 8.8) is the server's too, before the page's files and under its own
-Content-Security-Policy, which names no base map.
-In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
+Earlier releases served the page themselves (`kartograf gui serve`, the extra `gui`;
+[ADR-070](decisions/0070-the-gui-leaves-kartograf.md)). On one computer without Latarnik, see a plan with `--check` and
+write a script with `script generate`.
 
 ### 1.17 EMODnet: bathymetry and coastline of the European seas (`sea`)
 
@@ -3906,7 +3801,6 @@ the catalog, a script) is `ok` with no items, and the envelope carries the `noti
 | `kartograf-guide/1` | `commands guide` (no MCP tool) | `agent_guide` | - |
 | `kartograf-command-line/1` | `commands parse --line`, `commands format --command` (MCP: `kartograf_commands_parse`, `kartograf_commands_format`) | `read_command_line`, `write_command_line` | - |
 | `kartograf-script/1` | `script generate` (MCP: `kartograf_script_generate`) | `generate_script` | - |
-| `kartograf-gui/1` | `gui serve` (no MCP tool), printed after the stop | `serve_gui` | - |
 | `kartograf-store-overview/1` | `store overview` (MCP: `kartograf_store_overview`) | `describe_store` | - |
 | `kartograf-store-entries/1` | `store entries` (MCP: `kartograf_store_entries`) | `list_store_entries` | - |
 | `kartograf-store-sidecar/1` | `store sidecar` (MCP: `kartograf_store_sidecar`) | `read_store_sidecar` | - |
@@ -3942,7 +3836,7 @@ Common rules of the documents:
 
 ### 8.2 The `--json` contract
 
-The `--json` flag (no short form) is in every leaf command of the CLI (45 commands),
+The `--json` flag (no short form) is in every leaf command of the CLI (44 commands),
 after the command: `kartograf elevation availability --json ...`; `kartograf --json ...` does not
 exist.
 
@@ -4134,9 +4028,8 @@ outside the directories of `--allow-dir` (`details.option`, `details.path` and
 the running version,
 `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
 `kartograf-mcp` ends with exit code 6 and the document as the last line of stderr).
-`kartograf server` and `kartograf gui serve` end the same way without their extra (`server`,
-`gui`), and the HTTP server answers `forbidden` with `403` (8.8). No other command of the CLI
-raises them.
+`kartograf server` ends the same way without its extra (`server`), and answers `forbidden` with `403`
+(8.8). No other command of the CLI raises them.
 
 **Cancellation in the CLI (Ctrl-C, SIGTERM).** Both signals act the same way: the command
 stops the transfer, removes the working directory of its write
@@ -4253,7 +4146,7 @@ main tasks), `one_of`, `rules`, `examples` (`call` = the full CLI command, `resu
 `rules`) and, for `soil hsg` alone, `computation_version` (8.1). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
 path `/api/v1/<group>/<command>`, `POST` with `key` true for a data command (the server plans it and runs
 nothing), `POST` for a read-only command that takes an object, `GET` for another read-only command, `null`
-for the commands of `store`, `cache`, `config` and `gui` and for a command that writes. `one_of` is the
+for the commands of `store`, `cache` and `config` and for a command that writes. `one_of` is the
 choice a command requires, one alternative per option (`[["sheet"], ["bbox"], ["geometry"]]`, the area);
 a command without one has no key.
 
@@ -4280,7 +4173,7 @@ and `enum`, the Polish meaning of each allowed value by the value as text ([ADR-
 The exit codes and error codes are not in the catalog any more: the tables are in 8.3, and the codes of a command in its `errors`.
 The command descriptions are in English (AGI-9.1); the CLI text and `--help` are Polish by default and
 English with `--lang en` ([ADR-053](decisions/0053-message-catalog-and-english-machine-output.md)). The Polish texts of the catalog have their diacritics (`i18n.pl` of the
-documents, the GUI); the terminal reads them folded to ASCII (`ą` -> `a`, `ł` -> `l`), the values in them as
+documents); the terminal reads them folded to ASCII (`ą` -> `a`, `ł` -> `l`), the values in them as
 they are (ADR-053 amendment 1).
 
 ### 8.5 Command layer
@@ -4609,7 +4502,7 @@ Results. A result is the envelope kartograf-result/1: status (ok, partial, faile
 
 `kartograf server` serves the command catalog over HTTP, read only ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decisions 2, 7 and
 8; Nogat AGI section 6): the catalog, the queries without paths, the plans of the data commands
-and `script generate`, for the page of the GUI and for any other client. It runs no download,
+and `script generate`, for Kartograf's page in Latarnik and for any other client. It runs no download,
 writes no data, takes no path from a client and reads no key of any source. What every server of
 the ecosystem shares (the clients' keys, the hosts, the request limit, the proxy, `/health`) is
 [Tuga](https://github.com/Daldek/Tuga)'s layer around it. Like
@@ -4708,12 +4601,12 @@ Without the file the server asks for no key.
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
 | `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
-| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host`, the hosts of the addresses in `[nogat.gui]` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
+| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
 | `cross_site` | a write that a page of another site sends (`Sec-Fetch-Site: cross-site`, or an `Origin` that is none of those hosts) |
 
 The last two hold for a server without a file of its clients' keys, since no page has a key. A public server, one behind
 a proxy that passes the visitor's `Host`, one in a container that others call by its name and one on `--host 0.0.0.0`
-need their name or address in `[nogat.gui]` or in `allowed_hosts`.
+need their name or address in `allowed_hosts`.
 
 A path that is no route is `404 not_found` (reason `unknown_route`, `details.route`); a route
 asked with another method is `405 method_not_allowed` with `Allow` (`details.method`,
@@ -4758,7 +4651,7 @@ for its window only and is written nowhere.
 
 | Limit | Default | Over it |
 |---|---|---|
-| `request_limit` per `request_window`: every request but `/health`; of `kartograf gui serve` those under `/api/` but `/api/v1/server`, and its HTML pages | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
+| `request_limit` per `request_window`: every request but `/health` | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
 | `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
 | `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
 | `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
@@ -4781,8 +4674,7 @@ finds its API, the same under `kartograf server` and behind Latarnik, which rout
   "api": {"1": "../v1"}, "capabilities": ["catalog", "plan", "script"]}]}
 ```
 
-`api` is relative to the document (`/api/v1/server`), so it reads right behind a prefix; `gui` and `terms`, which only
-`kartograf gui serve` names, are the address of `[nogat.gui]` or relative too.
+`api` is relative to the document (`/api/v1/server`), so it reads right behind a prefix.
 
 **`GET /api/v1/openapi.json`** is OpenAPI 3.1 built from the catalog: one operation per route,
 `operationId` the command's `operation_id`, its summary, its description with its rules, its
@@ -4799,8 +4691,8 @@ and `nogat-api-docs.css` (`text/css; charset=utf-8`), byte for byte as kit 1.6.0
 opens to its parameters, body, answers and schemas; it calls no operation. The three files need
 no authentication and are answered with `Cache-Control: no-cache`, an `ETag` (`304` to a
 matching `If-None-Match`) and a Content-Security-Policy that names no other origin
-(`default-src 'self'`); they are not in the OpenAPI document, and under `/api/` they count in the
-request limit and the visitors like the API. `GET /api/v1/docs` answers `308` with the relative
+(`default-src 'self'`); they are not in the OpenAPI document, and they count in the
+request limit like the API. `GET /api/v1/docs` answers `308` with the relative
 `Location: docs/`; another path under `/api/v1/docs/` is `404 not_found`. The page reads
 `../openapi.json` and its files by relative addresses, so it reads right under a prefix and behind
 Latarnik at `/kartograf/v1/docs/`:
@@ -4814,9 +4706,8 @@ at the root the server serves (`<prefix>/health` behind a proxy with a prefix), 
 authentication: `200`, `Cache-Control: no-store`, `application/json`
 `{"status": "ok", "app": "kartograf", "version": "<installed version>"}` (`HEAD`: the same
 headers, no body). It reads nothing (neither the metadata cache nor the settings' files) and asks
-no source, so it says only that the process answers. The request limit
-and the daily totals do not count it, it needs no client's key, the access log records it as any request, and it is not in
-the OpenAPI document. A monitor asks this path, not `/api/v1/server`, the discovery document:
+no source, so it says only that the process answers. The request limit does not count it, it needs no client's key, the
+access log records it as any request, and it is not in the OpenAPI document. A monitor asks this path, not `/api/v1/server`, the discovery document:
 
 ```bash
 curl -s http://127.0.0.1:8065/health
@@ -4834,19 +4725,6 @@ The logs of a server, the errors and the lifecycle in time order:
 ```bash
 jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local/state/nogat/kartograf/logs/*.jsonl
 ```
-
-**Daily totals (DEV-15.11).** Use is counted only as totals per UTC day, one JSON object per
-line of `<data_dir>/kartograf/stats.jsonl`, rewritten at most 5 minutes after a change and at
-shutdown (after a restart the day's line grows):
-
-| Key | What `kartograf server` counts |
-|---|---|
-| `date` | the UTC day, `YYYY-MM-DD` |
-| `visitors` | the distinct visitors of the day's API requests (not of `/health` and `/api/v1/server`): a visitor is the HMAC-SHA-256 of its address (of a front that of the front, which counts its own visitors) and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
-| `page_views` | the HTML pages of the GUI served; 0 from the server alone |
-| `stations_opened` | always 0: Kartograf has no stations |
-| `analyses_run` | the plans answered and the scripts generated |
-| `downloads` | always 0: the server downloads nothing for anyone, the data go between the user and the source |
 
 ---
 
@@ -4886,7 +4764,7 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `request_limit`, `request_window` | `KARTOGRAF_REQUEST_LIMIT`, `KARTOGRAF_REQUEST_WINDOW` | `300`, `60` | `kartograf server`: requests of one client per that many seconds (DEV-15.9) |
 | `client_calls` | `KARTOGRAF_CLIENT_CALLS` | `2` | `kartograf server`: calls of one client that use the network or search sheets at a time; its further ones wait |
 | `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9), `unix` for a Unix socket; a TOML list, or the addresses joined by `,` in the variable |
-| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server` and `kartograf gui serve`: the names and addresses they answer to beside `localhost`, the loopback addresses, the address of `--host` and the hosts of `[nogat.gui]` (section 8.8); a TOML list, or the names joined by `,` in the variable |
+| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server`: the names and addresses it answers to beside `localhost`, the loopback addresses and the address of `--host` (section 8.8); a TOML list, or the names joined by `,` in the variable |
 
 The limits of the server are whole numbers of at least 1; another value, like an address that is not one,
 is refused as every invalid setting is (`invalid_config`) and `config show` reports it.

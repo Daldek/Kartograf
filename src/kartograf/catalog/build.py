@@ -78,8 +78,8 @@ _UNITS = {"bbox": "m, or degrees for EPSG:4326"}
 # What changes the world outside the process (``Command.effects``).
 _WRITING = frozenset({"store_write", "cache_write", "cache_delete"})
 # The groups whose commands ``kartograf server`` never serves (ADR-063 decision 2): the
-# user's own store, cache and settings, and the GUI, which starts a server itself.
-_LOCAL_GROUPS: Final = frozenset({"store", "cache", "config", "gui"})
+# user's own store, cache and settings.
+_LOCAL_GROUPS: Final = frozenset({"store", "cache", "config"})
 # The base of the routes of ``kartograf server`` (AGI-6.1).
 _API_BASE: Final = "/api/v1"
 # What a condition of a rule asks of an option (AGI-2.3): ``True``, that it is given,
@@ -400,7 +400,7 @@ def rest(command: Command) -> RestEntry | None:
     """Return the route of a declared command on ``kartograf server`` (ADR-063).
 
     Derived, never declared (decision 2): ``None`` for the commands of the groups the
-    server never serves (the user's store, cache and settings, and the GUI); ``POST``
+    server never serves (the user's store, cache and settings); ``POST``
     with ``key`` for a data command, whose plan the server answers (``?check=true``)
     and whose run it refuses; for another read-only command ``POST`` when one of its
     options is an object, which a URL cannot carry, else ``GET``, without ``key``;

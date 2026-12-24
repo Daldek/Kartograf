@@ -106,7 +106,7 @@ def test_the_metadata_names_other_projects_by_address() -> None:
     assert [r for r in named if " @ git+" not in r or problems(r)] == []
 
 
-@pytest.mark.parametrize("extra", ["gui", "mcp"])
+@pytest.mark.parametrize("extra", ["mcp", "server"])
 def test_the_hint_of_a_missing_extra_is_an_exact_command(extra: str) -> None:
     hint = MissingDependencyError("missing", extra=extra).hint
 

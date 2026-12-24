@@ -697,7 +697,6 @@ def test_a_read_only_command_is_a_get_unless_an_option_is_an_object(params, meth
         ("store overview", ()),
         ("cache stats", ()),
         ("config show", ()),
-        ("gui serve", ()),
         ("sheet keep", ("cache_write",)),
     ],
 )

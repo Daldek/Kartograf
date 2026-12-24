@@ -1839,10 +1839,6 @@
             {
               "meaning": "Show the settings in force: the value and source of every key",
               "value": "config show"
-            },
-            {
-              "meaning": "Serve the page of plans and scripts with the read-only API on this computer",
-              "value": "gui serve"
             }
           ],
           "examples": [
@@ -3438,81 +3434,6 @@
         "Offline: nothing is fetched."
       ],
       "summary": "List the registered data sources of the geodesy group (offline)"
-    },
-    {
-      "check": null,
-      "description": "Serves the page and the read-only /api/v1 of `kartograf server` on 127.0.0.1:8065 until Ctrl+C or SIGTERM, and opens the page in a browser unless `no_browser`. The page builds a data command, shows its plan and gives its line and scripts; it plans with the network and never writes data. Needs the extra `gui`. The record `start` on stderr names the address; the result comes after the stop.",
-      "effects": {
-        "destructive": false,
-        "idempotent": true,
-        "network": true,
-        "read_only": true,
-        "writes": "none"
-      },
-      "errors": [
-        "validation_error",
-        "missing_dependency",
-        "conflict"
-      ],
-      "examples": [
-        {
-          "call": "kartograf gui serve --port 8066 --no-browser",
-          "result": {
-            "schema": "kartograf-gui/1",
-            "started_at": "2026-11-25T10:00:00+00:00",
-            "stopped_at": "2026-11-25T12:00:00+00:00",
-            "url": "http://127.0.0.1:8066/"
-          },
-          "title": "Serve the page on another port without opening a browser"
-        }
-      ],
-      "families": [],
-      "function": "serve_gui",
-      "i18n": {
-        "pl": {
-          "description": "Udostępnia stronę i API tylko do odczytu /api/v1 serwera kartograf server na 127.0.0.1:8065 do Ctrl+C albo SIGTERM i otwiera stronę w przeglądarce, chyba że podano --no-browser. Strona składa komendę danych, pokazuje jej plan i daje jej linię oraz skrypty; planuje przez sieć i nigdy nie zapisuje danych. Wymaga dodatku gui. Rekord start na stderr podaje adres; --json: dokument kartograf-gui/1 po zatrzymaniu.",
-          "rules": [
-            "Na adresie poza tym komputerem ze strony i jej API może korzystać każdy, kto do niego dotrze."
-          ],
-          "summary": "Udostępnij stronę planów i skryptów z API tylko do odczytu na tym komputerze"
-        }
-      },
-      "name": "gui serve",
-      "operation_id": "kartograf_gui_serve",
-      "options": [
-        {
-          "default": "127.0.0.1",
-          "description": "The address to listen on: 127.0.0.1, this computer only.",
-          "name": "host",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "default": 8065,
-          "description": "The TCP port; 0 takes a free one.",
-          "max": 65535,
-          "min": 0,
-          "name": "port",
-          "required": false,
-          "type": "integer"
-        },
-        {
-          "default": false,
-          "description": "Do not open the page in a web browser.",
-          "name": "no_browser",
-          "required": false,
-          "type": "boolean"
-        }
-      ],
-      "rest": null,
-      "result": {
-        "cardinality": "single",
-        "schema": "kartograf-gui/1"
-      },
-      "rules": [
-        "On an address beyond this computer, anyone who reaches it can use the page and its API."
-      ],
-      "summary": "Serve the page of plans and scripts with the read-only API on this computer"
     },
     {
       "check": "hydro download",

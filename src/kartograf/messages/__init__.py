@@ -5,8 +5,8 @@ Machine output is English (AGI-9.2): the message and the hint of an error, the t
 of a notice, the texts of a result envelope and everything the MCP server says. The
 Polish variants serve human-readable output (the CLI help, its status lines and its
 ``Error:`` line when ``--lang pl`` or ``KARTOGRAF_LANG=pl`` asks for them, which is
-the default of a person at a terminal; the page of ``kartograf gui serve``) and live
-next to the English text, so a text and its translation are edited together
+the default of a person at a terminal; the ``i18n`` of a JSON document, for a page)
+and live next to the English text, so a text and its translation are edited together
 (DEV-2.3). English texts are ASCII; Polish texts are written with their diacritics,
 and a terminal reads them folded to ASCII (ADR-053 amendment 1): the CLI renders a
 message with the Polish letters of its catalog texts folded (`fold`: ``ą`` -> ``a``,

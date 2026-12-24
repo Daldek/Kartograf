@@ -1322,60 +1322,6 @@
           ]
         },
         {
-          "name": "gui",
-          "options": [
-            {
-              "name": "--version",
-              "required": false,
-              "type": "string"
-            }
-          ]
-        },
-        {
-          "name": "gui serve",
-          "options": [
-            {
-              "default": "127.0.0.1",
-              "name": "--host",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": false,
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "default": null,
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": false,
-              "name": "--no-browser",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": 8065,
-              "name": "--port",
-              "required": false,
-              "type": "integer"
-            },
-            {
-              "name": "--version",
-              "required": false,
-              "type": "string"
-            }
-          ]
-        },
-        {
           "name": "hydro",
           "options": [
             {

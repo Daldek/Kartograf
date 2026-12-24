@@ -231,14 +231,15 @@ def test_the_plans_of_each_client_key_are_limited_apart(
 def test_the_server_answers_to_the_address_it_listens_on(monkeypatch):
     built = []
 
-    def build(settings: ServerSettings, log: ServerLog) -> None:
+    def build(settings: ServerSettings, *, log: ServerLog) -> None:
         built.append(settings.hosts)
         raise InterruptedError
 
+    monkeypatch.setattr("kartograf.server.app.create_app", build)
     monkeypatch.setenv("KARTOGRAF_ALLOWED_HOSTS", "kartograf.lan")
     for host in ("127.0.0.1", "0.0.0.0"):
         with pytest.raises(InterruptedError):
-            serving.run_app(build, host=host, port=0)  # type: ignore[arg-type]
+            serving.serve(host=host, port=0)
 
     named, every = built
     assert named[0] == every[0] == "kartograf.lan"

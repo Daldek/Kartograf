@@ -128,6 +128,23 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
   (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
 
+### Removed
+
+- **BREAKING: the GUI ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).** The command `gui serve`
+  with `serve_gui`, `GuiServed` and `kartograf-gui/1`, the page with its base maps, `site.json`, its
+  regulamin and app menu, and the settings only it read (`basemaps`, `basemap_mirrors`, `basemap_extra`,
+  `[nogat.operator]`) are gone. The page is served by Latarnik, the front of a deployment, at the
+  public address it had ([USAGE 1.16](USAGE.md#116-the-page-plans-and-scripts-in-a-browser)). The other
+  commands, the library, the MCP server and the routes of `kartograf server` are unchanged.
+  **Migration:** run `kartograf server` in place of `kartograf gui serve` and let Latarnik call it. On one
+  computer use `--check` and `script generate`.
+- **BREAKING: the extra `gui`.** Install `kartograf[server]` for `kartograf server`.
+- **BREAKING: the daily totals of `kartograf server`.** It writes no `<data_dir>/kartograf/stats.jsonl`:
+  the front counts the use. **Before the upgrade** move the file to Latarnik, then delete it.
+- **BREAKING: `[nogat.gui]` no longer names hosts of `kartograf server`.** A server without a file of its
+  clients' keys that is called by such a name needs it in `KARTOGRAF_ALLOWED_HOSTS`. `gui` and `terms` are
+  gone from the description of `nogat-server/1` in its OpenAPI document.
+
 ### Fixed
 
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a

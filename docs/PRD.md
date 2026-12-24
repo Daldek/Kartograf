@@ -1436,7 +1436,7 @@ fix an error without parsing text.
 #### Requirements
 - `--json` in every CLI command: stdout is one `kartograf-result/1` envelope (`status`, `result`
   with the `kartograf-<kind>/1` document of the command, `items`, `notices`; first key `schema`;
-  21 documents of the library), with no progress bar and no status lines
+  20 documents of the library), with no progress bar and no status lines
   (notices go in `notices`); an error is `kartograf-error/1` (`code`, `title`, `message`, `hint`,
   `details`, `exit_code`, `command`) on the last line of stderr, with nothing on stdout. The
   documents are returned by the library (`to_dict()`/`to_json()`), and the CLI and MCP only print them.
@@ -1453,7 +1453,7 @@ fix an error without parsing text.
   `parse_command`, `validate_command`, `format_command`, `run_command`,
   `check_command` (KB-1..KB-5 of the Archiwista).
 - MCP server `kartograf-mcp` (extra `kartograf[mcp]`, stdio): 39 tools, one per command except
-  `commands guide`, `cache stats|clear|path`, `config show` and `gui serve` (`kartograf_<group>_<command>`),
+  `commands guide`, `cache stats|clear|path` and `config show` (`kartograf_<group>_<command>`),
   result = the `kartograf-result/1` envelope (`outputSchema`),
   `is_error` only for an error, with no default values affecting data (a given `root`
   absolute, one left out the default store inside `--allow-dir`, `bbox` with `bbox_crs`),
@@ -1514,18 +1514,18 @@ kartograf sea list-sources
 
 ---
 
-### 3.29 Feature: plans and scripts for the user's own machine (`gui serve`, `script generate`, `kartograf server`, ADR-063)
+### 3.29 Feature: plans and scripts for the user's own machine (`script generate`, `kartograf server`, ADR-063)
 
 **Priority:** P2 (Medium)
 **Status:** Production (0.10.0)
 
 #### Description
-A person plans a download in a browser page and takes away a script that runs it on their
-own machine; a client reads the same catalog and plans over a read-only HTTP API.
+A person plans a download and takes away a script that runs it on their own machine; a client
+reads the same catalog and plans over a read-only HTTP API. The page on which a person does it
+in a browser is Latarnik's, a client of that API
+([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).
 
 #### Requirements
-- `kartograf gui serve` (extra `gui`; `serve_gui`, `kartograf-gui/1`): the page of plans and
-  scripts on 127.0.0.1:8065 with the server's API in one process; it plans, it fetches no data.
 - `kartograf script generate --shell bash|powershell --command "<line>" [--direct]`
   (`generate_script`, `kartograf-script/1`): a script that runs the line with the pinned
   release, or one `curl`/`Invoke-WebRequest` per URL of its plan (`--direct`), with
@@ -1536,7 +1536,6 @@ own machine; a client reads the same catalog and plans over a read-only HTTP API
 
 #### CLI Commands
 ```bash
-kartograf gui serve
 kartograf script generate --shell bash --command "kartograf elevation download --product nmt --country pl --sheet N-34-130-D-d-2-4 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 -o ./dem"
 kartograf server --port 8065
 ```
@@ -1819,8 +1818,6 @@ from kartograf import (
     write_command_line,
     generate_script,            # `kartograf script generate` (ADR-063 decision 5)
     ScriptResult,
-    serve_gui,                  # `kartograf gui serve` (extra gui, ADR-063)
-    GuiServed,
     CommandResult,
     ResultItem,
     describe_sheet,
@@ -2033,6 +2030,7 @@ describe the result, not the solution.
 - **Web GUI:** replaced by the separate Archiwista project (decided
       2026-10-17): a local data manager over the store; Archiwista requires
       Kartograf ([`docs/SCOPE.md` 3.3](SCOPE.md#33-roadmap-to-v100), subproject 5).
+      The page of plans and scripts is Latarnik's ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).
 - [x] **English-only identifiers** in the API, CLI and sidecar ([ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100);
       API/CLI in 0.8.0, erratum 1).
 
@@ -2053,7 +2051,7 @@ Hydraulik (hydraulic models) starts the `kartograf` program, reads files and doc
 Retman (language layer)      command catalog and result documents
 Obserwator                   shares the store design (kartograf-store/1), reads CAMELS-PL
 Hydrolog, Koga               read the files Kartograf writes (no package dependency)
-Latarnik (planned)           over `kartograf server`
+Latarnik (front)             serves Kartograf's page, over `kartograf server`
 ```
 
 ### 9.2 Integration Points

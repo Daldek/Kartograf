@@ -4,7 +4,7 @@ A ``TestClient`` of ``create_app`` with its files in ``tmp_path``: what the serv
 refuses (a run, a path, a local command), its problem documents in the language of
 ``Accept-Language``, the options of a query and of a body, the detached plan of a data
 command (``check_command`` replaced by a fake that returns a real plan), the limits
-per client and the daily totals, the uptime path ``/health`` (Nogat AGI-6.11), the
+per client, the uptime path ``/health`` (Nogat AGI-6.11), the
 kit's API page at ``/api/v1/docs/`` (Nogat AGI-6.12), ``script generate``, a failure
 of the server and the access log. No request leaves the machine.
 """
@@ -185,7 +185,6 @@ def settings(tmp_path) -> ServerSettings:
         hosts=("testserver",),
         cache_path=tmp_path / "cache" / "metadata.db",
         log_dir=tmp_path / "logs",
-        stats_path=tmp_path / "data" / "stats.jsonl",
     )
 
 
@@ -793,16 +792,14 @@ def test_health_answers_get_and_head_ok_never_stored(settings, prefix):
     assert head.content == b""
 
 
-def test_health_is_neither_limited_nor_counted(open_server):
+def test_health_is_not_limited(open_server):
     client = open_server({"request_limit": 1})
 
     answers = [client.get("/health") for _ in range(50)]
     answers += [client.head("/health") for _ in range(50)]
-    totals = _state(client).stats.snapshot()  # type: ignore[union-attr]
     admitted = client.get("/api/v1/server")
 
     assert {answer.status_code for answer in answers} == {200}
-    assert totals["visitors"] == 0
     assert admitted.status_code == 200
 
 
@@ -882,31 +879,6 @@ def test_api_page_file_is_revalidated_by_its_etag(client):
     assert kept.headers["etag"] == first.headers["etag"]
     assert kept.headers["cache-control"] == "no-cache"
     assert (changed.status_code, changed.content) == (200, first.content)
-
-
-# --- the daily totals ------------------------------------------------------------
-
-
-def test_stats_count_visitors_and_analyses(client, fake_check, released):
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "curl/8.5.0"})
-    client.post(CHECK, json=OPTIONS)
-    client.post(SCRIPT, json={"shell": "bash", "command": LINE})
-    client.post(DOWNLOAD, json=OPTIONS)  # refused: no analysis
-    client.get("/api/v1/sheet/parse", params={"sheet": SHEET})  # no analysis
-
-    snapshot = _state(client).stats.snapshot()  # type: ignore[union-attr]
-
-    assert (snapshot["visitors"], snapshot["analyses_run"]) == (3, 2)
-
-
-def test_stats_are_written_at_shutdown(settings, fake_check):
-    with TestClient(create_app(settings), client=(PROXY, 50000)) as client:
-        client.post(CHECK, json=OPTIONS)
-
-    line = json.loads(settings.stats_path.read_text(encoding="utf-8"))
-    assert (line["visitors"], line["analyses_run"]) == (1, 1)
 
 
 # --- script generate ---------------------------------------------------------------
