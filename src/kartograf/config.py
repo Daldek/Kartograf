@@ -11,8 +11,9 @@ or the path in ``NOGAT_CONFIG``; it is read with ``tomllib`` and its absence is
 no error. No credential stands in it (DEV-18.4). The keys of the clients of
 ``kartograf server`` (``KARTOGRAF_FRONT_KEY``, AGI-6.13) come from the key file
 ``<config>/nogat/keys/kartograf-front.key``, else from the file that
-``KARTOGRAF_FRONT_KEY_FILE`` names, never from a variable that holds them (DEV-13.1);
-``CLMS_CREDENTIALS`` comes from the environment only.
+``KARTOGRAF_FRONT_KEY_FILE`` names; ``CLMS_CREDENTIALS``, the account of CORINE's
+GeoTIFF, from ``kartograf-clms-credentials.key`` there, else from the file of
+``CLMS_CREDENTIALS_FILE``. A variable that holds one is an error (DEV-13.1).
 
 The settings are:
 
@@ -74,7 +75,7 @@ from kartograf.messages import Lang, Message, message
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
-    from tuga import ClientKeys
+    from tuga import ClientKeys, CredentialSource
 
 __all__ = [
     "Config",
@@ -87,6 +88,7 @@ __all__ = [
     "check_config",
     "client_keys",
     "config_file",
+    "credential_source",
     "data_dir",
     "debug",
     "get_config",
@@ -143,9 +145,16 @@ KEYS: Final[tuple[str, ...]] = (
 PATH_KEYS: Final[tuple[str, ...]] = ("root", "data_dir", "cache_dir", "state_dir")
 FRONT_KEY: Final = "KARTOGRAF_FRONT_KEY"
 """The keys of the clients of ``kartograf server`` (AGI-6.13), as ``config show``
-names them: a variable of this name is never read and stops the server."""
-CREDENTIALS: Final[tuple[str, ...]] = (FRONT_KEY, "CLMS_CREDENTIALS")
-"""The credentials, which ``nogat.toml`` never holds (DEV-18.4); never printed."""
+names them."""
+CLMS_CREDENTIALS: Final = "CLMS_CREDENTIALS"
+"""The account of the CLMS API, which the Auth Proxy reads (``kartograf.auth``)."""
+CREDENTIALS: Final[Mapping[str, str]] = {
+    FRONT_KEY: "front",
+    CLMS_CREDENTIALS: "clms-credentials",
+}
+"""The credentials and ``<name>`` of their fixed files ``keys/kartograf-<name>.key``;
+``<CREDENTIAL>_FILE`` names another file (DEV-18.4). A variable of the credential's
+own name is never read and stops what needs it. None stands in ``nogat.toml``."""
 LANGUAGES: Final[tuple[str, ...]] = ("pl", "en")
 DEFAULT_LANG: Final = "pl"
 _FALSE_WORDS: Final = frozenset({"", "0", "false", "no", "off"})
@@ -264,7 +273,7 @@ class Credential:
         Whether one of its places has it.
     files : tuple of str
         Its two places in their order: the key file of the configuration directory
-        and the variable that names another file; empty for one the environment holds.
+        and the variable that names another file.
     source : str or None
         The place it comes from; ``None`` when missing.
     hidden : bool
@@ -709,17 +718,26 @@ def client_keys() -> "ClientKeys | None":
         return tuga.client_keys(TOOL, directory=_keys_dir())
 
 
-def _credential(name: str) -> Credential:
-    """Return where a credential of ``CREDENTIALS`` comes from (DEV-18.6)."""
+def credential_source(name: str) -> "CredentialSource":
+    """Return the file of a credential of ``CREDENTIALS``, without reading it.
+
+    Raises
+    ------
+    ConfigError
+        The variable ``name`` is set (``credential_in_environment``) or
+        ``<name>_FILE`` is blank (``key_file_unnamed``).
+    """
     import tuga
 
-    if name != FRONT_KEY:
-        present = bool(os.environ.get(name))
-        return Credential(
-            "present" if present else "missing", (), name if present else None, False
-        )
     with tuga_errors():
-        found = tuga.credential_source(TOOL, "front", directory=_keys_dir())
+        return tuga.credential_source(
+            TOOL, CREDENTIALS[name], variable=name, directory=_keys_dir()
+        )
+
+
+def _credential(name: str) -> Credential:
+    """Return where a credential of ``CREDENTIALS`` comes from (DEV-18.6)."""
+    found = credential_source(name)
     return Credential(
         "missing" if found.source is None else "present",
         found.files,
@@ -904,7 +922,7 @@ def get_config() -> Config:
     Raises
     ------
     ConfigError
-        ``KARTOGRAF_FRONT_KEY`` is set, or ``KARTOGRAF_FRONT_KEY_FILE`` is blank.
+        A variable that would hold a credential is set, or its ``_FILE`` is blank.
 
     Examples
     --------

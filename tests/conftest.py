@@ -101,17 +101,17 @@ def _block_network(request, monkeypatch):
 def user_environment(monkeypatch, tmp_path_factory):
     """Keep the user environment of the machine out of every test (DEV-18).
 
-    No ``KARTOGRAF_*`` or ``NOGAT_*`` variable of the machine applies, and the user
-    directories (``nogat.toml``, data, cache, state) point into a per-test directory:
-    the default metadata cache (``cache=True``), the settings file and the logs never
-    touch the real ones. A test that wants a setting sets the variable or writes the
-    file; the fixture gives the directory of the four (``config``, ``data``,
-    ``cache``, ``state``).
+    No ``KARTOGRAF_*``, ``NOGAT_*`` or ``CLMS_*`` variable of the machine applies, and
+    the user directories (``nogat.toml`` and the key files, data, cache, state) point
+    into a per-test directory: the default metadata cache (``cache=True``), the settings
+    file, the keys and the logs never touch the real ones. A test that wants a setting
+    sets the variable or writes the file; the fixture gives the directory of the four
+    (``config``, ``data``, ``cache``, ``state``).
     """
     import platformdirs
 
     for name in list(os.environ):
-        if name.startswith(("KARTOGRAF_", "NOGAT_")):
+        if name.startswith(("KARTOGRAF_", "NOGAT_", "CLMS_")):
             monkeypatch.delenv(name)
     home = tmp_path_factory.mktemp("user")
     monkeypatch.setattr(

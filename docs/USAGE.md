@@ -795,7 +795,7 @@ kartograf landcover download --product bdot10k --bbox 626000,480000,628000,48200
 #   (the path is always teryt/<TERYT> — the package is the whole county; the request area
 #    is in the sidecar extra.parent_request; the same for --sheet and --geometry)
 kartograf landcover download --product corine --year 2018 --sheet N-34-130-D --root ./data
-#   with CLMS_CREDENTIALS: landcover/eu_corine_2018/N-34/130/D/N-34-130-D.tif: nowa wersja V2020_20u1_<sha8>
+#   with CLMS credentials: landcover/eu_corine_2018/N-34/130/D/N-34-130-D.tif: nowa wersja V2020_20u1_<sha8>
 #   without: Info: CORINE 2018: podglad WMS ...
 #            landcover/eu_corine_2018_preview/N-34/130/D/N-34-130-D.png: nowa wersja 2026-10-12_<sha8>
 # The WMS preview works for 2018, 2012, 2006, 2000 (EEA; Kartograf reads the year's raster layer
@@ -2214,8 +2214,9 @@ git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the addre
 `uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
 installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
 it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
-exchange (CORINE of CLMS) first checks that `CLMS_CREDENTIALS` is set or, on macOS, that the Keychain holds the item
-`clms-token` the Auth Proxy reads (section 6); else it stops naming the variable. The script reads no key and
+exchange (CORINE of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
+`CLMS_CREDENTIALS_FILE` names another or, on macOS, that the Keychain holds the item `clms-token` the Auth Proxy
+reads (section 6); else it stops naming the file and the variable. The script reads no key and
 writes none. A development version pins no tag: `unsupported` (exit 15, `details.reason` `development_version`,
 `details.version`), whose hint names the direct script.
 
@@ -3564,32 +3565,50 @@ preview where the service offers one.
 1. Register at https://land.copernicus.eu
 2. Generate API credentials (JSON with the fields `client_id`, `private_key`,
    `token_uri`, optionally `key_id` and `user_id`)
-3. Set them in the environment variable `CLMS_CREDENTIALS` — works on every
-   system:
+3. Keep the JSON, as the portal gives it, in a file only you can read (mode `0600`; `0640` for a
+   container's group). Kartograf takes the first of:
+   1. `keys/kartograf-clms-credentials.key` of nogat's configuration directory
+      (`~/.config/nogat/` on Linux, `~/Library/Application Support/nogat/` on macOS,
+      `%LOCALAPPDATA%\nogat\nogat\` on Windows; `NOGAT_CONFIG` does not move it);
+   2. the file that the variable `CLMS_CREDENTIALS_FILE` names.
 
 ```bash
-export CLMS_CREDENTIALS='{
+umask 077; mkdir -p ~/.config/nogat/keys
+mv ~/Downloads/clms.json ~/.config/nogat/keys/kartograf-clms-credentials.key
+chmod 600 ~/.config/nogat/keys/kartograf-clms-credentials.key
+```
+
+```json
+{
   "client_id": "...",
   "private_key": "-----BEGIN RSA PRIVATE KEY-----\n...",
   "token_uri": "https://land.copernicus.eu/@@oauth2-token",
   "key_id": "...",
   "user_id": "..."
-}'
+}
 ```
 
-On macOS an alternative (a fallback when the variable is absent) is Keychain:
+The variable `CLMS_CREDENTIALS`, which held the JSON itself, is no longer read (Nogat DEV-13.1): while
+it is set, a CORINE request of a year with CLMS data and `config show` stop with
+`validation_error`, reason `credential_in_environment`, as they do for a blank `CLMS_CREDENTIALS_FILE`
+(`key_file_unnamed`). A file that is open to others or holds no such JSON gives the WMS preview with
+the `warning` `corine_preview`, which says why. `kartograf config show` names the file in use, never
+its content.
+
+On macOS an alternative (a fallback when there is no file) is Keychain:
 
 ```bash
 security add-generic-password -a "$USER" -s "clms-token" -w '{ ... the same JSON ... }'
 ```
 
 **Security:** the credentials are read only by the Auth Proxy subprocess
-(`python -m kartograf.auth.proxy`), which inherits the environment variables
-of its parent. The main application never sees private keys or the token —
+(`python -m kartograf.auth.proxy`), never by `kartograf server`, whose plans use no key
+of its machine. The main application never sees private keys or the token —
 the proxy downloads the data itself, and the token goes only to the hosts `*.copernicus.eu`
 and `*.eea.europa.eu` (a presigned download link on another `https` host
 is forwarded without the token, an `http` address is rejected). It serves only the process that
-started it: every `POST` carries a key that the proxy draws at its start. Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
+started it: every `POST` carries a key that the proxy draws at its start. It keeps the logs of a Nogat
+server (section 8.8) in `<state_dir>/kartograf/logs`, without addresses, bodies and keys. Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
 CLAUDE.md (critical rules).
 
 **Without configuration:** CORINE automatically downloads a PNG preview via WMS
@@ -4815,8 +4834,9 @@ is refused as every invalid setting is (`invalid_config`) and `config show` repo
 
 No credential stands in `nogat.toml` and none is printed. `KARTOGRAF_FRONT_KEY`, the keys of the server's
 clients, comes from the key file `keys/kartograf-front.key` or the one `KARTOGRAF_FRONT_KEY_FILE` names
-(section 8.8), never from a variable of that name: set, it stops the server and `config show`. The credential
-`CLMS_CREDENTIALS` (section 6) is read from the environment only. A directory may start with `~`. Kartograf writes no cache
+(section 8.8), and `CLMS_CREDENTIALS`, the account of CORINE's GeoTIFF (section 6), from
+`keys/kartograf-clms-credentials.key` or the file `CLMS_CREDENTIALS_FILE` names. A variable of the credential's own
+name is never read: set, it stops what needs the credential and `config show`. A directory may start with `~`. Kartograf writes no cache
 and no state into the current directory.
 
 ```toml

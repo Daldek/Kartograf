@@ -5,8 +5,8 @@ from kartograf.messages import Text
 MESSAGES = {
     # ``source_info``.
     "corine_clms": Text(
-        "CLMS data with CLMS_CREDENTIALS, the WMS preview without them",
-        "dane CLMS z CLMS_CREDENTIALS, bez nich podgląd WMS",
+        "CLMS data with CLMS credentials, the WMS preview without them",
+        "dane CLMS z credentials CLMS, bez nich podgląd WMS",
     ),
     "corine_wms": Text("WMS preview only", "tylko podgląd WMS"),
     "unknown_product_for_group": Text(

@@ -7,8 +7,8 @@ main application process.
 
 Usage:
     The proxy is automatically started by CorineProvider when needed.
-    Credentials are read from macOS Keychain by the proxy subprocess,
-    never exposed to the main process.
+    Credentials are read from their key file (on macOS else from the Keychain) by
+    the proxy subprocess, never exposed to the main process.
 """
 
 from kartograf.auth.client import AuthProxyClient

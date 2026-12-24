@@ -434,7 +434,7 @@ Downloading the European CORINE land cover classification (44 classes).
 ```python
 from kartograf import download_landcover
 
-# CLMS (CLMS_CREDENTIALS) -> landcover/eu_corine_2018/.../N-34-130-D.tif,
+# CLMS (with credentials) -> landcover/eu_corine_2018/.../N-34-130-D.tif,
 # version with a release label (e.g. V2020_20u1); without credentials a preview
 # landcover/eu_corine_2018_preview/.../N-34-130-D.png (label = date)
 report = download_landcover(product="corine", root="./data",
@@ -455,11 +455,12 @@ report = download_landcover(product="corine", root="./data",
 #### Auth Proxy (security)
 ```
 CorineProvider → localhost HTTP → AuthProxy subprocess → CLMS API
-                                  (credentials: CLMS_CREDENTIALS,
+                                  (credentials: a key file,
                                    fallback on macOS only: Keychain "clms-token")
 ```
 Credentials are read exclusively by the Auth Proxy subprocess (`python -m
-kartograf.auth.proxy`): the `CLMS_CREDENTIALS` variable (JSON: `client_id`,
+kartograf.auth.proxy`): the key file `keys/kartograf-clms-credentials.key` or the one
+`CLMS_CREDENTIALS_FILE` names (JSON: `client_id`,
 `private_key`, `token_uri`) works on every system, Keychain (service
 `clms-token`) is a fallback on macOS only. The main process sees neither keys
 nor token. Without credentials — a PNG preview via WMS (sidecar
@@ -1959,7 +1960,7 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
 
 - Auth Proxy isolates CLMS credentials (subprocess; the main process does not see
   keys or the token)
-- Credentials: the `CLMS_CREDENTIALS` variable (JSON, every system); fallback
+- Credentials: a key file (JSON, every system), never a variable that holds them; fallback
   on macOS only: Keychain (service `clms-token`)
 - No hardcoded secrets in code
 

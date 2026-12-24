@@ -267,7 +267,7 @@ class TestIsAvailable:
     @patch("kartograf.auth.client.atexit")
     def test_is_available_true(self, _atexit, monkeypatch):
         """Proxy running and credentials available -> True."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", "clms.json")
         client = AuthProxyClient()
         AuthProxyClient._proxy_port = 9999
 
@@ -283,7 +283,7 @@ class TestIsAvailable:
     @patch("kartograf.auth.client.atexit")
     def test_is_available_no_proxy(self, _atexit, monkeypatch):
         """Proxy cannot start -> False."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", "clms.json")
         client = AuthProxyClient()
         with patch.object(client, "_ensure_proxy", return_value=False):
             assert client.is_available() is False
@@ -291,7 +291,7 @@ class TestIsAvailable:
     @patch("kartograf.auth.client.atexit")
     def test_is_available_no_credentials(self, _atexit, monkeypatch):
         """Proxy running but no credentials -> False."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", "clms.json")
         client = AuthProxyClient()
         AuthProxyClient._proxy_port = 9999
 
@@ -307,7 +307,7 @@ class TestIsAvailable:
     @patch("kartograf.auth.client.atexit")
     def test_is_available_request_error(self, _atexit, monkeypatch):
         """Health check raises RequestException -> False."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", "clms.json")
         client = AuthProxyClient()
         AuthProxyClient._proxy_port = 9999
 
@@ -318,9 +318,8 @@ class TestIsAvailable:
             assert client.is_available() is False
 
     @patch("kartograf.auth.client.atexit")
-    def test_is_available_short_circuits_without_creds(self, _atexit, monkeypatch):
-        """No env credentials and no Keychain (non-macOS) -> no subprocess."""
-        monkeypatch.delenv("CLMS_CREDENTIALS", raising=False)
+    def test_is_available_short_circuits_without_creds(self, _atexit):
+        """No key file and no Keychain (non-macOS) -> no subprocess."""
         client = AuthProxyClient()
 
         with (
@@ -331,9 +330,9 @@ class TestIsAvailable:
             mock_popen.assert_not_called()
 
     @patch("kartograf.auth.client.atexit")
-    def test_is_available_with_env_creds_starts_proxy(self, _atexit, monkeypatch):
-        """CLMS_CREDENTIALS in env is a credentials source also outside macOS."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{}")
+    def test_is_available_with_a_key_file_starts_proxy(self, _atexit, monkeypatch):
+        """A key file is a credentials source also outside macOS."""
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", "clms.json")
         client = AuthProxyClient()
         AuthProxyClient._proxy_port = 9999
 

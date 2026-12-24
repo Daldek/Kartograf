@@ -63,12 +63,15 @@ def _reference() -> ModuleType:
     return module
 
 
+_VARIABLES = ("KARTOGRAF_", "NOGAT_", "CLMS_")
+
+
 @contextlib.contextmanager
 def _isolated() -> Iterator[None]:
     """Hide the settings of the environment and the configuration file."""
     saved = dict(os.environ)
     with tempfile.TemporaryDirectory(prefix="kartograf-interface-") as empty:
-        for name in [n for n in os.environ if n.startswith(("KARTOGRAF_", "NOGAT_"))]:
+        for name in [n for n in os.environ if n.startswith(_VARIABLES)]:
             del os.environ[name]
         path = Path(empty) / "nogat.toml"
         path.write_text("", encoding="utf-8")

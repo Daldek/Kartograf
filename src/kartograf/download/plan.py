@@ -482,7 +482,7 @@ def fetch_fields(
     ImageServer cutout, a merged or reprojected raster, HSG, a file written from
     features, a member read out of a ZIP, any file converted). A file of a source
     whose ``auth`` is not ``none`` is ``credentials`` whatever the track says: its
-    URLs need a key exchange (CLMS OAuth, ``CLMS_CREDENTIALS``). A position without
+    URLs need a key exchange (CLMS OAuth). A position without
     a source (the root of a store) has neither.
     """
     if source is None:

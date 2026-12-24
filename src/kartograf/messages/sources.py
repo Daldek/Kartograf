@@ -592,8 +592,8 @@ MESSAGES = {
         "krajowe (3,5-4,1 GB) poza zakresem",
     ),
     "clms_credentials_note": Text(
-        "requires CLMS credentials (CLMS_CREDENTIALS)",
-        "wymaga credentials CLMS (CLMS_CREDENTIALS)",
+        "requires CLMS credentials (a key file)",
+        "wymaga credentials CLMS (plik klucza)",
     ),
     "clms_no_credentials_note": Text(
         "without CLMS credentials: styled PNG from EEA WMS - preview, not data; 1990: "

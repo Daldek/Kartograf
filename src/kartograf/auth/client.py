@@ -19,6 +19,8 @@ from typing import IO, Any, Optional
 
 import requests
 
+from kartograf.config import CLMS_CREDENTIALS, credential_source
+
 logger = logging.getLogger(__name__)
 
 # The header of a POST that carries the key of the running proxy
@@ -274,11 +276,18 @@ class AuthProxyClient:
         -------
         bool
             True if proxy can provide authentication.
+
+        Raises
+        ------
+        ConfigError
+            ``CLMS_CREDENTIALS`` is set in the environment, or
+            ``CLMS_CREDENTIALS_FILE`` is blank.
         """
-        # The proxy reads credentials from CLMS_CREDENTIALS or (macOS only)
-        # from the Keychain. With neither source the answer is already known,
-        # so do not pay for a subprocess and an open localhost port.
-        if platform.system() != "Darwin" and not os.environ.get("CLMS_CREDENTIALS"):
+        # The proxy reads credentials from their key file or (macOS only) from
+        # the Keychain. With neither source the answer is already known, so do
+        # not pay for a subprocess and an open localhost port.
+        source = credential_source(CLMS_CREDENTIALS)
+        if source.path is None and platform.system() != "Darwin":
             logger.debug("No CLMS credentials source available - proxy not started")
             return False
 
@@ -301,12 +310,12 @@ class AuthProxyClient:
 
     def credentials_problem(self) -> str | None:
         """
-        Why ``CLMS_CREDENTIALS`` cannot be used, as the proxy tells it.
+        Why the CLMS credentials cannot be used, as the proxy tells it.
 
         Returns
         -------
         str or None
-            The text of the proxy (e.g. the variable is not valid JSON), or
+            The text of the proxy (e.g. the file is not valid JSON), or
             ``None`` when the credentials are usable or the proxy gives no
             reason (nothing is configured, the proxy is not running).
         """

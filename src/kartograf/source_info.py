@@ -63,7 +63,7 @@ LAYER_GROUPS: tuple[str, ...] = ("landcover", "soil")
 # ``product`` argument).
 _SOIL_PRODUCTS: tuple[str, ...] = ("soil",)
 
-# What a CORINE release holds: the CLMS data (with ``CLMS_CREDENTIALS``; without
+# What a CORINE release holds: the CLMS data (with its credentials; without
 # them the WMS preview) or the WMS preview only.
 _CORINE_CLMS = message("source_info.corine_clms")
 _CORINE_WMS = message("source_info.corine_wms")

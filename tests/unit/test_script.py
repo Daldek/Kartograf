@@ -17,6 +17,7 @@ import pytest
 import kartograf
 from kartograf import UnsupportedError, generate_script
 from kartograf.auth.proxy import KEYCHAIN_SERVICE
+from kartograf.config import credential_source
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.error_report import error_report
 from kartograf.exceptions import ValidationError
@@ -304,25 +305,38 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
     script = generate_script(shell="bash", command=CORINE)
 
     assert (
-        'if [ -z "${CLMS_CREDENTIALS:-}" ] && ! { [ "$(uname -s)" = Darwin ] && '
+        'if [ ! -f "$keys/kartograf-clms-credentials.key" ] && '
+        '[ -z "${CLMS_CREDENTIALS_FILE:-}" ] && ! { [ "$(uname -s)" = Darwin ] && '
         "security find-generic-password -s clms-token >/dev/null 2>&1; }; then"
     ) in script.text.splitlines()
     _bash_syntax(script.text, tmp_path)
-    # the check runs: without the variable, on Linux, the script stops before kartograf
+    # the check runs: on Linux without a key file the script stops before kartograf
     (tmp_path / "bin").mkdir()
-    (tmp_path / "bin" / "uv").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-    (tmp_path / "bin" / "uv").chmod(0o755)
+    for name in ("uv", "uvx", "kartograf"):
+        (tmp_path / "bin" / name).write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        (tmp_path / "bin" / name).chmod(0o755)
     env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)}
-    done = subprocess.run(
-        [BASH, "-c", script.text],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-        env=env,
-    )
-    assert (done.returncode, done.stdout) == (1, "")
-    assert done.stderr.startswith("CLMS_CREDENTIALS is not set")
+
+    def run(**more: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [BASH, "-c", script.text],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            env={**env, **more},
+        )
+
+    without = run()
+    named = run(CLMS_CREDENTIALS_FILE="/run/secrets/clms")
+    key = tmp_path / "config" / "nogat" / "keys" / "kartograf-clms-credentials.key"
+    key.parent.mkdir(parents=True)
+    key.write_text("{}", encoding="utf-8")
+    fixed = run(XDG_CONFIG_HOME=str(tmp_path / "config"))
+
+    assert (without.returncode, without.stdout) == (1, "")
+    assert without.stderr.startswith("There is no keys/kartograf-clms-credentials.key")
+    assert (named.returncode, fixed.returncode) == (0, 0)
 
 
 @pytest.mark.usefixtures("released")
@@ -339,12 +353,13 @@ def test_the_kartograf_script_of_powershell_is_ascii_with_the_words_of_the_line(
         *CORINE.split()[:-1]
     ]
     assert (
-        "if (-not $env:CLMS_CREDENTIALS -and -not (Test-Keychain 'clms-token')) {"
-        in script.text.splitlines()
+        'if (-not (Test-Path -PathType Leaf "$keys/kartograf-clms-credentials.key")'
+        " -and -not $env:CLMS_CREDENTIALS_FILE"
+        " -and -not (Test-Keychain 'clms-token')) {" in script.text.splitlines()
     )
 
 
-def test_every_key_exchange_of_the_registry_has_its_variable_and_keychain():
+def test_every_key_exchange_of_the_registry_has_its_key_file_and_keychain():
     auths = {
         source.auth
         for group in SOURCE_GROUPS
@@ -353,7 +368,9 @@ def test_every_key_exchange_of_the_registry_has_its_variable_and_keychain():
     }
 
     assert auths and auths <= set(_KEYS)
-    assert _KEYS["clms_oauth"].variable == "CLMS_CREDENTIALS"
+    places = credential_source("CLMS_CREDENTIALS").files
+    key = _KEYS["clms_oauth"]
+    assert (f"keys/{key.file}", key.variable) == places
     assert _KEYS["clms_oauth"].keychain == KEYCHAIN_SERVICE
 
 

@@ -14,7 +14,7 @@ from types import ModuleType
 
 from kartograf import mcp_server
 from kartograf.catalog.tools import tool_specs
-from kartograf.config import KEYS, SHARED_KEYS
+from kartograf.config import CREDENTIALS, KEYS, SHARED_KEYS
 from kartograf.error_report import ERROR_CODES, EXIT_CODES
 from kartograf.serialization import SCHEMAS
 
@@ -175,7 +175,8 @@ def test_usage_settings_list_every_setting_and_credential():
     named = set(re.findall(r"`((?:KARTOGRAF|NOGAT|CLMS)_[A-Z_]+)`", section))
     expected = {f"KARTOGRAF_{key.upper()}" for key in KEYS}
     expected |= {f"NOGAT_{key.upper()}" for key in SHARED_KEYS}
-    expected |= {"CLMS_CREDENTIALS"}
+    credentials = {f"{name}_FILE" for name in CREDENTIALS}
+    expected |= credentials
     example = _read(ROOT / ".env.example")
     exported = set(
         re.findall(r"^#? ?((?:KARTOGRAF|NOGAT|CLMS)_[A-Z_]+)=", example, re.M)
@@ -183,9 +184,8 @@ def test_usage_settings_list_every_setting_and_credential():
 
     assert expected <= named
     assert "NOGAT_CONFIG" in section
-    assert {f"KARTOGRAF_{key.upper()}" for key in KEYS} | {
-        "CLMS_CREDENTIALS"
-    } <= exported
+    assert {f"KARTOGRAF_{key.upper()}" for key in KEYS} | credentials <= exported
+    assert not exported & CREDENTIALS.keys()  # a key stands in no variable
 
 
 def test_claude_md_has_the_agent_rule_and_points_to_the_generated_guides():
