@@ -41,6 +41,8 @@ uv run kartograf commands list --json     # run the CLI (python -m kartograf wor
 uv run scripts/generate_interface.py      # interface/ (AGI-4.5); --check: stale?
 ```
 
+With Playwright Chromium installed and a local `kartograf gui serve` running with the default base maps, remake the USAGE screenshots with `uv run --no-sync python scripts/guide_images.py http://127.0.0.1:8065/`.
+
 Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS_FILE`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
 ## Rules for agents of other repositories

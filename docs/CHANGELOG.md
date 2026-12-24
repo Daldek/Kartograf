@@ -148,6 +148,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Documentation
 
+- [USAGE 1.16](USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve) shows how to select
+  an area in the browser, check the plan, and save and check a download script, with screenshots.
 - [USAGE 7](USAGE.md#7-known-issues-and-limitations): about 20 % of the NMT 5 m sheets declared in
   PL-EVRF2007-NH seem to hold PL-KRON86-NH heights, 0.14 to 0.18 m lower; what it means and how to
   check one sheet. SCOPE and the catalog (`vertical_crs`) say that the vertical CRS of a sheet is the

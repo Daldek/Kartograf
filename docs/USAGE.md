@@ -1,6 +1,6 @@
 # User guide — Kartograf
 
-How to use Kartograf from the command line and as a Python library. The document
+How to use Kartograf in a browser, from the command line and as a Python library. The document
 describes user-visible behaviour; technical details and
 contracts are in the canonical documents that the sections refer to:
 scope and limitations — [SCOPE.md](SCOPE.md), architecture, `data/` layout
@@ -2276,34 +2276,83 @@ kartograf gui serve --port 8066 --no-browser # another port, no browser
 | `--port PORT` | the TCP port, 0 to 65535; default `8065` |
 | `--no-browser` | do not open the page in a browser |
 
-It serves until Ctrl+C or `SIGTERM` and ends with 0; text mode prints nothing on stdout, `--json` prints
+It serves until Ctrl+C or `SIGTERM` and ends with 0; the startup message on stderr gives the actual address.
+Text mode prints nothing on stdout; `--json` prints
 `kartograf-gui/1` (`url`, `started_at`, `stopped_at`) after the stop. A port in use ends with 4 (`conflict`, reason
 `port_in_use`), a missing extra with 6 (`missing_dependency`), an unusable base map setting with 2 before anything
 listens. It is a catalog command without an MCP tool, and `kartograf server` does not serve it (`rest` `null`).
 
-**The page** (Polish or English, light or dark theme; ES modules, no build step):
+**From an area on the map to a script.** Install the `gui` extra as shown at the top
+of this guide. Run `kartograf gui serve` and leave the terminal open while you work.
+Use a browser with WebGL 2 and a network connection for the base map and plan.
+The screenshots use the Polish interface and example plan data; use the plan on
+your own screen to decide what to download.
 
-1. **The form** of `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), Nogat's
-   `<nogat-command-form>` generated from `commands schema --form`. Each product starts with its usual choices (`pl`,
-   the 1992 sheets, 1 m, EVRF2007; LAZ without a resolution or a sheet system). A line pasted into the form is read by
-   `commands parse` (a line of the other command switches the form); the line of the form is written by `commands
-   format`. The target directory (`-o` or `--root`) is text the page never resolves.
-2. **The area**: a rectangle drawn on the map (`--bbox … --bbox-crs EPSG:4326`), a 1:10 000 PL-1992 sheet picked
-   among the sheets of the view (`sheet find`, from zoom 11) or a sheet typed. A drawn polygon is not offered yet.
-3. **„Sprawdź plan”** sends the options of the line to `POST <group>/download?check=true` and shows the detached plan
-   before anything else: its notices (in the page's language, from their `i18n`), a table of its files (unit and
-   file, size where known, source with provider and licence, state with the `fetch_reason` of a file that has no
-   URL of its own), the sources' lines, and the footprints of its units on the map. A plan that is not `ok`, has a
-   failed check or holds a keyed source (CLMS) is marked incomplete; an error stands under the option it names, and
-   an edit after the check marks the plan stale and hides the outputs.
-4. **The outputs** of a checked plan, for bash or PowerShell, each to copy or to save: (a) the line
-   (`kartograf.txt`); (b) the Kartograf script of the line (`POST script/generate`, `kartograf.sh` or `kartograf.ps1`;
-   section 1.15); (c) the direct script of the checked plan with its count of files and the reasons for those left
-   out.
+1. In **Dane** (Data), leave **Model wysokościowy** and `nmt` selected for a
+   terrain model. For this example, keep Poland (`pl`), 1 m, `EVRF2007` and the
+   PL-1992 sheets (`1992`). The other products are `nmpt` (surface model),
+   `laz` (point cloud) and `orto` under **Ortofotomapa**.
+2. Zoom in on the map; for example, find Warsaw and zoom in until local roads
+   are visible. Click **Zaznacz prostokąt** (the dotted rectangle), then drag
+   from one corner of a small area to the opposite corner. On a phone, drag
+   with one finger. The form switches to `bbox` and fills the bounds in WGS 84
+   (`EPSG:4326`). `Esc` cancels drawing; the × button clears the selected area.
+   To use a whole sheet instead, zoom in and turn on **Arkusze widoku** (the grid).
+   Click a sheet on the map; the form fills `sheet`. You can also type a sheet
+   code or enter `bbox` and its `bbox_crs` directly, without using the map. The
+   map does not draw polygons.
 
-The page has no field for a key and sends none: a keyed source is planned without its key and run by (a) or (b) on
-the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit catalogue: `openfreemap`, the default,
-`gugik-osm`, `gugik-ortho`). The settings of a deployment are read once at the start (section 9: `nogat.toml`):
+   ![NMT selected in the form and a small rectangle drawn over Warsaw](images/gui-area.png)
+3. Scroll down in **Dane** to **Zapis plików**. Select `output_dir` and enter
+   `./dane/nmt` for plain files, or choose `root` for a versioned store. These
+   paths are for the computer that runs the command or script, not for the
+   browser server. Click **Sprawdź plan**. The server queries the source but
+   does not download the data. Scroll to **Plan** below the form on a phone.
+
+   ![Checked plan showing the files, their sizes and sources, and the outlines of the sheets around the rectangle](images/gui-plan.png)
+
+   Check the file names, sizes where known, licences and notices. A row with
+   an outline lets you highlight it on the map. **Źródła i warunki** opens the
+   source and licence details. If the check fails, read the message in
+   **Plan** and any hint beneath the field it names. Adjust the settings and
+   check again. Changing an option hides the earlier outputs until you check
+   the plan again or undo the change.
+4. Under **Wynik** (Output), choose what to copy or save:
+   - **Polecenie** saves `kartograf.txt`. Run the line on a computer that has
+     Kartograf installed. To check it without writing data, append `--check`.
+   - **Skrypt Kartografa** runs the command with the pinned Kartograf release.
+     Use it for a cutout, a versioned store or Kartograf metadata. It needs
+     `uv` on the computer where it runs.
+   - **Skrypt bezpośredni** downloads only files the plan has direct URLs for.
+     Check the file count and any omissions before saving. It does not create
+     cutouts, Kartograf metadata or a versioned store. It writes plain files
+     and `ATTRIBUTION.txt`. If none of the files can be downloaded directly, use the
+     Kartograf script or command instead (section 1.15).
+
+   ![Direct script in the bash tab, with the file count and Copy and Save buttons](images/gui-script.png)
+
+   For this example, choose **Skrypt Kartografa** and **bash**, then **Zapisz**.
+   In the directory containing the downloaded `kartograf.sh`, run
+   `bash -n kartograf.sh` to check its syntax without downloading anything.
+   Run `bash kartograf.sh` when ready to download. A relative target such as
+   `./dane/nmt` is relative to the directory you run the script from. For
+   PowerShell, select **PowerShell** and save `kartograf.ps1`; run
+   `.\kartograf.ps1` in PowerShell. A direct bash script needs `curl`; its
+   PowerShell counterpart uses `Invoke-WebRequest`. Both script tabs use the
+   same file name for a given shell, so rename a saved file if keeping both.
+
+Use **Wklej polecenie** and **Wczytaj** to load an existing elevation or imagery
+command into the form. **PL** and **EN** switch the interface language; the
+moon button changes the theme. If tiles fail, try another base map in
+**Podkłady kartograficzne**, below the outputs. The choices normally include
+OpenFreeMap (default), GUGiK's OSM and aerial imagery, and no base map.
+**O stronie** describes what runs on the browser server and what runs on your
+computer; a public deployment may also show an app menu and **Regulamin**.
+Stop a local server with Ctrl+C in the terminal where you started it.
+
+**Deployment.** The GUI never asks for an API key or sends one. Its map uses
+Nogat's shared catalogue (`openfreemap`, `gugik-osm`, `gugik-ortho`). The
+settings of a deployment are read once at the start (section 9: `nogat.toml`):
 
 | Setting | Meaning |
 |---|---|
