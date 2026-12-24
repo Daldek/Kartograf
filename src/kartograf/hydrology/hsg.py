@@ -6,9 +6,10 @@ This module provides functions to:
 2. Map texture classes to Hydrologic Soil Groups (A, B, C, D)
 3. Process SoilGrids raster data to produce HSG maps
 
-Texture -> HSG mapping (TEXTURE_TO_HSG) deliberately deviates from the TR-55
-table for sandy_loam (B, not A) and clay_loam / silty_clay_loam (C, not D) -
-see docs/DECISIONS.md ADR-025. ``depth_rule="least-permeable"`` classifies the
+Texture -> HSG mapping (TEXTURE_TO_HSG) is Hydrolog's table: the group that NEH
+630 ch. 7, table 7-1, gives the saturated hydraulic conductivity of a class in a
+deep soil. Loam, silt loam and silt are C (they were B up to 0.14.x) - see
+docs/DECISIONS.md ADR-025, erratum 3. ``depth_rule="least-permeable"`` classifies the
 SoilGrids layers of 0-100 cm and takes per cell the layer with the lowest
 saturated hydraulic conductivity (Rawls, Brakensiek & Saxton 1982) - ADR-061.
 
@@ -105,8 +106,9 @@ HSG_DESCRIPTIONS = {
 # ``computation_version`` of ``soil hsg`` (CMP-2.9), raised whenever the raster or its
 # statistics can change for the same inputs; a stored raster of another version, or
 # without one, is computed again (ADR-069). 1: every release up to 0.14.0, which
-# recorded none; 2: true areas in every projection (ADR-068).
-HSG_COMPUTATION_VERSION = 2
+# recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
+# texture table (loam, silt loam and silt are C).
+HSG_COMPUTATION_VERSION = 3
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -115,7 +117,7 @@ _MAX_BLOCK_CELLS = 4_000_000
 # ``texture_hsg``, kept as its data file because Kartograf does not depend on Hydrolog
 # (ADR-069). ``TEXTURE_HSG_VERSION`` is Hydrolog's ``TEXTURE_HSG.formula_version`` of
 # this content; ``tests/unit/test_texture_table.py`` compares both with a frozen copy.
-TEXTURE_HSG_VERSION = 1
+TEXTURE_HSG_VERSION = 2
 _TEXTURE_HSG = "texture_hsg"
 
 

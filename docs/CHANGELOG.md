@@ -46,6 +46,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **BREAKING for the results: loam, silt loam and silt are hydrologic soil group C; they were B**
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 3). `soil hsg`, `calculate_hsg` and `hsg_from_rasters` take version 2 of Hydrolog's table
+  `texture_hsg`, the groups of NEH 630 ch. 7 for a deep soil; its
+  [ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)
+  has the sources and the case against. No other class moves. About 22 % of Poland goes from B to C with
+  `--depth-rule least-permeable` (loam 13.6 %, silt loam 8.0 %), 25 % with `--depth 0-5cm`: the Carpathians,
+  the loess and some of the lowland tills. Curve numbers from these groups rise, for example 63.5 to 73.7 in one flysch
+  catchment; sandy loams keep theirs. **After the upgrade** run `soil hsg` again for every area (it
+  reads the stored inputs and makes a new version) and compute the curve numbers again; do not mix the
+  two in one study. The descriptions of the groups in `--summary` name the textures anew.
 - **`hsg_statistics` (`soil hsg --summary`) gives true areas on the ellipsoid of the raster's CRS
   in every projection
   ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)).** The areas of a projected raster
@@ -60,13 +71,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   upgrade** the first `soil hsg` of every area computes its raster again, once, from the local
   inputs, as a new version, and the new `info` notice `older_computation` names the old one, also in
   `--check`.
-- **The texture table of the soil groups is Hydrolog's `texture_hsg`, version 1**, kept as a data
-  file and compared by a test with a frozen copy of Hydrolog's. The groups do not change: loam, silt
-  loam and silt are B. Its version is in the sidecar of an HSG raster (`extra.texture_table`) and in
-  the match that reuses a stored one, so a new version of the table computes the rasters again.
+- **The texture table of the soil groups is Hydrolog's `texture_hsg`, version 2**, kept as a data
+  file and compared by a test with a frozen copy of Hydrolog's. Its version is in the sidecar of an
+  HSG raster (`extra.texture_table`, `texture_hsg/2`) and in the match that reuses a stored one, so a
+  new version of the table computes the rasters again.
 - The sidecar of a file whose heights Kartograf converted (Czech cutouts, sheets and tiles) has
   `vertical_source` `converted`, no longer `native`.
-- `soil hsg` publishes its `computation_version`, 2, in `commands list`, `commands schema` and the
+- `soil hsg` publishes its `computation_version`, 3, in `commands list`, `commands schema` and the
   result envelope (Nogat CMP-2.9).
 - **`kartograf server` and `kartograf gui serve` take Tuga's layer
   ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), amendment 2), the code every

@@ -42,5 +42,9 @@ missed the stored rasters in the same way, without a word.
    A class outside the twelve is refused; it was B.
 6. The old version stays in `versions/`: a version is never changed or deleted by a download.
 
+**Erratum 1 (2026-12-24):** the table of decision 5 is Hydrolog's version 2 (`texture_hsg/2`), in which loam, silt
+loam and silt are C ([ADR-025](../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit), erratum 3), and `HSG_COMPUTATION_VERSION` is 3. The match works as decided: a raster
+made with version 1 is named by `older_computation` and computed again.
+
 **Consequences:** The first `soil hsg` of every area after the upgrade computes its raster once more and stores a new
 version; the standard path links to it. Consumers that pinned the SHA-256 of an HSG raster see a new version.

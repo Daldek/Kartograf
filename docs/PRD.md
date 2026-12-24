@@ -571,9 +571,12 @@ else:
 | Group | Infiltration | Textures | Runoff potential |
 |-------|-------------|----------|-------------------|
 | A | High | sand, loamy sand | Low |
-| B | Moderate | sandy loam, loam | Moderate |
-| C | Slow | clay loam | High |
-| D | Very slow | clay | Very high |
+| B | Moderate | sandy loam | Moderate |
+| C | Slow | loam, silt loam, silt, sandy clay loam, clay loam, silty clay loam | High |
+| D | Very slow | sandy clay, silty clay, clay | Very high |
+
+The table is Hydrolog's `texture_hsg` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)),
+by NEH 630 ch. 7; loam, silt loam and silt were B up to 0.14.x.
 
 #### Output format
 GeoTIFF raster with values:
