@@ -259,9 +259,11 @@ MESSAGES = {
     # ``vertical_crs``
     "vertical_crs_evrf2007": Text(
         "European Vertical Reference Frame 2007: the current PL height system "
-        "(PL-EVRF2007-NH) and the native one of CZ TM33 files.",
+        "(PL-EVRF2007-NH, declared by GUGiK, not verified) and the native one of CZ "
+        "TM33 files.",
         "Europejski układ wysokości EVRF2007: obowiązujący układ wysokości PL "
-        "(PL-EVRF2007-NH) i natywny układ plików CZ TM33.",
+        "(PL-EVRF2007-NH, deklarowany przez GUGiK, niesprawdzany) i natywny układ "
+        "plików CZ TM33.",
     ),
     "vertical_crs_kron86": Text(
         "Kronstadt 86: the historical PL height system (PL-KRON86-NH).",

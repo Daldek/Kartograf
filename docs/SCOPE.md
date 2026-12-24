@@ -82,7 +82,10 @@ Kartograf automates this process by offering:
   TTN|GRD|DXF|DGN`, among others TBD 1–50 m): without conversion, cutout or mosaic,
   versions in the store (segment with format token, e.g.
   `nmt/pl_1992_tbd_25m_kron86`); sheets (various scales) from the sheet index
-- Vertical CRSs: KRON86, EVRF2007 (availability per variant from the registry)
+- Vertical CRSs: KRON86, EVRF2007 (availability per variant from the registry).
+  The vertical CRS of a file is the one GUGiK's sheet index declares: Kartograf
+  does not verify it and changes no height because of it (USAGE 7: some 5 m
+  sheets seem to hold the heights of the other one)
 - Availability report (`kartograf elevation availability` /
   `check_availability`, ADR-041): for a PL area, combinations of year × sheet
   system × resolution × vertical CRS × format with completeness of

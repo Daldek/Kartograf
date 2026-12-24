@@ -3610,6 +3610,25 @@ proxy).
   is in another flight of the index (for the 20 sheets checked on 2026-11-08: 2020 and
   2025; `elevation availability` lists the flights). Stores filled before this check keep
   such grids.
+- About 20 % of the NMT 5 m sheets that GUGiK's index declares in PL-EVRF2007-NH seem to hold
+  PL-KRON86-NH heights, which are 0.14 to 0.18 m lower (measurement 2026-12-24: the heights of 118
+  sheets drawn at random against GUGiK's point service on flat ground; standard error about 4
+  percentage points, no clear answer for 26 sheets). 1 m sheets of this kind exist too; their
+  share was not measured. The index, the header of the file and its date do not tell such a sheet
+  from the others. Kartograf gives the heights as published and the declared vertical CRS
+  (`vertical_crs` in the sidecar), which it does not verify.
+  - **What it means.** A step of that size can run along the edge of two neighbouring sheets, and
+    a height set against a level in PL-EVRF2007-NH (a gauge, a design flood level) can be that much
+    too low. Catchments hardly move: in eight trials on flat land, 8 x 8 km each, at most 1 % of
+    the area went to another outlet; a small catchment on flat land can change more.
+  - **How to check one sheet.** Where GUGiK also has the sheet in PL-KRON86-NH (`--resolution 1m
+    --vertical-crs KRON86`), subtract that file from the 5 m one in a GIS and take the median of the
+    difference on open, flat ground: about 0.16 m means that the 5 m sheet holds PL-EVRF2007-NH, as
+    declared, about 0 that it holds PL-KRON86-NH. Otherwise read 20 to 50 points on flat ground from
+    GUGiK's point service, which answers in PL-EVRF2007-NH
+    (`https://services.gugik.gov.pl/nmt/?request=GetHByXY&x=<northing>&y=<easting>`, EPSG:2180), and
+    take the median of the service minus the sheet: about 0 means as declared, about 0.16 m
+    PL-KRON86-NH. A median halfway between the two decides nothing.
 - Kartograf does not merge PL and CZ rasters into a single border-area surface
   (R6); the results are separate, linked by `extra.parent_request`.
 - Land cover and HSG (since 0.8.0): a data correction within the same
