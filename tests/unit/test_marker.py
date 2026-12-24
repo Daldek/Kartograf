@@ -240,8 +240,8 @@ def test_the_refusal_of_a_root_is_returned_as_the_error_a_write_is_refused_with(
 
 # The markers of the stores of another tool (DEV-19.12), by file name: Obserwator's
 # raw root holds obserwator-store.json, its data root (Obserwator ADR-017)
-# obserwator-data.json.
-OTHER_MARKERS = ("obserwator-store.json", "obserwator-data.json")
+# obserwator-data.json; Koga's store holds koga-store.json.
+OTHER_MARKERS = ("obserwator-store.json", "obserwator-data.json", "koga-store.json")
 
 
 @pytest.mark.parametrize("name", [MARKER, *OTHER_MARKERS])

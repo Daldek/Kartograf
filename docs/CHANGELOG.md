@@ -131,6 +131,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
+  store root, like one in a store of Obserwator (Nogat DEV-19.12).
 - The box of a CORINE request to CLMS has the order of the portal's own client, longitude first; it
   had latitude first, which neither the client nor the server uses (not run live: it needs an
   account).
