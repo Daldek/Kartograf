@@ -3542,7 +3542,7 @@ print(report.stale, report.files.get(godlo, ()))
   in `hsg/global_soilgrids_<depth>_mean/` with a sidecar
   (`extra.source_files`: version paths and sha256 of the inputs; [PRD 3.8](PRD.md#38-feature-hsg-hydrologic-soil-groups)). The same
   inputs and the same computation = version reused, without computation. The sidecar
-  (`extra.computation_version`, `extra.texture_table`: `texture_hsg/1`, Hydrolog's table of the
+  (`extra.computation_version`, `extra.texture_table`: `texture_hsg/2`, Hydrolog's table of the
   groups and its version) and the tags of the GeoTIFF (`COMPUTATION_VERSION`, `TEXTURE_TABLE`) name the
   computation; a stored raster of an older one, or of a Kartograf that recorded none (up to
   0.14.0), is computed again as a new version, and the `info` notice `older_computation` names
@@ -3555,7 +3555,7 @@ print(report.stale, report.files.get(godlo, ()))
   NEH 630 ch. 7: it takes the inputs of 0-5, 5-15, 15-30, 30-60 and 60-100 cm (15 SoilGrids
   versions), classifies the texture of each layer and keeps per cell the layer with the lowest
   saturated hydraulic conductivity of its USDA class (Rawls, Brakensiek & Saxton 1982); its
-  group follows the same texture table as one layer, so a sand over a loam is B, not A. A cell
+  group follows the same texture table as one layer, so a sand over a loam is C, not A. A cell
   without data in any layer is `0`. The raster is in
   `hsg/global_soilgrids_0-100cm_least-permeable_mean/`, the sidecar has `extra.depth_rule`,
   `extra.depths` and the `depth` of every `extra.source_files` entry. The water-table criterion
@@ -3575,10 +3575,16 @@ print(report.stale, report.files.get(godlo, ()))
   and array versions, with every limit closed or open as the Soil Survey Manual (2017) words
   it: sandy loam and loam have clay "to less than" 20 % and 27 %, so clay = 20 % (sand > 52 %)
   is sandy clay loam and clay = 27 % (sand more than 20 to 45 %) clay loam. The texture → HSG
-  mapping is deliberately more lenient than the
-  TR-55 table: `sandy_loam` = **B** (not A), `clay_loam`
-  and `silty_clay_loam` = **C** (not D) — these are transitional classes whose group
-  also depends on the soil structure ([ADR-025](DECISIONS.md)).
+  mapping is Hydrolog's table, the group that NEH 630 ch. 7 (2009, table 7-1) gives the saturated
+  conductivity of the class in a soil deeper than 100 cm to rock and water: A `sand` and
+  `loamy_sand`; B `sandy_loam` (TR-55: A); C `loam` and `silt_loam` (TR-55: B), `silt`,
+  `sandy_clay_loam`, `clay_loam` and `silty_clay_loam` (TR-55: D); D `sandy_clay`, `silty_clay` and
+  `clay`. A texture does not show structure: a well aggregated or stony loam or silt may be B
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 3).
+- **HSG computed up to 0.14.x has `loam`, `silt_loam` and `silt` in B**; they are C now, about 22 % of
+  Poland's area with the least permeable layer. Run the same `kartograf soil hsg` again (the stored
+  raster is not reused) and compute the curve numbers made from it again.
 - **HSG computed by 0.7.0-0.8.1** (sidecar `kartograf_version` 0.7.0 to 0.8.1) put cells whose
   clay is exactly 20 % or 27 % of clay + sand + silt (e.g. 200 or 270 g/kg in a sum of
   1000) in B instead of C, where the other limits make them sandy clay loam or clay loam

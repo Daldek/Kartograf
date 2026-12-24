@@ -58,7 +58,7 @@ CANONICAL_CONTROL_POINTS = [
 # Science Division Staff 2017, USDA Agriculture Handbook 18, ch. 3, pp. 122-124):
 # "X to less than Y percent" includes X and excludes Y, "more than X" excludes X,
 # "X or more" includes X. Each point sits on one limit; the class follows from the
-# wording, not from the order of the rules. HSG by the ADR-025 table.
+# wording, not from the order of the rules. HSG by Hydrolog's table (ADR-069).
 SSM2017_BOUNDARY_POINTS = [
     # (clay, sand, silt, texture, hsg)  # limit and SSM wording
     # sandy loams "7 to less than 20 percent clay"; sandy clay loam "20 to less than 35"
@@ -68,23 +68,23 @@ SSM2017_BOUNDARY_POINTS = [
     # loam "7 to less than 27 percent clay"; clay loam "27 to less than 40"
     (27, 38, 35, "clay_loam", "C"),
     (27, 45, 28, "clay_loam", "C"),
-    (26, 38, 36, "loam", "B"),
+    (26, 38, 36, "loam", "C"),
     # silt loam "12 to less than 27 percent clay"; clay = 27 with sand > 20 -> clay loam
     (27, 22, 51, "clay_loam", "C"),
     (27, 15, 58, "silty_clay_loam", "C"),
     # loam "7 to ... percent clay": clay = 7 is loam, clay < 7 with silt < 50 sandy loam
-    (7, 45, 48, "loam", "B"),
+    (7, 45, 48, "loam", "C"),
     (6, 45, 49, "sandy_loam", "B"),
     # loam "52 percent or less sand"; sandy loams "more than 52 percent sand"
-    (15, 52, 33, "loam", "B"),
+    (15, 52, 33, "loam", "C"),
     (15, 53, 32, "sandy_loam", "B"),
     # loam "28 to less than 50 percent silt"; sandy clay loam "less than 28 ... silt"
-    (25, 47, 28, "loam", "B"),
+    (25, 47, 28, "loam", "C"),
     (25, 48, 27, "sandy_clay_loam", "C"),
     # silt loam "50 percent or more silt"; silt "80 ... or more silt, less than 12 clay"
-    (10, 40, 50, "silt_loam", "B"),
-    (5, 15, 80, "silt", "B"),
-    (12, 8, 80, "silt_loam", "B"),
+    (10, 40, 50, "silt_loam", "C"),
+    (5, 15, 80, "silt", "C"),
+    (12, 8, 80, "silt_loam", "C"),
     # sandy clay "35 percent or more clay and more than 45 percent sand"
     (35, 46, 19, "sandy_clay", "D"),
     (34, 46, 20, "sandy_clay_loam", "C"),
@@ -230,12 +230,12 @@ class TestTextureToHSG:
     def test_group_b_textures(self):
         """Test textures that map to HSG B."""
         assert texture_to_hsg("sandy_loam") == "B"
-        assert texture_to_hsg("loam") == "B"
-        assert texture_to_hsg("silt_loam") == "B"
-        assert texture_to_hsg("silt") == "B"
 
     def test_group_c_textures(self):
         """Test textures that map to HSG C."""
+        assert texture_to_hsg("loam") == "C"
+        assert texture_to_hsg("silt_loam") == "C"
+        assert texture_to_hsg("silt") == "C"
         assert texture_to_hsg("sandy_clay_loam") == "C"
         assert texture_to_hsg("clay_loam") == "C"
         assert texture_to_hsg("silty_clay_loam") == "C"
@@ -271,8 +271,8 @@ class TestArrayClassification:
         texture = np.array(
             [
                 TEXTURE_CLASSES["sand"],
+                TEXTURE_CLASSES["sandy_loam"],
                 TEXTURE_CLASSES["loam"],
-                TEXTURE_CLASSES["clay_loam"],
                 TEXTURE_CLASSES["clay"],
             ]
         )
@@ -469,7 +469,7 @@ class RasterSoilGrids(SoilGridsProvider):
         return target
 
 
-# 20% clay, 40% sand, 40% silt (g/kg) -> loam -> HSG B
+# 20% clay, 40% sand, 40% silt (g/kg) -> loam -> HSG C
 _LOAM = {
     "clay": np.full((5, 5), 200, np.float32),
     "sand": np.full((5, 5), 400, np.float32),
@@ -504,7 +504,7 @@ class TestHSGCalculatorCalculateFull:
         assert by_sheet.files[0].file.path == (
             tmp_path / HSG_SEG / "N-34/130/D/N-34-130-D.tif"
         )
-        assert np.all(_hsg(by_sheet.files[0].file.path) == 2)  # loam -> B
+        assert np.all(_hsg(by_sheet.files[0].file.path) == 3)  # loam -> C
         by_bbox = calc.calculate_hsg(bbox=BBOX, depth="0-5cm")
         shp = tmp_path / "area.shp"
         shp.touch()
@@ -683,7 +683,7 @@ class TestHSGCalculatorCalculateFull:
         HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
             bbox=BBOX, depth="0-5cm"
         )
-        # 600 g/kg clay with sand/silt 400 -> clay -> D (loam B before)
+        # 600 g/kg clay with sand/silt 400 -> clay -> D (loam C before)
         sandy = RasterSoilGrids({"clay": (np.full((5, 5), 600, np.float32), 0)})
         result = HSGCalculator(sandy, root=tmp_path).calculate_hsg(
             bbox=BBOX, depth="0-5cm", update="force"
@@ -1276,7 +1276,7 @@ class TestCalculateHsgSummary:
 
         hsg_file = summed.files[0].file.path
         assert summed.summary == hsg_statistics(hsg_file)
-        assert summed.summary is not None and summed.summary["B"]["percent"] == 100.0
+        assert summed.summary is not None and summed.summary["C"]["percent"] == 100.0
         assert plain.summary is None
         assert summed.to_dict()["summary"] == summed.summary
 

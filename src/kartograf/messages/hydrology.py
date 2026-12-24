@@ -9,12 +9,12 @@ MESSAGES = {
         "Duża infiltracja - gleby piaszczyste, mały potencjał spływu",
     ),
     "class_b": Text(
-        "Moderate infiltration - loamy soils, moderate runoff",
-        "Umiarkowana infiltracja - gleby gliniaste, umiarkowany spływ",
+        "Moderate infiltration - sandy loams, moderate runoff",
+        "Umiarkowana infiltracja - gliny piaszczyste, umiarkowany spływ",
     ),
     "class_c": Text(
-        "Low infiltration - clay loams, high runoff",
-        "Mała infiltracja - gliny ilaste, duży spływ",
+        "Low infiltration - loams, silts and clay loams, high runoff",
+        "Mała infiltracja - gliny, pyły i gliny ilaste, duży spływ",
     ),
     "class_d": Text(
         "Very low infiltration - clay soils, very high runoff",

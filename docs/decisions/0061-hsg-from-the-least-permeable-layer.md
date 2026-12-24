@@ -74,3 +74,7 @@ restrictive layer and no water table.
   applied to the Rawls (1982) Ksat; changing that is a change of the table for both calls. Decided on
   2026-11-09: the ADR-025 table stays (consistency with the topsoil classification);
   revisit with field data.
+
+**Erratum 1 (2026-12-24):** the table changed, for both calls ([ADR-025](../DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit), erratum 3): loam, silt loam and silt are C, so the
+two answers of option (c) agree and a sand over loam is C, not B. The rule itself stays: a lower Ksat
+still never has a milder group.
