@@ -19,7 +19,7 @@ from kartograf.download.collections import (
     download_collection,
     validate_collection_request,
 )
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.notices import UNIT_LIST
 from kartograf.sources import registry
 from tests.integration.test_collections_units import CUZK, Response, Router, _key
@@ -101,7 +101,7 @@ def test_cz_cadastral_map_selection_checked_before_any_request(tmp_path):
         validate_collection_request(
             product="map", ku="62316", format="SHP", root=tmp_path
         )
-    with pytest.raises(ValidationError) as national:
+    with pytest.raises(UnsupportedError) as national:
         validate_collection_request(
             product="map",
             country="cz",
@@ -110,8 +110,9 @@ def test_cz_cadastral_map_selection_checked_before_any_request(tmp_path):
             root=tmp_path,
         )
     assert str(national.value) == (
-        "--whole-country: map (CZ) has no national file; available: --ku <6 digits> "
-        "(cadastral area package), --bbox/--geometry (cadastral areas of the area)"
+        "--whole-country: map (CZ) is not offered for a whole country; available: "
+        "--ku <6 digits> (cadastral area package), --bbox/--geometry (cadastral areas "
+        "of the area)"
     )
 
 

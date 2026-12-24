@@ -488,7 +488,7 @@ def test_tools_list_without_the_output_schema_stays_in_its_budget():
         ]
         return len(json.dumps(wire, ensure_ascii=False, separators=(",", ":")))
 
-    assert size(tool_specs(allow_writes=True)) <= 95_000
+    assert size(tool_specs(allow_writes=True)) <= 96_000
     assert size(tool_specs(("core",), allow_writes=True)) <= 40_000
 
 

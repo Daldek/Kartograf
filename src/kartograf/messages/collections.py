@@ -71,8 +71,8 @@ MESSAGES = {
         "--ku: {product} ({country}) nie ma {unit_text_ku}",
     ),
     "no_country_file": Text(
-        "--whole-country: {product} ({country}) has no national file",
-        "--whole-country: {product} ({country}) nie ma pliku krajowego",
+        "--whole-country: {product} ({country}) is not offered for a whole country",
+        "--whole-country: {product} ({country}) nie jest dostępne dla całego kraju",
     ),
     "no_area_data": Text(
         "{product} ({country}) has no data for an area",
@@ -451,6 +451,33 @@ MESSAGES = {
     "choose_unit_hint": Text(
         ", choose a unit ({units:join})",
         ", wybierz jednostkę ({units:join})",
+    ),
+    "country_packages": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}",
+    ),
+    "country_packages_disk": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}; the files need {disk} of disk space",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}; pliki zajmą {disk} na dysku",
+    ),
+    "country_packages_disk_at_most": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}; the files of the chosen layers need less than {disk} of "
+        "disk space",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}; pliki wybranych warstw zajmą mniej niż {disk} na dysku",
+    ),
+    "country_disk_space_low": Text(
+        "{product}: not enough disk space for the whole country: {disk} needed, "
+        "{free} free in {probe}. Nothing was downloaded: free the space or write to "
+        "another disk",
+        "{product}: za mało miejsca na dysku dla całego kraju: potrzeba {disk}, wolne "
+        "{free} w {probe}. Niczego nie pobrano: zwolnij miejsce albo zapisz na innym "
+        "dysku",
     ),
     "volume_limit_exceeded": Text(
         "{product}: the area yields {count} {count:plural(file|files)} to download, "

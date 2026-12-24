@@ -3680,7 +3680,10 @@ applies its own download and PRG query timeouts. An area prints
 `Info` `unit_list` (counties from PRG) and is subject to the collection limit
 (`download.collections.within_volume`: > 100 packages to download or > 10 GB
 according to `HEAD` = `ValidationError` before the first transfer; also the archive
-`year`). `layers=` (class codes from `BDOT10K_CLASSES`: 58 classes of the 2021 regulation;
+`year`). `whole_country=True` ([ADR-071](decisions/0071-a-whole-country-is-one-selection.md)) is every
+county of PRG without that limit: `announce_country` asks the size of each package to download (`HEAD`,
+`SIZE_WORKERS` = 8 at a time), gives them in one `Notice` `whole_country_size` and refuses a run without the disk
+space. `layers=` (class codes from `BDOT10K_CLASSES`: 58 classes of the 2021 regulation;
 GPKG only) leaves in the merged GPKG only the `__OT_<code>_*` files of the package;
 an unknown code and an empty code are `ValidationError` before the network, a class without a file
 in the county package (no objects of it) is `Info` `classes_absent` (like BDOO;
@@ -4202,6 +4205,8 @@ queried before the transfer is not queried a second time (`Notice`
 `download_size`, ATOM file). Unit selection (`teryt`, `ku`)
 and `whole_country` name their files themselves - no limit, the size is still
 in a `Notice` before the transfer; there is no bypass option (decision 2026-10-15).
+A product without a national file refuses `whole_country` with `UnsupportedError`
+(`no_whole_country`, [ADR-071](decisions/0071-a-whole-country-is-one-selection.md)).
 
 **The `unit_package` engine (`transport/unit_package.py`).**
 `select_variant(params, **choice)` selects a published variant without a network:

@@ -1276,6 +1276,11 @@
                   "teryt": {
                     "description": "TERYT code: county (4 digits, `1261`): the EGiB (`map`) or RCN (`prices`) export; voivodeship (2 digits, `12`): the RCN export. Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`, `ku`.",
                     "type": "string"
+                  },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3153,6 +3158,11 @@
                     ],
                     "description": "Height system; required (omit for NMT 100 m: GUGiK declares none). One value must exist in every country of the task, or give {\"pl\": \"EVRF2007\", \"cz\": \"Bpv\"}. CZ LAZ: Bpv is SM5 files, EVRF2007 TM33 files (clouds are not transformed); CZ contours: Bpv, may be omitted."
                   },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
+                  },
                   "year": {
                     "description": "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight of that year. A sheet or tile without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
                     "type": "integer"
@@ -4894,6 +4904,11 @@
                     ],
                     "type": "string"
                   },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
+                  },
                   "year": {
                     "description": "Only this data year (acquisition year of the images): the newest flight of that year. A sheet without it stops the run before any download. Excludes `min_year` and `max_year`; not with `cutout`.",
                     "type": "integer"
@@ -5274,7 +5289,7 @@
     },
     "/landcover/download": {
       "post": {
-        "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`): BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).\n\n`year` is required for CORINE and BDOO.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or `geometry`) or for the `whole_country`: BDOT10k county packages or archive, BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the national file (CZ). Never overwrites: new content is a new version. `output_dir` writes plain files, not the store. Not for soil (`soil download`).\n\n`year` is required for CORINE and BDOO.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_landcover_download",
         "parameters": [
           {
@@ -5301,6 +5316,13 @@
                   }
                 },
                 "example2": {
+                  "summary": "BDOT10k of Poland: the packages of all counties",
+                  "value": {
+                    "product": "bdot10k",
+                    "whole_country": true
+                  }
+                },
+                "example3": {
                   "summary": "BDOO: a voivodeship package of the 2023 archive",
                   "value": {
                     "product": "bdoo",
@@ -5308,7 +5330,7 @@
                     "year": 2023
                   }
                 },
-                "example3": {
+                "example4": {
                   "summary": "CORINE 2018 for a sheet",
                   "value": {
                     "product": "corine",
@@ -5316,7 +5338,7 @@
                     "year": 2018
                   }
                 },
-                "example4": {
+                "example5": {
                   "summary": "CZ ZABAGED for a rectangle in S-JTSK",
                   "value": {
                     "bbox": [
@@ -5424,7 +5446,7 @@
                   },
                   "whole_country": {
                     "default": false,
-                    "description": "ZABAGED, Data50 and Data250 only: the national file instead of an area (a ZIP as published: ZABAGED GeoPackage of the whole base, several GB; Data50 and Data250 Shapefile, 230-760 MB; needs `horizontal_crs`). The size is in a notice before the download. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
+                    "description": "BDOT10k: the packages of all counties (about 380, 18 GB); run again, it fetches only the missing ones. ZABAGED, Data50 and Data250: the national ZIP (0.2-6 GB; needs `horizontal_crs`). A notice gives the size first. BDOO and CORINE refuse it (`unsupported`). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`, `whole_country`.",
                     "type": "boolean"
                   },
                   "year": {
@@ -6112,6 +6134,11 @@
                       "etrs89"
                     ],
                     "type": "string"
+                  },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -6613,6 +6640,11 @@
                   "teryt": {
                     "description": "TERYT code of a county (4 digits, `1261`): the model package of the county (`buildings`, `trees`). Give exactly one of `sheet`, `bbox`, `geometry`, `teryt`.",
                     "type": "string"
+                  },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
                   },
                   "year": {
                     "description": "Year: the release of the packages (required when the level has several releases, see `lod`; may be omitted for the only one) or the data year of mesh tiles (only the tiles of that year; without it every year).",
@@ -8097,6 +8129,11 @@
                       "HAT"
                     ],
                     "type": "string"
+                  },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -9125,6 +9162,11 @@
                       "uncertainty"
                     ],
                     "type": "string"
+                  },
+                  "whole_country": {
+                    "default": false,
+                    "description": "Refused (`unsupported`): no product here is offered for a whole country.",
+                    "type": "boolean"
                   }
                 },
                 "required": [

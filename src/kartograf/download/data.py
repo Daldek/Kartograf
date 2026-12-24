@@ -660,6 +660,7 @@ def download_data(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -716,6 +717,7 @@ def download_data(
     the view directions ``"n"``, ``"e"``, ``"s"``, ``"w"`` (each a file of
     the sheet, ``<sheet>_<direction>.tif``); ``None`` = all four.
     ``bbox`` may be in any supported CRS; ``geometry`` is a SHP/GPKG file.
+    ``whole_country`` is refused for every product (``UnsupportedError``).
     ``update``/``plan``: modes of every track (``plan`` from ``check_data``
     with ``update="upgrade"``). ``output_dir`` writes plain files, named as in the
     store, into that directory instead of the store at ``root`` (the default root
@@ -735,6 +737,8 @@ def download_data(
         Invalid or missing choice, or an argument of a wrong type
         (``year="2018"``, ``workers="4"``; never converted) - before any
         download; texts name the CLI flags, the CLI prints them as ``Error:``.
+    UnsupportedError
+        ``whole_country``: no product is offered for a whole country.
     ParseError
         Malformed sheet code.
     TransformError
@@ -773,6 +777,7 @@ def check_data(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -836,6 +841,7 @@ def validate_data_request(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -868,6 +874,8 @@ def validate_data_request(
     ------
     ValidationError
         Invalid or missing choice (``ParseError``: malformed sheet code).
+    UnsupportedError
+        ``whole_country``: no product is offered for a whole country.
     TransformError
         No safe pinned operation for the request area.
     """
@@ -896,6 +904,7 @@ _SELECTION = (
     "bbox",
     "geometry",
     "layer",
+    "whole_country",
     "country",
     "vertical_crs",
     "model",

@@ -69,6 +69,7 @@ _PARAMS = (
         allowed=_values("region"),
         section=SELECTION_TITLE,
     ),
+    shared.whole_country(),
     Param(
         "vertical_crs",
         "str",

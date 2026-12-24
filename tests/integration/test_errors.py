@@ -744,7 +744,7 @@ COLLECTION_OPTION_SCENARIOS = [
     _row(
         kartograf.download_collection,
         {
-            "product": "prices",
+            "product": "pgw",
             "root": _STORE,
             "whole_country": True,
             "country": "cz",
@@ -964,19 +964,6 @@ COLLECTION_OPTION_SCENARIOS = [
     _row(
         kartograf.download_collection,
         {
-            "product": "prices",
-            "root": _STORE,
-            "whole_country": True,
-            "country": "pl",
-        },
-        "whole_country",
-        None,
-        None,
-        "has no national file",
-    ),
-    _row(
-        kartograf.download_collection,
-        {
             "product": "map",
             "root": _STORE,
             "sheet": _SHEET,
@@ -1053,7 +1040,7 @@ LANDCOVER_OPTION_SCENARIOS = [
         kartograf.download_landcover,
         {"product": "bdot10k", "root": _STORE},
         None,
-        ("teryt", *_AREA_NAMES),
+        ("teryt", *_AREA_NAMES, "whole_country"),
         None,
         "Give exactly one selection for --product bdot10k",
     ),

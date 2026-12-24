@@ -627,13 +627,18 @@ class UnsupportedError(KartografError):
     The request is well formed, but this combination is outside what Kartograf
     supports; ``reason`` says which (``details.reason``): ``script generate`` cannot pin
     a development version in a script that installs Kartograf
-    (``development_version``), or no file of the plan has a URL a direct script can
-    download (``no_direct_files``; ADR-063 decision 5).
+    (``development_version``), no file of the plan has a URL a direct script can
+    download (``no_direct_files``; ADR-063 decision 5), or the product of
+    ``whole_country`` is not offered for a whole country (``no_whole_country``;
+    ADR-071).
 
     Attributes
     ----------
     option : str, optional
-        The argument of the call that asked for it (``direct``).
+        The argument of the call that asked for it (``direct``, ``whole_country``).
+    options : tuple[str, ...], optional
+        The arguments that select what is supported instead (``no_whole_country``: the
+        areas and units the product takes).
     version : str, optional
         The version that cannot be pinned (``development_version``).
     files : tuple, optional
@@ -650,7 +655,7 @@ class UnsupportedError(KartografError):
     """
 
     code = "unsupported"
-    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "version", "files")
+    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "options", "version", "files")
 
     def __init__(
         self,
@@ -658,12 +663,14 @@ class UnsupportedError(KartografError):
         *,
         reason: str,
         option: str | None = None,
+        options: Sequence[str] | None = None,
         version: str | None = None,
         files: Sequence[object] = (),
         hint: str | None = None,
     ) -> None:
         super().__init__(message, hint=hint, reason=reason)
         self.option = option
+        self.options = _names(options, "options")
         self.version = version
         self.files = tuple(files)
 

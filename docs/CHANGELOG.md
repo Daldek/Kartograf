@@ -9,6 +9,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **BDOT10k of the whole of Poland in one command:
+  `kartograf landcover download --product bdot10k --whole-country`
+  ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),
+  [ADR-071](decisions/0071-a-whole-country-is-one-selection.md),
+  [#5](https://github.com/Daldek/Kartograf/issues/5)).** It downloads the package of every county of PRG
+  (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
+  again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
+  counties and gives the bytes to download and the disk space; a run without that space stops before
+  its first transfer. `--year` does the same for a yearly archive.
+- **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
+  for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
+  areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
 - **`kartograf.testing` is a public module (Nogat AGI-7.1, ECO-126).** `interface/library.json`
   lists it with its names and signatures beside `kartograf.__all__`; `import kartograf` does not
   load it. Every other submodule is private and may change without notice.
@@ -46,6 +58,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
+  `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
+  it was `validation_error` (2).
 - **BREAKING for the results: loam, silt loam and silt are hydrologic soil group C; they were B**
   ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
   erratum 3). `soil hsg`, `calculate_hsg` and `hsg_from_rasters` take version 2 of Hydrolog's table

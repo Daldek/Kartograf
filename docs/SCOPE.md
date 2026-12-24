@@ -761,7 +761,8 @@ from kartograf import (
   over 100 files — estimate from 5), ends with an error before download
   with the file count, size and a hint (narrow the area, choose a
   unit --teryt/--ku, run the plan with some of the entries); files
-  without a local version are counted; a unit and --whole-country have no limit; applies to
+  without a local version are counted; a unit and --whole-country have no limit
+  (BDOT10k of the whole country: the free disk space, ADR-071); applies to
   all collections (sections 2.13-2.16, BDOO, ZABAGED, Data50, Data250,
   NMT 100 m)
 - Notice: messages unit_list (area units according to PRG/RUIAN),

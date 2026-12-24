@@ -134,6 +134,7 @@ _DOWNLOAD_PARAMS = (
         section=SELECTION_TITLE,
     ),
     *shared.area(sheet=SHEET_AREA_HELP, accepts=PL_SHEETS),
+    shared.whole_country(),
     *shared.target(lambda: store_files(["soil"])),
     *_update(),
     shared.QUIET,

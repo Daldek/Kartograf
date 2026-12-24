@@ -10,14 +10,15 @@ MESSAGES = {
         "cyfry, np. 12)",
     ),
     "whole_country_description": Text(
-        "ZABAGED, Data50 and Data250 only: the national file instead of an area (a "
-        "ZIP as published: ZABAGED GeoPackage of the whole base, several GB; Data50 "
-        "and Data250 Shapefile, 230-760 MB; needs `horizontal_crs`). The size is in a "
-        "notice before the download.",
-        "Tylko ZABAGED, Data50 i Data250: plik krajowy zamiast obszaru (ZIP 1:1 - "
-        "ZABAGED: GeoPackage pełnej bazy, kilka GB; Data50/Data250: Shapefile, "
-        "230-760 MB; wymaga --horizontal-crs); rozmiar z feedu w Warning przed "
-        "pobraniem",
+        "BDOT10k: the packages of all counties (about 380, 18 GB); run again, it "
+        "fetches only the missing ones. ZABAGED, Data50 and Data250: the national ZIP "
+        "(0.2-6 GB; needs `horizontal_crs`). A notice gives the size first. BDOO and "
+        "CORINE refuse it (`unsupported`).",
+        "Cały kraj zamiast obszaru. BDOT10k: paczki wszystkich powiatów, osobny plik "
+        "dla każdego (ok. 380, 18 GB); ponowne uruchomienie pobiera tylko brakujące. "
+        "ZABAGED, Data50 i Data250: plik krajowy ZIP 1:1 (0,2-6 GB; wymaga "
+        "--horizontal-crs). Rozmiar w Warning przed pobraniem. BDOO i CORINE go nie "
+        "mają (błąd unsupported)",
     ),
     "year_description": Text(
         "Data year. CORINE (required): edition 2018, 2012, 2006 or 2000 (CLMS/WMS "
@@ -68,10 +69,10 @@ MESSAGES = {
         "pobrania)",
     ),
     "workers_description": Text(
-        "BDOT10k or BDOO area only (several counties or voivodeships): parallel "
-        "transfers, default 1.",
-        "Tylko obszar BDOT10k albo BDOO (wiele powiatów albo województw): liczba "
-        "równoległych pobrań (domyślnie 1)",
+        "BDOT10k or BDOO of several counties or voivodeships: parallel transfers, "
+        "default 1.",
+        "Tylko BDOT10k albo BDOO wielu powiatów albo województw: liczba równoległych "
+        "pobrań (domyślnie 1)",
     ),
     "rule_give_exactly_one_area_teryt_sheet_bbox": Text(
         "Give exactly one area: --teryt, --sheet, --bbox, --geometry or "
@@ -80,16 +81,16 @@ MESSAGES = {
         "--whole-country",
     ),
     "rule_whole_country_needs_horizontal_crs": Text(
-        "--whole-country needs --horizontal-crs",
-        "--whole-country wymaga --horizontal-crs",
+        "--whole-country of ZABAGED, Data50 and Data250 needs --horizontal-crs",
+        "--whole-country dla ZABAGED, Data50 i Data250 wymaga --horizontal-crs",
     ),
     "rule_keep_raw_applies_only_current_bdot10k": Text(
         "--keep-raw applies only to the current BDOT10k packages",
         "--keep-raw dotyczy tylko bieżących paczek BDOT10k",
     ),
-    "rule_whole_country_applies_only_zabaged_data50": Text(
-        "--whole-country applies only to ZABAGED, Data50 and Data250",
-        "--whole-country dotyczy tylko ZABAGED, Data50 i Data250",
+    "rule_whole_country_products": Text(
+        "--whole-country applies only to BDOT10k, ZABAGED, Data50 and Data250",
+        "--whole-country dotyczy tylko BDOT10k, ZABAGED, Data50 i Data250",
     ),
     "landcover_download_summary": Text(
         "Download land cover: BDOT10k, BDOO, CORINE, ZABAGED, Data50 or Data250",
@@ -102,6 +103,10 @@ MESSAGES = {
     "example_bdot10k_county_package": Text(
         "BDOT10k: a county package",
         "BDOT10k: paczka powiatu",
+    ),
+    "example_bdot10k_whole_country": Text(
+        "BDOT10k of Poland: the packages of all counties",
+        "BDOT10k całej Polski: paczki wszystkich powiatów",
     ),
     "example_bdoo_voivodeship_package_2023_archive": Text(
         "BDOO: a voivodeship package of the 2023 archive",
@@ -173,14 +178,15 @@ MESSAGES = {
     ),
     "landcover_download_description": Text(
         "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or "
-        "`geometry`): BDOT10k county packages or archive, BDOO voivodeship packages, "
-        "CORINE, or the ZABAGED, Data50 and Data250 GeoPackage of the area or the "
-        "national file (CZ). Never overwrites: new content is a new version. {note} "
-        "Not for soil (`soil download`).",
+        "`geometry`) or for the `whole_country`: BDOT10k county packages or archive, "
+        "BDOO voivodeship packages, CORINE, or the ZABAGED, Data50 and Data250 "
+        "GeoPackage of the area or the national file (CZ). Never overwrites: new "
+        "content is a new version. {note} Not for soil (`soil download`).",
         "Pobierz dane wybranego produktu (--product) dla jednego obszaru: --teryt, "
         "--sheet, --bbox albo --geometry. BDOT10k obszaru = paczki każdego powiatu, "
         "który obszar przecina (PRG); z --year paczki z archiwum roczników BDOT10k "
-        "(GML albo SHP, zapis 1:1). BDOO (--year wymagany): oryginalna paczka GML "
+        "(GML albo SHP, zapis 1:1), a z --whole-country paczki wszystkich powiatów. "
+        "BDOO (--year wymagany): oryginalna paczka GML "
         "województwa (--teryt 2 cyfry; obszar = paczki województw, które przecina, wg "
         "PRG); --layers zostawia pliki wybranych klas. ZABAGED, Data50 i Data250 "
         "(CZ): obszar (--bbox/--geometry) = jeden GeoPackage warstw usługi w "

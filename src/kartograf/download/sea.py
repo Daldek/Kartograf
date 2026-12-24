@@ -67,7 +67,11 @@ from kartograf.download.fetch import (
     store_file,
     validate_update,
 )
-from kartograf.download.options import check_layer, validate_request_bbox
+from kartograf.download.options import (
+    check_layer,
+    refuse_whole_country,
+    validate_request_bbox,
+)
 from kartograf.download.plan import (
     Fetch,
     PlanItem,
@@ -719,6 +723,7 @@ def _resolve(args: dict[str, Any], sink: NoticeSink) -> SeaFile:
     """Validate a request of ``sea download`` and return its file (no network)."""
     descriptor = _product(args.get("product"))
     product = descriptor.product
+    refuse_whole_country(args["whole_country"], product, _selections(descriptor))
     selection = _selection(args, descriptor)
     check_layer(args.get("layer"), args.get("geometry"))
     fmt = args.get("format")
@@ -752,6 +757,7 @@ def validate_sea_request(
     layer: str | None = None,
     tile: str | None = None,
     region: str | None = None,
+    whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
     version: str | None = None,
@@ -762,7 +768,8 @@ def validate_sea_request(
     of the group (``bathymetry``, ``coastline``); exactly one selection the product
     takes - ``bbox`` (any supported CRS) or ``geometry`` (the envelope of its features,
     ``layer`` of a GeoPackage) for a cutout of the DTM, ``tile`` for a published tile
-    of the DTM, ``region`` for the coastline; ``vertical_crs`` required (any letter
+    of the DTM, ``region`` for the coastline (``whole_country`` is refused: a sea is no
+    country); ``vertical_crs`` required (any letter
     case): ``LAT`` for a cutout, ``LAT`` or ``MSL`` for a tile, ``LAT``, ``MSL`` or
     ``HAT`` for the coastline; ``format`` for a tile in LAT (``NETCDF``, ``TIFF``,
     ``ASC``; omitted where one format is published: a cutout is ``NETCDF``, a tile in
@@ -779,6 +786,8 @@ def validate_sea_request(
     ------
     ValidationError
         Any invalid or missing choice; ``option`` names the argument.
+    UnsupportedError
+        ``whole_country``.
     """
     return _resolve(dict(locals()), NoticeSink(None))
 
@@ -1301,6 +1310,7 @@ def download_sea(
     layer: str | None = None,
     tile: str | None = None,
     region: str | None = None,
+    whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
     version: str | None = None,
@@ -1389,6 +1399,7 @@ def check_sea(
     layer: str | None = None,
     tile: str | None = None,
     region: str | None = None,
+    whole_country: bool = False,
     vertical_crs: str | None = None,
     format: str | None = None,
     version: str | None = None,
@@ -1422,6 +1433,7 @@ _CHOICE_NAMES = (
     "layer",
     "tile",
     "region",
+    "whole_country",
     "vertical_crs",
     "format",
     "version",

@@ -91,6 +91,7 @@ each relation is recorded on both sides.
 | [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md) | EMODnet's bathymetry and coastline of the European seas: the group `sea` (`sea download --product bathymetry\|coastline`), an ERDDAP cutout or a published tile of the DTM and one level of the coastline read by range | 2026-12-10 | Accepted (released in 0.12.0) |
 | [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md) | True areas of the soil groups in every projection, and `computation_version` of `soil hsg` | 2026-12-24 | Accepted |
 | [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md) | A stored derived raster names its computation and is reused only by the same one | 2026-12-24 | Accepted; amends [ADR-036](#adr-036-versioned-store) (D33) and [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) (decision 4): when an HSG version is reused |
+| [ADR-071](decisions/0071-a-whole-country-is-one-selection.md) | A whole country is one selection of every download command; BDOT10k of Poland is every county package | 2026-12-24 | Accepted; amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: a product without a national file is `unsupported`) and [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) (errata 3 and 4: the area limit) |
 
 ---
 

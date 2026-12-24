@@ -29,8 +29,9 @@ from kartograf.download.cz_contours import PRODUCT as CONTOURS
 from kartograf.download.cz_contours import contours_formats
 from kartograf.download.cz_orto import cz_orto_sheet
 from kartograf.download.orto_cutout import ORTO_CUTOUT_PL_ONLY, orto_cutout_error
-from kartograf.exceptions import ParseError, ValidationError
+from kartograf.exceptions import ParseError, UnsupportedError, ValidationError
 from kartograf.messages import message, reason
+from kartograf.notices import cli_flag
 from kartograf.providers.pl.gugik_orto import (
     ORTO_KEY,
     coverage_choices,
@@ -123,6 +124,34 @@ def require_product(product: str | None, products: Sequence[str]) -> None:
             ),
             option="product",
             allowed=tuple(products),
+        )
+
+
+def refuse_whole_country(
+    whole_country: object, product: str, areas: Sequence[str]
+) -> None:
+    """Refuse ``whole_country`` for a product that is not offered for a country.
+
+    ``areas``: the arguments that select the data of ``product`` instead (ADR-071).
+
+    Raises
+    ------
+    UnsupportedError
+        ``whole_country`` is given (``reason`` ``no_whole_country``).
+    ValidationError
+        ``whole_country`` is no switch.
+    """
+    require_bool(whole_country, "--whole-country")
+    if whole_country:
+        raise UnsupportedError(
+            message(
+                "options.no_whole_country",
+                product=product,
+                areas=[cli_flag(name) for name in areas],
+            ),
+            reason="no_whole_country",
+            option="whole_country",
+            options=areas,
         )
 
 
@@ -1293,8 +1322,14 @@ def validate_request(task: SimpleNamespace) -> None:
     sheets, the choices a voivodeship file variant (NMT 100 m) does not
     take. Narrows ``task.min_year``/``max_year``. Types of library arguments
     first (``year="2018"``, ``cutout="no"``: ``ValidationError``, no
-    conversion).
+    conversion). No product is offered for a whole country: ``whole_country`` is
+    refused before the missing area (``UnsupportedError``).
     """
+    if task.whole_country:
+        require_product(task.product, _PRODUCTS)
+    refuse_whole_country(
+        task.whole_country, task.product, ("sheet", "bbox", "geometry")
+    )
     validate_area_choice(task.sheet, task.bbox, task.geometry, task.layer)
     for flag, name in (
         ("--cutout", "cutout"),

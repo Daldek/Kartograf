@@ -26,12 +26,10 @@ def _report(*, failed=(), ok=True) -> CollectionReport:
     "argv",
     [
         ["cadastre", "download", "--level", "gmina"],
-        ["cadastre", "download", "--whole-country"],
         ["cadastre", "download", "--lod", "1"],
         ["boundaries", "download", "--lod", "1"],
         ["boundaries", "download", "--year", "2024"],
         ["models3d", "download", "--level", "gmina"],
-        ["models3d", "download", "--whole-country"],
         ["boundaries", "download", "--product", "map"],  # a product of cadastre
     ],
 )

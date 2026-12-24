@@ -169,12 +169,10 @@ def test_bdoo_year_required(bdoo, monkeypatch, options, message):
             {"teryt": "12", "format": "GML"},
             ("--format only works with --product bdot10k"),
         ),
-        ({"whole_country": True}, "--whole-country only works with --product zabaged"),
     ],
 )
 def test_bdoo_selection_errors(bdoo, monkeypatch, options, message):
-    """A powiat code names the voivodeship to ask for; BDOO has no national
-    file and no format choice."""
+    """A powiat code names the voivodeship to ask for; BDOO has no format choice."""
     fake = serve(monkeypatch)
     with pytest.raises(ValidationError, match=message):
         bdoo.download(year=2023, **options)
