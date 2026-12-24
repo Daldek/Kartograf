@@ -123,7 +123,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with the release tag of the running version,
   `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`, and
   `AGENTS.md` and `llms.txt` ask for a release tag instead of the default branch.
-  The README and USAGE install the release 0.14.0, no longer 0.12.0.
   `tests/contract/test_install_commands.py` reads every install command and compares the tag of
   both documents with the version.
 - The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
@@ -149,9 +148,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   server) and is `source_unavailable` past it; files are streamed to disk as before.
 - The CLMS Auth Proxy judges the host of an address as the request is sent, and takes no address
   with a user name or a backslash.
-- `kartograf gui serve` on Windows: the page opens whatever types the registry gives. Its scripts
-  and styles are always `text/javascript` and `text/css`; where the registry has no script type for
-  `.mjs`, the map's module came as `text/plain`, the browser refused it and the page stayed empty.
 - The guide for agents says where `country` is required with a bbox or geometry: in the commands that
   have the option (`elevation download`); `landcover download` refuses it. The Polish help of
   `sheet find --bbox-crs` gives its default, EPSG:2180, instead of „wymagany”, and the description of
@@ -167,6 +163,22 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   PL-EVRF2007-NH seem to hold PL-KRON86-NH heights, 0.14 to 0.18 m lower; what it means and how to
   check one sheet. SCOPE and the catalog (`vertical_crs`) say that the vertical CRS of a sheet is the
   declared one, which Kartograf does not verify. No height and no label changes.
+
+## [0.14.1] - 2026-12-24
+
+A patch for those who open Kartograf's page (`kartograf gui serve`) on Windows. The other
+commands, the library, the MCP server and `kartograf server` are as in 0.14.0.
+
+**After the upgrade:** start `kartograf gui serve` again. If the page is still empty, reload it
+without the browser's cache (Ctrl+F5). Nothing in the store or the settings changes.
+
+### Fixed
+
+- **`kartograf gui serve` on Windows: the page no longer stays empty.** On some Windows
+  installations the registry names no script type for `.mjs`, or a wrong one; the map's module then
+  came as `text/plain` and the browser refused it. This is so in every version with the page,
+  0.10.0 to 0.14.0. The page's scripts and styles are now always `text/javascript` and `text/css`,
+  whatever the registry says.
 
 ## [0.14.0] - 2026-12-23
 
@@ -5928,7 +5940,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Daldek/Kartograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Kartograf/compare/v0.11.0...v0.12.0

@@ -28,10 +28,10 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the browser page use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
-uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
+uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -3545,7 +3545,7 @@ print(report.stale, report.files.get(godlo, ()))
   (`extra.computation_version`, `extra.texture_table`: `texture_hsg/2`, Hydrolog's table of the
   groups and its version) and the tags of the GeoTIFF (`COMPUTATION_VERSION`, `TEXTURE_TABLE`) name the
   computation; a stored raster of an older one, or of a Kartograf that recorded none (up to
-  0.14.0), is computed again as a new version, and the `info` notice `older_computation` names
+  0.14.1), is computed again as a new version, and the `info` notice `older_computation` names
   it, also in `--check` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).
   The local SoilGrids inputs are used, nothing is downloaded; the old version stays in
   `versions/`.
@@ -3711,7 +3711,7 @@ proxy).
   SoilGrids/CORINE release (without a change of the release label) is detected only by
   `--force`; BDOT10k and the CORINE preview have no cheap freshness signal.
   The CORINE GeoTIFF download from CLMS has not been verified live through
-  0.14.0 (reading a release from the CLMS catalogue is not a download): the box of its
+  0.14.1 (reading a release from the CLMS catalogue is not a download): the box of its
   request had latitude first, and now has the order of the portal's own client; CLC
   2024 is blocked on account access. Land cover
   and HSG files from 0.7.x (`bdot10k_teryt_*.gpkg`, `soilgrids_*.tif`,
@@ -4353,7 +4353,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4373,8 +4373,8 @@ claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4393,7 +4393,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.0", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and

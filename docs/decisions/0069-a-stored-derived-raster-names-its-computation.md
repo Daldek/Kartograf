@@ -28,7 +28,7 @@ missed the stored rasters in the same way, without a word.
    raster whose cells did not change would otherwise be the old version, with its old sidecar, and be computed on
    every run.
 3. **The match.** A stored version is reused when its inputs, its computation and its texture table are the ones of the call. A
-   sidecar without the version (every release up to 0.14.0) does not match: which of them are right cannot be told
+   sidecar without the version (every release up to 0.14.1) does not match: which of them are right cannot be told
    from the sidecar, and one computation settles it.
 4. **An older raster is named.** The notice `older_computation` gives its path, its version and the current one:
    `info` when it is computed again (`calculate_hsg`, and `check_hsg`, whose plan has the position as `missing`),

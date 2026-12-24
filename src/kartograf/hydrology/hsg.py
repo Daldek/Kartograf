@@ -105,7 +105,7 @@ HSG_DESCRIPTIONS = {
 }
 # ``computation_version`` of ``soil hsg`` (CMP-2.9), raised whenever the raster or its
 # statistics can change for the same inputs; a stored raster of another version, or
-# without one, is computed again (ADR-069). 1: every release up to 0.14.0, which
+# without one, is computed again (ADR-069). 1: every release up to 0.14.1, which
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
 # texture table (loam, silt loam and silt are C).
 HSG_COMPUTATION_VERSION = 3

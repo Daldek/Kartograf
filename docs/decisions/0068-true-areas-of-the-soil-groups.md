@@ -31,7 +31,7 @@ answers.
    domain of its projection, a rotated raster in a geographic CRS.
 4. **`computation_version`.** A command may declare the version of its computation (`Command.computation_version`);
    `commands list`, `commands schema` and the result envelope publish it. `soil hsg` declares 2: its areas can
-   differ from those of the releases up to 0.14.0, which published none. The other commands fetch or list and
+   differ from those of the releases up to 0.14.1, which published none. The other commands fetch or list and
    publish none.
 
 **Consequences:** The areas of a SoilGrids raster (EPSG:4326) do not change; those of `hsg_from_rasters` in EPSG:2180
