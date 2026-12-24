@@ -3755,14 +3755,14 @@ notices, ok, summary)` in `hsg/global_soilgrids_<depth>_mean/` (`bbox/<coords>` 
 the sheet code hierarchy). The HSG raster is in `files[0].file`, the downloaded clay/sand/silt versions
 in `inputs`. An HSG version whose `extra.source_files` has the same
 three input sha256 values (order clay, sand, silt) and whose `extra.computation_version` is
-`HSG_COMPUTATION_VERSION` is reused (`reused`, no computation, linked to it; an older one is named by the
+`HSG_COMPUTATION_VERSION` and `extra.texture_table` the current one (`texture_hsg/<TEXTURE_HSG_VERSION>`: Hydrolog's table, `_data/texture_hsg.csv`) is reused (`reused`, no computation, linked to it; an older one is named by the
 notice `older_computation`, [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)); otherwise classification into `.incoming/`
 and `store_file` with label = sorted unique input labels joined with `+`
 (`label_source = "edition"`). `--force` applies to the inputs. Version sidecar:
 descriptor `global.isric.soilgrids`, `product: "hsg"` (`build_metadata(
 product=)`; the inputs have `soil`), `capability="bbox_raster"`, `request`
 = the selection (`bbox`+`bbox_crs` or `sheet`), `horizontal_crs` = the raster CRS,
-`nodata: 0`, `extra` = `{derived: "hsg", computation_version, depth, stat, classes, source_layers,
+`nodata: 0`, `extra` = `{derived: "hsg", computation_version, texture_table, depth, stat, classes, source_layers,
 source_files: [{name, file (path of the input version), sha256, label}]}`.
 With `depth_rule="least-permeable"` ([ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md); exactly one of `depth` and `depth_rule`) the
 inputs are clay/sand/silt of the five layers `HSG_PROFILE_DEPTHS` (0-5 to 60-100 cm, 15
@@ -3785,7 +3785,7 @@ input is `current`; an input `check_failed` = `check_failed`; otherwise
 `missing`; never `newer`). Limitation: an HSG with identical content from other
 inputs is an existing version with the first inputs in `source_files` — such
 inputs compute the HSG on every run (versions are immutable). A new computation makes a new
-version even when no cell differs: the tag `COMPUTATION_VERSION` is in the file.
+version even when no cell differs: the tags `COMPUTATION_VERSION` and `TEXTURE_TABLE` are in the file.
 With `output_dir` (`HSGCalculator._calculate_plain`) the clay, sand and silt inputs are
 fetched into private directories of the staging directory (`Staging.scratch`) and removed with
 it: only the HSG raster reaches the output directory, `inputs[]` is empty, nothing is reused

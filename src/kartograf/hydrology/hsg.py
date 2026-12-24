@@ -19,11 +19,13 @@ Reference:
 
 import contextlib
 import copy
+import csv
 import logging
 import math
 import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -109,22 +111,25 @@ HSG_COMPUTATION_VERSION = 2
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
 
-# Mapping from USDA texture class to HSG
-# Based on USDA-NRCS guidelines
-TEXTURE_TO_HSG = {
-    "sand": "A",
-    "loamy_sand": "A",
-    "sandy_loam": "B",  # Can be A/B depending on structure
-    "loam": "B",
-    "silt_loam": "B",
-    "silt": "B",
-    "sandy_clay_loam": "C",
-    "clay_loam": "C",  # Can be C/D
-    "silty_clay_loam": "C",
-    "sandy_clay": "D",
-    "silty_clay": "D",
-    "clay": "D",
-}
+# The hydrologic group of a USDA texture class (ADR-025): Hydrolog's table
+# ``texture_hsg``, kept as its data file because Kartograf does not depend on Hydrolog
+# (ADR-069). ``TEXTURE_HSG_VERSION`` is Hydrolog's ``TEXTURE_HSG.formula_version`` of
+# this content; ``tests/unit/test_texture_table.py`` compares both with a frozen copy.
+TEXTURE_HSG_VERSION = 1
+_TEXTURE_HSG = "texture_hsg"
+
+
+def _texture_groups() -> dict[str, str]:
+    """Read the group of every texture class; a row holds the classes of one group."""
+    table = resources.files("kartograf").joinpath("_data", f"{_TEXTURE_HSG}.csv")
+    return {
+        name: row["hsg"]
+        for row in csv.DictReader(table.read_text(encoding="utf-8").splitlines())
+        for name in row["texture_classes"].split()
+    }
+
+
+TEXTURE_TO_HSG = _texture_groups()
 
 # Saturated hydraulic conductivity of the USDA texture classes, cm/h: Rawls,
 # Brakensiek & Saxton (1982), "Estimation of soil water properties", Trans.
@@ -265,8 +270,24 @@ def texture_to_hsg(texture_class: str) -> str:
     -------
     str
         Hydrologic Soil Group (A, B, C, or D)
+
+    Raises
+    ------
+    ValidationError
+        Not one of the twelve USDA classes.
     """
-    return TEXTURE_TO_HSG.get(texture_class, "B")
+    group = TEXTURE_TO_HSG.get(texture_class)
+    if group is None:
+        raise ValidationError(
+            message(
+                "hydrology.unknown_texture_class",
+                value=texture_class,
+                classes=list(TEXTURE_CLASSES),
+            ),
+            option="texture_class",
+            allowed=tuple(TEXTURE_CLASSES),
+        )
+    return group
 
 
 def classify_usda_texture_array(
@@ -340,25 +361,8 @@ def texture_to_hsg_array(texture: np.ndarray) -> np.ndarray:
     np.ndarray
         Array of HSG codes (1-4 for A-D)
     """
-    # Mapping array: texture code (1-12) -> HSG code (1-4)
-    mapping = np.array(
-        [
-            0,  # 0 - no data
-            1,  # 1 - sand -> A
-            1,  # 2 - loamy_sand -> A
-            2,  # 3 - sandy_loam -> B
-            2,  # 4 - loam -> B
-            2,  # 5 - silt_loam -> B
-            2,  # 6 - silt -> B
-            3,  # 7 - sandy_clay_loam -> C
-            3,  # 8 - clay_loam -> C
-            3,  # 9 - silty_clay_loam -> C
-            4,  # 10 - sandy_clay -> D
-            4,  # 11 - silty_clay -> D
-            4,  # 12 - clay -> D
-        ],
-        dtype=np.uint8,
-    )
+    groups = [HSG_VALUES[TEXTURE_TO_HSG[TEXTURE_NAMES[code]]] for code in range(1, 13)]
+    mapping = np.array([0, *groups], dtype=np.uint8)  # 0: no data
 
     result: np.ndarray = mapping[texture]
     return result
@@ -424,7 +428,10 @@ def _least_permeable_hsg(
 
 def _computation() -> dict[str, Any]:
     """Return what a sidecar and a raster say of the computation that made them."""
-    return {"computation_version": HSG_COMPUTATION_VERSION}
+    return {
+        "computation_version": HSG_COMPUTATION_VERSION,
+        "texture_table": f"{_TEXTURE_HSG}/{TEXTURE_HSG_VERSION}",
+    }
 
 
 def _write_hsg_geotiff(
@@ -586,10 +593,9 @@ class HSGCalculator:
     ``hsg/global_soilgrids_0-100cm_<rule>_mean/``) with the same selection
     hierarchy (``bbox/<coords>`` or the sheet hierarchy). A version whose
     ``extra.source_files`` has the same input sha256 and whose
-    ``extra.computation_version`` is this one is used again (``reused``, nothing
-    computed); an older one is computed again and named in a notice (ADR-069).
-    Rasters outside the store:
-    ``hsg_from_rasters``.
+    ``extra.computation_version`` and ``extra.texture_table`` are these ones is used
+    again (``reused``, nothing computed); an older one is computed again and named in
+    a notice (ADR-069). Rasters outside the store: ``hsg_from_rasters``.
     """
 
     def __init__(
@@ -1720,10 +1726,11 @@ def _matching_version(slot: "FileSlot", shas: tuple[str, ...]) -> "LocalVersion 
 
 def _computation_text(meta: dict[str, Any]) -> str:
     """Name the computation a sidecar records in the text of a notice."""
-    version = (meta.get("extra") or {}).get("computation_version")
-    if version is None:
+    extra = meta.get("extra") or {}
+    version, table = extra.get("computation_version"), extra.get("texture_table")
+    if version is None or table is None:
         return message("hydrology.computation_not_recorded")
-    return message("hydrology.computation_named", version=version)
+    return message("hydrology.computation_named", version=version, table=table)
 
 
 def _classify_files(

@@ -1286,6 +1286,10 @@ compositions (28 `sandy_loam` -> `sandy_clay_loam` at `clay = 20%`, `sand > 52`;
 These are the numbers of the A4-4 reference. Hydrolog's `classify_usda_texture` takes the
 same fix, so both classify every composition identically.
 
+**Erratum 2 (2026-12-24):** the table of decision (b) is Hydrolog's `texture_hsg` and lives in
+`_data/texture_hsg.csv` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)); its groups
+are the ones of this decision.
+
 ---
 
 ## ADR-026: data/ layout per product — segments and templates in descriptors

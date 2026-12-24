@@ -18,6 +18,7 @@ from kartograf.hydrology.hsg import (
     HSG_DESCRIPTIONS,
     HSG_VALUES,
     TEXTURE_CLASSES,
+    TEXTURE_HSG_VERSION,
     TEXTURE_NAMES,
     HSGCalculator,
     calculate_hsg,
@@ -245,9 +246,10 @@ class TestTextureToHSG:
         assert texture_to_hsg("silty_clay") == "D"
         assert texture_to_hsg("clay") == "D"
 
-    def test_unknown_defaults_to_b(self):
-        """Test that unknown texture defaults to B."""
-        assert texture_to_hsg("unknown") == "B"
+    def test_unknown_class_is_refused(self):
+        with pytest.raises(ValidationError, match="'peat'") as caught:
+            texture_to_hsg("peat")
+        assert list(caught.value.allowed or ()) == list(TEXTURE_CLASSES)
 
 
 class TestArrayClassification:
@@ -738,12 +740,23 @@ class TestHSGCalculatorCalculateFull:
         assert new.version_path != old.version_path
         assert np.array_equal(_hsg(new.version_path), _hsg(old.version_path))
         assert _hsg(new.path).size and new.path.samefile(new.version_path)
-        assert _meta(new)["extra"]["computation_version"] == HSG_COMPUTATION_VERSION
+        extra = _meta(new)["extra"]
+        assert extra["computation_version"] == HSG_COMPUTATION_VERSION
+        assert extra["texture_table"] == f"texture_hsg/{TEXTURE_HSG_VERSION}"
         assert (again.files[0].file.status, again.notices) == ("reused", ())
         assert again.files[0].file.version_path == new.version_path
 
-    def test_hsg_of_another_recorded_version_is_not_reused(self, tmp_path):
-        with patch("kartograf.hydrology.hsg.HSG_COMPUTATION_VERSION", 1):
+    @pytest.mark.parametrize(
+        ("version_of", "named"),
+        [
+            ("HSG_COMPUTATION_VERSION", "computation version 0 with the"),
+            ("TEXTURE_HSG_VERSION", "texture table texture_hsg/0,"),
+        ],
+    )
+    def test_hsg_of_another_recorded_version_is_not_reused(
+        self, tmp_path, version_of, named
+    ):
+        with patch(f"kartograf.hydrology.hsg.{version_of}", 0):
             HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
                 bbox=BBOX, depth="0-5cm"
             )
@@ -753,7 +766,7 @@ class TestHSGCalculatorCalculateFull:
         )
 
         assert report.files[0].file.status == "new"
-        assert "is of computation version 1," in report.notices[0].message
+        assert named in report.notices[0].message
 
     def test_an_older_hsg_a_plan_leaves_out_is_kept_with_a_warning(self, tmp_path):
         old = self._old_raster(tmp_path)

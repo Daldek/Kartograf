@@ -47,6 +47,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   upgrade** the first `soil hsg` of every area computes its raster again, once, from the local
   inputs, as a new version, and the new `info` notice `older_computation` names the old one, also in
   `--check`.
+- **The texture table of the soil groups is Hydrolog's `texture_hsg`, version 1**, kept as a data
+  file and compared by a test with a frozen copy of Hydrolog's. The groups do not change: loam, silt
+  loam and silt are B. Its version is in the sidecar of an HSG raster (`extra.texture_table`) and in
+  the match that reuses a stored one, so a new version of the table computes the rasters again.
 - The sidecar of a file whose heights Kartograf converted (Czech cutouts, sheets and tiles) has
   `vertical_source` `converted`, no longer `native`.
 - `soil hsg` publishes its `computation_version`, 2, in `commands list`, `commands schema` and the

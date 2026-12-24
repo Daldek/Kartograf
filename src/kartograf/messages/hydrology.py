@@ -71,7 +71,12 @@ MESSAGES = {
         "nieodnotowaną wersję obliczenia",
     ),
     "computation_named": Text(
-        "computation version {version}", "wersję obliczenia {version}"
+        "computation version {version} with the texture table {table}",
+        "wersję obliczenia {version} z tabelą uziarnienia {table}",
+    ),
+    "unknown_texture_class": Text(
+        "Unknown USDA texture class '{value}'; allowed: {classes:join}",
+        "Nieznana klasa uziarnienia USDA '{value}'; dozwolone: {classes:join}",
     ),
     "stat_nodata_description": Text(
         "No data: cells without input values (class 0)",

@@ -3490,7 +3490,8 @@ print(report.stale, report.files.get(godlo, ()))
   in `hsg/global_soilgrids_<depth>_mean/` with a sidecar
   (`extra.source_files`: version paths and sha256 of the inputs; [PRD 3.8](PRD.md#38-feature-hsg-hydrologic-soil-groups)). The same
   inputs and the same computation = version reused, without computation. The sidecar
-  (`extra.computation_version`) and the tags of the GeoTIFF (`COMPUTATION_VERSION`) name the
+  (`extra.computation_version`, `extra.texture_table`: `texture_hsg/1`, Hydrolog's table of the
+  groups and its version) and the tags of the GeoTIFF (`COMPUTATION_VERSION`, `TEXTURE_TABLE`) name the
   computation; a stored raster of an older one, or of a Kartograf that recorded none (up to
   0.14.0), is computed again as a new version, and the `info` notice `older_computation` names
   it, also in `--check` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).
