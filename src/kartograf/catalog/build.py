@@ -56,6 +56,7 @@ from kartograf.catalog.spec import (
 from kartograf.download.arguments import require_bool
 from kartograf.exceptions import ValidationError
 from kartograf.messages import localize, message
+from kartograf.renames import new_command
 
 TOOL = "kartograf"
 
@@ -66,7 +67,7 @@ _TYPES = {
     "int": "integer",
     "flag": "boolean",
     "bbox": "array",
-    "bbox_crs": "string",
+    "crs": "string",
     "path": "string",
     "per_country": "string",
     "str_list": "array",
@@ -74,7 +75,6 @@ _TYPES = {
     "json": "object",
 }
 _ITEMS = {"bbox": "number", "str_list": "string"}
-_UNITS = {"bbox": "m, or degrees for EPSG:4326"}
 # What changes the world outside the process (``Command.effects``).
 _WRITING = frozenset({"store_write", "cache_write", "cache_delete"})
 # The groups whose commands ``kartograf server`` never serves (ADR-063 decision 2): the
@@ -360,7 +360,7 @@ def _option(
         required=param.required,
         description=description,
         items=_ITEMS.get(param.kind),
-        unit=param.unit or _UNITS.get(param.kind),
+        unit=param.unit,
         default=param.default,
         enum=enum,
         minimum=param.minimum,
@@ -629,6 +629,7 @@ def command_schema(command: str, *, form: bool = False) -> CommandCatalog:
     entries = _entries(form)
     found = None
     if isinstance(command, str):
+        command, _ = new_command(command)
         found = next((e for e in entries if command in (e.name, e.operation_id)), None)
     if found is None:
         raise unknown_command(command)

@@ -43,7 +43,7 @@ import sys
 import threading
 from collections.abc import AsyncGenerator, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -79,6 +79,8 @@ from kartograf.exceptions import (
     UsageError,
     ValidationError,
 )
+from kartograf.notices import Notice
+from kartograf.renames import new_command, renamed_options
 from kartograf.script import PLANNED_LINES
 
 if TYPE_CHECKING:
@@ -147,16 +149,16 @@ def build_instructions(
         f'and {schema}(command="elevation download") (the options of one command, '
         "its allowed values with their meanings, rules, examples and errors). What "
         f"years, grids and CRSs an area has: {_tool('elevation availability')}. Read "
-        f"the store: {_tool('store overview')}, {_tool('store entries')}, "
+        f"the store: {_tool('store overview')}, {_tool('store list')}, "
         f"{_tool('store sidecar')}; the sidecar of a file has its CRS, source and "
         "licence."
     )
     shared = (
         "Shared arguments. Target of a write: output_dir (plain files), root (the "
         "store) or neither (the default store), never both. Paths (root, output_dir, "
-        "geometry, path) are absolute. Area: sheet (a sheet code, for "
+        "geometry, data_file) are absolute. Area: sheet (a sheet code, for "
         "example N-34-130-D-d-2-4), bbox "
-        "([min_x, min_y, max_x, max_y] in bbox_crs, which is required: there is no "
+        "([min_x, min_y, max_x, max_y] in crs, which is required: there is no "
         "default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), "
         "exactly "
         "one; some commands also take teryt or ku, and whole_country is unsupported "
@@ -167,13 +169,13 @@ def build_instructions(
         'value per country is a string or {"pl": ..., "cz": ...}.'
     )
     updates = (
-        "Updates. update omitted fetches what is missing, update=upgrade fetches newer "
-        "content when the source signals it (store only), update=force fetches again: "
+        "Updates. A call fetches what is missing, upgrade fetches newer content when "
+        "the source signals it (store only), force fetches again: "
         "a store never overwrites a version, plain files are replaced and an existing "
         "one is otherwise a conflict. check=true plans without fetching (with "
         "output_dir each target is write, replace or conflict): a store plan "
         "(the result of the envelope, kartograf-plan/1) runs later with "
-        "update=upgrade and plan."
+        "upgrade and plan."
     )
     directories = ", ".join(Path(directory).as_posix() for directory in allow_dirs)
     if allow_writes:
@@ -181,7 +183,7 @@ def build_instructions(
     else:
         state = (
             "This server does not write: a command that writes only plans "
-            "(check is true; update, plan, workers and summary are "
+            "(check is true; upgrade, force, plan, workers and summary are "
             "forbidden). Start kartograf-mcp with "
             "--allow-writes and --allow-dir DIR to download."
         )
@@ -229,6 +231,13 @@ class _Plan:
     validate: Callable[[], None] | None
     run: Callable[[Callable[[DownloadProgress], None] | None], CommandResult[Any]]
     progress: bool
+
+    def noting(self, notices: Sequence[Notice]) -> _Plan:
+        """Return the plan whose result has ``notices`` of the call itself too."""
+        if not notices:
+            return self
+        run = self.run
+        return replace(self, run=lambda progress: run(progress).noting(notices))
 
 
 def default_cache_file() -> Path:
@@ -426,7 +435,7 @@ def _writes_disabled(spec: ToolSpec, option: str) -> ForbiddenError:
 
 def _plans_forced(arguments: Mapping[str, Any]) -> bool:
     """Say whether a call plans what a forced run would replace (``check`` + force)."""
-    return arguments.get(CHECK_OPTION) is True and arguments.get("update") == "force"
+    return arguments.get(CHECK_OPTION) is True and arguments.get("force") is True
 
 
 class _Toolbox:
@@ -599,14 +608,14 @@ class _Toolbox:
         """Refuse an option of a run next to ``check``: it fetches nothing."""
         for name in RUN_OPTIONS:
             if name in arguments and _given(arguments[name]):
-                if name == "update" and _plans_forced(arguments):
+                if name == "force" and _plans_forced(arguments):
                     continue  # the plan of a forced plain write has no run option
                 raise ValidationError(
                     f"check plans without fetching: {name} belongs to a run",
                     option=name,
                     options=(CHECK_OPTION, name),
-                    hint="Drop check to run, or drop update, plan, workers "
-                    "and summary to plan (update=force with output_dir plans "
+                    hint="Drop check to run, or drop upgrade, plan, workers "
+                    "and summary to plan (force with output_dir plans "
                     "the replacement of existing files).",
                 )
 
@@ -635,7 +644,7 @@ class _Toolbox:
                     options,
                     root=root,
                     output_dir=output_dir,
-                    force=run.get("update") == "force",
+                    force=run.get("force", False),
                     cache=self._cache,
                 )
 
@@ -649,7 +658,8 @@ class _Toolbox:
                 options,
                 root=root,
                 output_dir=output_dir,
-                update=run.get("update"),
+                upgrade=run.get("upgrade", False),
+                force=run.get("force", False),
                 plan=run.get("plan"),
                 workers=run.get("workers"),
                 summary=run.get("summary", False),
@@ -863,17 +873,18 @@ def create_server(
     async def call_tool(
         ctx: ServerRequestContext[_State], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        spec = toolbox.specs.get(params.name)
-        arguments = params.arguments or {}
+        name, notices = new_command(params.name)
+        spec = toolbox.specs.get(name)
         if spec is None:
-            refusal = toolbox.refusal(params.name)
+            refusal = toolbox.refusal(name)
             if refusal is None:
-                raise MCPError(
-                    types.INVALID_PARAMS, _unknown_tool(params.name, toolbox.specs)
-                )
-            return _result(error_report(refusal, command=toolbox.hidden[params.name]))
+                raise MCPError(types.INVALID_PARAMS, _unknown_tool(name, toolbox.specs))
+            return _result(error_report(refusal, command=toolbox.hidden[name]))
         try:
-            plan = toolbox.plan(spec, arguments)
+            arguments, old = renamed_options(
+                declared_commands()[spec.command], params.arguments or {}
+            )
+            plan = toolbox.plan(spec, arguments).noting((*notices, *old))
             return await _execute(ctx, spec, plan)
         except Exception as exc:
             if not isinstance(exc, KartografError | OSError):

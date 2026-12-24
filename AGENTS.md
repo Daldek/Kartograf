@@ -32,7 +32,7 @@ Discover, check, run, read: find the command with `kartograf commands list` and 
 Rules:
 
 1. **Discover, do not guess:** `kartograf commands list` lists the commands and `kartograf commands schema` (option `command`) gives the options of one, with allowed values and their meanings, rules, examples and errors; in MCP use `kartograf_commands_list` and `kartograf_commands_schema`.
-2. **Select the data explicitly:** `product` and, where the source requires them, `resolution` and `vertical_crs`; choose an area by `sheet`, `bbox` or `geometry`, or a unit or country file where the command offers it. With a bbox, set `bbox_crs` when it is not EPSG:2180 (the CLI default); `country`, if the command has it (`landcover download` has none), is required with a bbox or geometry. A missing required argument gives a hint.
+2. **Select the data explicitly:** `product` and, where the source requires them, `resolution` and `vertical_crs`; choose an area by `sheet`, `bbox` or `geometry`, or a unit or country file where the command offers it. A bbox needs its `crs`; `country`, if the command has it (`landcover download` has none), is required with a bbox or geometry. A missing required argument gives a hint.
 3. **Absolute paths, outside the repository and /tmp:** `output_dir` (CLI `-o`) writes plain files, `root` (CLI `--root`) the versioned store, at most one; neither: the default store. A store never overwrites a version; a plain rerun is a `conflict` until `--force`.
 4. **Check, then run:** `--check` (MCP: `check`) plans without fetching; `--upgrade` fetches newer content, `--force` fetches again, and `--plan` runs a saved plan.
 5. **Decide by codes:** `status` of the envelope (`ok`, `partial`, `failed`), `code`, `details.option` and `details.reason`, or the exit code; `partial` and `failed` (exit 10 and 11) are results: read `items` and retry only the failed units.
@@ -113,7 +113,7 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 - `cache path` (no MCP tool): Show the path of the metadata cache file
 - `sheet find` (`kartograf_sheet_find`): List the PL sheet codes that cover an area
 - `store overview` (`kartograf_store_overview`): List the segments of a store
-- `store entries` (`kartograf_store_entries`): List the entries of one store segment: version files with their sidecars
+- `store list` (`kartograf_store_list`): List the entries of one store segment: version files with their sidecars
 - `store sidecar` (`kartograf_store_sidecar`): Read the sidecar of one store file (kartograf-meta/1)
 - `store init` (`kartograf_store_init`): Write the marker of a store (kartograf-store.json)
 - `config show` (no MCP tool): Show the settings in force: the value and source of every key
@@ -134,18 +134,18 @@ A sheet code (PL-1992 or PL-2000, CZ SM5, TM33 or ZTM) is the shortest way to na
 
 ### 2. An area given as a bounding box, and the point cloud
 
-A bbox needs its CRS (`--bbox-crs`, default EPSG:2180) and a country; an area gets one request per sheet.
+A bbox needs its CRS (`--crs`) and a country; an area gets one request per sheet.
 
-1. `kartograf elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --json` - the elevation model of the sheets that cover the area.
-2. `kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --vertical-crs KRON86 --root /srv/data/kartograf --json` - LAZ point clouds of the area.
+1. `kartograf elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf --json` - the elevation model of the sheets that cover the area.
+2. `kartograf elevation download --product laz --country pl --bbox 530000,382000,533000,386000 --crs EPSG:2180 --vertical-crs KRON86 --root /srv/data/kartograf --json` - LAZ point clouds of the area.
 
 ### 3. Land cover, soils and hydrologic soil groups (HSG)
 
 Sources and layers (offline): `kartograf landcover list-layers --product bdot10k`, `kartograf soil list-sources`.
 
 1. `kartograf landcover download --product bdot10k --teryt 1465 --root /srv/data/kartograf --json` - BDOT10k of a county (TERYT code).
-2. `kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --root /srv/data/kartograf --json` - a SoilGrids layer for an area.
-3. `kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --root /srv/data/kartograf --summary --json` - the HSG raster from the texture layers, with the share of each group in `result.summary`.
+2. `kartograf soil download --property clay --depth 0-5cm --stat mean --bbox 626000,480000,628000,482000 --crs EPSG:2180 --root /srv/data/kartograf --json` - a SoilGrids layer for an area.
+3. `kartograf soil hsg --depth 0-5cm --bbox 626000,480000,628000,482000 --crs EPSG:2180 --root /srv/data/kartograf --summary --json` - the HSG raster from the texture layers, with the share of each group in `result.summary`.
 
 ## Things not to do
 

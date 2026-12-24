@@ -39,7 +39,7 @@ def test_nmt_100m_voivodeship(tmp_path, monkeypatch):
             "--country",
             "pl",
             "--bbox=564000,241000,570000,247000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:2180",
             "-q",
         ],

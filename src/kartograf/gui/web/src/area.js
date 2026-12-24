@@ -1,5 +1,5 @@
 // The area of the request on the map (ADR-063 decision 9, plan D1): a rectangle drawn on the
-// map is `--bbox … --bbox-crs EPSG:4326`; a sheet of the view picked on the map is `--sheet`
+// map is `--bbox … --crs EPSG:4326`; a sheet of the view picked on the map is `--sheet`
 // (the 1:10 000 PL-1992 sheets of `sheet find`, which every product of the page takes); and
 // the area the form holds, drawn or typed, is outlined on the map.
 
@@ -31,7 +31,7 @@ export class AreaTools {
     this.sheetsButton.addEventListener("click", () => this.toggleSheets());
     this.clearButton.addEventListener("click", () => {
       view.stopDrawing(null);
-      form.set({ sheet: undefined, bbox: undefined, bbox_crs: undefined });
+      form.set({ sheet: undefined, bbox: undefined, crs: undefined });
     });
     view.onClick("sheets", (unit) => {
       // A sheet's code implies its system: a system given must agree with it.
@@ -55,7 +55,7 @@ export class AreaTools {
     this.view.draw((bbox) => {
       this.drawButton.setAttribute("aria-pressed", "false");
       this.say(this.sheetsOn() ? "sheetsHint" : "areaHint");
-      if (bbox) this.form.set({ bbox, bbox_crs: "EPSG:4326" });
+      if (bbox) this.form.set({ bbox, crs: "EPSG:4326" });
     });
   }
 
@@ -135,7 +135,7 @@ export class AreaTools {
   async sync(options) {
     const turn = ++this.turn;
     let outline = null;
-    if (options.bbox !== undefined) outline = boxOutline(options.bbox, options.bbox_crs);
+    if (options.bbox !== undefined) outline = boxOutline(options.bbox, options.crs);
     else if (typeof options.sheet === "string" && options.sheet) {
       outline = await sheetOutline(options.sheet, (code) => this.api.sheet(code));
     }

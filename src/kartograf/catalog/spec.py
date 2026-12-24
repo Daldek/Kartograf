@@ -36,7 +36,7 @@ Kind = Literal[
     "int",
     "flag",
     "bbox",
-    "bbox_crs",
+    "crs",
     "path",
     "per_country",
     "str_list",
@@ -76,7 +76,7 @@ CHECK_OPTION: Final = "check"
 # options (``run_command(..., root=)``); they are no option of the call.
 TARGET_OPTIONS: Final = ("output_dir", "root")
 # The options of a run: a plan (``check``) has none of them.
-RUN_OPTIONS: Final = ("update", "plan", "workers", "summary")
+RUN_OPTIONS: Final = ("upgrade", "force", "plan", "workers", "summary")
 # At most this many tools make the ``core`` family (AGI-5.12).
 CORE_MAX: Final = 10
 # Sheet systems a ``sheet`` parameter may accept (``SheetInfo.system``): the ids
@@ -135,7 +135,7 @@ class Param:
     ``name``, ``kind``, ``description`` and the fields from ``required`` to
     ``default`` and from ``unit`` on describe the option in every
     interface (the catalog document, the MCP tool); ``flag``, ``short``,
-    ``positional``, ``cli_default``, ``section``, ``dest``, ``metavar``,
+    ``positional``, ``section``, ``dest``, ``metavar``,
     ``normalize``, ``exclusive``, ``choices`` and ``nargs`` are used by the CLI
     parser only (spec 8.3).
 
@@ -166,8 +166,6 @@ class Param:
         Allowed values (a provider reads them from the registry).
     default : object
         The value the library function uses when the argument is omitted.
-    cli_default : object
-        Default of the CLI flag when it differs from the library's.
     accepts : tuple of str, optional
         ``sheet`` only: the sheet systems the command accepts.
     section : str, optional
@@ -185,7 +183,7 @@ class Param:
     nargs : {"?", "*"}, optional
         Number of values of a positional argument.
     unit : str, optional
-        Unit of a physical value (``points/m2``).
+        Unit of a physical value (``1/m2``), a text of Nogat's units table.
     minimum, maximum : int, optional
         Bounds of an ``int`` parameter (inclusive).
     path_role : {"input", "output", "root"}, optional
@@ -209,7 +207,6 @@ class Param:
     required: bool = False
     allowed: Values | None = None
     default: object = None
-    cli_default: object = None
     accepts: tuple[str, ...] | None = None
     section: str | None = None
     dest: str | None = None
@@ -337,7 +334,7 @@ class Example:
     """An example call.
 
     ``options`` are the options of the call in their JSON form (``bbox``
-    as 4 numbers with ``bbox_crs``, a per-country value as a text or ``{"pl": ..., "cz":
+    as 4 numbers with ``crs``, a per-country value as a text or ``{"pl": ..., "cz":
     ...}``), ``run`` the other flags shown in the command line (the store directory is
     added by the catalog). ``title`` says what the call does; ``result`` is the excerpt
     of the result document this call gives, when it differs from the excerpt of the
@@ -484,11 +481,23 @@ class Command:
         return self.check_function is not None
 
     @property
+    def run_options(self) -> tuple[str, ...]:
+        """Return the names of the options of a run the command has (``RUN_OPTIONS``).
+
+        ``force`` is one only beside ``upgrade``; of a command that reads it is an
+        option of the call (ask the source again).
+        """
+        names = {param.name for param in self.params}
+        if "upgrade" not in names:
+            names.discard("force")
+        return tuple(name for name in RUN_OPTIONS if name in names)
+
+    @property
     def call_options(self) -> tuple[Param, ...]:
         """Return the parameters a call gives as its options (AGI-2.1).
 
         The arguments of the library function that are neither a write target
-        (``TARGET_OPTIONS``), nor an option of a run (``RUN_OPTIONS``), nor the constant
+        (``TARGET_OPTIONS``), nor an option of a run (``run_options``), nor the constant
         of the command (``fixed``); in the order of the declaration.
         """
         return tuple(
@@ -496,7 +505,7 @@ class Command:
             for param in self.params
             if param.api_argument is not None
             and param.fixed is None
-            and param.name not in (*TARGET_OPTIONS, *RUN_OPTIONS)
+            and param.name not in (*TARGET_OPTIONS, *self.run_options)
         )
 
 

@@ -45,7 +45,7 @@ COMMANDS = collection_commands(
                 "product": "geographic",
                 "country": "pl",
                 "bbox": [19.93, 50.055, 19.945, 50.065],
-                "bbox_crs": "EPSG:4326",
+                "crs": "EPSG:4326",
             },
             title=message("catalog_names.example_prng_names_rectangle_wgs84"),
         ),
@@ -64,7 +64,7 @@ COMMANDS = collection_commands(
                 "product": "world",
                 "country": "pl",
                 "bbox": [-74.02, 40.69, -73.92, 40.79],
-                "bbox_crs": "EPSG:4326",
+                "crs": "EPSG:4326",
             },
             title=message(
                 "catalog_names.example_polish_names_world_rectangle_new_york"

@@ -53,15 +53,14 @@ MESSAGES = {
         "dopisuje go na końcu; wymaga --format agents-md-block)",
     ),
     "bbox_description": Text(
-        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `bbox_crs`; "
+        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of `crs`; "
         "exactly one of `bbox` and `geometry`.",
-        "Prostokąt obszaru: min_x,min_y,max_x,max_y w układzie --bbox-crs (domyślnie "
-        "EPSG:2180); dokładnie jeden z --bbox i --geometry",
+        "Prostokąt obszaru: min_x,min_y,max_x,max_y w układzie --crs; dokładnie "
+        " jeden z --bbox i --geometry",
     ),
-    "bbox_crs_description": Text(
-        "CRS of `bbox`, required with it (the CLI defaults to "
-        "EPSG:2180).{pl_bbox_crs:skip}",
-        "Układ współrzędnych bbox (domyślnie EPSG:2180): {pl_bbox_crs}",
+    "crs_description": Text(
+        "CRS of `bbox`, required with it.{pl_bbox_crs:skip}",
+        "Układ współrzędnych bbox (wymagany z nim): {pl_bbox_crs}",
     ),
     "geometry_description": Text(
         "Vector file (SHP, GPKG or GeoJSON): the sheets that intersect its features; "
@@ -117,7 +116,7 @@ MESSAGES = {
         "Najwyżej tyle wpisów (liczba >= 1, wymagana); truncated w wyniku mówi, czy "
         "były dalsze",
     ),
-    "path_description": Text(
+    "data_file_description": Text(
         "Data file of the store or its sidecar `<file>.meta.json` (required).",
         "Plik danych magazynu albo jego sidecar <plik>.meta.json (wymagany)",
     ),
@@ -244,9 +243,9 @@ MESSAGES = {
     "format_options_description": Text(
         "The options of the call as a JSON object, by the names of `commands "
         "schema`: the options of the command, `output_dir` or `root`, `check`, "
-        "`update` (`upgrade` or `force`), `plan` (a file), `workers`, `summary`.",
+        "`upgrade` or `force`, `plan` (a file), `workers`, `summary`.",
         "Opcje wywołania jako obiekt JSON, nazwy jak w commands schema: opcje "
-        "komendy, output_dir albo root, check, update (upgrade albo force), plan "
+        "komendy, output_dir albo root, check, upgrade albo force, plan "
         "(plik), workers, summary",
     ),
     "example_format_call": Text(
@@ -333,7 +332,7 @@ MESSAGES = {
         "`bbox` or intersect the features of a `geometry` file; the list is not "
         "truncated. To describe one code use `sheet parse`.",
         "Godła arkuszy PL-1992 albo PL-2000 w wybranej skali, które pokrywają obszar: "
-        "bbox (z bbox_crs) albo plik geometrii (arkusze przecinające obiekty); skala "
+        "bbox (z crs) albo plik geometrii (arkusze przecinające obiekty); skala "
         "i układ godeł są wymagane. Bez sieci; wynik: lista godeł w kolejności "
         "biblioteki, bez ucinania.",
     ),
@@ -364,7 +363,7 @@ MESSAGES = {
     "store_overview_description": Text(
         "Read only, offline: the segments (product directories) of the store with "
         "product, country, `dataset` key, name and whether a registered source "
-        "produces them. For the files of one segment use `store entries`.",
+        "produces them. For the files of one segment use `store list`.",
         "Przegląd magazynu (tylko odczyt, bez sieci): segmenty (katalogi produktów) z "
         "produktem, krajem, kluczem zbioru, nazwą i znacznikiem, czy segment jest w "
         "rejestrze źródeł.",
@@ -373,11 +372,11 @@ MESSAGES = {
         "The segments of the store in ./data",
         "Segmenty magazynu w ./data",
     ),
-    "store_entries_summary": Text(
+    "store_list_summary": Text(
         "List the entries of one store segment: version files with their sidecars",
         "Wypisz wpisy segmentu magazynu: pliki wersji z sidecarami",
     ),
-    "store_entries_description": Text(
+    "store_list_description": Text(
         "Read only, offline: the first `limit` entries of a segment (version files "
         "and links, their sidecars without `raw`). `segment` and `limit` are "
         "required: a full scan is not an answer for a model. `truncated` says whether "
@@ -387,7 +386,7 @@ MESSAGES = {
         "magazynu nie jest odpowiedzią. truncated: były dalsze wpisy; sidecar.unit "
         "wpisu jest wartością units tego samego segmentu.",
     ),
-    "store_entries_rule": Text(
+    "store_list_rule": Text(
         "Take `segment` from `store overview` and `units` from `sidecar.unit`.",
         "Weź `segment` z `store overview`, a `units` z `sidecar.unit`.",
     ),

@@ -169,7 +169,7 @@ export class Api {
   sheets(bbox, scale, system) {
     return this.get("sheet find", {
       bbox: bbox.join(","),
-      bbox_crs: "EPSG:4326",
+      crs: "EPSG:4326",
       scale,
       sheet_system: system,
     });

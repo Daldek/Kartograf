@@ -33,7 +33,7 @@ MESSAGES = {
     "what_area_features": Text("area features", "obiekty obszaru"),
     "what_country_file": Text("country file", "plik krajowy"),
     "what_release_files": Text(
-        "the files of a release, --version", "pliki wydania, --version"
+        "the files of a release, --release", "pliki wydania, --release"
     ),
     "what_ku_package": Text("cadastral area package", "paczka katastralniho uzemi"),
     "what_powiat_package": Text("county package", "paczka powiatu"),
@@ -136,14 +136,14 @@ MESSAGES = {
     ),
     "flag_not_for_release_files": Text(
         "{cli_flag} does not apply to {product} ({country}: the files of a release as "
-        "published, chosen by --version)",
+        "published, chosen by --release)",
         "{cli_flag} nie dotyczy {product} ({country}: pliki wydania zapisywane 1:1, "
-        "wybierane przez --version)",
+        "wybierane przez --release)",
     ),
     "version_not_applicable": Text(
-        "--version does not apply to {product} ({country}): it chooses the release "
+        "--release does not apply to {product} ({country}): it chooses the release "
         "of the files of a published data set (--product camels)",
-        "--version nie dotyczy {product} ({country}): wybiera wydanie plików "
+        "--release nie dotyczy {product} ({country}): wybiera wydanie plików "
         "opublikowanego zbioru danych (--product camels)",
     ),
     "flag_not_for_national_file": Text(

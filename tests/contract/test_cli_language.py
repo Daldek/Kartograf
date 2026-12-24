@@ -44,7 +44,18 @@ def test_help_of_every_command_is_ascii():
 _CLI_ERRORS = [
     (["elevation", "download", "--sheet", "X"], "wymagane"),
     (
-        ["elevation", "download", "--product", "nmt", "--bbox", "1,2,3", "--root", "o"],
+        [
+            "elevation",
+            "download",
+            "--product",
+            "nmt",
+            "--bbox",
+            "1,2,3",
+            "--crs",
+            "EPSG:2180",
+            "--root",
+            "o",
+        ],
         "Nieprawidlowy",
     ),
     (["elevation", "download", "--product", "nmt", "--root", "o"], "Podaj"),

@@ -3,7 +3,7 @@
 ``sheet parse`` and ``sheet find``, ``commands list``, ``commands schema``,
 ``commands guide``, ``commands parse`` and ``commands format`` (the line of a call,
 ADR-063), the ``cache`` group and the read access to the store (``store overview``,
-``store entries``, ``store sidecar``).
+``store list``, ``store sidecar``).
 """
 
 from dataclasses import replace
@@ -45,10 +45,8 @@ def _scale_help() -> str:
     )
 
 
-def _bbox_crs_help() -> str:
-    return message(
-        "catalog_misc.bbox_crs_description", pl_bbox_crs=", ".join(PL_BBOX_CRS)
-    )
+def _crs_help() -> str:
+    return message("catalog_misc.crs_description", pl_bbox_crs=", ".join(PL_BBOX_CRS))
 
 
 _PARSE_PARAMS = (
@@ -173,13 +171,12 @@ _FIND_SHEETS_PARAMS = (
         metavar="BBOX",
     ),
     Param(
-        "bbox_crs",
-        "bbox_crs",
-        _bbox_crs_help,
+        "crs",
+        "crs",
+        _crs_help,
         allowed=lambda: PL_BBOX_CRS,
         choices=True,
         normalize="upper",
-        cli_default="EPSG:2180",
     ),
     Param(
         "geometry",
@@ -252,9 +249,9 @@ _STORE_ENTRIES_PARAMS = (
 
 _STORE_SIDECAR_PARAMS = (
     Param(
+        "data_file",
         "path",
-        "path",
-        message("catalog_misc.path_description"),
+        message("catalog_misc.data_file_description"),
         required=True,
         metavar=message("catalog.metavar_file"),
         path_role="input",
@@ -502,7 +499,7 @@ COMMANDS = (
             Example(
                 {
                     "bbox": [565000, 242000, 566000, 243000],
-                    "bbox_crs": "EPSG:2180",
+                    "crs": "EPSG:2180",
                     "scale": "1:10000",
                     "sheet_system": "1992",
                 },
@@ -552,13 +549,13 @@ COMMANDS = (
         cardinality="bounded",
     ),
     Command(
-        "store entries",
-        message("catalog_misc.store_entries_summary"),
+        "store list",
+        message("catalog_misc.store_list_summary"),
         "query",
         "list_store_entries",
         "kartograf-store-entries/1",
         _STORE_ENTRIES_PARAMS,
-        description=message("catalog_misc.store_entries_description"),
+        description=message("catalog_misc.store_list_description"),
         examples=(
             Example(
                 {"segment": "nmt/pl_1992_1m_evrf2007", "limit": 20},
@@ -573,7 +570,7 @@ COMMANDS = (
                 title=message("catalog_misc.example_entries_one_sheet"),
             ),
         ),
-        rules=(message("catalog_misc.store_entries_rule"),),
+        rules=(message("catalog_misc.store_list_rule"),),
         errors=(
             "validation_error",
             "io_error",
@@ -592,7 +589,7 @@ COMMANDS = (
         description=message("catalog_misc.store_sidecar_description"),
         examples=(
             Example(
-                {"path": "./data/nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc"},
+                {"data_file": "./data/nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc"},
                 title=message("catalog_misc.example_sidecar_store_file"),
             ),
         ),

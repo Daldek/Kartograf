@@ -83,6 +83,8 @@ def test_prg_area_level(tmp_path, monkeypatch):
             "obreb",
             "--bbox",
             "566000,244000,566400,244400",
+            "--crs",
+            "EPSG:2180",
         ],
         lambda out: download_collection(
             product="admin", root=out, country="pl", level="obreb", bbox=PRG_BBOX
@@ -130,7 +132,7 @@ def test_ruian_area_level(tmp_path, monkeypatch):
             "--level",
             "obec",
             "--bbox=-455000,-1115000,-450000,-1110000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
         lambda out: download_collection(
@@ -200,7 +202,7 @@ def test_pgw_area_layers_with_its_archive(tmp_path, monkeypatch):
             "pl",
             "--bbox",
             "380000,540000,390000,550000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:2180",
             "--layers",
             "PGW_WP",
@@ -247,7 +249,7 @@ def test_camels_release_files(tmp_path, monkeypatch):
             root=out,
             country="pl",
             whole_country=True,
-            version="2.0.0",
+            release="2.0.0",
         ),
         tmp_path,
     )
@@ -312,6 +314,8 @@ def test_buildings_area_with_missing_powiat(tmp_path, monkeypatch):
             "pl",
             "--bbox",
             "340000,290000,350000,300000",
+            "--crs",
+            "EPSG:2180",
         ],
         lambda out: download_collection(
             product="buildings", root=out, lod=2, country="pl", bbox=TWO_POWIATS
@@ -353,7 +357,7 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
     upgraded = run_both(
         [*argv, "--upgrade", "--plan", str(plan_file)],
         lambda out: download_collection(
-            root=out, **choice, update="upgrade", plan=api_plan
+            root=out, **choice, upgrade=True, plan=api_plan
         ),
         tmp_path,
     )
@@ -381,7 +385,16 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
             {"product": "buildings", "teryt": "1261", "lod": 1},
         ),
         (  # an area needs --country
-            ["cadastre", "download", "--product", "map", "--bbox", "1,2,3,4"],
+            [
+                "cadastre",
+                "download",
+                "--product",
+                "map",
+                "--bbox",
+                "1,2,3,4",
+                "--crs",
+                "EPSG:2180",
+            ],
             {"product": "map", "bbox": BBox(1, 2, 3, 4, "EPSG:2180")},
         ),
         (  # a level of an area is required for PRG
@@ -394,6 +407,8 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
                 "pl",
                 "--bbox",
                 "566000,244000,566400,244400",
+                "--crs",
+                "EPSG:2180",
             ],
             {"product": "admin", "country": "pl", "bbox": PRG_BBOX},
         ),

@@ -803,7 +803,14 @@ class TestCli:
     """``download --bbox/--geometry --cutout`` for PL goes through WCS."""
 
     _FACTORY = "kartograf.download.cutout._wcs_cutout_provider"
-    _BBOX_ARGS = ["--bbox", "567580.6,243664.7,567600.4,243684.3", "--country", "pl"]
+    _BBOX_ARGS = [
+        "--bbox",
+        "567580.6,243664.7,567600.4,243684.3",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
 
     def _main(self, tmp_path, provider, *extra, mask=ALL_LAND):
         with (
@@ -1153,9 +1160,11 @@ class TestCli:
                     "1992",
                     "--bbox",
                     "18.80,49.70,18.801,49.7005",
+                    "--crs",
+                    "EPSG:2180",
                 ]
                 + [
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:4326",
                     "--cutout",
                     "--horizontal-crs",

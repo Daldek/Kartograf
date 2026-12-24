@@ -136,7 +136,7 @@ def test_a_second_plain_collection_run_names_every_file_and_fetches_nothing(
     ]
     assert session.gets(URL_0208) == 1 and session.gets(URL_0224) == 1
     assert session.gets() == fetched + 1  # only the PRG query of the units again
-    forced = download_collection(output_dir=out, update="force", **AREA_OF_TWO_POWIATS)
+    forced = download_collection(output_dir=out, force=True, **AREA_OF_TWO_POWIATS)
     # the same line on the same day: ATTRIBUTION.txt is left and not reported
     assert [f.file.status for f in forced.files] == ["replaced", "replaced"]
     assert listing(out) == ["0208.zip", "0224.zip", "ATTRIBUTION.txt"]
@@ -181,7 +181,7 @@ def test_a_plain_collection_refuses_what_acts_on_versions_before_any_request(
     out = tmp_path / "out"
 
     with pytest.raises(ValidationError) as upgrade:
-        download_collection(output_dir=out, update="upgrade", **AREA_OF_TWO_POWIATS)
+        download_collection(output_dir=out, upgrade=True, **AREA_OF_TWO_POWIATS)
     with pytest.raises(ValidationError) as both:
         download_collection(output_dir=out, root=tmp_path / "s", **AREA_OF_TWO_POWIATS)
 
@@ -417,9 +417,7 @@ def test_calculate_hsg_function_reports_and_summarises_a_plain_write(tmp_path):
             output_dir=out, bbox=BBOX, depth="0-5cm", summary=True, cache=False
         )
         with pytest.raises(ValidationError) as error:
-            calculate_hsg(
-                output_dir=out / "x", bbox=BBOX, depth="0-5cm", update="upgrade"
-            )
+            calculate_hsg(output_dir=out / "x", bbox=BBOX, depth="0-5cm", upgrade=True)
 
     assert report.summary is not None and report.summary["C"]["percent"] == 100.0
     assert report.to_dict()["output_dir"] == out.as_posix()

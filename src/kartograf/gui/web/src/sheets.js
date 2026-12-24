@@ -119,7 +119,7 @@ export async function sheetOutline(code, parse) {
 }
 
 /**
- * The outline of a rectangle of a request, as `--bbox` and `--bbox-crs` give it.
+ * The outline of a rectangle of a request, as `--bbox` and `--crs` give it.
  *
  * @param {unknown} bbox `[min_x, min_y, max_x, max_y]`
  * @param {unknown} crs its CRS

@@ -132,7 +132,7 @@ def test_area_outside_the_explicit_country_fails_before_network(tmp_path):
             bbox=BBox(-600000, -1100000, -590000, -1090000, "EPSG:2180"),
         )  # fmt: skip
     assert str(error.value).startswith("--bbox (EPSG:2180) lies outside CZ")
-    assert "--bbox-crs EPSG:5514" in str(error.value)
+    assert "--crs EPSG:5514" in str(error.value)
     with pytest.raises(ValidationError) as error:
         validate_data_request(
             product="nmt", root=tmp_path, country="pl", sheet_system="1992",
@@ -184,7 +184,8 @@ def test_negative_bbox_after_a_space_is_the_bbox_value(tmp_path, capsys):
     err = _cli_error(
         capsys,
         "hydro", "download", "--product", "network", "--country", "cz",
-        "--bbox", "-600000,-1100000,-590000,-1090000", "--root", str(tmp_path),
+        "--bbox", "-600000,-1100000,-590000,-1090000", "--crs", "EPSG:2180",
+        "--root", str(tmp_path),
     )  # fmt: skip
     assert "lezy poza CZ" in err  # parsed as a bbox, checked by the library
 

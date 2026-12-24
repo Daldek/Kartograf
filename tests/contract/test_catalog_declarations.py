@@ -267,7 +267,7 @@ _REGISTRY_PARAMS = (
     "model",
     "scale",
     "sheet_system",
-    "bbox_crs",
+    "crs",
     "horizontal_crs",
     "coverage",
     "direction",
@@ -287,7 +287,7 @@ def test_elevation_and_imagery_commands_are_declared():
 _STORE_AND_SHEET_SEARCH = (
     "sheet find",
     "store overview",
-    "store entries",
+    "store list",
     "store sidecar",
 )
 
@@ -305,7 +305,7 @@ def test_cache_parse_catalog_sheet_search_and_store_commands_are_declared():
     # every command has a CLI: the four that began as API-only functions have flags
     assert [c.id for c in _DECLARED.commands if c.group == "store"] == [
         "store overview",
-        "store entries",
+        "store list",
         "store sidecar",
         "store init",
     ]
@@ -352,7 +352,7 @@ def test_the_sheet_search_requires_the_choice_of_sheets_and_one_area():
         ("one_of", ("bbox", "geometry")),
         ("requires", ("geometry",)),
     ]
-    assert (params["bbox"].kind, params["bbox_crs"].kind) == ("bbox", "bbox_crs")
+    assert (params["bbox"].kind, params["crs"].kind) == ("bbox", "crs")
     assert (params["bbox"].cli_flag, params["scale"].cli_flag) == ("--bbox", "--scale")
     assert find.examples
 
@@ -360,13 +360,13 @@ def test_the_sheet_search_requires_the_choice_of_sheets_and_one_area():
 def test_the_store_reads_require_what_the_spec_requires():
     required = {
         command_id: {p.name for p in _COMMAND_BY_ID[command_id].params if p.required}
-        for command_id in ("store overview", "store entries", "store sidecar")
+        for command_id in ("store overview", "store list", "store sidecar")
     }
 
     assert required == {
         "store overview": set(),
-        "store entries": {"segment", "limit"},
-        "store sidecar": {"path"},
+        "store list": {"segment", "limit"},
+        "store sidecar": {"data_file"},
     }
 
 
@@ -480,13 +480,13 @@ def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
     if command_id == "sheet find":  # the sheet search takes the Polish CRSs
         scales_2000 = [s for s in SCALE_HIERARCHY_2000 if s not in _SCALES_1992]
         return {
-            "bbox_crs": list(PL_BBOX_CRS),
+            "crs": list(PL_BBOX_CRS),
             "scale": [*_SCALES_1992, *scales_2000],
             "sheet_system": list(SheetParser.VALID_SYSTEMS),
         }[name]
     group = command_id.split()[0]
     collection = group in _COLLECTION_GROUPS
-    if name == "bbox_crs":
+    if name == "crs":
         return list(BBOX_CRS_CHOICES)
     if group == "sea":
         return _sea_allowed(name)
@@ -684,7 +684,7 @@ def test_the_options_that_write_are_roots_or_outputs():
         "root",
         "output_dir",
         "geometry",
-        "path",
+        "data_file",
         "inject",
     }
     assert {role for (_, name), role in roles.items() if name == "root"} == {"root"}
@@ -704,7 +704,7 @@ def test_every_data_command_has_both_targets_and_the_store_commands_say_store_on
 
     assert with_output <= with_root
     assert with_root - with_output == {
-        "store entries",
+        "store list",
         "store init",
         "store overview",
     }
@@ -768,7 +768,7 @@ def test_a_value_without_a_meaning_is_refused_and_a_pattern_gives_one():
         "Rozmiar komórki albo piksela 0.25m (metry)."
     )
     assert meaning("depth", "5-15cm").endswith("below the surface.")
-    assert meaning("horizontal_crs", "EPSG:5514") == meaning("bbox_crs", "EPSG:5514")
+    assert meaning("horizontal_crs", "EPSG:5514") == meaning("crs", "EPSG:5514")
     with pytest.raises(KeyError, match="nope"):
         meaning("product", "nope")
 
@@ -825,7 +825,7 @@ def test_arguments_match_the_signature_of_the_function(command):
     arguments = {
         p.api_argument: p
         for p in command.params
-        if p.api_argument is not None and p.kind != "bbox_crs"
+        if p.api_argument is not None and p.kind != "crs"
     }
     for name in (command.function, command.check_function):
         if name is None:

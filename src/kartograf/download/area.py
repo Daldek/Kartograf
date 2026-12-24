@@ -148,10 +148,9 @@ def pl_only_flags(
     coverage: object = None,
     *,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
-    min_density: int | None = None,
+    min_points_per_m2: int | None = None,
 ) -> list[str]:
     """Choices without a CZ counterpart resolve ``country="auto"`` to PL.
 
@@ -184,14 +183,12 @@ def pl_only_flags(
     if product == "laz":
         if year is not None:
             flags.append("--year")
-        elif min_year is not None:
-            flags.append("--min-year")
-        if max_year is not None and year is None:
-            flags.append("--max-year")
+        elif years is not None:
+            flags.append("--years")
         if all_campaigns:
             flags.append("--all-campaigns")
-        if min_density is not None:
-            flags.append("--min-density")
+        if min_points_per_m2 is not None:
+            flags.append("--min-points-per-m2")
     if isinstance(coverage, str):
         flags.append(f"--coverage {coverage}")
     return flags

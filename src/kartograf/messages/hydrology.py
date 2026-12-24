@@ -45,8 +45,8 @@ MESSAGES = {
     ),
     "hsg_calculation": Text("HSG calculation", "obliczenie HSG"),
     "plan_requires_upgrade": Text(
-        "The update plan requires update='upgrade'",
-        "Plan aktualizacji wymaga update='upgrade'",
+        "The update plan requires --upgrade",
+        "Plan aktualizacji wymaga --upgrade",
     ),
     "hsg_all_nodata": Text(
         "{relative_to}: HSG has no data at all - clay, sand and silt are zeros "

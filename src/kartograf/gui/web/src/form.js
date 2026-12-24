@@ -28,7 +28,7 @@ export const COMMANDS = {
 /** The options the form does not show. */
 const HIDDEN = ["check", "plan", "geometry", "layer", "whole_country"];
 /** The options a call keeps when the person picks the other command: the area, the target. */
-const KEPT = ["country", "sheet", "bbox", "bbox_crs", "output_dir", "root"];
+const KEPT = ["country", "sheet", "bbox", "crs", "output_dir", "root"];
 
 /**
  * The key of a call: the same call, the same key.

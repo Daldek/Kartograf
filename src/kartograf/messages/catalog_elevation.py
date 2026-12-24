@@ -111,25 +111,19 @@ MESSAGES = {
     "year_description": Text(
         "Only this data year (acquisition year; `akt_rok` for LAZ): the newest flight "
         "of that year. A sheet or tile without it stops the run before any download. "
-        "Excludes `min_year` and `max_year`; not with `cutout`.",
+        "Excludes `years`; not with `cutout`.",
         "Tylko ten rok danych (rok pozyskania: aktualność NMT/NMPT, akt_rok LAZ); "
-        "skrót --min-year ROK --max-year ROK; najnowszy lot z tego roku (wszystkie: "
+        "jak --years ROK; najnowszy lot z tego roku (wszystkie: "
         "--all-campaigns); brak roku na którymś arkuszu/kaflu = błąd przed pobraniem; "
         "nie działa z --cutout",
     ),
-    "min_year_description": Text(
-        "Lower bound of the data year (inclusive): the newest flight in the range, or "
-        "all of them with `all_campaigns`. Not with `cutout`.",
-        "Dolna granica roku danych (włącznie); najnowszy lot z lat >= ROK (wszystkie: "
-        "--all-campaigns); nie działa z --cutout",
-    ),
-    "max_year_description": Text(
-        "Upper bound of the data year (inclusive): the newest flight in the range, or "
-        "all of them with `all_campaigns`; the standard path never moves to an older "
-        "flight. Not with `cutout`.",
-        "Górna granica roku danych (włącznie); najnowszy lot z lat <= ROK (wszystkie: "
-        "--all-campaigns); ścieżka standardowa nigdy nie cofa się na starszy lot; nie "
-        "działa z --cutout",
+    "years_description": Text(
+        "Data years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one "
+        "year: the newest flight in the range, or all of them with `all_campaigns`. "
+        "Not with `cutout`.",
+        "Lata danych (włącznie): 2018-2022, 2018- (od), -2022 (do) albo jeden rok; "
+        "najnowszy lot z tych lat (wszystkie: --all-campaigns); ścieżka standardowa "
+        "nigdy nie cofa się na starszy lot; nie działa z --cutout",
     ),
     "all_campaigns_description": Text(
         "Fetch every flight of the year range into `versions/` instead of the newest "
@@ -150,7 +144,7 @@ MESSAGES = {
         "<segment>/full_sheet/; pełny = w granicach Polski; nie działa z --cutout ani "
         "z LAZ",
     ),
-    "min_density_description": Text(
+    "min_points_per_m2_description": Text(
         "LAZ PL only: keep the tiles with at least this point density (points per m2).",
         "Tylko LAZ PL (--product laz; z innym produktem błąd): zostaw kafle o "
         "gęstości punktów >= N pkt/m2",
@@ -183,13 +177,13 @@ MESSAGES = {
         "--cutout works only with --bbox/--geometry",
         "--cutout działa tylko z --bbox/--geometry",
     ),
-    "rule_year_excludes_min_year_max_year": Text(
-        "--year excludes --min-year/--max-year",
-        "--year wyklucza się z --min-year/--max-year",
+    "rule_year_excludes_years": Text(
+        "--year excludes --years",
+        "--year wyklucza się z --years",
     ),
-    "rule_min_density_works_only_product_laz": Text(
-        "--min-density works only with --product laz",
-        "--min-density działa tylko z --product laz",
+    "rule_min_points_per_m2_works_only_product_laz": Text(
+        "--min-points-per-m2 works only with --product laz",
+        "--min-points-per-m2 działa tylko z --product laz",
     ),
     "rule_model_applies_only_product_laz": Text(
         "--model applies only to --product laz",
@@ -235,18 +229,12 @@ MESSAGES = {
         "jak w elevation download",
     ),
     "availability_year_description": Text(
-        "Only this year (the yearly layer of the GUGiK index). Excludes `min_year` "
-        "and `max_year`.",
-        "Tylko ten rok (warstwa roczna skorowidza GUGiK); skrót --min-year ROK "
-        "--max-year ROK",
+        "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
+        "Tylko ten rok (warstwa roczna skorowidza GUGiK); jak --years ROK",
     ),
-    "availability_min_year_description": Text(
-        "Lower bound of the year (inclusive).",
-        "Dolna granica roku (włącznie)",
-    ),
-    "availability_max_year_description": Text(
-        "Upper bound of the year (inclusive).",
-        "Górna granica roku (włącznie)",
+    "availability_years_description": Text(
+        "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+        "Lata (włącznie): 2018-2022, 2018- (od), -2022 (do) albo jeden rok",
     ),
     "details_description": Text(
         "For every combination: the sheet codes of the incomplete sheets (CZ: sheets "

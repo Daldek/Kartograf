@@ -259,8 +259,8 @@ MESSAGES = {
         "--resolution nie dotyczy LAZ CZ - pomiń --resolution",
     ),
     "min_density_only_pl_laz": Text(
-        "--min-density applies only to LAZ PL - omit --min-density",
-        "--min-density dotyczy tylko LAZ PL - pomiń --min-density",
+        "--min-points-per-m2 applies only to LAZ PL - omit --min-points-per-m2",
+        "--min-points-per-m2 dotyczy tylko LAZ PL - pomiń --min-points-per-m2",
     ),
     "sheet_system_only_pl": Text(
         "--sheet-system applies only to PL (CZ sheet codes are detected by pattern)",
@@ -397,10 +397,10 @@ MESSAGES = {
         "--model dotyczy tylko --product laz w CZ - pomiń --model dla PL",
     ),
     "min_density_only_laz": Text(
-        "--min-density works only with --product laz (got {product}); omit "
-        "--min-density",
-        "--min-density działa tylko z --product laz (podano {product}); pomiń "
-        "--min-density",
+        "--min-points-per-m2 works only with --product laz (got {product}); omit "
+        "--min-points-per-m2",
+        "--min-points-per-m2 działa tylko z --product laz (podano {product}); pomiń "
+        "--min-points-per-m2",
     ),
     "full_sheet_not_laz": Text(
         "--full-sheet works only with NMT/NMPT and images (got laz) - LAZ has no "

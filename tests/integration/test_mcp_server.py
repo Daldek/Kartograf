@@ -159,11 +159,12 @@ def test_instructions_are_english_short_and_say_what_the_tools_do_not_repeat():
         "kartograf_commands_list",
         "kartograf_commands_schema",
         "absolute",
-        "bbox_crs",
+        "crs",
         "sheet",
         "geometry",
         "country",
-        "update",
+        "upgrade",
+        "force",
         "check",
         "kartograf-plan/1",
         "kartograf-result/1",
@@ -435,7 +436,7 @@ def test_a_server_that_does_not_write_lists_plans():
     plan = tools["kartograf_elevation_download"]
     properties = plan.input_schema["properties"]
     assert plan.annotations.read_only_hint is True
-    assert not {"update", "plan", "workers", "summary"} & set(properties)
+    assert not {"upgrade", "force", "plan", "workers", "summary"} & set(properties)
     assert properties["check"]["const"] is True
     assert plan.description.endswith("This server only plans: nothing is written.")
     # what only reads is the same in both modes
@@ -486,7 +487,7 @@ DISCOVERY = [
         "kartograf_sheet_find",
         {
             "bbox": [AREA.min_x, AREA.min_y, AREA.max_x, AREA.max_y],
-            "bbox_crs": "EPSG:4326",
+            "crs": "EPSG:4326",
             "scale": "1:200000",
             "sheet_system": "1992",
         },
@@ -632,7 +633,7 @@ def test_a_plan_document_and_update_upgrade_reach_the_library(tmp_path):
             "elevation download",
             PL_SHEET,
             root=tmp_path / "lib",
-            update="upgrade",
+            upgrade=True,
             plan=library_plan.result,
             cache=False,
         )
@@ -646,7 +647,7 @@ def test_a_plan_document_and_update_upgrade_reach_the_library(tmp_path):
             {
                 **PL_SHEET,
                 "root": str(tmp_path / "mcp"),
-                "update": "upgrade",
+                "upgrade": True,
                 "plan": checked.structured_content["result"],
             },
             **server,
@@ -695,7 +696,7 @@ def test_check_refuses_the_options_of_a_run(tmp_path):
     selection = {**PL_SHEET, "root": here, "check": True}
     hsg = {"depth": "0-5cm", "sheet": HSG_SHEET, "root": here}
     cases = [
-        ("kartograf_elevation_download", selection | {"update": "upgrade"}, "update"),
+        ("kartograf_elevation_download", selection | {"upgrade": True}, "upgrade"),
         ("kartograf_elevation_download", selection | {"plan": {}}, "plan"),
         ("kartograf_elevation_download", selection | {"workers": 2}, "workers"),
         (
@@ -771,7 +772,7 @@ def test_check_input_errors(tmp_path):
         (
             "kartograf_elevation_download",
             {"product": "nmt", "bbox": [1, 2, 3, 4], "root": "ABS"},
-            "bbox_crs",
+            "crs",
             "elevation download",
         ),
         (
@@ -792,7 +793,7 @@ def test_check_input_errors(tmp_path):
                 "product": "nmt",
                 "root": "ABS",
                 "bbox": [1, 2, 3],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             "bbox",
             "elevation download",
@@ -834,7 +835,12 @@ def test_check_input_errors(tmp_path):
             "root",
             "store overview",
         ),
-        ("kartograf_store_sidecar", {"path": "x.meta.json"}, "path", "store sidecar"),
+        (
+            "kartograf_store_sidecar",
+            {"data_file": "x.meta.json"},
+            "data_file",
+            "store sidecar",
+        ),
         (
             "kartograf_commands_schema",
             {"command": "nope nope"},
@@ -918,8 +924,8 @@ def test_input_error_hints_name_the_fix(tmp_path):
     assert bad_enum["details"]["allowed"] == ["nmt", "nmpt", "laz", "contours"]
     assert "nmpt" in bad_enum["hint"]
     assert "product" in unknown["hint"] and "root" in unknown["hint"]
-    assert companion["details"]["options"] == ["bbox", "bbox_crs"]
-    assert "--bbox-crs" in companion["hint"]
+    assert companion["details"]["options"] == ["bbox", "crs"]
+    assert "--crs" in companion["hint"]
 
 
 @needs_mcp
@@ -933,7 +939,7 @@ def test_input_error_hint_example_is_of_the_product_and_country_of_the_call(tmp_
                 "country": "auto",
                 "level": "gmina",
                 "bbox": [18.6, 49.7, 18.7, 49.8],
-                "bbox_crs": "EPSG:4326",
+                "crs": "EPSG:4326",
                 "root": str(tmp_path),
             },
             **writing(tmp_path),
@@ -998,7 +1004,7 @@ def test_unknown_tool_is_a_protocol_error():
 @pytest.mark.parametrize(
     ("tool", "option", "value"),
     [
-        ("kartograf_elevation_download", "update", "force"),
+        ("kartograf_elevation_download", "force", True),
         ("kartograf_elevation_download", "plan", {}),
         ("kartograf_elevation_download", "workers", 2),
         ("kartograf_soil_hsg", "summary", True),
@@ -1083,7 +1089,7 @@ def test_a_writing_server_writes_plain_files_and_plans_the_replacement(tmp_path)
         plan = call("kartograf_soil_hsg", {**HSG, "output_dir": str(out)})
         forced = call(
             "kartograf_soil_hsg",
-            {**HSG, "output_dir": str(out), "check": True, "update": "force"},
+            {**HSG, "output_dir": str(out), "check": True, "force": True},
             **writing(tmp_path),
         )
 
@@ -1260,10 +1266,10 @@ def test_allow_dir_rejects_paths_outside_after_resolve(tmp_path):
     # reading a file of the store is confined as well
     sidecar = call(
         "kartograf_store_sidecar",
-        {"path": str(outside / "a.meta.json")},
+        {"data_file": str(outside / "a.meta.json")},
         allow_dirs=[allowed],
     )
-    assert error_of(sidecar, code="forbidden")["details"]["option"] == "path"
+    assert error_of(sidecar, code="forbidden")["details"]["option"] == "data_file"
 
 
 @needs_mcp
@@ -1349,7 +1355,7 @@ def test_function_tools_get_library_types_and_the_server_cache(tmp_path, monkeyp
         {
             "product": "nmt",
             "bbox": [1, 2, 3, 4],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "geometry": str(geometry),
             "layer": "L",
             "year": 2024,
@@ -1394,11 +1400,11 @@ def test_store_tools_work_on_real_files(tmp_path):
     overview = go("kartograf_store_overview", {"root": str(store)})
     segment = overview.structured_content["result"]["segments"][0]["segment"]
     entries = go(
-        "kartograf_store_entries",
+        "kartograf_store_list",
         {"root": str(store), "segment": segment, "limit": 5},
     )
     path = entries.structured_content["result"]["entries"][0]["path"]
-    sidecar = go("kartograf_store_sidecar", {"path": path})
+    sidecar = go("kartograf_store_sidecar", {"data_file": path})
 
     assert (
         overview.structured_content
@@ -1407,7 +1413,7 @@ def test_store_tools_work_on_real_files(tmp_path):
     assert (
         entries.structured_content
         == wrap(
-            "store entries",
+            "store list",
             kartograf.list_store_entries(store, segment=segment, limit=5),
         ).to_dict()
     )
@@ -1419,7 +1425,7 @@ def test_store_tools_work_on_real_files(tmp_path):
         assert result.is_error is False
     # the store tools take a list of units too, and a limit of one entry truncates
     one = go(
-        "kartograf_store_entries",
+        "kartograf_store_list",
         {"root": str(store), "segment": segment, "units": [], "limit": 1},
     )
     assert one.is_error is False
@@ -1609,7 +1615,9 @@ def test_allow_writes_flag_lists_the_tools_that_write(tmp_path, monkeypatch):
     download = tools["kartograf_elevation_download"]
     assert download.annotations.read_only_hint is False
     assert download.annotations.destructive_hint is False
-    assert {"update", "plan", "workers"} <= set(download.input_schema["properties"])
+    assert {"upgrade", "force", "plan", "workers"} <= set(
+        download.input_schema["properties"]
+    )
 
 
 @needs_mcp
@@ -1863,7 +1871,7 @@ def test_stdio_stdout_has_only_protocol_frames(monkeypatch):
         "openWorldHint": True,
     }
     assert tools["kartograf_commands_list"]["annotations"]["openWorldHint"] is False
-    assert plan["inputSchema"]["dependentRequired"] == {"bbox": ["bbox_crs"]}
+    assert plan["inputSchema"]["dependentRequired"] == {"bbox": ["crs"]}
     assert all(tool["outputSchema"] == OUTPUT_SCHEMA for tool in tools.values())
     assert {name for name, tool in tools.items() if tool.get("_meta")} == {
         "kartograf_commands_list",
@@ -1874,3 +1882,27 @@ def test_stdio_stdout_has_only_protocol_frames(monkeypatch):
         "kartograf-command-list/1"
     )
     assert by_id[3]["isError"] is False
+
+
+def test_an_old_tool_and_an_old_argument_work_and_warn(tmp_path):
+    """ADR-072: until the release that removes them; ``tools/list`` has the new ones."""
+    listed = call(
+        "kartograf_store_entries",
+        {"root": str(tmp_path), "segment": "nmt/pl_1992_1m_evrf2007", "limit": 1},
+    )
+    found = call(
+        "kartograf_sheet_find",
+        {
+            "bbox": [565000, 242000, 566000, 243000],
+            "bbox_crs": "EPSG:2180",
+            "scale": "1:10000",
+            "sheet_system": "1992",
+        },
+    )
+
+    for result, new in ((listed, "kartograf_store_list"), (found, "crs")):
+        document = result.structured_content
+        assert result.is_error is False, document
+        (notice,) = document["notices"]
+        assert notice["code"] == "deprecated"
+        assert f"is now {new};" in notice["message"]

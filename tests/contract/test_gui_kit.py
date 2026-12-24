@@ -72,7 +72,7 @@ def test_gui_identity_copy_has_its_recorded_hash(name):
 
 def test_gui_tokens_are_the_source_after_their_two_comment_lines():
     lines = (KIT / "tokens.css").read_bytes().split(b"\n", 2)
-    assert lines[0].startswith(b"/* Copied from Nogat design/tokens.css at commit ")
+    assert lines[0].startswith(b"/* Copied from Nogat design/tokens.css at ")
     assert RECORD["commit"].startswith(lines[0].split(b"commit ")[1][:7].decode())
     source = hashlib.sha256(lines[2]).hexdigest()
     assert source == RECORD["files"]["tokens.css"]["from_sha256"]

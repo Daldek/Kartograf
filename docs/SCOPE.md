@@ -119,7 +119,7 @@ are planned in the next major version (see the `SheetParser` docstring).
 require a positive intersection area — touching edges are NOT an
 intersection. A bbox equal to a sheet in EPSG:4326 therefore returns only its own
 sheets (`N-34-130-D` at scale 1:50000 → 4, not 9); in EPSG:2180 (the default
-`--bbox-crs`) the sheet envelope passes through the wider WGS84 envelope
+`--crs`) the sheet envelope passes through the wider WGS84 envelope
 and includes fragments of neighbours (16 instead of 4). A bbox degenerated to a point →
 exactly one sheet. An unknown `sheet_system=` value gives `ValidationError`.
 
@@ -247,8 +247,8 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
   an error for a single yearly release aborts discovery (`DownloadError`)
 - Tiles finer than 1:10000 (one 1:10000 sheet code → many .laz tiles)
 - url_do_pobrania taken directly from the WFS attribute (tile sheet code not parsed)
-- By default the newest tile per area (ADR-029); flags --year/--min-year/--max-year
-  (year range, ADR-032), --vertical-crs, --min-density, --all-campaigns (section 2.12)
+- By default the newest tile per area (ADR-029); flags --year/--years
+  (year range, ADR-032), --vertical-crs, --min-points-per-m2, --all-campaigns (section 2.12)
 - Two vertical CRSs (selection required since 0.8.0): EVRF2007 (2018+), KRON86 (legacy, 2010-2019)
 - Parallel download (--workers); tiles as versions in the store
   (ADR-036 D26): a tile with a local version is not downloaded again,
@@ -276,7 +276,7 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - Download of the whole county package; for GPKG an optional layer filter
   (`--layers`/`layers=`, e.g. SWRS,PTWP) and the original ZIP (`--keep-raw`)
 - Download by TERYT (county)
-- Download by sheet code, bbox (any supported CRS, `--bbox-crs`)
+- Download by sheet code, bbox (any supported CRS, `--crs`)
   or geometry — the package of EVERY county in the area (`--workers` in parallel)
 - Format: GeoPackage (default) or Shapefile (.zip archive, not unpacked)
 - Automatic layer merging preserving the rtree spatial index; the GPKG is
@@ -375,17 +375,17 @@ kartograf elevation download --sheet <sheet_code> --product nmt --resolution 1m 
 kartograf elevation download --sheet <sheet_code> --product nmpt --resolution 1m --vertical-crs EVRF2007 --root ./data # download NMPT (--resolution required since 0.8.0)
 kartograf imagery download --sheet <sheet_code> --product orto --root ./data # download orthophoto
 kartograf elevation download --sheet <sheet_code> --product laz --vertical-crs EVRF2007 --root ./data # download LAZ point clouds (many tiles)
-kartograf elevation download --bbox ... --product laz --year 2024 --min-density 12 --country pl --vertical-crs EVRF2007 --root ./data
+kartograf elevation download --bbox ... --product laz --year 2024 --min-points-per-m2 12 --country pl --vertical-crs EVRF2007 --root ./data
 kartograf elevation download --bbox min_x,min_y,max_x,max_y --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # NMT for a bbox
 kartograf elevation download --bbox ... --sheet-system 2000 --scale 1:2000 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --root ./data # NMT in the PL-2000 system (1:2000 sheets)
 kartograf imagery download --bbox ... --product orto --country pl --sheet-system 1992 --root ./data # orthophoto for a bbox
 kartograf imagery download --bbox ... --product orto --country pl --cutout --horizontal-crs EPSG:2180 --coverage standard --resolution 0.25m --root ./data # WCS cutout
 kartograf imagery download --sheet CTES96 --product orto --root ./data # CZ orthophoto (sheet SM5: JPEG + 3 JGW)
-kartograf landcover download --product zabaged --bbox=... --bbox-crs EPSG:5514 --root ./data # ZABAGED (22 layers, EPSG:5514); --whole-country --horizontal-crs EPSG:5514|EPSG:3045
-kartograf boundaries download --product admin --country cz --level obec --bbox=... --bbox-crs EPSG:5514 --root ./data # RUIAN; auto: --level pl=gmina,cz=obec
-kartograf hydro download --product network --country cz --bbox=... --bbox-crs EPSG:5514 --root ./data # HY-NET; --whole-country (EPSG:3045)
-kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --version 2.0.0|2.1.0
-kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --bbox-crs EPSG:4326 --vertical-crs LAT --root ./data # EMODnet DTM cutout (2.16.1); --tile D5 --format NETCDF; --product coastline --region europe
+kartograf landcover download --product zabaged --bbox=... --crs EPSG:5514 --root ./data # ZABAGED (22 layers, EPSG:5514); --whole-country --horizontal-crs EPSG:5514|EPSG:3045
+kartograf boundaries download --product admin --country cz --level obec --bbox=... --crs EPSG:5514 --root ./data # RUIAN; auto: --level pl=gmina,cz=obec
+kartograf hydro download --product network --country cz --bbox=... --crs EPSG:5514 --root ./data # HY-NET; --whole-country (EPSG:3045)
+kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --release 2.0.0|2.1.0
+kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --crs EPSG:4326 --vertical-crs LAT --root ./data # EMODnet DTM cutout (2.16.1); --tile D5 --format NETCDF; --product coastline --region europe
 kartograf elevation download --geometry area.shp --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # NMT from a geometry file
 kartograf elevation download --geometry area.gpkg --layer catchments --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
 kartograf elevation download --sheet <sheet_code> --resolution 5m --product nmt --vertical-crs EVRF2007 --root ./data # NMT 5m
@@ -400,17 +400,17 @@ kartograf elevation download --sheet CTES96 --product nmpt --resolution 0.5m --v
 kartograf elevation download --sheet 760_5518 --country cz --product nmpt --resolution 0.5m --vertical-crs EVRF2007 --root ./data # DMP OK native tile TM33
 kartograf elevation download --sheet CTES96 --country cz --product laz --model dmr5g --vertical-crs Bpv --root ./data # CZ LAZ from ZIP, no transformation
 kartograf elevation availability --product laz --country cz --sheet CTES96 # CZ report without downloading files
-kartograf elevation download --bbox ... --bbox-crs EPSG:4326 --country auto --cutout --horizontal-crs EPSG:5514 --product nmt --resolution pl=1m,cz=2m --vertical-crs pl=EVRF2007,cz=Bpv --root ./data # cross-border bbox -> cutout per country
+kartograf elevation download --bbox ... --crs EPSG:4326 --country auto --cutout --horizontal-crs EPSG:5514 --product nmt --resolution pl=1m,cz=2m --vertical-crs pl=EVRF2007,cz=Bpv --root ./data # cross-border bbox -> cutout per country
 kartograf elevation download --bbox ... --country cz --cutout --horizontal-crs EPSG:2180 --product nmt --resolution 2m --vertical-crs Bpv --root ./data # local reprojection (pinned)
 kartograf elevation download --bbox ... --country pl --cutout --horizontal-crs EPSG:2180 --product nmt --vertical-crs EVRF2007 --root ./data # NMT/NMPT 1 m WCS cutout + PRG mask (ADR-035)
 kartograf elevation download --sheet 302_5550 --country cz --vertical-crs EVRF2007 --product nmt --resolution 2m --root ./data # Bpv -> EVRF2007 (EPSG:5621)
 kartograf elevation download --sheet <sheet_code> --all-campaigns --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # all GUGiK campaigns of the sheet (ADR-030)
 kartograf elevation download --sheet <sheet_code> --year 2025 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # latest flight of the year (ADR-032)
 kartograf elevation download --sheet <sheet_code> --year 2025 --all-campaigns --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # all flights of the year
-kartograf elevation download --sheet <sheet_code> --min-year 2024 --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # latest flight, not older than the year
-kartograf elevation download --bbox ... --max-year 2022 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # latest flight up to the year (hard link never backwards)
+kartograf elevation download --sheet <sheet_code> --years 2024- --product nmt --resolution 1m --vertical-crs EVRF2007 --root ./data # latest flight, not older than the year
+kartograf elevation download --bbox ... --years -2022 --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # latest flight up to the year (hard link never backwards)
 kartograf elevation download --bbox ... --product laz --all-campaigns --country pl --vertical-crs EVRF2007 --root ./data # LAZ without coverage deduplication
-kartograf landcover download --product bdot10k --teryt <code> --root ./data  # area: --bbox [--bbox-crs] / --sheet / --geometry; --layers, --keep-raw, --workers, -q
+kartograf landcover download --product bdot10k --teryt <code> --root ./data  # area: --bbox [--crs] / --sheet / --geometry; --layers, --keep-raw, --workers, -q
 kartograf landcover download --product bdot10k --teryt 1261 --year 2024 --format SHP --root ./data # BDOT10k yearly archives (2014-2025, GML|SHP, ZIP 1:1)
 kartograf landcover download --product corine --sheet <sheet> --root ./data --year 2018
 kartograf soil download --property <param> --root ./data --depth 0-5cm --stat mean # --sheet/--bbox/--geometry (without --teryt)
@@ -427,10 +427,10 @@ kartograf elevation download --product contours --country cz --format SHP --shee
 kartograf elevation download --product nmt --resolution 100m --country pl --bbox ... --root ./data # NMT 100 m: voivodeship XYZ files from the ATOM feed
 kartograf imagery download --product intensity --sheet <sheet_code> --root ./data # LIDAR intensity images; also --product true-orto, oblique-orto (--direction)
 kartograf landcover download --product bdoo --teryt 12 --year 2023 --root ./data # BDOO: voivodeship GML package; --layers selected classes
-kartograf landcover download --product data50 --bbox=... --bbox-crs EPSG:5514 --root ./data # Data50/Data250 CZ; --whole-country --horizontal-crs EPSG:5514|EPSG:3045
+kartograf landcover download --product data50 --bbox=... --crs EPSG:5514 --root ./data # Data50/Data250 CZ; --whole-country --horizontal-crs EPSG:5514|EPSG:3045
 kartograf boundaries download --product addresses --country pl --bbox ... --root ./data # PRG address points and streets; --teryt <4 digits>; --whole-country --format SHP|GML
 kartograf boundaries download --product special --country pl --bbox ... --root ./data # 44 kinds of PRG special boundaries (OGC API); --whole-country --format SHP|GML
-kartograf boundaries download --product geomorphology --country cz --level celek --bbox=... --bbox-crs EPSG:5514 --root ./data # CZ geomorphological units
+kartograf boundaries download --product geomorphology --country cz --level celek --bbox=... --crs EPSG:5514 --root ./data # CZ geomorphological units
 kartograf cadastre download --product prices --teryt 1261 --root ./data # RCN: export for a county (4 digits) or voivodeship (2 digits)
 kartograf cadastre download --product map --ku 623164 --format SHP --root ./data # CZ cadastral map (SHP|DXF|DGN|VFK); area: KU by RUIAN
 kartograf models3d download --product mesh --country pl --bbox ... --root ./data # city mesh (OBJ tiles); --product trees --teryt <code> (CityGML trees)
@@ -442,7 +442,7 @@ kartograf geodesy download --product control --country pl --network vertical --b
 kartograf geodesy download --product geoid --country pl --whole-country --root ./data # PL-geoid2021 (CZ: QGZU-2013)
 kartograf geodesy list-sources
 kartograf cache stats|clear|path           # metadata cache (SQLite)
-kartograf store overview|entries --root ./data # read the store without writing (ADR-045); `store sidecar --path <file>`: sidecar of one file; `store init --root ./data` writes the store marker kartograf-store.json
+kartograf store overview|list --root ./data # read the store without writing (ADR-045); `store sidecar --path <file>`: sidecar of one file; `store init --root ./data` writes the store marker kartograf-store.json
 kartograf config show                      # settings in force (nogat.toml, variables) and where each comes from
 kartograf commands list --json                   # command catalog (groups, commands, ...); `commands schema --command "<group> <command>"`: options, allowed values, examples (ADR-052)
 kartograf commands guide --format agents|llms|agents-md-block # guide for AI agents (AGENTS.md, llms.txt) generated from the catalog
@@ -607,7 +607,7 @@ from kartograf import (
   within the year range, checked on every run after the cache expires (7 days)
 - `--all-campaigns`: every campaign of the sheet (within the year range) after the hard filter of ADR-028
 - Data year (ADR-032; NMT/NMPT/orto: aktualnosc, LAZ: akt_rok):
-  --year YYYY = --min-year YYYY --max-year YYYY; the year flags only determine
+  --year YYYY = --years YYYY; the year flags only determine
   the permitted years, --all-campaigns the number of flights (model A; every combination allowed)
 - First the full campaign list of each sheet is checked, then the download:
   a sheet with data only from other years = Error: with the years and a hint, nothing
@@ -622,9 +622,9 @@ from kartograf import (
   points to full_sheet/ or hints at --full-sheet
 - LAZ: --all-campaigns (tiles whose frame intersects the area, without ADR-029 deduplication);
   year range with a reference tile coverage check (ADR-032 P8); --year
-  is mutually exclusive with --min-year/--max-year (Error:)
+  is mutually exclusive with --years (Error:)
 - WCS cutout `--cutout`: server composition without a choice of year
-  or campaign (--all-campaigns/--year/--min-year/--max-year/--full-sheet =
+  or campaign (--all-campaigns/--year/--years/--full-sheet =
   Error:); LAZ with --full-sheet = Error:
 - CZ has no campaigns or year choice: a task without a PL part with --all-campaigns,
   a year flag or --full-sheet = Error: before the network; a PL+CZ area under auto
@@ -644,7 +644,7 @@ from kartograf import (
   full_sheet=), .check_year_range(), YearRangeError, available_years
   (GUGiK providers), DownloadResult (.unverified, .reused_campaign_files,
   .better_coverage, .full_links, .without_full), FileStorage.get_full_sheet_path,
-  CampaignRef; download_data(year=, min_year=, max_year=, all_campaigns=,
+  CampaignRef; download_data(year=, years=, all_campaigns=,
   full_sheet=) = CLI flags
 ```
 
@@ -945,7 +945,7 @@ from kartograf import (
 - coastline (eu.emodnet.coastline), release 2022: --region europe --vertical-crs LAT|MSL|HAT -> the stored member
   of the release's ZIP read by HTTP range requests, checked against the pinned length, size and CRC
   -> sea/eu_coastline_<vcrs>/region/europe.zip; the release 2024 (one 2.6 GB ZIP of deflated archives) is refused
-- --vertical-crs required (LAT EPSG:5861, MSL EPSG:5714, HAT EPSG:5872); --version = the newest release read;
+- --vertical-crs required (LAT EPSG:5861, MSL EPSG:5714, HAT EPSG:5872); --release = the newest release read;
   label = the day the release was published; the release's citation and EMODnet's acknowledgement in the sidecar
 - out of scope: national depth data, the Caribbean tile, the OSM-derived coastline (ODbL by origin), the
   Baltic's drainage basin outline (dropped on 2026-12-10), any
@@ -1172,7 +1172,7 @@ from kartograf import (
   in its plain form, --coverage and --resolution of an orthophoto cutout)
   DECIDE the country as pl with an Info: message on
   stderr, instead of failing the task; for --product laz also --year,
-  --min-year, --max-year, --all-campaigns and --min-density. Without them LAZ
+  --years, --all-campaigns and --min-points-per-m2. Without them LAZ
   on an area reaching CZ downloads PL tiles and CZ sheets (requires --model;
   without it an error with the hint --country pl)
 - --country auto clips each country's part of the task to the rectangle,
@@ -1442,7 +1442,7 @@ kartograf/
     ├── soil_cmd.py            # `soil download` -> download_soil/check_soil; `soil hsg` -> calculate_hsg/check_hsg
     ├── cache_cmd.py           # `kartograf cache` -> get_cache_info/get_cache_path/clear_cache
     ├── catalog_cmd.py         # `kartograf commands list|schema|guide` -> list_commands, command_schema, agent_guide
-    ├── store_cmd.py           # `kartograf store overview|entries|sidecar|init` -> describe_store, list_store_entries, read_store_sidecar, init_store/check_store
+    ├── store_cmd.py           # `kartograf store overview|list|sidecar|init` -> describe_store, list_store_entries, read_store_sidecar, init_store/check_store
     ├── config_cmd.py          # `kartograf config show` -> get_config
     └── commands.py            # `main` entry point and facade of the CLI public names (errors -> error_report, exit codes of the Nogat registry)
 ```
@@ -1516,7 +1516,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 - PL 1 m NMT/NMPT cutout (--cutout / download_pl_cutout): one GeoTIFF
   from GUGiK WCS on the sheet grid (EPSG:2180) or in EPSG:5514/3045; outside
   PL land (PRG mask) nodata -9999
-- GUGiK campaigns: --all-campaigns, --year/--min-year/--max-year; versions
+- GUGiK campaigns: --all-campaigns, --year/--years; versions
   in versions/, standard path as a hard link to the latest;
   --check/--upgrade/--force and the update plan (ADR-036)
 - LAZ: tile selection by area coverage (ADR-029), API download_laz_area
@@ -1571,7 +1571,7 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-10-08 | 3.14 | Documentation review: erratum 5 of [ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (local campaign on sheet index failure), CZ and --min-year x --year in 2.12, sidecars (HSG, general rule), BDOT10k GPKG assembled locally, full list of exports in 2.10, module tree and cache tables in 4.1, DLR in 5, no volatile values in 6.2 and history |
 | 2026-10-08 | 3.15 | Roadmap to v1.0.0 (section 3.3): complete public GUGiK data, ready-made data, data manager (versioned store, project manifest), QGIS plugin, web GUI |
 | 2026-10-09 | 3.16 | Campaign assembly tool (3.1) without an assigned release — did not make it into 0.7.1 ([ADR-030](DECISIONS.md#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) erratum 6) |
-| 2026-10-10 | 3.17 | Data year selection ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)): --year/--min-year/--max-year for NMT/NMPT/ortho/LAZ in 2.12, CZ and cutouts without a year; model A (year = year filter, --campaigns = number of flights) |
+| 2026-10-10 | 3.17 | Data year selection ([ADR-032](DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict)): --year/--years for NMT/NMPT/ortho/LAZ in 2.12, CZ and cutouts without a year; model A (year = year filter, --campaigns = number of flights) |
 | 2026-10-10 | 3.18 | Second hard link `full_sheet/` and `--full-sheet` ([ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet)) in 2.11 and 2.12 |
 | 2026-10-11 | 3.19 | Release v0.7.2: PL NMT/NMPT cutouts from GUGiK WCS with the PRG land mask ([ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)), area query chunks on the source grid ([ADR-034](DECISIONS.md#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid)), status |
 | 2026-10-12 | 3.20 | Versioned store plan 2/3 ([ADR-036](DECISIONS.md#adr-036-versioned-store)): LAZ, CZ and `bbox/` cutouts without a date in versions, update modes for each track, `DownloadManager.download_bbox` removed |

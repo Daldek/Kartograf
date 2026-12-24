@@ -77,8 +77,8 @@ MESSAGES = {
         "granicą CZ?)",
     ),
     "cz_cutout_requires_upgrade": Text(
-        "The CZ cutout plan requires update='upgrade'",
-        "Plan wycinka CZ wymaga update='upgrade'",
+        "The CZ cutout plan requires --upgrade",
+        "Plan wycinka CZ wymaga --upgrade",
     ),
     "cz_cutout_unsupported_crs": Text(
         "Unsupported target CRS for the CZ cutout: {horizontal_crs!r} (available: "

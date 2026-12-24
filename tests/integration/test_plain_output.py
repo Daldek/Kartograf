@@ -280,7 +280,7 @@ def test_the_data_command_reports_a_plain_write_and_checks_the_whole_request_fir
     assert session.of("GET") == []
 
     with recorded(CuzkSession()):
-        forced = download_data(output_dir=out, update="force", **request)
+        forced = download_data(output_dir=out, force=True, **request)
     # the same line on the same day: ATTRIBUTION.txt is left and not reported
     assert [f.file.status for f in forced.files] == ["replaced"]
     assert attribution(out) == [Z_DMR4G]
@@ -476,5 +476,5 @@ def test_the_data_command_writes_the_full_flight_and_checks_before_the_first_byt
     assert error.value.reason == "output_exists"
     assert len(fake.downloads) == 1
     with _pl_sheets(fake):
-        forced = download_data(sheet=G, output_dir=out, update="force", **PL)
+        forced = download_data(sheet=G, output_dir=out, force=True, **PL)
     assert [f.file.status for f in forced.files] == ["replaced"]

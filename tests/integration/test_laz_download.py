@@ -818,7 +818,7 @@ class TestDownloadLazArea:
         assert lines[0] == (
             "skipped 2 LAZ tiles - the area is covered by newer tiles (by default "
             "the newest vintage per area; another vintage: "
-            "--year/--min-year/--max-year)"
+            "--year/--years)"
         )
         assert (
             "  7.173.21.06.2 (2022, PL-2000:S7): covered by N-34-139-A-c-1-1-3-4 "
@@ -858,7 +858,7 @@ class TestDownloadLazArea:
                 provider=provider,
             )
         text = str(caught.value)
-        assert "--min-density 12 rejected 2 tiles" in text
+        assert "--min-points-per-m2 12 rejected 2 tiles" in text
         assert "highest nominal density 8 pts/m2" in text
         provider.download_tile.assert_not_called()
 
@@ -928,7 +928,7 @@ def _cli(tmp_path, *args, area: str = "w2"):
 
 
 class TestCliOnRealWfs:
-    W2 = ["--bbox", "637400,487000,637450,487050", "--bbox-crs", "EPSG:2180"]
+    W2 = ["--bbox", "637400,487000,637450,487050", "--crs", "EPSG:2180"]
 
     def test_w2_downloads_newest_and_reports_superseded(self, tmp_path, capsys):
         rc, session = _cli(tmp_path, *self.W2, "--country", "pl")
@@ -977,7 +977,7 @@ class TestCliOnRealWfs:
         lon0, lat0 = to_wgs.transform(637410, 487010)
         lon1, lat1 = to_wgs.transform(637440, 487040)
         bbox = f"{lon0:.6f},{lat0:.6f},{lon1:.6f},{lat1:.6f}"
-        rc, _ = _cli(tmp_path, "--bbox", bbox, "--bbox-crs", "EPSG:4326", area="wgs")
+        rc, _ = _cli(tmp_path, "--bbox", bbox, "--crs", "EPSG:4326", area="wgs")
         assert rc == 0
         (sidecar,) = (
             p for p in tmp_path.rglob("*.meta.json") if "versions" not in p.parts

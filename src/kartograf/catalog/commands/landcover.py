@@ -118,7 +118,6 @@ _DOWNLOAD_PARAMS = (
         "format",
         "str",
         message("catalog_landcover.format_description"),
-        short="-f",
         allowed=_formats,
         choices=True,
         normalize="upper",
@@ -236,7 +235,7 @@ COMMANDS = (
                 {
                     "product": "zabaged",
                     "bbox": [-460000, -1120000, -450000, -1110000],
-                    "bbox_crs": "EPSG:5514",
+                    "crs": "EPSG:5514",
                 },
                 title=message("catalog_landcover.example_cz_zabaged_rectangle_s_jtsk"),
             ),

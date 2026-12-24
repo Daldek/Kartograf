@@ -645,7 +645,7 @@ def test_plan_needs_upgrade_and_same_store(tmp_path, session):
             root=tmp_path / "inny",
             teryt="1261",
             lod=2,
-            update="upgrade",
+            upgrade=True,
             plan=plan,
         )
 

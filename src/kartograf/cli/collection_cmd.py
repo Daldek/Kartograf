@@ -70,7 +70,8 @@ def _collection_download(args: argparse.Namespace) -> int:
     on_progress = progress_printer(args, workers)
     report = download_collection(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         workers=workers,
         on_progress=on_progress,

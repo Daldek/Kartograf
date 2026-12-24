@@ -49,7 +49,7 @@ def test_flags_map_to_download_collection_kwargs(tmp_path):
                 "admin",
                 "--bbox",
                 "19.9,50.05,19.92,50.06",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--country",
                 "auto",
@@ -67,7 +67,7 @@ def test_flags_map_to_download_collection_kwargs(tmp_path):
     assert kwargs["bbox"] == BBox(19.9, 50.05, 19.92, 50.06, "EPSG:4326")
     assert (kwargs["product"], kwargs["country"]) == ("admin", "auto")
     assert kwargs["level"] == {"pl": "gmina"}
-    assert (kwargs["workers"], kwargs["update"]) == (3, "force")
+    assert (kwargs["workers"], kwargs["force"]) == (3, True)
     assert kwargs["root"] == tmp_path
     assert kwargs.get("teryt") is None and not kwargs.get("whole_country")
     with patch(_DOWNLOAD, return_value=_report()) as download:
@@ -89,7 +89,7 @@ def test_flags_map_to_download_collection_kwargs(tmp_path):
         )
     kwargs = download.call_args.kwargs
     assert (kwargs["teryt"], kwargs["lod"], kwargs["year"]) == ("1261", 1, 2024)
-    assert (kwargs["workers"], kwargs["update"], kwargs.get("level")) == (1, None, None)
+    assert (kwargs["workers"], kwargs["force"], kwargs.get("level")) == (1, False, None)
 
 
 def test_check_calls_check_collection_and_writes_plan(tmp_path):
@@ -114,7 +114,7 @@ def test_check_calls_check_collection_and_writes_plan(tmp_path):
     assert rc == 0
     download.assert_not_called()
     assert check.call_args.kwargs["teryt"] == "1261"
-    assert "update" not in check.call_args.kwargs
+    assert "upgrade" not in check.call_args.kwargs
     assert plan_file.read_text(encoding="utf-8") == plan.to_json()
 
 
@@ -143,6 +143,8 @@ def test_failed_unit_is_error_line_and_exit_1(tmp_path, capsys):
                 "pl",
                 "--bbox",
                 "340000,290000,350000,300000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
                 "--root",
                 str(tmp_path),

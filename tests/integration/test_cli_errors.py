@@ -200,8 +200,8 @@ def test_json_input_error_hint_example_is_of_the_product_and_country_of_the_line
 ):
     # E2E 0.8.0 D P3-7: the hint took the first example of the command
     argv = ["boundaries", "download", "--product", "admin", "--country", "auto"]
-    argv += ["--level", "gmina", "--bbox", "18.6,49.7,18.7,49.8"]
-    argv += ["--bbox-crs", "EPSG:4326", "--root", str(tmp_path), "--json"]
+    argv += ["--level", "gmina", "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:2180"]
+    argv += ["--crs", "EPSG:4326", "--root", str(tmp_path), "--json"]
 
     code, out, err = _run(capsys, argv)
 

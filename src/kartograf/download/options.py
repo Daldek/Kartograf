@@ -22,7 +22,7 @@ from kartograf.download.arguments import (
     require_bool,
     require_int,
 )
-from kartograf.download.campaigns import validate_year_bounds
+from kartograf.download.campaigns import YEAR_MAX, YEAR_MIN, parse_years
 from kartograf.download.countries import BBOX_CRS_REMEDY
 from kartograf.download.cutout import CUTOUT_CRS
 from kartograf.download.cz_contours import PRODUCT as CONTOURS
@@ -445,13 +445,12 @@ _SHEET_CHOICES = (
     ("--sheet-system", "sheet_system"),
     ("--scale", "scale"),
     ("--year", "year"),
-    ("--min-year", "min_year"),
-    ("--max-year", "max_year"),
+    ("--years", "years"),
     ("--all-campaigns", "all_campaigns"),
     ("--full-sheet", "full_sheet"),
     ("--cutout", "cutout"),
     ("--horizontal-crs", "horizontal_crs"),
-    ("--min-density", "min_density"),
+    ("--min-points-per-m2", "min_points_per_m2"),
 )
 
 
@@ -786,10 +785,10 @@ def cz_option_error(
             return option_error(
                 message("options.resolution_not_for_cz_laz"), "resolution"
             )
-        if task.min_density is not None:
+        if task.min_points_per_m2 is not None:
             return option_error(
                 message("options.min_density_only_pl_laz"),
-                "min_density",
+                "min_points_per_m2",
             )
         if task.sheet_system is not None and "PL" not in countries:
             return option_error(
@@ -931,8 +930,7 @@ def cz_orto_option_error(
                 name
                 for name, given in (
                     ("--year", task.year is not None),
-                    ("--min-year", task.year is None and task.min_year is not None),
-                    ("--max-year", task.year is None and task.max_year is not None),
+                    ("--years", task.years is not None),
                     ("--all-campaigns", task.all_campaigns),
                     ("--full-sheet", task.full_sheet),
                 )
@@ -1048,7 +1046,7 @@ def canonical_crs[T](value: T) -> T:
     """Return a CRS code with an upper case authority.
 
     ``epsg:2180`` -> ``EPSG:2180``: a CRS code with an upper case authority
-    (``--bbox-crs``, ``--horizontal-crs``); not a CRS code: unchanged.
+    (``--crs``, ``--horizontal-crs``); not a CRS code: unchanged.
     """
     if isinstance(value, str) and _CRS_CODE.fullmatch(value.strip()):
         return cast(T, value.strip().upper())
@@ -1096,7 +1094,7 @@ def validate_request_bbox(bbox: BBox) -> BBox:
     request): a supported CRS, finite numbers, ``min < max`` on both axes
     (a point or a line has no area; ``core.bbox.validate_bbox`` allows it for
     the sheet finder) and, in EPSG:4326, a longitude within +-180 and a
-    latitude within +-90 - metres given as degrees (``--bbox-crs`` forgotten)
+    latitude within +-90 - metres given as degrees (``--crs`` forgotten)
     or swapped axes would reach the sources as ``inf``/``nan``.
     """
     bbox = canonical_bbox(bbox)
@@ -1271,56 +1269,41 @@ def store_files(directories: Iterable[str]) -> str:
     return message("options.store_files_location", tops="|".join(tops))
 
 
-def year_bounds(
-    year: int | None, min_year: int | None, max_year: int | None
-) -> tuple[int | None, int | None]:
-    """Return the year bounds ``(min_year, max_year)`` of the year flags.
+def year_bounds(year: int | None, years: str | None) -> tuple[int | None, int | None]:
+    """Return the bounds of the years a request asks for (``None``: open).
 
-    ``(min_year, max_year)`` of the year flags (``year`` = both bounds);
-    ``ValidationError`` naming the flags for a contradictory choice.
+    One year (``year``, both bounds) or the years of ``--years``; both, or a value of
+    a wrong form, are a ``ValidationError``.
     """
-    if year is not None and (min_year is not None or max_year is not None):
+    if year is None:
+        return parse_years(years)
+    if years is not None:
         raise ValidationError(
-            message("campaigns.year_excludes_bounds"),
-            options=(
-                "year",
-                *(
-                    name
-                    for name, value in (("min_year", min_year), ("max_year", max_year))
-                    if value is not None
-                ),
-            ),
+            message("campaigns.year_excludes_bounds"), options=("year", "years")
         )
-    if year is not None:
-        min_year = max_year = year
-    try:
-        validate_year_bounds(
-            min_year,
-            max_year,
-            names=("--year" if year is not None else "--min-year", "--max-year"),
-        )
-    except ValidationError as e:
-        # ``year`` stands for both bounds: its error is about ``year``
-        rename = {"min_year": "year"} if year is not None else {}
+    if (
+        not isinstance(year, int)
+        or isinstance(year, bool)
+        or not YEAR_MIN <= year <= YEAR_MAX
+    ):
         raise ValidationError(
-            reason(e),
-            option=rename.get(e.option, e.option) if e.option else None,
-            options=tuple(rename.get(name, name) for name in e.options or ()) or None,
-        ) from None
-    return min_year, max_year
+            message("campaigns.year_not_integer", name="--year", year=year),
+            option="year",
+        )
+    return year, year
 
 
 def validate_request(task: SimpleNamespace) -> None:
     """Check the whole request before anything else (no network).
 
     Exactly one selection, explicit product/output, country for areas,
-    per-country syntax, year bounds (``year`` = ``min_year = max_year``),
+    per-country syntax, the years (``year`` or ``years``),
     LAZ-only and non-LAZ options, the image cutout (orthophotomap
     ``coverage``, pixel, EPSG:2180 only, PL only), the view directions
     (``direction``, oblique orthophotomap; narrowed to a tuple of codes in
     registry order), ``full_sheet`` only where the index declares full
     sheets, the choices a voivodeship file variant (NMT 100 m) does not
-    take. Narrows ``task.min_year``/``max_year``. Types of library arguments
+    take. Sets ``task.min_year``/``max_year``. Types of library arguments
     first (``year="2018"``, ``cutout="no"``: ``ValidationError``, no
     conversion). No product is offered for a whole country: ``whole_country`` is
     refused before the missing area (``UnsupportedError``).
@@ -1337,8 +1320,8 @@ def validate_request(task: SimpleNamespace) -> None:
         ("--full-sheet", "full_sheet"),
     ):
         require_bool(getattr(task, name), flag)
-    if task.min_density is not None:
-        require_int(task.min_density, "--min-density")
+    if task.min_points_per_m2 is not None:
+        require_int(task.min_points_per_m2, "--min-points-per-m2")
     if task.product is None:
         raise ValidationError(
             message("options.product_required", product_choices=PRODUCT_CHOICES),
@@ -1415,11 +1398,11 @@ def validate_request(task: SimpleNamespace) -> None:
             "model",
             "country",
         )
-    task.min_year, task.max_year = year_bounds(task.year, task.min_year, task.max_year)
-    if task.product != "laz" and task.min_density is not None:
+    task.min_year, task.max_year = year_bounds(task.year, task.years)
+    if task.product != "laz" and task.min_points_per_m2 is not None:
         raise option_error(
             message("options.min_density_only_laz", product=task.product),
-            "min_density",
+            "min_points_per_m2",
             "product",
         )
     if task.product == "laz" and task.full_sheet:
@@ -1579,8 +1562,7 @@ def campaign_option_names(task: SimpleNamespace) -> tuple[str, ...]:
         name
         for name, given in (
             ("all_campaigns", task.all_campaigns),
-            ("min_year", task.year is None and task.min_year is not None),
-            ("max_year", task.year is None and task.max_year is not None),
+            ("years", task.years is not None),
             ("year", task.year is not None),
             ("full_sheet", task.full_sheet),
         )
@@ -1597,8 +1579,7 @@ def reject_campaign_opts_with_cutout(task: SimpleNamespace) -> None:
             name
             for name, supplied in (
                 ("--year", task.year),
-                ("--min-year", task.min_year),
-                ("--max-year", task.max_year),
+                ("--years", task.years),
             )
             if supplied is not None
         ),

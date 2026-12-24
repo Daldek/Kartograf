@@ -106,7 +106,7 @@ def test_verify_cell_size_1m_header_under_5m_record_raises_with_facts(tmp_path):
     }
     # the hint names the flags and the other years of the sheet, not its own
     assert error.hint is not None
-    assert "--year" in error.hint and "--max-year" in error.hint
+    assert "--year" in error.hint and "--years" in error.hint
     assert "2020, 2023, 2025" in error.hint
 
 
@@ -237,7 +237,7 @@ def test_download_1m_grid_under_5m_record_is_a_failed_unit_and_writes_nothing(
         "resolution_mismatch",
     )
     # the unit carries only a message: the hint that names another flight is in it
-    assert "--year" in failure.error and "--max-year" in failure.error
+    assert "--year" in failure.error and "--years" in failure.error
     # no version, no standard path, no full_sheet/ link, no sidecar, no plain file
     assert not target.exists() or files_under(target) == []
 

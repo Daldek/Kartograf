@@ -414,6 +414,8 @@ class TestLandCoverCLI:
                 "unused",
                 "--bbox",
                 "invalid",
+                "--crs",
+                "EPSG:2180",
             ]
         )
         assert result == 2
@@ -439,6 +441,8 @@ class TestLandCoverCLI:
                     "--product",
                     "bdot10k",
                     f"--bbox={bbox}",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path),
                 ]
@@ -2031,6 +2035,8 @@ class TestLandCoverCliManyCounties:
                     "bdot10k",
                     "--bbox",
                     "340000,290000,350000,300000",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path / "out"),
                 ]
@@ -2062,6 +2068,8 @@ class TestLandCoverCliManyCounties:
                     "bdot10k",
                     "--bbox",
                     "340000,290000,350000,300000",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path / "out"),
                 ]

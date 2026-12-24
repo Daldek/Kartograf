@@ -28,6 +28,7 @@ from kartograf.download.campaigns import (
     campaign_id_from_url,
     in_year_range,
     measure_coverage,
+    parse_years,
     record_year,
     validate_year_bounds,
     verify_file_format,
@@ -517,26 +518,26 @@ def test_record_year_prefers_aktualnosc_rok():
 @pytest.mark.parametrize(
     "suffixes,min_year,max_year,hints",
     [
-        ((2,), 2018, 2018, ("--min-year 2018 (year 2018 and newer)",)),
-        ((1,), 2026, 2026, ("--max-year 2026 (year 2026 and older)",)),
+        ((2,), 2018, 2018, ("--years 2018- (from 2018 onwards)",)),
+        ((1,), 2026, 2026, ("--years -2026 (up to 2026)",)),
         (
             (1, 3),
             2024,
             2024,
             (
-                "--min-year 2024 (year 2024 and newer)",
-                "--max-year 2024 (year 2024 and older)",
+                "--years 2024- (from 2024 onwards)",
+                "--years -2024 (up to 2024)",
             ),
         ),
-        ((1, 3), 2026, 2026, ("--max-year 2026 (year 2026 and older)",)),
-        ((1, 3), 2026, None, ("--min-year 2025 (year 2025 and newer)",)),
+        ((1, 3), 2026, 2026, ("--years -2026 (up to 2026)",)),
+        ((1, 3), 2026, None, ("--years 2025- (from 2025 onwards)",)),
         (
             (3,),
             2023,
             2024,
             (
-                "--max-year 2025 (from years 2023-2025)",
-                "--min-year 2019 (from years 2019-2024)",
+                "--years 2023-2025 (from years 2023-2025)",
+                "--years 2019-2024 (from years 2019-2024)",
             ),
         ),
     ],
@@ -546,15 +547,9 @@ def test_year_range_hints_spec_cases(suffixes, min_year, max_year, hints):
     assert year_range_hints(years, min_year, max_year) == hints
 
 
-def _apply_hint(hint, min_year, max_year):
-    """The year bounds after the user follows ``hint``: ``--year Y`` (equal
-    bounds) is replaced by the one-sided flag, a range or one bound has just
-    the named bound changed."""
-    flag, value = hint.split()[:2]
-    value = int(value)
-    if min_year is not None and min_year == max_year:
-        return (value, None) if flag == "--min-year" else (None, value)
-    return (value, max_year) if flag == "--min-year" else (min_year, value)
+def _apply_hint(hint):
+    """The year bounds after the user follows ``hint``."""
+    return parse_years(hint.split()[1])
 
 
 def _year_conflicts():
@@ -586,10 +581,10 @@ def _year_conflicts():
 def test_a_year_range_hint_changes_the_call_and_finds_data_for_every_sheet(
     conflicts, min_year, max_year
 ):
-    """E2E 0.8.0 N-P3-3: ``--min-year 2023 --max-year 2024`` with data only of 2022
-    got ``--max-year 2024``, a flag the call had and that finds nothing."""
+    """E2E 0.8.0 N-P3-3: ``--years 2023-2024`` with data only of 2022
+    got ``--years -2024``, a flag the call had and that finds nothing."""
     for hint in year_range_hints(conflicts, min_year, max_year):
-        proposed = _apply_hint(hint, min_year, max_year)
+        proposed = _apply_hint(hint)
         assert proposed != (min_year, max_year), hint
         for sheet, years in conflicts.items():
             assert any(in_year_range(y, *proposed) for y in years), (hint, sheet)
@@ -598,7 +593,7 @@ def test_a_year_range_hint_changes_the_call_and_finds_data_for_every_sheet(
 def test_a_year_range_with_data_only_below_it_is_widened_downwards():
     """The case of the E2E 0.8.0 report: a range, data only older than it."""
     hints = year_range_hints({"N-34-130-D-d-2-4": (2022,)}, 2023, 2024)
-    assert [hint.split()[:2] for hint in hints] == [["--min-year", "2022"]]
+    assert [hint.split()[:2] for hint in hints] == [["--years", "2022-2024"]]
 
 
 def test_year_range_error_lists_years_and_truncates():
@@ -615,8 +610,8 @@ def test_year_range_error_lists_years_and_truncates():
     assert error.sheets == conflicts
     assert error.min_year == error.max_year == 2024
     assert error.hints == (
-        "--min-year 2024 (year 2024 and newer)",
-        "--max-year 2024 (year 2024 and older)",
+        "--years 2024- (from 2024 onwards)",
+        "--years -2024 (up to 2024)",
     )
     assert "Hint: " + " or ".join(error.hints) in str(error)
 

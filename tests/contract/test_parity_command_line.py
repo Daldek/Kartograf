@@ -18,7 +18,7 @@ from kartograf.error_report import error_report
 
 LINE = (
     "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4"
-    " --resolution 1m --vertical-crs EVRF2007 --root ./data --upgrade -w 4"
+    " --resolution 1m --vertical-crs EVRF2007 --root ./data --upgrade --workers 4"
 )
 OPTIONS = {
     "product": "nmt",
@@ -26,7 +26,7 @@ OPTIONS = {
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
     "root": "./data",
-    "update": "upgrade",
+    "upgrade": True,
     "workers": 4,
 }
 

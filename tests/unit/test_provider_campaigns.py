@@ -122,7 +122,7 @@ def test_newest_min_year_after_newest_campaign_is_year_range_error():
             session=recorded_wfs(), vertical_crs="EVRF2007", resolution="1m"
         ).resolve_campaigns(G, min_year=2025)
     assert exc.value.sheets == {G: (2019, 2021, 2022, 2024)}
-    assert "--min-year 2024" in exc.value.hints[0]
+    assert "--years 2024-" in exc.value.hints[0]
 
 
 def test_newest_min_year_does_not_narrow_the_index_query():

@@ -100,7 +100,7 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
         "pl": message("meanings.lang_pl"),
         "en": message("meanings.lang_en"),
     },
-    "bbox_crs": {
+    "crs": {
         "EPSG:2176": message("meanings.bbox_crs_epsg_2176"),
         "EPSG:2177": message("meanings.bbox_crs_epsg_2177"),
         "EPSG:2178": message("meanings.bbox_crs_epsg_2178"),
@@ -194,10 +194,6 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
     "depth_rule": {
         "least-permeable": message("meanings.depth_rule_least_permeable"),
     },
-    "update": {
-        "upgrade": message("meanings.update_upgrade"),
-        "force": message("meanings.update_force"),
-    },
     "shell": {
         "bash": message("meanings.shell_bash"),
         "powershell": message("meanings.shell_powershell"),
@@ -212,11 +208,11 @@ _PATTERNS: Final[tuple[tuple[frozenset[str], re.Pattern[str], str], ...]] = (
     (frozenset({"scale"}), re.compile(r"1:[0-9]+"), "meanings.scale"),
     (frozenset({"year"}), re.compile(r"[0-9]{4}"), "meanings.year"),
     (
-        frozenset({"version"}),
+        frozenset({"release"}),
         re.compile(r"[0-9]+\.[0-9]+\.[0-9]+"),
         "meanings.version",
     ),
-    (frozenset({"version"}), re.compile(r"[0-9]{4}"), "meanings.version_year"),
+    (frozenset({"release"}), re.compile(r"[0-9]{4}"), "meanings.version_year"),
     (frozenset({"tile"}), re.compile(r"[A-H][1-8]"), "meanings.tile"),
 )
 
@@ -228,7 +224,7 @@ def meaning(option: str, value: str) -> Message:
     ----------
     option : str
         The name of the option (``product``, ``vertical_crs``, ``depth``...);
-        ``horizontal_crs`` is read as ``bbox_crs``.
+        ``horizontal_crs`` is read as ``crs``.
     value : str
         One of its allowed values.
 
@@ -243,7 +239,7 @@ def meaning(option: str, value: str) -> Message:
         The value has no meaning here: add its entry to ``kartograf.messages.meanings``
         and its line to ``MEANINGS``.
     """
-    table = MEANINGS.get("bbox_crs" if option == "horizontal_crs" else option, {})
+    table = MEANINGS.get("crs" if option == "horizontal_crs" else option, {})
     if value in table:
         return table[value]
     for options, form, key in _PATTERNS:

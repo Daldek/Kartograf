@@ -34,6 +34,7 @@ from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
     SegmentInfo,
@@ -206,12 +207,13 @@ def list_store_entries(
     )
 
 
-def read_store_sidecar(path: str | Path) -> StoreSidecar:
+@old_keywords("data_file")
+def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
     """Read the sidecar of one store file (all fields, with the raw JSON).
 
     Parameters
     ----------
-    path : str or Path
+    data_file : str or Path
         A data file (its ``<name>.meta.json`` is read) or the sidecar itself.
 
     Returns
@@ -224,4 +226,4 @@ def read_store_sidecar(path: str | Path) -> StoreSidecar:
     InvalidSidecarError
         The sidecar is missing, unreadable or of another schema (``path``).
     """
-    return StoreSidecar(Path(path), read_sidecar(path))
+    return StoreSidecar(Path(data_file), read_sidecar(data_file))
