@@ -5,7 +5,7 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.16.0] - 2026-12-25
 
 ### Added
 
@@ -51,7 +51,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `--path` | `--data-file` | `store sidecar` |
   | `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
   | `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
-
   | `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
   | `--details` | `--verbose` | `elevation availability` |
   | `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
@@ -6255,7 +6254,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.4...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Daldek/Kartograf/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
