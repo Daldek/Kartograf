@@ -878,20 +878,46 @@ class TestCorineProviderInit:
         ):
             provider._download_via_clms_proxy({}, Path("x"), 2018, 10)
 
+    def test_clms_request_has_longitude_first(self, tmp_path):
+        """The box of the request is west, north, east, south, the order of the
+        portal's client and of the server's tests (eea/volto-arcgis-block
+        MenuWidget.jsx, eea/clms.downloadtool test_restapi_datarequest_post.py)."""
+        provider = CorineProvider(use_proxy=True)
+        proxy = Mock()
+        proxy.proxy_request.return_value = None
+        proxy.last_error = None
+        with (
+            patch("kartograf.providers.corine._get_auth_proxy", return_value=proxy),
+            pytest.raises(DownloadError),
+        ):
+            provider._download_via_clms(
+                BBox(560000, 240000, 570000, 250000, "EPSG:2180"),
+                tmp_path / "x.tif",
+                2018,
+                10,
+            )
+
+        payload = proxy.proxy_request.call_args.kwargs["payload"]
+        west, north, east, south = payload["Datasets"][0]["BoundingBox"]
+        assert 19.8 < west < east < 20.1
+        assert 50.0 < south < north < 50.2
+
     def test_init_no_proxy(self):
         """use_proxy=False without creds."""
         provider = CorineProvider(use_proxy=False)
         assert provider._use_proxy is False
 
-    def test_env_var_does_not_enable_direct_mode(self, monkeypatch):
-        """CLMS_CREDENTIALS in env does NOT enable direct mode (ADR-002).
+    def test_a_key_file_does_not_enable_direct_mode(self, monkeypatch, tmp_path):
+        """A key file of CLMS does NOT enable direct mode (ADR-002).
 
-        Credentials from env are consumed exclusively by the auth proxy subprocess
+        Its credentials are consumed exclusively by the auth proxy subprocess
         (kartograf.auth.proxy) - never by CorineProvider.__init__ directly. This
         pins that removing the dead get_clms_credentials()/Keychain block in
         corine.py (task 20 of the 0.7.0 audit) does not change this behaviour.
         """
-        monkeypatch.setenv("CLMS_CREDENTIALS", '{"client_id": "x"}')
+        path = tmp_path / "clms.json"
+        path.write_text('{"client_id": "x"}', encoding="utf-8")
+        monkeypatch.setenv("CLMS_CREDENTIALS_FILE", str(path))
         provider = CorineProvider()
         assert provider._use_proxy is True
         assert provider._clms_auth is None
@@ -1710,6 +1736,21 @@ def _tables(path):
 
 
 class TestBdot10kLayersAndDuplicates:
+    @pytest.mark.parametrize(
+        "tables", [{"OT_BIUB_L"}, {"OT_BIUB_L", "OT_BUIB_A"}], ids=["alone", "both"]
+    )
+    def test_buib_takes_the_table_gugik_misspells(self, tmp_path, tables):
+        """Powiat 2472: ``OT_BIUB_L`` holds objects of BUIB; its name stays."""
+        body = _bdot_zip(tmp_path, [*sorted(tables), "OT_PTLZ_A"])
+        provider = Bdot10kProvider(session=_zip_session(body))
+
+        pkg = provider.download_package(
+            "0262", tmp_path / "out" / "x.gpkg", layers=["BUIB"]
+        )
+
+        assert _tables(pkg.path) == tables
+        assert (list(pkg.classes), list(pkg.absent)) == (["BUIB"], [])
+
     def test_layers_filter_keeps_only_requested(self, tmp_path):
         body = _bdot_zip(tmp_path, ["OT_PTWP_A", "OT_SWRS_L", "OT_PTLZ_A"])
         provider = Bdot10kProvider(session=_zip_session(body))
@@ -1717,6 +1758,7 @@ class TestBdot10kLayersAndDuplicates:
             "0262", tmp_path / "out" / "x.gpkg", layers=["PTWP", "SWRS"]
         )
         assert _tables(pkg.path) == {"OT_PTWP_A", "OT_SWRS_L"}
+        assert pkg.classes == ("PTWP", "SWRS") and pkg.absent == ()
         assert pkg.teryt == "0262" and pkg.url.endswith("/GPKG/02/0262_GPKG.zip")
 
     def test_unknown_layer_raises(self, tmp_path):

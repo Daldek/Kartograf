@@ -23,6 +23,7 @@ from starlette.testclient import TestClient
 
 from kartograf.catalog.spec import CHECK_OPTION, RUN_OPTIONS
 from kartograf.server.app import create_app
+from kartograf.server.calls import FRESH_OPTION
 from kartograf.server.routes import served_commands
 from kartograf.server.settings import ServerSettings
 
@@ -61,9 +62,13 @@ def client(tmp_path) -> Iterator[TestClient]:
         plan_limit=1000,
         plan_window=60,
         plan_max_units=10,
+        plan_max_requests=2000,
+        search_max_sheets=25_000,
         request_limit=100000,
         request_window=60,
+        client_calls=2,
         trusted_proxies=("127.0.0.1",),
+        hosts=("testserver",),
         cache_path=directory / "metadata.db",
         log_dir=directory / "logs",
         stats_path=directory / "stats.jsonl",
@@ -163,7 +168,7 @@ def test_server_document_validates_against_server_1(client):
     _nogat("server-1").validate(document)
     (service,) = document["services"]
     assert service["tool"] == "kartograf"
-    assert f"{service['api']['1']}/server" == f"{API}/server"
+    assert urljoin(f"{API}/server", service["api"]["1"]) == API
 
 
 @pytest.mark.parametrize(("path", "options"), _served_get_examples())
@@ -249,8 +254,7 @@ def test_openapi_paths_resolve_to_the_routes_from_its_address(openapi, catalog, 
     assert resolved["kartograf_openapi"] == f"http://localhost{base}/openapi.json"
 
 
-def test_openapi_operations_have_texts_a_result_and_problems(openapi, catalog):
-    data = {row["operation_id"] for row in catalog.values() if _is_data(row)}
+def test_openapi_operations_have_texts_a_result_and_problems(openapi):
     for path, method, operation in _operations(openapi):
         name = f"{method} {path}"
         assert operation["summary"], name
@@ -262,15 +266,13 @@ def test_openapi_operations_have_texts_a_result_and_problems(openapi, catalog):
             for status, response in responses.items()
             if PROBLEM in response.get("content", {})
         }
-        expected = {"429", "500"}
+        expected = {"401", "403", "429", "500"}
         if operation["operationId"] not in ("kartograf_server", "kartograf_openapi"):
             expected.add("400")
-        if operation["operationId"] in data:
-            expected.add("403")
         assert expected <= problems, name
 
 
-def test_openapi_get_parameters_are_the_options_without_paths(openapi, catalog):
+def test_openapi_get_parameters_are_the_options_the_server_takes(openapi, catalog):
     by_id = {
         operation["operationId"]: operation for _, _, operation in _operations(openapi)
     }
@@ -281,7 +283,13 @@ def test_openapi_get_parameters_are_the_options_without_paths(openapi, catalog):
 
         names = [p["name"] for p in operation.get("parameters", [])]
 
-        offered = [o["name"] for o in row["options"] if o.get("path_role") is None]
+        # neither a path nor the option that asks a source again
+        refused = {FRESH_OPTION} if row["effects"]["network"] else set()
+        offered = [
+            o["name"]
+            for o in row["options"]
+            if o.get("path_role") is None and o["name"] not in refused
+        ]
         assert names == offered, row["name"]
         assert {p["in"] for p in operation.get("parameters", [])} <= {"query"}
 

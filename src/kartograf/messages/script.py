@@ -112,10 +112,12 @@ MESSAGES = {
         "ponawiania, kontrole, pliki boczne, magazyn i ATTRIBUTION.txt Kartografa.",
     ),
     "kartograf_keys": Text(
-        "It stops when {variables:join} is not set and, on macOS, the Keychain has no "
+        "It stops when nogat's configuration directory has no {files:join}, "
+        "{variables:join} names no other file and, on macOS, the Keychain has no "
         "key either: the data need your key of the source. The script reads no key "
         "and writes none.",
-        "Zatrzymuje się, gdy nie ustawiono {variables:join}, a na macOS nie ma klucza "
+        "Zatrzymuje się, gdy w katalogu konfiguracji nogat nie ma {files:join}, "
+        "{variables:join} nie wskazuje innego pliku, a na macOS nie ma klucza "
         "także w Keychain: dane wymagają twojego klucza źródła. Skrypt nie czyta ani "
         "nie zapisuje żadnego klucza.",
     ),
@@ -192,8 +194,10 @@ MESSAGES = {
         "Brak uv: zainstaluj go ({guide}) i uruchom ten skrypt ponownie.",
     ),
     "key_missing": Text(
-        "{variable} is not set: the data of this command need your key of the source.",
-        "Nie ustawiono {variable}: dane tej komendy wymagają twojego klucza źródła.",
+        "There is no {file} in nogat's configuration directory and {variable} is not "
+        "set: the data of this command need your key of the source.",
+        "Nie ma {file} w katalogu konfiguracji nogat i nie ustawiono {variable}: dane "
+        "tej komendy wymagają twojego klucza źródła.",
     ),
     "curl_missing": Text(
         "curl is missing: install it and run this script again.",

@@ -164,7 +164,10 @@ def _query_value(kind: Kind | None, name: str, text: str) -> object:
     """Return a value of the query in the JSON form of its kind (see above)."""
     match kind:
         case "int":
-            return int(text) if _INTEGER.fullmatch(text.strip()) else text
+            try:
+                return int(text) if _INTEGER.fullmatch(text.strip()) else text
+            except ValueError:  # more digits than Python reads
+                return text
         case "flag":
             word = text.strip().lower()
             return True if word in _TRUE else False if word in _FALSE else text

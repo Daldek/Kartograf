@@ -434,7 +434,7 @@ Downloading the European CORINE land cover classification (44 classes).
 ```python
 from kartograf import download_landcover
 
-# CLMS (CLMS_CREDENTIALS) -> landcover/eu_corine_2018/.../N-34-130-D.tif,
+# CLMS (with credentials) -> landcover/eu_corine_2018/.../N-34-130-D.tif,
 # version with a release label (e.g. V2020_20u1); without credentials a preview
 # landcover/eu_corine_2018_preview/.../N-34-130-D.png (label = date)
 report = download_landcover(product="corine", root="./data",
@@ -455,11 +455,12 @@ report = download_landcover(product="corine", root="./data",
 #### Auth Proxy (security)
 ```
 CorineProvider → localhost HTTP → AuthProxy subprocess → CLMS API
-                                  (credentials: CLMS_CREDENTIALS,
+                                  (credentials: a key file,
                                    fallback on macOS only: Keychain "clms-token")
 ```
 Credentials are read exclusively by the Auth Proxy subprocess (`python -m
-kartograf.auth.proxy`): the `CLMS_CREDENTIALS` variable (JSON: `client_id`,
+kartograf.auth.proxy`): the key file `keys/kartograf-clms-credentials.key` or the one
+`CLMS_CREDENTIALS_FILE` names (JSON: `client_id`,
 `private_key`, `token_uri`) works on every system, Keychain (service
 `clms-token`) is a fallback on macOS only. The main process sees neither keys
 nor token. Without credentials — a PNG preview via WMS (sidecar
@@ -480,7 +481,8 @@ kartograf landcover list-layers --product corine
 **Status:** Production
 
 #### Description
-Downloading global soil data from ISRIC SoilGrids (250m resolution).
+Downloading global soil data from ISRIC SoilGrids (a 250 m grid in Homolosine; the WCS answers in
+EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour).
 
 #### Capabilities
 ```python
@@ -546,7 +548,7 @@ kartograf soil list-layers
 Calculation of hydrologic soil groups (HSG) for the SCS-CN method based on SoilGrids
 texture data — the clay/sand/silt inputs are SoilGrids versions in the same
 store, the result is a version in `hsg/global_soilgrids_<depth>_<stat>/`
-(the same inputs = version reused, [ADR-036](DECISIONS.md#adr-036-versioned-store) D33). Instead of one `depth`, the rule
+(the same inputs and computation = version reused, [ADR-036](DECISIONS.md#adr-036-versioned-store) D33, [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)). Instead of one `depth`, the rule
 `depth_rule="least-permeable"` ([ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md)) classifies the five layers of 0-100 cm and
 takes per cell the layer with the lowest Rawls (1982) class Ksat, i.e. the group of
 the least permeable layer, in `hsg/global_soilgrids_0-100cm_least-permeable_mean/`.
@@ -569,9 +571,12 @@ else:
 | Group | Infiltration | Textures | Runoff potential |
 |-------|-------------|----------|-------------------|
 | A | High | sand, loamy sand | Low |
-| B | Moderate | sandy loam, loam | Moderate |
-| C | Slow | clay loam | High |
-| D | Very slow | clay | Very high |
+| B | Moderate | sandy loam | Moderate |
+| C | Slow | loam, silt loam, silt, sandy clay loam, clay loam, silty clay loam | High |
+| D | Very slow | sandy clay, silty clay, clay | Very high |
+
+The table is Hydrolog's `texture_hsg` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)),
+by NEH 630 ch. 7; loam, silt loam and silt were B up to 0.14.x.
 
 #### Output format
 GeoTIFF raster with values:
@@ -1726,6 +1731,7 @@ from kartograf import (
     BaseProvider,
     GugikProvider,
     GugikNmptProvider,
+    GugikImageProvider,         # every GUGiK image product; GugikOrtoProvider is one
     GugikOrtoProvider,
     GugikLazProvider,
     LazTile,
@@ -1739,6 +1745,14 @@ from kartograf import (
     CuzkRasterProvider,
     create_cz_raster_provider,
     CuzkLazProvider,
+
+    # The GUGiK sheet index: records and the parts to read it on one's own
+    SkorowidzRecord,            # what `resolve_campaigns` returns and `download_record` takes
+    query_skorowidz_layer,      # the records of one WMS index layer at a point
+    record_year,
+    resolution_label,           # Decimal("0.5") -> "0.5m"
+    sheet_frame_2180,           # the frame of a sheet code in EPSG:2180
+    overlaps_area,              # whether a frame meets an area by more than an edge sliver
 
     # TERYT (PRG)
     discover_teryts_for_bbox,
@@ -1754,6 +1768,7 @@ from kartograf import (
     # Transport and mosaic (stable since 0.7.1)
     get_with_retry,
     make_gugik_session,
+    SessionPerThread,           # one session per thread, or the caller's own
     mosaic_and_crop,
     check_source_grid,
 
@@ -1840,6 +1855,7 @@ from kartograf import (
     YearRangeError,
     ResolutionMismatchError,
     ReleaseLayoutError,
+    NoTrueAreaError,
     CacheError,
     InvalidSidecarError,
     InvalidLayoutError,
@@ -1858,9 +1874,15 @@ from kartograf import (
 )
 ```
 
+Beside the top level one module is public (Nogat AGI-7.1), with an `__all__` of its own:
+`kartograf.testing`, the offline fixtures of the formats Kartograf writes, for the tests of
+the projects that read them ([USAGE 2](USAGE.md#2-python-library)). `interface/library.json`
+lists the names of both with their signatures. Every other module is private: it changes or
+moves without notice.
+
 The registry of NMT/NMPT/LAZ variants ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)) is a data module outside
 `__all__`: `from kartograf.sources.variants import variants` (also
-`ProductVariant`, `IndexRef`, `resolution_label`, `parse_resolution`).
+`ProductVariant`, `IndexRef`, `parse_resolution`).
 It replaces the symbols removed in 0.8.0 (BREAKING, no aliases):
 `kartograf.providers.pl.nmt_vertical_crs`, `require_nmt_vertical_crs`,
 `NMT_5M_VERTICAL_CRS`, `GugikProvider.SUPPORTED_RESOLUTIONS`,
@@ -1941,7 +1963,7 @@ MCP server tests need the `mcp` extra (`uv sync --all-extras`, as `scripts/gate.
 
 - Auth Proxy isolates CLMS credentials (subprocess; the main process does not see
   keys or the token)
-- Credentials: the `CLMS_CREDENTIALS` variable (JSON, every system); fallback
+- Credentials: a key file (JSON, every system), never a variable that holds them; fallback
   on macOS only: Keychain (service `clms-token`)
 - No hardcoded secrets in code
 

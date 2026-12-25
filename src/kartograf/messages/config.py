@@ -35,11 +35,31 @@ MESSAGES = {
         "the value must be a whole number of at least 1",
         "wartość musi być liczbą całkowitą nie mniejszą niż 1",
     ),
+    "not_port": Text(
+        "the value must be a TCP port, a whole number from 1 to 65535",
+        "wartość musi być portem TCP, liczbą całkowitą od 1 do 65535",
+    ),
     "not_addresses": Text(
-        "the value must be IP addresses or networks (127.0.0.1, 192.0.2.0/24), a "
-        "TOML list or joined by commas",
-        "wartość musi być adresami albo sieciami IP (127.0.0.1, 192.0.2.0/24), listą "
-        "TOML albo oddzielone przecinkami",
+        "the value must be IP addresses or networks (127.0.0.1, 192.0.2.0/24) or "
+        "unix, a TOML list or joined by commas",
+        "wartość musi być adresami albo sieciami IP (127.0.0.1, 192.0.2.0/24) albo "
+        "unix, listą TOML albo oddzielone przecinkami",
+    ),
+    # ``config.tuga_errors``: a host, a credential or a key file of the server.
+    "server_unusable": Text(
+        "{error}", "Nie można użyć ustawienia albo klucza: {error}"
+    ),
+    "key_file_hint": Text(
+        "Keys stand in files of mode 0600, never in a variable; kartograf config show "
+        "names both places of each.",
+        "Klucze są w plikach o trybie 0600, nigdy w zmiennej; kartograf config show "
+        "podaje oba miejsca każdego z nich.",
+    ),
+    "not_names": Text(
+        "the value must be host names (kartograf.example.org), a TOML list or joined "
+        "by commas",
+        "wartość musi być nazwami hostów (kartograf.example.org), listą TOML albo "
+        "oddzielone przecinkami",
     ),
     "setting_error": Text("{name} {key}: {error}", "{name} {key}: {error}"),
     "file_unusable": Text(

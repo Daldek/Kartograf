@@ -4,7 +4,8 @@ ISRIC SoilGrids provider for downloading soil property data.
 This module provides the SoilGridsProvider class for downloading
 soil property data from ISRIC SoilGrids via Web Coverage Service (WCS).
 
-SoilGrids provides global soil information at 250m resolution:
+SoilGrids provides global soil information on a 250 m grid (its WCS answers in
+EPSG:4326 with cells of about 155 x 266 m at 52 N, nearest neighbour):
 - Soil texture (clay, sand, silt content)
 - Soil organic carbon (SOC)
 - pH, nitrogen, bulk density
@@ -75,9 +76,11 @@ _EDITION_RE = re.compile(r"^SoilGrids250m (\S+) - ")
 # of ``_EDITION_REFERENCE`` announces, the version of the whole service.
 _EDITIONLESS_MAPS = frozenset({"ocd"})
 _EDITION_REFERENCE = "clay"
-# One pixel of the SoilGrids WCS in EPSG:4326 (250 m). A window narrower than
-# half a pixel is answered with HTTP 400 (measured 2026-10-19: 0.001 deg fails,
-# 0.0012 deg gives one pixel), so a smaller window is widened to one pixel.
+# About one pixel of the SoilGrids WCS in EPSG:4326. The grid of ISRIC is 250 m in
+# Homolosine; the WCS answers in EPSG:4326 by nearest neighbour with cells of about
+# 0.0023 x 0.0024 deg, 155 x 266 m at 52 N. A window narrower than half a pixel is
+# answered with HTTP 400 (measured 2026-10-19: 0.001 deg fails, 0.0012 deg gives one
+# pixel), so a smaller window is widened to one pixel.
 PIXEL_DEGREES = 0.00225
 
 

@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import shapely
 
+from kartograf.bounds import check_sheets
 from kartograf.core import pl2000_zones
 from kartograf.core.bbox import (
     BBox,
@@ -91,6 +92,9 @@ class Parser2000:
     >>> parser.native_crs
     'EPSG:2177'
     """
+
+    # Scale hierarchy (from largest to smallest), as SheetParser.SCALE_HIERARCHY
+    SCALE_HIERARCHY = SCALE_HIERARCHY_2000
 
     # Sheet code patterns for each scale ([0-9]: ASCII digits only, not \d)
     PATTERNS_2000 = {
@@ -562,6 +566,7 @@ class Parser2000:
         result = []
         for child in children:
             result.extend(child.get_all_descendants(target_scale))
+            check_sheets(len(result))
         return sorted(result, key=lambda p: p.sheet)
 
     def get_hierarchy_up(self) -> list["Parser2000"]:
@@ -859,6 +864,7 @@ def _grid_candidates(zone: int, zone_bbox: BBox, target_scale: str) -> list[Pars
                 else:
                     # Drill down to target_scale
                     _drill_down(p, zone_bbox, target_scale, found)
+                check_sheets(len(found))
     return list(found.values())
 
 

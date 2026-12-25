@@ -1351,7 +1351,7 @@ def download_sea(
     ...     product="bathymetry",
     ...     bbox=BBox(12.55, 55.45, 12.85, 55.65, "EPSG:4326"),
     ...     vertical_crs="LAT",
-    ...     root="/data/kartograf",
+    ...     root="/srv/data/kartograf",
     ... )
     >>> report.files[0].file.label  # doctest: +SKIP
     '2024-12-31'

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 from kartograf._errors import BY_CODE
+from kartograf._install import install_command
 from kartograf.messages import Lang, localize, message
 from kartograf.serialization import encode
 
@@ -262,17 +263,21 @@ class ConfigError(ValidationError):
     Raised by ``kartograf.config.check_config`` for a ``nogat.toml`` that is
     unreadable, not UTF-8 text, not valid TOML or has a section that is not a
     table (or that ``NOGAT_CONFIG`` names but is missing), and for a setting
-    whose value is not valid (``lang`` other than ``pl`` or ``en``). A
-    subclass of ``ValidationError``: settings that cannot be used are invalid
-    input, so ``except ValidationError`` catches it too. ``kartograf config
-    show`` reports the same problem without raising.
+    whose value is not valid (``lang`` other than ``pl`` or ``en``), and for a
+    credential that stands in the environment or in a key file that cannot be
+    used (DEV-13.1). A subclass of ``ValidationError``: settings that cannot be
+    used are invalid input, so ``except ValidationError`` catches it too.
+    ``kartograf config show`` reports a problem of ``nogat.toml`` without raising.
 
     Attributes
     ----------
+    reason : str
+        ``invalid_config``; of a key file the reason Tuga gives
+        (``credential_in_environment``, ``key_file_open``, ``key_file_malformed``, ...).
     path : Path, optional
-        The settings file that cannot be used.
+        The settings file, or the key file, that cannot be used.
     value : str, optional
-        The value of ``option`` that is not valid.
+        The value of ``option`` that is not valid; never a key.
 
     Examples
     --------
@@ -293,10 +298,13 @@ class ConfigError(ValidationError):
         value: str | None = None,
         allowed: Sequence[str] | None = None,
         hint: str | None = None,
+        reason: str | None = None,
     ) -> None:
         super().__init__(message, option=option, allowed=allowed, hint=hint)
         self.path = path
         self.value = value
+        if reason is not None:
+            self.reason = reason
 
 
 class DownloadError(KartografError):
@@ -504,6 +512,29 @@ class ReleaseLayoutError(DownloadError):
         self.member = member
 
 
+class NoTrueAreaError(KartografError):
+    """The cells of a raster have no true area on the Earth (``hsg_statistics``).
+
+    The raster has no CRS or one that does not place it on the Earth (a local or a
+    geocentric system, another celestial body), reaches beyond the domain of its
+    projection, or is rotated in a geographic CRS (ADR-068).
+
+    Attributes
+    ----------
+    path : Path
+        The raster.
+    """
+
+    code = "data_error"
+    reason = "no_true_area"
+    DETAIL_FIELDS = ("path",)
+    DEFAULT_HINT = message("errors.no_true_area_default_hint")
+
+    def __init__(self, message: str, *, path: Path, hint: str | None = None) -> None:
+        super().__init__(message, hint=hint)
+        self.path = path
+
+
 class CacheError(KartografError):
     """
     The metadata cache cannot be used (``MetadataCache(strict=True)``).
@@ -644,9 +675,11 @@ class ForbiddenError(KartografError):
     Raised by the MCP server before anything is read or written: a path outside the
     directories the server allows (``--allow-dir``), or a write on a server that does
     not write (``--allow-writes``). Raised by ``kartograf server`` before anything is
-    read (ADR-063 decision 7): the run of a data command (``writes_disabled``), an
-    option with a ``path_role`` (``path_option``), a command the server does not
-    serve (``not_served``). The library functions never raise it.
+    read (ADR-063 decision 7): the run of a data command (``writes_disabled``, or
+    ``public_read_only`` on a server with a file of its clients' keys), an option with
+    a ``path_role`` (``path_option``), a command the server does not serve
+    (``not_served``) or an option that asks a source again (``force_option``). The
+    library functions never raise it.
 
     Attributes
     ----------
@@ -663,7 +696,7 @@ class ForbiddenError(KartografError):
     ...     "root lies outside the allowed directories",
     ...     option="root",
     ...     path=Path("/tmp/x"),
-    ...     allowed=["/data"],
+    ...     allowed=["/srv/data"],
     ... )
     """
 
@@ -818,8 +851,8 @@ class MissingDependencyError(KartografError):
     Attributes
     ----------
     extra : str, optional
-        Name of the extra (``mcp``); without a ``hint`` the hint is ``uv add
-        "kartograf[<extra>]"``.
+        Name of the extra (``mcp``); without a ``hint`` the hint is the command that
+        installs it from the release tag of this version.
 
     Examples
     --------
@@ -833,7 +866,7 @@ class MissingDependencyError(KartografError):
         self, message: str, *, extra: str | None = None, hint: str | None = None
     ) -> None:
         if hint is None and extra is not None:
-            hint = f'uv add "kartograf[{extra}]"'
+            hint = install_command(extra)
         super().__init__(message, hint=hint)
         self.extra = extra
 

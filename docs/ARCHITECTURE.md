@@ -240,11 +240,11 @@ messages ──> (leaf, nothing internal; edges TO it omitted, as for exceptions
 imports, so the full set of edges is given by:
 
 ```bash
-grep -rnE '^\s*(from|import) kartograf' kartograf/ --include=*.py
+grep -rnE '^\s*(from|import) kartograf' src/kartograf/ --include=*.py
 ```
 
-An edge is the package of the source file (the second component of the path
-`kartograf/<package>/...`) -> the package of the target module (`kartograf.<package>`);
+An edge is the package of the source file (the third component of the path
+`src/kartograf/<package>/...`) -> the package of the target module (`kartograf.<package>`);
 imports within the same package are skipped. An indented line is usually
 a lazy import, but imports under `if TYPE_CHECKING:`/`try:`
 at module level are indented too — the position of the statement in the AST decides (an
@@ -475,16 +475,19 @@ Notes that are easy to overlook:
 
 The tree lists every `.py` module of the package (`auth/`, `cli/` and `messages/` collectively,
 the `__init__.py` of subpackages only when they carry their own logic). Source of truth:
-the `.py` files under `kartograf/`; Public API: `src/kartograf/__init__.py` (`__all__`).
+the `.py` files under `kartograf/`; Public API: `src/kartograf/__init__.py` (`__all__`) and the
+module named public beside it, `kartograf.testing` (AGI-7.1; `PUBLIC_MODULES` of
+`scripts/generate_interface.py`).
 
 Stable transport and mosaic API (since 0.7.1): `get_with_retry` (any service
 URL, retry policy network/429/5xx/`Retry-After`, GET only),
-`make_gugik_session`, `mosaic_and_crop`, `check_source_grid` — exported
+`make_gugik_session`, `SessionPerThread`, `mosaic_and_crop`, `check_source_grid` — exported
 from `kartograf`; a signature change = a breaking change in the [CHANGELOG](CHANGELOG.md).
 
 ```
 kartograf/
 ├── __init__.py          # Public API (BBox, SheetParser, DownloadManager, providers, ...)
+├── _install.py         # install_command() — the exact command of an extra, by release tag
 ├── _version.py         # build_version() — dev version identifier (git, lazy)
 ├── __main__.py          # `python -m kartograf` = the `kartograf` script (cli.commands.main)
 ├── py.typed             # PEP 561 marker: the consumer's mypy sees the library's types
@@ -501,6 +504,7 @@ kartograf/
 │                        # code data_error) — a grid of another cell size than its record;
 │                        # ReleaseLayoutError(.version, .record, .url, .member; code data_error) —
 │                        # the ZIP of a release differs from the registry (CAMELS-PL, ADR-062);
+│                        # NoTrueAreaError(.path; code data_error) — an HSG raster without areas;
 │                        # CacheError; ConflictError(.path, .paths; code conflict) — the target
 │                        # forbids the write; StoreUnavailableError(.path) — a store layout without
 │                        # its marker; InvalidLayoutError(.path, .problems; code data_error) — not
@@ -690,6 +694,7 @@ kartograf/
 │                        # the URLs of its plan (direct script); writes text only
 ├── mcp_server.py        # MCP server (stdio; extra `mcp`, script kartograf-mcp): create_server,
 │                        # main, build_instructions, INSTRUCTIONS; the only module touching the SDK
+├── bounds.py            # CallBounds of one call of the server: sheets, requests, time, answers in memory
 ├── server/              # kartograf server (extra `server`, ADR-063 decisions 2, 7, 8): the read-only
 │   │                    # HTTP API /api/v1 of the catalog (section 4.11); only app.py and serving.py
 │   │                    # touch Starlette and uvicorn
@@ -698,12 +703,12 @@ kartograf/
 │   ├── calls.py         # ServerState (settings, metadata cache, limiters, totals), prepare -> Call:
 │   │                    # refusals, validate_command, the detached plan or run_command, plan_max_units
 │   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
-│   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), server_document (nogat-server/1)
-│   ├── app.py           # create_app: Starlette routes, the API page /api/v1/docs/, request-limit middleware,
-│   │                    # 404/405/500 handlers
+│   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), service_of (what nogat-server/1 says)
+│   ├── app.py           # create_app: Tuga's layer (clients' keys, hosts, request limit, proxy, /health,
+│   │                    # nogat-server/1) around the Starlette routes, the API page /api/v1/docs/, the
+│   │                    # visitors (_Visits) and the 404/405/500 handlers
 │   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
-│   ├── settings.py      # ServerSettings.from_config: the limits, trusted_proxies, the files
-│   ├── limits.py        # RateLimiter (window per client), client_address (X-Forwarded-For, AGI-6.9)
+│   ├── settings.py      # ServerSettings.from_config: the limits, hosts, trusted_proxies, the clients' keys, the files
 │   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
 │   ├── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
 │   └── nogat/           # Nogat's API page nogat-api-docs.html, .js, .css (kit 1.6.0), byte for byte
@@ -847,6 +852,7 @@ kartograf/
 │                        # clay/sand/silt (D33, reused; one depth or the least permeable layer
 │                        # of 0-100 cm, ADR-061), USDA classification -> HSG,
 │                        # hsg_from_rasters
+├── hydrology/areas.py   # true areas of raster cells and their shares inside an area (ADR-068)
 ├── auth/                # proxy.py (subprocess isolating CLMS credentials), client.py
 │                        # (AuthProxyClient — singleton, starts the proxy itself)
 └── cli/                 # Only flag translation and result printing (Z1, Z8; ADR-037, ADR-046):
@@ -1209,7 +1215,7 @@ provider does not write a sidecar (section 1).
 | `country`, `product`, `provider` | country, product and provider name from the descriptor; `product` = the value of the file's `--product` (`nmt`, `true-orto`, `admin`, `bdot10k`, `zabaged`, ...), in a group without `--product` the name of the command and directory: `soil download` - `soil`, raster `soil hsg` - `hsg` (`build_metadata(product=)`, derived product) |
 | `horizontal_crs` | actual horizontal CRS of the file: PL-1992 sheet `EPSG:2180`, PL-2000 sheet `EPSG:2176`–`EPSG:2179` according to the sheet code zone, CZ natively `EPSG:5514`, TM33 tile `EPSG:3045`; `--cutout` cutout in the `--horizontal-crs` CRS (PL orthophoto only `EPSG:2180`); CZ orthophoto: JPEG and `.jgw` `EPSG:5514`, `.TM33N.jgw` `EPSG:3045`, `.TM34N.jgw` `EPSG:3046` (each file its own CRS); collections: area result in the service CRS (PL `EPSG:2180`, CZ `EPSG:5514`, OGC API Features `OGC:CRS84`), national file in the file CRS (HY-NET `EPSG:3045`, ZABAGED the selected `--horizontal-crs`). For a PL sheet the CRS from the sheet code is CHECKED against the file coordinates (`sources/sidecar.py::pl_sheet_horizontal_crs`): a file published by GUGiK in a CRS other than the one indicated by the sheet code (E17, e.g. PL-2000 zone 7 sheets such as `7.125.11.19` in EPSG:2180) gets the CRS of the FILE, the declaration of the sheet index record stays in `extra.source.declared_crs`, and the download result carries the warning notice `sheet_crs_mismatch` (the CLI prints `Warning: N GUGiK sheets were published in a different CRS than the sheet code indicates: ...`; the `kartograf.sources.sidecar` logger records it at debug level only) (code unchanged; the directory segment still follows the sheet code, [ADR-026](DECISIONS.md#adr-026-data-layout-per-product--segments-and-templates-in-descriptors)) |
 | `vertical_crs` | code of the vertical CRS realisation: `EPSG:9651` (EVRF2007-PL), `EPSG:9650` (KRON86), `EPSG:8357` (Bpv), `EPSG:5621` (EVRF2007); `null` when the product has no vertical component (orthophoto) or it is unknown (NMT 100 m, P1) |
-| `vertical_source` | `native` / `ellipsoidal` / `server` (from `AccessChannel`) |
+| `vertical_source` | `native` / `ellipsoidal` / `server` (from `AccessChannel`): the heights are the source's; `converted`: Kartograf converted them (`transform.vertical` names the operation) |
 | `resolution` | resolution from the descriptor: registry K2 label (`0.15m`, `0.5m`, `1m`, `10m`, archives up to `50m`, NMT 100 m `100m`; CZ `0.5m`/`2m`/`5m`) or `null` (PL and CZ orthophoto - the pixel of an orthophoto cutout carries `request.resolution`; PL and CZ LAZ, TIN/TTN archives, collections) |
 | `nodata` | empty pixel value: for `.asc` read automatically from the header (`read_asc_nodata`), in the CZ path from the GeoTIFF tag (`download/cz_cutout.py::read_tif_nodata`; in bbox mode with the `CUZK_NODATA` fallback), for the PL cutout the constant `-9999.0`, for the HSG result `0`, for CORINE/SoilGrids GeoTIFFs from `LandCoverManager` from the file tag (section 4.8); `null` when none of these paths applies (e.g. orthophoto) |
 | `request` | the task that produced THIS file: `sheet` (sheet code), `bbox` + `bbox_crs` in the result CRS or `teryt`; for PL campaigns `campaigns` (resolved `newest`/`all`, always), `min_year`/`max_year` (when given) and `year` (when the bounds are equal); LAZ: `year`/`min_year`/`max_year`/`min_density` when given, `campaigns` only for `all`; land cover: content parameters with default values — SoilGrids `property`/`depth`/`stat`, CORINE `year`, BDOT10k `format` (4.8); orthophoto cutout: `bbox`/`bbox_crs` of the result grid, `coverage` and `resolution`; CZ orthophoto: `sheet`; collections: `teryt`, `bbox`/`bbox_crs` in the service CRS or `whole_country: true` and the given variants (`level`, `lod`, `year`, `horizontal_crs`). `request` describes the original DOWNLOAD of the file, not the latest use; `extra.parent_request(s)` does not carry year flags (3.4) |
@@ -1387,7 +1393,9 @@ four decimal places) is held by the version sidecar of EVERY raster flight
 (`.asc`/`.tif`; [ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) archives without measurement) without
 `full_sheet=true` — computed from the same read as sha256 at write time
 (ASC without `NODATA_value` = -9999, orthophoto by nodata/alpha; a measurement error = missing
-field + warning), never added later. With a range and `all`
+field + warning), never added later. An NMT/NMPT grid without a single height is not full
+whatever its record says (`campaigns.has_no_value`, [ADR-033](DECISIONS.md#adr-033-second-hard-link-to-the-newest-full-flight-full_sheet---full-sheet) erratum 2): `extra.campaign.full_sheet`
+`false`, coverage `0.0`, notice `all_nodata`; `extra.source.full_sheet` keeps the declaration. With a range and `all`
 the standard sidecar gets `extra.flights` (descending per [ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource); `id`,
 `date`, `full_sheet`); when it has > 1 flight and the linked flight does not have
 `full_sheet=true`, it also adds `coverage` from the version sidecars and compares
@@ -2165,7 +2173,7 @@ schema, and that every `result_schema` of the catalog is in the registry.
 |---|---|---|---|
 | `kartograf-download/1` | `DataReport`, `CollectionReport`, `LandCoverReport`, `SoilReport`, `HsgReport` | `download.data`, `download.collections`, `landcover.manager`, `hydrology.hsg` | `mode, root, output_dir, files, raw, inputs, failed, skipped, stale, superseded, summary, notices, ok, attribution, terms_notice` |
 | `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, notices, ok, sources, attribution, terms_notice` |
-| `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices` |
+| `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices`, `computation_version` where the command declares one |
 | `kartograf-availability/1` | `AvailabilityReport` | `download.availability` | `request, checked_at, areas, combinations, failed, notices, ok` |
 | `kartograf-sheet/1` | `SheetInfo` | `sheet_info` | `sheet, system, country, sheet_system, scale, components, zone, crs, bounds, commands, hierarchy, children, descendants` |
 | `kartograf-sheets/1` | `SheetList` | `sheet_info` | `request, sheets, count` |
@@ -2229,8 +2237,8 @@ makes the choice (`Target(mode, path)`); the default root comes from `kartograf.
   directory is, or lies in, a store of any tool, or the write would enter a subdirectory that holds
   a marker; a store elsewhere below the directory does not matter, so `<data_dir>` is a fine output
   although the default store lies in it) and `output_exists` (an existing target without `force`).
-  A store is recognised by the marker file name (`kartograf-store.json`, `obserwator-store.json`
-  and `obserwator-data.json` of Obserwator's data root, its ADR-017;
+  A store is recognised by the marker file name (`kartograf-store.json`, `obserwator-store.json`,
+  `obserwator-data.json` of Obserwator's data root, its ADR-017, and `koga-store.json`;
   `kartograf.marker.STORE_MARKERS`), nothing is imported from another tool.
 - `refuse(entries)` raises `ConflictError` for a plan that lists a conflict: `details.reason` is
   the first reason in that order and `details.paths` lists every offending path of all reasons.
@@ -3587,7 +3595,8 @@ divisor}` (ISRIC units: value in the file / `divisor` = conventional unit;
 `uncertainty` is the quotient `10 x (Q0.95 - Q0.05) / Q0.5`),
 and a raster of only zeros (apart from `cfvo`) `extra.all_nodata` and a `Warning`
 `all_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
-a window smaller than a pixel is extended to one pixel (250 m).
+a window smaller than a pixel is extended to one pixel (`PIXEL_DEGREES`; the WCS answers in
+EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour from ISRIC's 250 m grid).
 
 **ZABAGED (CZ, [ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) D15, plan D).** `LandCoverManager("zabaged",
 root=root)` has no provider class (`COLLECTION_SOURCES`): the options are checked by
@@ -3744,35 +3753,38 @@ USDA triangle ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-cano
 notices, ok, summary)` in `hsg/global_soilgrids_<depth>_mean/` (`bbox/<coords>` or
 the sheet code hierarchy). The HSG raster is in `files[0].file`, the downloaded clay/sand/silt versions
 in `inputs`. An HSG version whose `extra.source_files` has the same
-three input sha256 values (order clay, sand, silt) is reused
-(`reused`, no computation, linked to it); otherwise classification into `.incoming/`
+three input sha256 values (order clay, sand, silt) and whose `extra.computation_version` is
+`HSG_COMPUTATION_VERSION` and `extra.texture_table` the current one (`texture_hsg/<TEXTURE_HSG_VERSION>`: Hydrolog's table, `_data/texture_hsg.csv`) is reused (`reused`, no computation, linked to it; an older one is named by the
+notice `older_computation`, [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)); otherwise classification into `.incoming/`
 and `store_file` with label = sorted unique input labels joined with `+`
 (`label_source = "edition"`). `--force` applies to the inputs. Version sidecar:
 descriptor `global.isric.soilgrids`, `product: "hsg"` (`build_metadata(
 product=)`; the inputs have `soil`), `capability="bbox_raster"`, `request`
 = the selection (`bbox`+`bbox_crs` or `sheet`), `horizontal_crs` = the raster CRS,
-`nodata: 0`, `extra` = `{derived: "hsg", depth, stat, classes, source_layers,
+`nodata: 0`, `extra` = `{derived: "hsg", computation_version, texture_table, depth, stat, classes, source_layers,
 source_files: [{name, file (path of the input version), sha256, label}]}`.
 With `depth_rule="least-permeable"` ([ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md); exactly one of `depth` and `depth_rule`) the
 inputs are clay/sand/silt of the five layers `HSG_PROFILE_DEPTHS` (0-5 to 60-100 cm, 15
 versions); per cell the layer with the lowest Rawls (1982) class Ksat
 (`RAWLS_1982_KSAT_CM_H`) gives the texture and its group by `TEXTURE_TO_HSG`, a cell without
 data in any layer is 0. The segment is `hsg/global_soilgrids_0-100cm_least-permeable_mean/`,
-reuse compares the 15 input sha256 values, and `extra` adds `depth` `0-100cm`, `depth_rule`,
+reuse compares the 15 input sha256 values and the computation, and `extra` adds `depth` `0-100cm`, `depth_rule`,
 `depths`, `ksat` and the `depth` of every `source_files` entry.
 `hsg_statistics(path)` (`soil hsg --summary`) computes the `request` area of the
 sidecar (bbox or sheet frame; without it the whole raster): the outline of the area
 converted to the raster CRS is rasterised on a grid 10 x denser, so a
-SoilGrids cell at the edge counts by its share in the area (cell areas
-geodesic for EPSG:4326); groups `A`-`D` and `nodata` sum to the
+SoilGrids cell at the edge counts by its share in the area; the cell areas are true
+areas on the ellipsoid in every projection (`hydrology/areas.py`, [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md): the method of Hydrolog's
+`soil hsg-stats`, compared with its numbers by `tests/unit/test_hsg_areas.py`), or a `NoTrueAreaError`; groups `A`-`D` and `nodata` sum to the
 area, `percent` of the groups = share of the area with data, `nodata.percent` =
 share of the area; group descriptions `HSG_DESCRIPTIONS` (English; the CLI prints them in its language).
 `check_hsg(...)` = 3 `landcover` entries (15 with `depth_rule`) + an `hsg` entry
-(`current` when an HSG version exists with the sha256 of the current local inputs and each
+(`current` when an HSG version of this computation exists with the sha256 of the current local inputs and each
 input is `current`; an input `check_failed` = `check_failed`; otherwise
 `missing`; never `newer`). Limitation: an HSG with identical content from other
 inputs is an existing version with the first inputs in `source_files` — such
-inputs compute the HSG on every run (versions are immutable).
+inputs compute the HSG on every run (versions are immutable). A new computation makes a new
+version even when no cell differs: the tags `COMPUTATION_VERSION` and `TEXTURE_TABLE` are in the file.
 With `output_dir` (`HSGCalculator._calculate_plain`) the clay, sand and silt inputs are
 fetched into private directories of the staging directory (`Staging.scratch`) and removed with
 it: only the HSG raster reaches the output directory, `inputs[]` is empty, nothing is reused
@@ -4647,8 +4659,8 @@ option kinds from the declaration), `routes.local_commands()` the others, whose 
 `forbidden`/`not_served`; `openapi.py` writes OpenAPI 3.1 and `nogat-server/1` from the same
 declarations (`servers` `../v1`, so the document reads right behind Latarnik's
 `/kartograf/v1/`). Beside the API, `GET /health` answers an uptime monitor (Nogat AGI-6.11,
-standard 1.11): `{"status", "app", "version"}` built once at start, `Cache-Control: no-store`,
-no read of the cache or of anything else; it is not under `/api/`, so step 1 neither limits nor
+standard 1.11), from Tuga's layer: `{"status", "app", "version"}`, `Cache-Control: no-store`,
+no read of the cache or of anything else; step 1 neither limits nor
 counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat's API page
 (Nogat AGI-6.12, standard 1.11): the kit's `nogat-api-docs.html`, `.js` and `.css` from
 `server/nogat/` (kit 1.6.0, byte for byte), read once with `importlib.resources`, at
@@ -4657,19 +4669,28 @@ counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat
 before the GUI's mount of `/`, and `_Headers` adds the GUI's headers only where an answer carries
 none of its own, so the page keeps its policy. The flow of a request:
 
-1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then `_RequestLimit`:
-   the client (`limits.client_address`: the peer, or the right-most `X-Forwarded-For` address
-   that is no trusted proxy) is a visitor of the daily totals and a hit of the request limit
-   (`429 rate_limited`, `Retry-After`).
+1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), of a GUI `_Headers`, then
+   `tuga.Layer` (Nogat AGI-6.9, AGI-6.13; the dependency `tuga`, which imports the standard library only). With
+   `ServerSettings.clients` (the key file, `config.client_keys`) a request needs a client's key
+   (`401`), else a `Host` of the server and no other site behind a write (`403`, `invalid_host`,
+   `cross_site`); then the type of a body (`400`, `content_type`) and the request limit (`429`). It
+   answers `/health` and `/api/v1/server` itself; its refusals are Tuga's problem documents. The client it
+   found, a key, an IPv4 address or an IPv6 /64, is `tuga.caller(scope).client`. Then `_Visits`: the
+   visitor of the daily totals and, of a GUI, whose page asks for many files at once and which the layer
+   does not limit, the request limit of the API and the HTML pages.
 2. Starlette's routing: no route is `404 not_found`, another method `405 method_not_allowed`
    with `Allow` (`app._http_error`).
 3. The endpoint reads the options: the query of a `GET` (`routes.query_options`), the JSON body
-   of a `POST` (at most 4 MiB) and its only query parameter `check`.
-4. `calls.prepare` in a worker thread, without network: the refusals (`path_option`,
+   of a `POST` (`application/json`, at most 4 MiB, within 60 s) and its only query parameter `check`.
+4. `calls.prepare` in a worker thread, without network: the refusals (`public_read_only` of a run
+   asked by a client with a key, `path_option`,
    `writes_disabled`, an input file of the line of a direct script), then `validate_command`, so
    a mistake costs no plan; the result is a `Call`.
-5. A call that plans hits the plan limit; `Call.run` runs in a worker thread, at most four with
-   the network at once: `check_command(..., detached=True, cache=...)` of a data command, else
+5. A call that plans, or asks a source (`elevation availability`), hits the plan limit; `Call.run`
+   runs in a worker thread, at most four with the network and two searches of sheets at once, `client_calls` of
+   one client (`ServerState.turn`), within the bounds of `kartograf.bounds` (`call_bounds`): the
+   sheets a search may collect (`check_sheets`, before any request), the requests to the sources
+   (`count_request`, in `transport.http` before each) and the size of an answer in memory: `check_command(..., detached=True, cache=...)` of a data command, else
    `run_command`; a plan or direct script of more than `plan_max_units` units is
    `too_many_units`. The server's `MetadataCache` has `refresh_ttl_seconds` = `index_max_age`, so
    an index answer younger than that is reused.
@@ -4687,7 +4708,7 @@ and at shutdown and closes the metadata cache. Tests: `tests/integration/test_se
 schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_parity_rest.py`
 (REST = API = CLI: every served `GET` example, `script generate`, and the detached LAZ plan
 against recorded WFS answers), `tests/contract/test_server_cli.py`,
-`tests/unit/test_server_limits.py`, `tests/unit/test_server_stats.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
+`tests/unit/test_server_stats.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
 
 **GUI (`src/kartograf/gui/`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 9).** `kartograf gui serve` is a catalog command
 (group `gui`, `rest` `null`, no MCP tool; `cli/gui_cmd.py` -> `serve_gui` -> `GuiServed`,

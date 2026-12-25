@@ -66,7 +66,7 @@ from kartograf.transform.crs import (
     build_pinned_transform,
 )
 from kartograf.transform.raster import warp_to_grid
-from kartograf.transport.http import head_signal
+from kartograf.transport.http import bounded, head_signal
 
 logger = logging.getLogger(__name__)
 
@@ -196,7 +196,7 @@ class CuzkRasterProvider(BaseProvider):
         self._pixel_size = float(variant.resolution_m)
         self._target_crs = horizontal_crs
         self._vertical_crs = vertical_crs
-        self._session = session or requests.Session()
+        self._session = session or bounded(requests.Session())
         self._client = CuzkClient(session=self._session, timeout=_DEFAULT_TIMEOUT)
         self._client_timeout = _DEFAULT_TIMEOUT
         self._sheet_index = SheetIndex(session=self._session, cache=cache)

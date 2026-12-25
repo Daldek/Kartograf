@@ -207,25 +207,22 @@ def test_the_debug_flag_comes_from_the_file_as_a_boolean(tmp_path, monkeypatch):
     assert environment.debug() is True
 
 
-def test_credentials_come_from_the_environment_only(tmp_path, monkeypatch):
+def test_a_credential_in_the_settings_file_is_ignored_and_named(tmp_path, monkeypatch):
     write_config(
         tmp_path,
         monkeypatch,
-        '[kartograf]\nclms_credentials = "from-file"\nlang = "en"\nfoo = 2\n',
+        '[kartograf]\nclms_credentials = "from-file"\nfront_key = "x"\nfoo = 2\n',
     )
 
-    missing = get_config()
-    assert dict(missing.credentials) == {"CLMS_CREDENTIALS": "missing"}
-    assert [(item.key, item.reason) for item in missing.config_file.ignored] == [
+    report = get_config()
+
+    assert {c.state for c in report.credentials.values()} == {"missing"}
+    assert [(item.key, item.reason) for item in report.config_file.ignored] == [
         ("clms_credentials", "credential"),
+        ("front_key", "credential"),
         ("foo", "unknown"),
     ]
-
-    monkeypatch.setenv("CLMS_CREDENTIALS", "client:secret-from-env")
-    present = get_config()
-    assert dict(present.credentials) == {"CLMS_CREDENTIALS": "present"}
-    text = present.to_json()
-    assert "secret-from-env" not in text and "from-file" not in text
+    assert "from-file" not in report.to_json()
 
 
 def test_directories_stay_out_of_the_working_directory(
@@ -521,13 +518,18 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "state_dir",
         "lang",
         "debug",
+        "port",
         "index_max_age",
         "plan_limit",
         "plan_window",
         "plan_max_units",
+        "plan_max_requests",
+        "search_max_sheets",
         "request_limit",
         "request_window",
+        "client_calls",
         "trusted_proxies",
+        "allowed_hosts",
     ]
     assert report["keys"]["trusted_proxies"]["value"] == ["127.0.0.1"]
     assert report["keys"]["lang"] == {
@@ -537,7 +539,12 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "error": None,
     }
     assert report["keys"]["debug"]["source"] == "default"
-    assert report["credentials"] == {"CLMS_CREDENTIALS": "missing"}
+    assert report["credentials"]["KARTOGRAF_FRONT_KEY"] == {
+        "state": "missing",
+        "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
+        "source": None,
+        "hidden": False,
+    }
     assert report["store"] == {
         "root": root.as_posix(),
         "source": "env",
@@ -556,3 +563,43 @@ def test_config_show_text_and_a_store_that_does_not_exist_yet(capsys, user_envir
     assert "  CLMS_CREDENTIALS: brak" in out
     assert f"Magazyn: {root}  [domyslnie]  brak katalogu" in out
     assert get_config().store.size_bytes is None
+
+
+def test_served_hosts_are_the_deployments_guis_and_allowed_hosts(tmp_path, monkeypatch):
+    write_config(
+        tmp_path,
+        monkeypatch,
+        "[nogat.gui]\n"
+        'kartograf = "https://Kartograf.example:8443/gui/"\n'
+        'archiwista = "/archiwista/"\n'
+        "[kartograf]\n"
+        'allowed_hosts = ["data.lan:8065"]\n',
+    )
+
+    assert environment.served_hosts() == (
+        "https://Kartograf.example:8443/gui/",
+        "data.lan:8065",
+    )
+    monkeypatch.setenv("KARTOGRAF_ALLOWED_HOSTS", "a.lan, b.lan")
+    assert environment.resolve("allowed_hosts").value == ("a.lan", "b.lan")
+
+
+def test_allowed_hosts_that_are_no_texts_are_an_error(tmp_path, monkeypatch):
+    write_config(tmp_path, monkeypatch, "[kartograf]\nallowed_hosts = [1]\n")
+
+    assert environment.resolve("allowed_hosts").error is not None
+    assert environment.served_hosts() == ()
+
+
+def test_the_port_comes_from_a_variable_or_the_file_of_kartograf_only(
+    tmp_path, monkeypatch
+):
+    assert environment.limit("port") == 8065
+    write_config(
+        tmp_path, monkeypatch, "[nogat]\nport = 9000\n[kartograf]\nport = 8100\n"
+    )
+    assert source_of("port") == ("8100", "file", "[kartograf]")
+    monkeypatch.setenv("KARTOGRAF_PORT", "65536")
+
+    with pytest.raises(ConfigError, match="65535"):
+        environment.check_config()

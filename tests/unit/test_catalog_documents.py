@@ -300,6 +300,7 @@ def test_a_row_of_the_list_is_short_and_says_what_the_command_does_to_the_world(
         },
         # a proxy (Latarnik) routes the plan of a data command by the list
         "rest": {"method": "POST", "path": "/api/v1/elevation/download", "key": True},
+        "computation_version": None,  # it computes nothing: no key in the JSON
     }
     assert (rows["cache clear"].read_only, rows["cache clear"].families) == (False, ())
     assert (rows["sheet parse"].read_only, rows["sheet parse"].check) == (True, None)

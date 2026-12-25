@@ -69,6 +69,7 @@ from rasterio.features import rasterize
 from rasterio.transform import from_origin
 
 from kartograf import _clock
+from kartograf.bounds import carried
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.core.bbox import BBox, bbox_coords
@@ -1724,7 +1725,7 @@ def _heads(
         return {url: one(url) for url in urls}
     pool = ThreadPoolExecutor(max_workers=_HEAD_WORKERS)
     try:
-        found = list(pool.map(one, urls))
+        found = list(pool.map(carried(one), urls))
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
     return dict(zip(urls, found, strict=True))

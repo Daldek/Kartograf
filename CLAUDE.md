@@ -13,7 +13,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 - Downloaded data goes outside the repository and outside `/tmp`, always with an explicit `--root`. The metadata cache is in the user cache directory (`<cache_dir>/kartograf/metadata.db`), never in the current directory; `kartograf config show` reports every setting. If the data directory is unavailable, stop and ask. Tests write only in `tmp_path`.
 - Git (DEV-3, DEV-4): work on `develop` or a topic branch `<type>/<topic>` from it; English Conventional Commits, author `Daldek <git@debever.pl>`, no `Co-Authored-By` trailer or other AI attribution. Without the maintainer's explicit approval: no merge into `develop` or `main`, no tag, no force-push of a shared branch, no release entry (DEV-3.3).
 - English for code, docstrings, comments, log messages, documentation, commits and ADRs (DEV-2.1). A text for a person lives in `kartograf.messages` (`message("<area>.<name>", name=value)`: English default in ASCII, Polish variant with its diacritics, ADR-053); the CLI prints every catalog text through `cli._language.localized`, which folds the Polish letters to ASCII for the terminal (ADR-053 amendment 1); an f-string or a Polish literal outside the catalog is a defect.
-- Secrets only from environment variables. CLMS credentials (`CLMS_CREDENTIALS`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
+- A key comes from a key file, never from a variable that holds it (DEV-13.1): the keys of the server's clients, `keys/kartograf-front.key` or the file of `KARTOGRAF_FRONT_KEY_FILE`, are read with Tuga (`config.client_keys`). CLMS credentials (`keys/kartograf-clms-credentials.key` or the file of `CLMS_CREDENTIALS_FILE`, `config.credential_source`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
 - Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`), the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`) and `interface/`, the snapshot of the public interfaces of Nogat AGI-4.5 (`uv run scripts/generate_interface.py`, with Nogat's `scripts/nogat_interface.py` copied byte for byte: never edit it). After a change of the catalog, the CLI, the server, the GUI's routes, `kartograf.__all__`, the settings, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
@@ -41,7 +41,9 @@ uv run kartograf commands list --json     # run the CLI (python -m kartograf wor
 uv run scripts/generate_interface.py      # interface/ (AGI-4.5); --check: stale?
 ```
 
-Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
+With Playwright Chromium installed and a local `kartograf gui serve` running with the default base maps, remake the USAGE screenshots with `uv run --no-sync python scripts/guide_images.py http://127.0.0.1:8065/`.
+
+Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS_FILE`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
 ## Rules for agents of other repositories
 
@@ -56,7 +58,7 @@ For agents of Hydrograf, Archiwista, Retman, Obserwator and others that edit Kar
 ## Code map (`src/kartograf/`)
 
 ```
-__init__.py        public API (__all__): the only supported import surface (AGI-7.1)
+__init__.py        public API (__all__): with kartograf.testing the only supported import surface (AGI-7.1)
 cli/               argparse front end; handlers translate flags to library calls
 catalog/           command declarations (commands/<group>.py), parser, documents, MCP tools
 commands.py        parse_command, validate_command, format_command, run_command, check_command of ANY
@@ -74,14 +76,17 @@ transport/         engines shared by products: http.py, unit_package, feature_bb
 transform/         pinned CRS transforms (crs.py), GeoPackage writer, raster warp
 core/              sheet parsers (PL-1992, PL-2000, CZ), bbox, geometry
 landcover/         BDOT10k, CORINE and SoilGrids orchestration
-hydrology/         hsg.py: hydrologic soil groups from SoilGrids
+hydrology/         hsg.py: hydrologic soil groups from SoilGrids; areas.py: true areas of raster cells
 store.py           read API of the store (iter_store, read_sidecar, ...); store_*.py documents
 stored_command.py  command_for_file: the command that selects a stored file again (KB-6)
 script.py          generate_script: the bash/PowerShell script of a data command (ADR-063 decision 5)
+bounds.py          what one call of the server may use (sheets, requests, time); answers in memory
 cache/  auth/      metadata cache (SQLite WAL); CLMS Auth Proxy
 mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGENTS.md, llms.txt
 server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,
-                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); nogat_logging.py is
+                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); keys, hosts, the request
+                   limit, /health and nogat-server/1 are Tuga's layer: what every server shares belongs there;
+                   nogat_logging.py is
                    Nogat's reference module, copied byte for byte: never edit it
 gui/               kartograf gui serve (extra gui): the page of plans and scripts (web/: ES modules, Nogat's kit
                    and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)
@@ -90,7 +95,8 @@ attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; 
                    _data/line_products.json; the citations of CAMELS-PL's L in _data/release_citations.json):
                    sidecars, reports, plans, ATTRIBUTION.txt (ADR-062 erratum 2, ADR-064)
 _errors.py  _output_schema.py   generated; _data/agents/ holds the guide templates
-testing.py         producer fixtures for consumers (DEV-10.6)
+testing.py         producer fixtures for consumers (DEV-10.6); a module named public (AGI-7.1):
+                   PUBLIC_MODULES of scripts/generate_interface.py
 ```
 
 Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/integration`, `tests/contract` (interfaces, generated files, registry), `tests/support`, `tests/fixtures`.
@@ -133,6 +139,6 @@ The place of Kartograf in the ecosystem, its dependencies and consumers: https:/
 - AGI-3.8, AGI-5.1: no `kartograf mcp`; the console script `kartograf-mcp` starts the server (ADR-052, decision 10).
 - AGI-4.1: the domain JSON Schemas are not published in `src/kartograf/schemas`.
 - DEV-12.2: no `--verbose` and no `KARTOGRAF_LOG_LEVEL`; `--quiet`/`-q` drops the progress bar and the status lines of stdout, and `KARTOGRAF_DEBUG=1` lets every library record through and prints the traceback of an unexpected error.
-- DEV-12.4 to DEV-12.9: `kartograf server` keeps the logs of DEV-12 (`kartograf.server`, Nogat's `nogat_logging.py`); the CLMS Auth Proxy (`python -m kartograf.auth.proxy`, started by `kartograf.auth.AuthProxyClient` for a CORINE GeoTIFF download on 127.0.0.1) does not: it writes no `nogat-log/1` files and logs plain text to its stderr (`logging.basicConfig`), with the client address in its request lines.
+- DEV-13.1: on macOS the CLMS Auth Proxy still reads the Keychain item `clms-token` when there is no key file; `config show` does not report it.
 - DEV-13.7, DEV-16.2, DEV-3.6, DEV-4.2: `SECURITY.md`, `CONTRIBUTING.md`, `docs/CLA.md`, `CONTRIBUTORS.md`, the GitHub rulesets and the single author identity of the history are not in place yet.
 - REL: the distribution is `kartograf`, not `nogat-kartograf`; no `server.json` yet.

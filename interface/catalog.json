@@ -29,7 +29,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -38,7 +38,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PRG boundaries: a voivodeship package"
@@ -51,7 +51,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -60,7 +60,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL municipalities for a rectangle"
@@ -73,7 +73,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -82,7 +82,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL address points: the national file"
@@ -95,7 +95,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -104,7 +104,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ municipalities (RUIAN) for a rectangle in S-JTSK"
@@ -117,7 +117,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -126,7 +126,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL municipalities and CZ obce for a rectangle on the border (country auto)"
@@ -139,7 +139,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -148,7 +148,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL special boundaries for a rectangle (takes minutes)"
@@ -161,7 +161,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -170,7 +170,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ geomorphological units (celky) for a rectangle"
@@ -183,7 +183,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -192,7 +192,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "The state territory of Finland: the national file of the NLS register"
@@ -669,7 +669,7 @@
               "teryt": 3
             },
             "exists": true,
-            "path": "/home/user/.cache/nogat/kartograf/metadata.db",
+            "path": "/srv/cache/kartograf/metadata.db",
             "schema": "kartograf-cache/1",
             "size_bytes": 4096
           },
@@ -722,7 +722,7 @@
               "teryt": 3
             },
             "exists": true,
-            "path": "/home/user/.cache/nogat/kartograf/metadata.db",
+            "path": "/srv/cache/kartograf/metadata.db",
             "schema": "kartograf-cache/1",
             "size_bytes": 4096
           },
@@ -776,7 +776,7 @@
               "teryt": 3
             },
             "exists": true,
-            "path": "/home/user/.cache/nogat/kartograf/metadata.db",
+            "path": "/srv/cache/kartograf/metadata.db",
             "schema": "kartograf-cache/1",
             "size_bytes": 4096
           },
@@ -832,7 +832,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -841,7 +841,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "EGiB cadastral map: a county export"
@@ -854,7 +854,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -863,7 +863,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ cadastral map: a cadastral-area package"
@@ -876,7 +876,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -885,7 +885,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "RCN transaction prices: a county export"
@@ -1874,7 +1874,7 @@
     },
     {
       "check": null,
-      "description": "Offline, read only: `nogat.toml` (path, whether it exists, why it cannot be used), each key (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) with its value and source, the credentials as set or missing (never the values) and the store directory with its size. Works with a broken `nogat.toml`.",
+      "description": "Offline, read only: `nogat.toml` (path, whether it exists, why it cannot be used), each key (`root`, `data_dir`, `cache_dir`, `lang`, `debug`) with its value and source, where each credential comes from (never its value) and the store directory with its size. Works with a broken `nogat.toml`.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1888,7 +1888,15 @@
           "call": "kartograf config show --json",
           "result": {
             "credentials": {
-              "CLMS_CREDENTIALS": "missing"
+              "KARTOGRAF_FRONT_KEY": {
+                "files": [
+                  "keys/kartograf-front.key",
+                  "KARTOGRAF_FRONT_KEY_FILE"
+                ],
+                "hidden": false,
+                "source": null,
+                "state": "missing"
+              }
             },
             "keys": {
               "lang": {
@@ -1907,7 +1915,7 @@
       "function": "get_config",
       "i18n": {
         "pl": {
-          "description": "Pokaż ustawienia w mocy (bez sieci i bez zapisu): plik nogat.toml (ścieżka, czy istnieje, dlaczego nie da się go użyć), każdy klucz (root, data_dir, cache_dir, lang, debug) z wartością i źródłem (domyślnie, zmienna, plik), dane uwierzytelniające (CLMS_CREDENTIALS: ustawione albo brak, bez wartości) oraz katalog magazynu z rozmiarem (plik z wieloma dowiązaniami twardymi liczony raz). Działa też, gdy nogat.toml jest uszkodzony: inne komendy go odrzucają.",
+          "description": "Pokaż ustawienia w mocy (bez sieci i bez zapisu): plik nogat.toml (ścieżka, czy istnieje, dlaczego nie da się go użyć), każdy klucz (root, data_dir, cache_dir, lang, debug) z wartością i źródłem (domyślnie, zmienna, plik), skąd są dane uwierzytelniające (bez wartości) oraz katalog magazynu z rozmiarem (plik z wieloma dowiązaniami twardymi liczony raz). Działa też, gdy nogat.toml jest uszkodzony: inne komendy go odrzucają.",
           "rules": [],
           "summary": "Pokaż ustawienia użytkownika: wartość i źródło każdego klucza"
         }
@@ -2231,7 +2239,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2240,7 +2248,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL sheet: NMT 1 m in EVRF2007"
@@ -2253,7 +2261,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2262,7 +2270,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL LAZ point cloud for a rectangle"
@@ -2275,7 +2283,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2284,7 +2292,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL area: NMT 5 m sheets in the 1992 system"
@@ -2297,7 +2305,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2306,7 +2314,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL cutout: NMT 1 m from WCS"
@@ -2319,7 +2327,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2328,7 +2336,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ SM5 sheet: NMT 5 m in Bpv"
@@ -2341,7 +2349,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2350,7 +2358,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ cutout in S-JTSK"
@@ -2363,7 +2371,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -2372,7 +2380,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ LAZ point cloud: DMR 5G model for a rectangle"
@@ -2626,7 +2634,7 @@
           "description": "Height system; required (omit for NMT 100 m: GUGiK declares none). One value must exist in every country of the task, or give {\"pl\": \"EVRF2007\", \"cz\": \"Bpv\"}. CZ LAZ: Bpv is SM5 files, EVRF2007 TM33 files (clouds are not transformed); CZ contours: Bpv, may be omitted.",
           "enum": [
             {
-              "meaning": "European Vertical Reference Frame 2007: the current PL height system (PL-EVRF2007-NH) and the native one of CZ TM33 files.",
+              "meaning": "European Vertical Reference Frame 2007: the current PL height system (PL-EVRF2007-NH, declared by GUGiK, not verified) and the native one of CZ TM33 files.",
               "value": "EVRF2007"
             },
             {
@@ -3008,7 +3016,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3017,7 +3025,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL horizontal control: a county package"
@@ -3030,7 +3038,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3039,7 +3047,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL vertical control for a rectangle"
@@ -3052,7 +3060,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3061,7 +3069,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ quasi-geoid QGZU-2013: the national file"
@@ -3462,7 +3470,7 @@
       "function": "serve_gui",
       "i18n": {
         "pl": {
-          "description": "Udostępnia stronę i API tylko do odczytu /api/v1 serwera kartograf server na 127.0.0.1:8065 do Ctrl+C albo SIGTERM i otwiera stronę w przeglądarce, chyba że podano --no-browser. Strona składa komendę danych, pokazuje jej plan i daje jej linię oraz skrypty; planuje przez sieć i nigdy nie zapisuje danych. Wymaga dodatku gui (pip install 'kartograf[gui]'). Rekord start na stderr podaje adres; --json: dokument kartograf-gui/1 po zatrzymaniu.",
+          "description": "Udostępnia stronę i API tylko do odczytu /api/v1 serwera kartograf server na 127.0.0.1:8065 do Ctrl+C albo SIGTERM i otwiera stronę w przeglądarce, chyba że podano --no-browser. Strona składa komendę danych, pokazuje jej plan i daje jej linię oraz skrypty; planuje przez sieć i nigdy nie zapisuje danych. Wymaga dodatku gui. Rekord start na stderr podaje adres; --json: dokument kartograf-gui/1 po zatrzymaniu.",
           "rules": [
             "Na adresie poza tym komputerem ze strony i jej API może korzystać każdy, kto do niego dotrze."
           ],
@@ -3536,7 +3544,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3545,7 +3553,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Water network for a rectangle in S-JTSK"
@@ -3558,7 +3566,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3567,7 +3575,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Water network: the national file"
@@ -3580,7 +3588,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3589,7 +3597,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Water management plans: the surface water layers of a rectangle in EPSG:2180"
@@ -3602,7 +3610,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3611,7 +3619,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Water management plans: the national geodatabase archive"
@@ -3624,7 +3632,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3633,7 +3641,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CAMELS-PL: the catchment boundaries and gauging stations of the newest release"
@@ -3646,7 +3654,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -3655,7 +3663,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CAMELS-PL: the files of release 2.0.0"
@@ -4022,7 +4030,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4031,7 +4039,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL orthophoto: a sheet"
@@ -4044,7 +4052,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4053,7 +4061,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL orthophoto: a WCS cutout"
@@ -4066,7 +4074,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4075,7 +4083,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL orthophoto: sheets for a rectangle (1992 system)"
@@ -4088,7 +4096,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4097,7 +4105,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL oblique orthophoto: the north direction"
@@ -4110,7 +4118,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4119,7 +4127,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ orthophoto: an SM5 sheet"
@@ -4132,7 +4140,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4141,7 +4149,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ orthophoto: SM5 sheets for a rectangle"
@@ -4675,7 +4683,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4684,7 +4692,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "BDOT10k: a county package"
@@ -4697,7 +4705,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4706,7 +4714,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "BDOO: a voivodeship package of the 2023 archive"
@@ -4719,7 +4727,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4728,7 +4736,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CORINE 2018 for a sheet"
@@ -4741,7 +4749,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -4750,7 +4758,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ ZABAGED for a rectangle in S-JTSK"
@@ -5290,7 +5298,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5299,7 +5307,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PL BDOT10k map: a sheet"
@@ -5312,7 +5320,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5321,7 +5329,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ ZTM map: a sheet"
@@ -5334,7 +5342,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5343,7 +5351,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ ZTM map: sheets for a rectangle"
@@ -5734,7 +5742,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5743,7 +5751,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Buildings LoD1 2024: a county package"
@@ -5756,7 +5764,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5765,7 +5773,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "City mesh: tiles for a rectangle"
@@ -5778,7 +5786,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -5787,7 +5795,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Trees LoD1 2023: a county package (0.3-25 GB)"
@@ -6180,7 +6188,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6189,7 +6197,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "PRNG names for a rectangle in WGS84"
@@ -6202,7 +6210,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6211,7 +6219,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "CZ Geonames: the national file in S-JTSK"
@@ -6224,7 +6232,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6233,7 +6241,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Polish names of the world for a rectangle (New York)"
@@ -6612,7 +6620,7 @@
           "title": "The Kartograf script of a line, for bash"
         },
         {
-          "call": "kartograf script generate --shell powershell --command 'elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 -o ./dem' --direct --target C:/data/nmt",
+          "call": "kartograf script generate --shell powershell --command 'elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 -o ./dem' --direct --target C:/data/dem",
           "result": {
             "files": [
               {
@@ -6752,7 +6760,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6761,7 +6769,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Bathymetry of the Drogden sill (the Sound) as a NetCDF cutout in LAT"
@@ -6774,7 +6782,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6783,7 +6791,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Bathymetry of the Szczecin Lagoon with its German part, a cutout in LAT"
@@ -6796,7 +6804,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6805,7 +6813,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "The published tile D5 (western Baltic) as NetCDF in LAT, release 2024"
@@ -6818,7 +6826,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6827,7 +6835,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "The published tile D6 (southern Baltic) as ESRI ASCII in MSL"
@@ -6840,7 +6848,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -6849,7 +6857,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "The coastline of Europe at mean sea level"
@@ -7812,7 +7820,7 @@
     },
     {
       "check": "soil download",
-      "description": "Fetches one SoilGrids layer (ISRIC, 250 m) for an area given by `sheet`, `bbox` or `geometry`; values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.",
+      "description": "Fetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, `bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest neighbour); values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -7839,7 +7847,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -7848,7 +7856,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Clay content at 0-5 cm for a rectangle"
@@ -7861,7 +7869,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -7870,7 +7878,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "Organic carbon at 15-30 cm (median) for a sheet"
@@ -8162,7 +8170,8 @@
     },
     {
       "check": "soil hsg",
-      "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only when the inputs change. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.",
+      "computation_version": 3,
+      "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -8189,7 +8198,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -8198,7 +8207,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "HSG for a rectangle with the summary"
@@ -8211,7 +8220,7 @@
               {
                 "country": "PL",
                 "label": "2022-05-10_83233",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "sha256": "10be475e6b5c43d5...",
                 "size_bytes": 4096,
                 "status": "new",
@@ -8220,7 +8229,7 @@
             ],
             "mode": "store",
             "ok": true,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-download/1"
           },
           "title": "HSG of the least permeable layer of 0-100 cm for a sheet"
@@ -8427,7 +8436,7 @@
         },
         {
           "default": false,
-          "description": "Add the HSG summary after the calculation: the share and area of the groups A-D and of the cells without data.",
+          "description": "Add the HSG summary: the area and share of the groups A-D (of the area with data) and of `nodata` (of the whole area).",
           "name": "summary",
           "required": false,
           "type": "boolean"
@@ -8607,11 +8616,11 @@
               {
                 "kind": "link",
                 "name": "N-34-130-D-d-2-4.asc",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
               }
             ],
             "limit": 20,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-store-entries/1",
             "segment": "nmt/pl_1992_1m_evrf2007",
             "truncated": false
@@ -8625,11 +8634,11 @@
               {
                 "kind": "link",
                 "name": "N-34-130-D-d-2-4.asc",
-                "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
               }
             ],
             "limit": 20,
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-store-entries/1",
             "segment": "nmt/pl_1992_1m_evrf2007",
             "truncated": false
@@ -8714,9 +8723,9 @@
           "result": {
             "created": true,
             "created_at": "2026-10-25T10:00:00+00:00",
-            "marker": "/data/kartograf-store.json",
+            "marker": "/srv/data/kartograf-store.json",
             "producer_version": "0.8.0",
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-store-init/1",
             "tool": "kartograf"
           },
@@ -8727,9 +8736,9 @@
           "result": {
             "created": true,
             "created_at": "2026-10-25T10:00:00+00:00",
-            "marker": "/data/kartograf-store.json",
+            "marker": "/srv/data/kartograf-store.json",
             "producer_version": "0.8.0",
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-store-init/1",
             "tool": "kartograf"
           },
@@ -8797,7 +8806,7 @@
         {
           "call": "kartograf store overview --root ./data",
           "result": {
-            "root": "/data",
+            "root": "/srv/data",
             "schema": "kartograf-store-overview/1",
             "segments": [
               {
@@ -8863,7 +8872,7 @@
         {
           "call": "kartograf store sidecar --path ./data/nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
           "result": {
-            "path": "/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+            "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "schema": "kartograf-store-sidecar/1",
             "sidecar": {
               "country": "PL",

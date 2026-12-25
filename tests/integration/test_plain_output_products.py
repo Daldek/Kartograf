@@ -334,7 +334,7 @@ def test_the_hsg_and_its_line_are_the_only_files_of_a_plain_write(
         "written",
         "",
     )
-    assert np.all(_hsg(hsg.file.path) == 2)  # loam -> B
+    assert np.all(_hsg(hsg.file.path) == 3)  # loam -> C
     assert soil.downloads == ["clay", "sand", "silt"]
     assert lines.file.path == out / "ATTRIBUTION.txt"
     # no input, no staging, no sidecar; the inputs add no line to the one of the HSG
@@ -421,7 +421,7 @@ def test_calculate_hsg_function_reports_and_summarises_a_plain_write(tmp_path):
                 output_dir=out / "x", bbox=BBOX, depth="0-5cm", update="upgrade"
             )
 
-    assert report.summary is not None and report.summary["B"]["percent"] == 100.0
+    assert report.summary is not None and report.summary["C"]["percent"] == 100.0
     assert report.to_dict()["output_dir"] == out.as_posix()
     assert error.value.reason == "store_only_option"
     assert not (out / "x").exists()

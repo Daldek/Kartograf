@@ -28,6 +28,7 @@ from kartograf.download.campaigns import (
     CampaignRef,
     campaign_extension,
     failure_text,
+    has_no_value,
     in_year_range,
     record_year,
     validate_year_bounds,
@@ -87,6 +88,7 @@ from kartograf.interrupt import run_parallel
 from kartograf.marker import lenient_store, prepare_store
 from kartograf.messages import message, reason
 from kartograf.notices import (
+    ALL_NODATA,
     CHECK_FAILED,
     DOWNLOAD_SIZE,
     LARGE_FILE_BYTES,
@@ -489,9 +491,8 @@ def _label_of(path: Path | None) -> str | None:
     return version.label if version is not None else None
 
 
-def _version_coverage(path: Path) -> float | None:
+def _version_coverage(version: LocalVersion | None) -> float | None:
     """``extra.coverage`` of a version sidecar (measured at commit, D13)."""
-    version = read_version(path.parent, path.name)
     extra = version.meta.get("extra") if version is not None else None
     value = extra.get("coverage") if isinstance(extra, dict) else None
     if isinstance(value, (float, int)) and not isinstance(value, bool):
@@ -709,10 +710,11 @@ class DownloadManager:
         self._checks_cell_size = (
             getattr(self._provider, "checks_cell_size", False) is True
         )
-        # DOWNLOAD_SIZE notices of the current call (worker threads), drained
-        # into ``DownloadResult.notices`` by ``_finish_result``.
-        self._size_notices: list[Notice] = []
-        self._size_lock = threading.Lock()
+        # Notices of single files (DOWNLOAD_SIZE, ALL_NODATA) of the current call
+        # (worker threads), drained into ``DownloadResult.notices`` by
+        # ``_finish_result``.
+        self._file_notices: list[Notice] = []
+        self._file_notices_lock = threading.Lock()
         if not self._campaign_aware and (
             all_campaigns or min_year is not None or max_year is not None or full_sheet
         ):
@@ -1016,7 +1018,7 @@ class DownloadManager:
                 plan=plan,
                 on_progress=on_progress,
             )
-        self._drain_size_notices()  # a notice of an earlier failed call
+        self._drain_file_notices()  # a notice of an earlier failed call
         if plan is not None:
             return self.download_sheets(
                 [parser.sheet], update=update, plan=plan, on_progress=on_progress
@@ -1153,7 +1155,7 @@ class DownloadManager:
         if plan is not None:
             require_store(plan, store_id(self._storage.root))
         leaves = self._leaves(sheets)
-        self._drain_size_notices()  # a notice of an earlier failed call
+        self._drain_file_notices()  # a notice of an earlier failed call
         if plan is not None:
             return self._download_planned(leaves, plan, on_progress)
         logger.info(
@@ -1534,6 +1536,7 @@ class DownloadManager:
                     campaign=ref.dirname,
                     years=available,
                 )
+            self._without_heights(sheet, staged, ext)
             digest = read_content(staged, ext=ext, coverage=False)
             # the lines of the sidecar the flight would have in the store (ADR-064)
             lines = built_lines(
@@ -1635,7 +1638,7 @@ class DownloadManager:
         ref: CampaignRef,
         ext: str,
         available: tuple[int, ...] | None,
-    ) -> VersionCommit:
+    ) -> tuple[VersionCommit, CampaignRef]:
         """Download one campaign file and commit it as a version (spec 3.1).
 
         An image provider (``announces_size``) is asked for the file size
@@ -1646,7 +1649,9 @@ class DownloadManager:
         (ADR-060); one read gives sha256 and — for a flight
         not declared full — ``extra.coverage`` (D13, D20); the mandatory
         version sidecar is written exclusively. Any failure leaves no version
-        and no staged file.
+        and no staged file. Returns the commit and the flight as stored: an
+        elevation grid without a single height is not a full sheet, whatever its
+        record declares (``_without_heights``).
         """
         if self._announces_size:
             self._announce_size(sheet, record)
@@ -1668,10 +1673,15 @@ class DownloadManager:
                     years=available,
                 )
             prepare_store(self._storage.root)
+            if self._without_heights(sheet, staged, ext):
+                # The index declares border sheets full whose part in Poland has no
+                # cell with a height (ADR-033 erratum 2); ``extra.source`` keeps
+                # the declaration.
+                ref = replace(ref, full_sheet=False)
             # coverage only for rasters: archives are source files (ADR-041)
             measure = ref.full_sheet is not True and ext in RASTER_EXTENSIONS
             digest = read_content(staged, ext=ext, coverage=measure)
-            return commit_version(
+            commit = commit_version(
                 staged,
                 root,
                 name,
@@ -1687,8 +1697,32 @@ class DownloadManager:
                     version=version,
                 ),
             )
+            return commit, ref
         finally:
             shutil.rmtree(staged.parent, ignore_errors=True)
+
+    def _without_heights(self, sheet: str, staged: Path, ext: str) -> bool:
+        """Whether a downloaded elevation grid is nodata only; a notice says so."""
+        if (
+            not self._checks_cell_size
+            or ext not in RASTER_EXTENSIONS
+            or not has_no_value(staged, ext)
+        ):
+            return False
+        self._keep_notice(
+            Notice(
+                "warning",
+                ALL_NODATA,
+                message("campaigns.sheet_without_heights", sheet=sheet),
+            )
+        )
+        return True
+
+    def _keep_notice(self, notice: Notice) -> None:
+        """Forward a notice of a file at once and keep it for the result of the call."""
+        with self._file_notices_lock:
+            self._file_notices.append(notice)
+        NoticeSink(self._on_notice).add(notice)
 
     def _announce_size(self, sheet: str, record: SkorowidzRecord) -> None:
         """Record a ``DOWNLOAD_SIZE`` notice for a file over ``LARGE_FILE_BYTES``.
@@ -1716,15 +1750,13 @@ class DownloadManager:
                 size_text=size_text(length),
             ),
         )
-        with self._size_lock:
-            self._size_notices.append(notice)
-        NoticeSink(self._on_notice).add(notice)
+        self._keep_notice(notice)
 
-    def _drain_size_notices(self) -> tuple[Notice, ...]:
-        """Return the ``DOWNLOAD_SIZE`` notices emitted since the last drain."""
-        with self._size_lock:
-            notices = tuple(self._size_notices)
-            self._size_notices.clear()
+    def _drain_file_notices(self) -> tuple[Notice, ...]:
+        """Return the notices of single files emitted since the last drain."""
+        with self._file_notices_lock:
+            notices = tuple(self._file_notices)
+            self._file_notices.clear()
         return notices
 
     def _resolve_chosen(
@@ -1776,8 +1808,10 @@ class DownloadManager:
         version with the record's label is kept. Default mode, newest flight
         not local: another local version in range (the standard link target
         first) is kept and ``newer`` says whether the record is newer than
-        it. Anything else is downloaded. Used by downloads and by
-        ``inspect_sheets`` (used by ``check_sheets``), so both read one rule.
+        it. Anything else is downloaded. A kept version stored without a single
+        height is no full sheet, whatever its record declares (ADR-033 erratum 2).
+        Used by downloads and by ``inspect_sheets`` (used by ``check_sheets``), so
+        both read one rule.
         """
         std = self._storage.get_path(sheet, self._default_ext)
         root = self._storage.get_versions_root(sheet)
@@ -1802,7 +1836,9 @@ class DownloadManager:
                 known[name] = list_versions(root, name)
             same = newest_version(v for v in known[name] if v.label == ref.dirname)
             if update != "force" and same is not None:
-                picks.append(_Pick(record, ref, ext, name, same, ref, False))
+                empty = _version_coverage(same) == 0
+                kept = replace(ref, full_sheet=False) if empty else ref
+                picks.append(_Pick(record, ref, ext, name, same, kept, False))
                 continue
             if (
                 update is None
@@ -1958,7 +1994,7 @@ class DownloadManager:
             emit(step, len(todo), "campaign", pick.ref.dirname)
             logger.info(f"Downloading {sheet} {pick.ref.dirname}...")
             try:
-                commit = self._download_version(
+                commit, stored_ref = self._download_version(
                     sheet, pick.record, pick.ref, pick.ext, available
                 )
             except DownloadError as e:
@@ -1967,7 +2003,7 @@ class DownloadManager:
             commits.append(commit)
             files.append(committed_file(std, commit))
             downloaded.append(commit.path)
-            local.append((pick.ref, commit.path))
+            local.append((stored_ref, commit.path))
         refreshed = {c.path for c in commits if c.status != "unchanged"}
         linked_target: Path | None = None
         link_error: DownloadError | None = None
@@ -2096,7 +2132,7 @@ class DownloadManager:
                 "full_sheet": ref.full_sheet,
             }
             if measure:
-                coverage = _version_coverage(path)
+                coverage = _version_coverage(read_version(path.parent, path.name))
                 if coverage is not None:
                     flight["coverage"] = coverage
                 # a declared-full flight is not measured (D13): fully covered
@@ -2301,7 +2337,7 @@ class DownloadManager:
                     shown=shown,
                 ),
             )
-        result.notices = (*self._drain_size_notices(), *sink.notices)
+        result.notices = (*self._drain_file_notices(), *sink.notices)
         return result
 
     @staticmethod

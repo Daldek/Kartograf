@@ -4,13 +4,23 @@ from kartograf.messages import Text
 
 MESSAGES = {
     # ``auth.proxy``.
+    # {file} is the place of the key file, never its content.
+    "clms_credentials_unreadable": Text(
+        "the CLMS credentials ({file}) cannot be read: {error}",
+        "nie można odczytać danych CLMS ({file}): {error}",
+    ),
+    "clms_credentials_open": Text(
+        "the file of the CLMS credentials ({file}) is open to others: set its mode to "
+        "0600",
+        "plik danych CLMS ({file}) jest dostępny dla innych: ustaw mu tryb 0600",
+    ),
     "clms_credentials_bad_json": Text(
-        "CLMS_CREDENTIALS is not valid JSON ({error})",
-        "CLMS_CREDENTIALS nie jest poprawnym JSON ({error})",
+        "the CLMS credentials ({file}) are not valid JSON ({error})",
+        "dane CLMS ({file}) nie są poprawnym JSON ({error})",
     ),
     "clms_credentials_bad_shape": Text(
-        "CLMS_CREDENTIALS must be a JSON object with the fields client_id and "
-        "private_key",
-        "CLMS_CREDENTIALS musi być obiektem JSON z polami client_id i private_key",
+        "the CLMS credentials ({file}) must be a JSON object with the fields "
+        "client_id and private_key",
+        "dane CLMS ({file}) muszą być obiektem JSON z polami client_id i private_key",
     ),
 }

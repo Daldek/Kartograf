@@ -1,10 +1,29 @@
 {
   "keys": {
     "CLMS_CREDENTIALS": {
+      "files": [
+        "keys/kartograf-clms-credentials.key",
+        "CLMS_CREDENTIALS_FILE"
+      ],
       "secret": true
+    },
+    "KARTOGRAF_FRONT_KEY": {
+      "files": [
+        "keys/kartograf-front.key",
+        "KARTOGRAF_FRONT_KEY_FILE"
+      ],
+      "secret": true
+    },
+    "allowed_hosts": {
+      "default": [],
+      "secret": false
     },
     "cache_dir": {
       "default": "<cache_dir>",
+      "secret": false
+    },
+    "client_calls": {
+      "default": 2,
       "secret": false
     },
     "data_dir": {
@@ -27,12 +46,20 @@
       "default": 20,
       "secret": false
     },
+    "plan_max_requests": {
+      "default": 2500,
+      "secret": false
+    },
     "plan_max_units": {
       "default": 500,
       "secret": false
     },
     "plan_window": {
       "default": 600,
+      "secret": false
+    },
+    "port": {
+      "default": 8065,
       "secret": false
     },
     "request_limit": {
@@ -45,6 +72,10 @@
     },
     "root": {
       "default": "<data_dir>/kartograf",
+      "secret": false
+    },
+    "search_max_sheets": {
+      "default": 25000,
       "secret": false
     },
     "state_dir": {

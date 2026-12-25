@@ -17,11 +17,11 @@ from typing import NoReturn
 
 from kartograf.cli._json import emit_error
 from kartograf.cli._language import localized
-from kartograf.config import LANGUAGES, check_config
+from kartograf.config import LANGUAGES, check_config, limit
 from kartograf.error_report import error_report
 from kartograf.exceptions import KartografError, UsageError
 from kartograf.messages import message, reason
-from kartograf.server.serving import DEFAULT_HOST, DEFAULT_PORT, serve
+from kartograf.server.serving import DEFAULT_HOST, serve
 
 __all__ = ["SERVER_COMMAND", "main", "server_parser"]
 
@@ -61,7 +61,7 @@ def server_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--port",
         type=_port,
-        default=DEFAULT_PORT,
+        default=limit("port"),
         help=localized(message("server.cli_port")),
     )
     parser.add_argument(

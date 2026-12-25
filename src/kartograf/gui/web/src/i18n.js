@@ -54,7 +54,7 @@ const PL = {
   planIncomplete: "Plan niepełny",
   planFailedItems: "nie udało się sprawdzić plików: {count}",
   planCredentials:
-    "dane CLMS wymagają Twojego klucza w CLMS_CREDENTIALS; uruchom polecenie albo skrypt " +
+    "dane CLMS wymagają Twojego pliku klucza CLMS_CREDENTIALS; uruchom polecenie albo skrypt " +
     "Kartografa na swoim komputerze",
   planNotOk: "serwer nie zakończył planu",
   planFailed: "Nie udało się sprawdzić planu: {message}",
@@ -172,7 +172,7 @@ const EN = {
   planIncomplete: "Incomplete plan",
   planFailedItems: "files that could not be checked: {count}",
   planCredentials:
-    "the CLMS data need your key in CLMS_CREDENTIALS; run the command or the Kartograf " +
+    "the CLMS data need your key file of CLMS_CREDENTIALS; run the command or the Kartograf " +
     "script on your own machine",
   planNotOk: "the server did not finish the plan",
   planFailed: "The plan could not be checked: {message}",

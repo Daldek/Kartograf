@@ -12,7 +12,7 @@ shortened where they are long.
 from collections.abc import Mapping
 from typing import Final
 
-_STORE = "/data"
+_STORE = "/srv/data"
 _PATH = f"{_STORE}/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
 _SHA = "10be475e6b5c43d5..."
 _SIDECAR: Mapping[str, object] = {
@@ -112,7 +112,7 @@ EXCERPTS: Final[Mapping[str, Mapping[str, object]]] = {
     "kartograf-cache/1": {
         "schema": "kartograf-cache/1",
         "action": "stats",
-        "path": "/home/user/.cache/nogat/kartograf/metadata.db",
+        "path": "/srv/cache/kartograf/metadata.db",
         "exists": True,
         "size_bytes": 4096,
         "entries": {"records": 1, "campaigns": 2, "teryt": 3, "sheets": 4},
@@ -122,7 +122,14 @@ EXCERPTS: Final[Mapping[str, Mapping[str, object]]] = {
         "tool": "kartograf",
         "version": "0.8.0",
         "keys": {"lang": {"value": "pl", "source": "default"}},
-        "credentials": {"CLMS_CREDENTIALS": "missing"},
+        "credentials": {
+            "KARTOGRAF_FRONT_KEY": {
+                "state": "missing",
+                "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
+                "source": None,
+                "hidden": False,
+            }
+        },
     },
     "kartograf-store-overview/1": {
         "schema": "kartograf-store-overview/1",

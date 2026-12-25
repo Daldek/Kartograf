@@ -19,9 +19,18 @@ it has no value (the schema has no ``null`` there).
 import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from kartograf.serialization import Document, EncodeContext
+
+
+def _without_empty(entry: Any, *optional: str) -> dict[str, object]:
+    """Return the fields of ``entry`` without those of ``optional`` with no value."""
+    return {
+        field.name: getattr(entry, field.name)
+        for field in dataclasses.fields(entry)
+        if field.name not in optional or getattr(entry, field.name)
+    }
 
 
 @dataclass(frozen=True)
@@ -95,6 +104,8 @@ class CommandRow:
     rest : RestEntry, optional
         Its route on ``kartograf server``, which a proxy (Latarnik) reads from the list;
         ``None`` for a command the server does not serve.
+    computation_version : int, optional
+        The version of its computation (CMP-2.9); without one the key is left out.
     """
 
     name: str
@@ -105,6 +116,11 @@ class CommandRow:
     check: str | None
     effects: EffectsEntry
     rest: RestEntry | None
+    computation_version: int | None = None
+
+    def __json__(self, ctx: EncodeContext) -> dict[str, object]:
+        """Return the object without ``computation_version`` when it has none."""
+        return _without_empty(self, "computation_version")
 
 
 @dataclass(frozen=True)
@@ -368,6 +384,8 @@ class CommandEntry:
         The registry codes the command can raise.
     i18n : I18nEntry
         The Polish texts.
+    computation_version : int, optional
+        The version of its computation (CMP-2.9); without one the key is left out.
     """
 
     name: str
@@ -386,14 +404,11 @@ class CommandEntry:
     examples: tuple[ExampleEntry, ...]
     errors: tuple[str, ...]
     i18n: I18nEntry
+    computation_version: int | None = None
 
     def __json__(self, ctx: EncodeContext) -> dict[str, object]:
-        """Return the object without ``one_of`` when the command has no choice."""
-        return {
-            field.name: getattr(self, field.name)
-            for field in dataclasses.fields(self)
-            if field.name != "one_of" or self.one_of
-        }
+        """Return the object without the optional keys that have no value."""
+        return _without_empty(self, "one_of", "computation_version")
 
 
 @dataclass(frozen=True)

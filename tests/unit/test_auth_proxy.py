@@ -17,57 +17,10 @@ import pytest
 import requests
 import urllib3
 
+from kartograf.auth.client import KEY_HEADER
 from kartograf.auth.proxy import CLMSCredentials, ProxyHandler, run_server
 
-
-@pytest.fixture(autouse=True)
-def _clean_clms_env(monkeypatch):
-    """CLMS_CREDENTIALS from the developer shell must not leak into tests."""
-    monkeypatch.delenv("CLMS_CREDENTIALS", raising=False)
-
-
-class TestCLMSCredentialsEnvLoad:
-    """Test CLMSCredentials.load_from_env (CLMS_CREDENTIALS)."""
-
-    def test_load_from_env_success(self, monkeypatch):
-        """Valid JSON in CLMS_CREDENTIALS -> True and credentials cached."""
-        monkeypatch.setenv(
-            "CLMS_CREDENTIALS",
-            json.dumps(
-                {
-                    "client_id": "x",
-                    "private_key": "k",
-                    "token_uri": "https://land.copernicus.eu/@@oauth2-token",
-                }
-            ),
-        )
-
-        creds = CLMSCredentials()
-        assert creds.load_from_env() is True
-        assert creds._credentials["client_id"] == "x"
-
-    def test_load_from_env_invalid_json(self, monkeypatch):
-        """Malformed JSON -> False, no exception, no credentials."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", "{not json")
-
-        creds = CLMSCredentials()
-        assert creds.load_from_env() is False
-        assert creds._credentials is None
-
-    def test_load_from_env_missing(self, monkeypatch):
-        """CLMS_CREDENTIALS not set -> False."""
-        monkeypatch.delenv("CLMS_CREDENTIALS", raising=False)
-
-        creds = CLMSCredentials()
-        assert creds.load_from_env() is False
-
-    def test_load_from_env_missing_required_key(self, monkeypatch):
-        """JSON without private_key -> False (incomplete credentials)."""
-        monkeypatch.setenv("CLMS_CREDENTIALS", json.dumps({"client_id": "x"}))
-
-        creds = CLMSCredentials()
-        assert creds.load_from_env() is False
-        assert creds._credentials is None
+KEY = "key-of-this-start"
 
 
 class TestCLMSCredentialsKeychainLoad:
@@ -169,41 +122,6 @@ class TestCLMSCredentialsToken:
             token = creds.get_access_token()
         assert token == "new_token"
 
-    def test_get_access_token_loads_env_first(self, monkeypatch):
-        """CLMS_CREDENTIALS set -> token exchanged without touching Keychain."""
-        import jwt as jwt_module
-
-        monkeypatch.setenv(
-            "CLMS_CREDENTIALS",
-            json.dumps(
-                {
-                    "client_id": "test_client",
-                    "user_id": "test_user",
-                    "token_uri": "https://land.copernicus.eu/@@oauth2-token",
-                    "private_key": "fake_key",
-                }
-            ),
-        )
-
-        creds = CLMSCredentials()
-
-        mock_resp = Mock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = {"access_token": "env_token"}
-        mock_resp.raise_for_status = Mock()
-
-        with (
-            patch.object(
-                creds, "load_from_keychain", return_value=False
-            ) as mock_keychain,
-            patch.object(jwt_module, "encode", return_value="fake_assertion"),
-            patch("requests.post", return_value=mock_resp),
-        ):
-            token = creds.get_access_token()
-
-        assert token == "env_token"
-        mock_keychain.assert_not_called()
-
     def test_get_access_token_no_creds(self):
         """No credentials and keychain fails -> None."""
         creds = CLMSCredentials()
@@ -243,19 +161,6 @@ class TestCLMSCredentialsAvailability:
         with patch.object(creds, "load_from_keychain", return_value=True):
             assert creds.is_available is True
 
-    def test_is_available_prefers_env_over_keychain(self, monkeypatch):
-        """CLMS_CREDENTIALS set -> available without querying Keychain."""
-        monkeypatch.setenv(
-            "CLMS_CREDENTIALS",
-            json.dumps({"client_id": "x", "private_key": "k"}),
-        )
-
-        creds = CLMSCredentials()
-        with patch.object(creds, "load_from_keychain") as mock_keychain:
-            assert creds.is_available is True
-
-        mock_keychain.assert_not_called()
-
     def test_is_available_no_keychain(self):
         """No cached credentials, keychain fails -> False."""
         creds = CLMSCredentials()
@@ -270,12 +175,14 @@ class TestProxyHandlerEndpoints:
         """Create a mock ProxyHandler for testing."""
         handler = Mock(spec=ProxyHandler)
         handler.path = path
-        handler.headers = {}
+        handler.key = KEY
+        handler.headers = {KEY_HEADER: KEY}
         handler.wfile = BytesIO()
+        handler._send_body = handler.wfile.write
 
         if body is not None:
             handler.rfile = BytesIO(body)
-            handler.headers = {"Content-Length": str(len(body))}
+            handler.headers["Content-Length"] = str(len(body))
 
         if credentials is None:
             credentials = Mock()
@@ -334,6 +241,47 @@ class TestProxyHandlerEndpoints:
         assert handler._sent[0]["status"] == 403
         mock_get.assert_not_called()
         mock_post.assert_not_called()
+        creds.get_access_token.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://attacker.invalid\\@land.copernicus.eu/steal",
+            "https://attacker.invalid\\.copernicus.eu/steal",
+            "https://user@land.copernicus.eu/steal",
+            "https://land.copernicus.eu@attacker.invalid/steal",
+            "https://attacker.invalid#.copernicus.eu",
+            "https://attacker.invalid?.copernicus.eu",
+            "http://land.copernicus.eu/api",
+            "https://",
+        ],
+    )
+    def test_the_token_goes_only_to_the_host_the_request_is_sent_to(self, url):
+        """The host is judged as ``requests`` reads the URL, not as text."""
+        creds = Mock()
+        body = json.dumps({"url": url}).encode()
+        handler = self._make_handler("POST", "/proxy", body=body, credentials=creds)
+
+        with patch("requests.get") as mock_get:
+            ProxyHandler.do_POST(handler)
+
+        assert handler._sent[0]["status"] == 403
+        mock_get.assert_not_called()
+        creds.get_access_token.assert_not_called()
+
+    @pytest.mark.parametrize("path", ["/proxy", "/download"])
+    @pytest.mark.parametrize("given", [{}, {KEY_HEADER: "other"}, {KEY_HEADER: "ż"}])
+    def test_a_post_without_the_key_of_this_start_is_refused(self, path, given):
+        creds = Mock()
+        body = json.dumps({"url": "https://land.copernicus.eu/api"}).encode()
+        handler = self._make_handler("POST", path, body=body, credentials=creds)
+        handler.headers = {"Content-Length": str(len(body)), **given}
+
+        with patch("requests.get") as mock_get:
+            ProxyHandler.do_POST(handler)
+
+        assert [answer["status"] for answer in handler._sent] == [403]
+        mock_get.assert_not_called()
         creds.get_access_token.assert_not_called()
 
     def test_proxy_rejects_lookalike_host(self):
@@ -524,7 +472,7 @@ class TestRunServer:
 
     @patch("kartograf.auth.proxy.HTTPServer")
     def test_run_server_starts(self, mock_httpserver_cls, capsys):
-        """run_server creates server and prints port."""
+        """run_server creates server and prints the port and the key of this start."""
         mock_server = Mock()
         mock_server.server_address = ("127.0.0.1", 54321)
         mock_server.serve_forever.side_effect = KeyboardInterrupt
@@ -532,8 +480,9 @@ class TestRunServer:
 
         run_server(port=0)
 
-        captured = capsys.readouterr()
-        assert "54321" in captured.out
+        first, second = capsys.readouterr().out.splitlines()
+        assert first == "54321"
+        assert second == ProxyHandler.key and len(second) >= 32
 
     @patch("kartograf.auth.proxy.argparse.ArgumentParser")
     @patch("kartograf.auth.proxy.run_server")
@@ -588,6 +537,8 @@ class TestDownloadFramingEndToEnd:
         creds = Mock()
         creds.get_access_token.return_value = "tok123"
         ProxyHandler.credentials = creds
+        ProxyHandler.key = KEY
+        ProxyHandler.log = Mock()
 
         server = HTTPServer(("127.0.0.1", 0), ProxyHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -612,6 +563,7 @@ class TestDownloadFramingEndToEnd:
         return session.post(
             proxy_url,
             json={"url": "https://land.copernicus.eu/api/download/clc.tif"},
+            headers={KEY_HEADER: KEY},
             timeout=10,
             stream=True,
         )

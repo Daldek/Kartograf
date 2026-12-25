@@ -16,7 +16,7 @@ Not for:
 
 ## Install
 
-Python 3.12 or newer: `pip install "kartograf @ git+https://github.com/Daldek/Kartograf.git"`. The extra `mcp` adds the MCP server: `pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git"`. Without the console script: `python -m kartograf ...`.
+Python 3.12 or newer; `<version>` is the latest release on GitHub: `pip install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v<version>"`. The extra `mcp` adds the MCP server: `pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`. Without the console script: `python -m kartograf ...`.
 
 ## Interfaces
 
@@ -56,7 +56,7 @@ One line per command: name, `operation_id`, summary. Options, allowed values, un
 
 ## Typical flows
 
-CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/data/` are examples: give your own, absolute.
+CLI lines; in MCP call the tool of the `operation_id` with the same options as arguments (`check: true` for `--check`). Paths under `/srv/data/` are examples: give your own, absolute.
 
 <!-- kartograf:flows -->
 

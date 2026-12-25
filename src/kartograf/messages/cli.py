@@ -225,10 +225,15 @@ MESSAGES = {
         "  pominięto klucz [kartograf] {setting_key}: {reason}",
     ),
     "credentials_header": Text(
-        "Credentials (environment variables only):",
-        "Dane uwierzytelniające (tylko zmienne środowiskowe):",
+        "Credentials (never their values):",
+        "Dane uwierzytelniające (nigdy wartości):",
     ),
-    "credential_set": Text("set", "ustawione"),
+    "credential_set": Text("set, from {source}", "ustawione, z {source}"),
+    "credential_hides": Text(
+        "set, from {source}; {other} is not read",
+        "ustawione, z {source}; {other} nie jest czytany",
+    ),
+    "credential_missing": Text("missing ({files})", "brak ({files})"),
     "store_no_directory": Text("no directory", "brak katalogu"),
     "store_line": Text(
         "Store: {root}  [{origin}]  {size}",

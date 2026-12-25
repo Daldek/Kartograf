@@ -5,6 +5,169 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`kartograf.testing` is a public module (Nogat AGI-7.1, ECO-126).** `interface/library.json`
+  lists it with its names and signatures beside `kartograf.__all__`; `import kartograf` does not
+  load it. Every other submodule is private and may change without notice.
+- Names in `kartograf.__all__` that consumers imported from private modules, which still
+  hold them: `SkorowidzRecord` (`kartograf.providers.pl.skorowidz`), the record that
+  `resolve_campaigns` returns and `download_record` takes; `query_skorowidz_layer`,
+  `record_year`, `resolution_label`, `sheet_frame_2180` and `overlaps_area`, for a reading of the
+  GUGiK sheet index of one's own; `SessionPerThread` (`kartograf.transport.http`);
+  `GugikImageProvider`, the provider of every GUGiK image product. `Parser2000.SCALE_HIERARCHY`
+  lists the scales of PL-2000, as `SheetParser.SCALE_HIERARCHY` those of PL-1992
+  ([USAGE 2](USAGE.md#2-python-library)).
+- **Bounds of one call of `kartograf server`, with settings
+  ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** `search_max_sheets` (25000): the sheets of one
+  `sheet find`, of the `descendants` of `sheet parse` and of an availability report;
+  `plan_max_requests` (2500): the requests of one plan or availability report to the sources. A plan
+  whose area has more than twice `plan_max_units` sheets is refused before its first request.
+- **`allowed_hosts`: the names `kartograf server` and `kartograf gui serve` answer to.** They answer
+  at `localhost`, the loopback addresses, the address of `--host`, the hosts of `[nogat.gui]` and
+  those of `KARTOGRAF_ALLOWED_HOSTS`; at another name `403 forbidden` (`invalid_host`), but for
+  `/health`. **Before the upgrade:** a server reached under a name or an address that these do not
+  give, such as a container's name or the address behind `--host 0.0.0.0`, needs it in
+  `KARTOGRAF_ALLOWED_HOSTS`.
+- **The keys of the clients of `kartograf server`, for a front such as Latarnik (Nogat AGI-6.13,
+  [USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** With the file `keys/kartograf-front.key`
+  of nogat's configuration directory, or the one `KARTOGRAF_FRONT_KEY_FILE` names, every request but
+  `/health` needs `Authorization: Bearer <key>` (`401 unauthorized`, `front_key_missing`,
+  `front_key_invalid`). A client may have two keys during a change; each key has the request, plan
+  and call limits for itself, and no address is read. The run of a data command answers a client
+  with a key `403`, `public_read_only`. Without the file the server asks for no key, as before.
+- The settings `port` (8065), the port of `kartograf server` without `--port`, and `client_calls`
+  (2), the calls of one client that use the network or search sheets at a time.
+- `config show` lists `KARTOGRAF_FRONT_KEY` beside `CLMS_CREDENTIALS`, and the OpenAPI document
+  names the clients' key (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every
+  operation.
+
+### Changed
+
+- **BREAKING for the results: loam, silt loam and silt are hydrologic soil group C; they were B**
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 3). `soil hsg`, `calculate_hsg` and `hsg_from_rasters` take version 2 of Hydrolog's table
+  `texture_hsg`, the groups of NEH 630 ch. 7 for a deep soil; its
+  [ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)
+  has the sources and the case against. No other class moves. About 22 % of Poland goes from B to C with
+  `--depth-rule least-permeable` (loam 13.6 %, silt loam 8.0 %), 25 % with `--depth 0-5cm`: the Carpathians,
+  the loess and some of the lowland tills. Curve numbers from these groups rise, for example 63.5 to 73.7 in one flysch
+  catchment; sandy loams keep theirs. **After the upgrade** run `soil hsg` again for every area (it
+  reads the stored inputs and makes a new version) and compute the curve numbers again; do not mix the
+  two in one study. The descriptions of the groups in `--summary` name the textures anew.
+- **`hsg_statistics` (`soil hsg --summary`) gives true areas on the ellipsoid of the raster's CRS
+  in every projection
+  ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)).** The areas of a projected raster
+  were those of its plane: 0.06 to 0.08 % off in EPSG:2180, 2.5 times too large in EPSG:3857. The
+  areas of a SoilGrids raster (EPSG:4326) stay as they were. They agree with Hydrolog's
+  `soil hsg-stats`. A raster without a CRS of the Earth, or beyond the domain of its projection, is
+  a `NoTrueAreaError` (`data_error`, reason `no_true_area`); one without a CRS had plane areas.
+- **A stored HSG raster is reused only when the same computation made it
+  ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).** The match compared
+  the inputs alone, so the rasters of 0.7.0 to 0.8.1 kept the class limits corrected in 0.8.2, also
+  with `--force`. The sidecar and the GeoTIFF now name the `computation_version`. **After the
+  upgrade** the first `soil hsg` of every area computes its raster again, once, from the local
+  inputs, as a new version, and the new `info` notice `older_computation` names the old one, also in
+  `--check`.
+- **The texture table of the soil groups is Hydrolog's `texture_hsg`, version 2**, kept as a data
+  file and compared by a test with a frozen copy of Hydrolog's. Its version is in the sidecar of an
+  HSG raster (`extra.texture_table`, `texture_hsg/2`) and in the match that reuses a stored one, so a
+  new version of the table computes the rasters again.
+- The sidecar of a file whose heights Kartograf converted (Czech cutouts, sheets and tiles) has
+  `vertical_source` `converted`, no longer `native`.
+- `soil hsg` publishes its `computation_version`, 3, in `commands list`, `commands schema` and the
+  result envelope (Nogat CMP-2.9).
+- **`kartograf server` and `kartograf gui serve` take Tuga's layer
+  ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), amendment 2), the code every
+  server of the ecosystem shares; Kartograf now depends on `tuga`.** For a client:
+  - `api` of `nogat-server/1` is `{"1": "../v1"}`, relative to the document, no longer `/api/v1`:
+    resolve it against the document's address. `gui`, without an address in `[nogat.gui]`, is
+    `../../`.
+  - `request_limit` counts every request but `/health` (of the GUI its API and HTML pages, as
+    before), and both limits hold for any window of their length, not for one that starts with the
+    first request. `details` of `429` with `request_limit` has `retry_after_s` alone.
+  - A write is also refused as `cross_site` for an `Origin` that is no host of the server.
+  - A path with a control character is `404`, and `GET /api/v1/server` counts no visitor.
+  - `trusted_proxies` takes `unix`, and no address with host bits after its network's
+    (`192.0.2.5/24`).
+- **The CLMS credentials, for CORINE as GeoTIFF, come from a key file (Nogat DEV-13.1,
+  [USAGE 6](USAGE.md#6-clms-api-configuration-corine-geotiff)):** first
+  `keys/kartograf-clms-credentials.key` of nogat's configuration directory, then the file
+  `CLMS_CREDENTIALS_FILE` names, on macOS else the Keychain as before. **Before the upgrade:** put the
+  JSON of `CLMS_CREDENTIALS` in one of the two files, mode `0600`, and unset the variable. While it is
+  set, a CORINE request of a year with CLMS data and `config show` stop (`validation_error`,
+  `credential_in_environment`). The Kartograf script of a CORINE line checks the same places.
+- A plan of `kartograf server` uses no CLMS credentials of its machine: CORINE is planned as the WMS
+  preview there.
+- The CLMS Auth Proxy keeps the logs of a Nogat server in `<state_dir>/kartograf/logs`, without the
+  client's address, which its request lines on stderr had.
+- `kartograf gui serve` warns at its start of a key file of the server's clients
+  (`keys/kartograf-front.key`): a browser sends no such key, so every visitor gets `401`.
+- **`credentials` of `config show --json` gives an object for each credential**, `{state, files,
+  source, hidden}` (Nogat DEV-18.6), where it gave `present` or `missing`: read `state`.
+- `kartograf server`: a `POST` with a body needs `Content-Type: application/json` (400,
+  `content_type`), and one that a page of another site sends is `403 forbidden` (`cross_site`).
+- `kartograf server`: `elevation availability` counts by `plan_limit`, and its `force` is refused
+  (403, `force_option`); the answers come through the server's index cache.
+- `kartograf server`: a client of the limits is an IPv4 address or the /64 network of an IPv6 one. Of
+  one client two calls that use the network or search sheets run at a time; its further ones wait.
+- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
+  registry, `nogat_interface.py` and `nogat_logging.py` are those of standard 1.12 (Nogat `4b96261`,
+  DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
+  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
+  and a log record written with `exc_info=False` is no longer lost. No document changes.
+- The examples of the catalog, the OpenAPI document, the MCP server and the guide for agents name
+  stores under `/srv/data` (DOC-1.9).
+- Install commands are exact (Nogat REL-5.1): the hint of `missing_dependency` gives the Git address
+  with the release tag of the running version,
+  `uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`, and
+  `AGENTS.md` and `llms.txt` ask for a release tag instead of the default branch.
+  `tests/contract/test_install_commands.py` reads every install command and compares the tag of
+  both documents with the version.
+- The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
+  (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
+
+### Fixed
+
+- A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
+  store root, like one in a store of Obserwator (Nogat DEV-19.12).
+- The box of a CORINE request to CLMS has the order of the portal's own client, longitude first; it
+  had latitude first, which neither the client nor the server uses (not run live: it needs an
+  account).
+- An NMT or NMPT sheet whose file has no height at all is no longer a full sheet when GUGiK's index
+  says so (border sheets): no `full_sheet/` link, `extra.campaign.full_sheet` `false`,
+  `extra.coverage` `0.0` and the `warning` `all_nodata`. A later run keeps it so: a `full_sheet/`
+  link to an older flight with heights stays there. Sheets stored before keep their sidecars.
+- `landcover download --product bdot10k --layers BUIB` takes GUGiK's misspelt table `OT_BIUB_L`
+  too; it was left out without a word. A package stored before keeps the gap, also with
+  `--upgrade`: download it again with `--force`. The powiat 2472 is known to have that table.
+- The documentation and the catalog give the cell of a SoilGrids file, about 155 x 266 m in
+  EPSG:4326; they gave the 250 m of ISRIC's own grid.
+- `kartograf server`: a whole number of thousands of digits in the query and a body nested too deep
+  are `400 validation_error`, not `500`; a body that does not arrive within 60 s is given up.
+- An answer of a source is read into memory up to 512 MB as it decodes (128 MB in a call of the
+  server) and is `source_unavailable` past it; files are streamed to disk as before.
+- The CLMS Auth Proxy judges the host of an address as the request is sent, and takes no address
+  with a user name or a backslash.
+- The guide for agents says where `country` is required with a bbox or geometry: in the commands that
+  have the option (`elevation download`); `landcover download` refuses it. The Polish help of
+  `sheet find --bbox-crs` gives its default, EPSG:2180, instead of „wymagany”, and the description of
+  `soil hsg --summary` says that the shares of A-D are of the area with data and the share of
+  `nodata` of the whole area.
+- `scripts/generate_interface.py` writes the same `interface/config.json` on Windows as elsewhere.
+
+### Documentation
+
+- [USAGE 1.16](USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve) shows how to select
+  an area in the browser, check the plan, and save and check a download script, with screenshots.
+- [USAGE 7](USAGE.md#7-known-issues-and-limitations): about 20 % of the NMT 5 m sheets declared in
+  PL-EVRF2007-NH seem to hold PL-KRON86-NH heights, 0.14 to 0.18 m lower; what it means and how to
+  check one sheet. SCOPE and the catalog (`vertical_crs`) say that the vertical CRS of a sheet is the
+  declared one, which Kartograf does not verify. No height and no label changes.
+
 ## [0.14.1] - 2026-12-24
 
 A patch for those who open Kartograf's page (`kartograf gui serve`) on Windows. The other

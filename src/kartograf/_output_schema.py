@@ -35,6 +35,12 @@ OUTPUT_SCHEMA: Final[dict[str, Any]] = {
         "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
         "notices": {"type": "array", "items": {"$ref": "#/$defs/notice"}},
         "page": {"$ref": "#/$defs/page"},
+        "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of "
+            "the command that produced "
+            "the result (CMP-2.9)",
+        },
     },
     "allOf": [
         {
@@ -133,6 +139,16 @@ OUTPUT_SCHEMA: Final[dict[str, Any]] = {
             "never a group (AGI-6.1)",
             "type": "string",
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+        },
+        "computation_version": {
+            "description": "The version of the command's "
+            "computation, raised whenever "
+            "its result or error for the "
+            "same input and options can "
+            "change (CMP-2.9); published "
+            "beside `formula_versions`",
+            "type": "integer",
+            "minimum": 1,
         },
         "code": {
             "enum": [

@@ -61,7 +61,7 @@ MESSAGES = {
     "bbox_crs_description": Text(
         "CRS of `bbox`, required with it (the CLI defaults to "
         "EPSG:2180).{pl_bbox_crs:skip}",
-        "Układ współrzędnych bbox (wymagany z bbox): {pl_bbox_crs}",
+        "Układ współrzędnych bbox (domyślnie EPSG:2180): {pl_bbox_crs}",
     ),
     "geometry_description": Text(
         "Vector file (SHP, GPKG or GeoJSON): the sheets that intersect its features; "

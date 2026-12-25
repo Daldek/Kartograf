@@ -13,10 +13,10 @@ MESSAGES = {
     "wms_raster_layer_missing": Text(
         "{what}: the EEA WMS service has no raster layer 'Corine Land Cover {year} "
         "raster' (layers: {named}); the preview for this year is not available - "
-        "change --year or set CLMS_CREDENTIALS",
+        "change --year or give the key file of CLMS_CREDENTIALS",
         "{what}: usługa WMS EEA nie ma warstwy rastrowej 'Corine Land Cover {year} "
         "raster' (warstwy: {named}); podgląd tego roku jest niedostępny - zmień "
-        "--year albo ustaw CLMS_CREDENTIALS",
+        "--year albo podaj plik klucza CLMS_CREDENTIALS",
     ),
     "jwt_no_private_key": Text(
         "Failed to create the JWT assertion: private_key is missing",

@@ -8,8 +8,12 @@ shared keys ``data_dir``, ``cache_dir``, ``state_dir`` and ``lang``), the sectio
 only) and the built-in default (DEV-18.1, ECO-028). An empty variable counts as
 unset. The file is ``nogat.toml`` in ``platformdirs.user_config_path("nogat")``
 or the path in ``NOGAT_CONFIG``; it is read with ``tomllib`` and its absence is
-no error. The credential ``CLMS_CREDENTIALS`` comes from the environment only,
-never from the file (DEV-18.4).
+no error. No credential stands in it (DEV-18.4). The keys of the clients of
+``kartograf server`` (``KARTOGRAF_FRONT_KEY``, AGI-6.13) come from the key file
+``<config>/nogat/keys/kartograf-front.key``, else from the file that
+``KARTOGRAF_FRONT_KEY_FILE`` names; ``CLMS_CREDENTIALS``, the account of CORINE's
+GeoTIFF, from ``kartograf-clms-credentials.key`` there, else from the file of
+``CLMS_CREDENTIALS_FILE``. A variable that holds one is an error (DEV-13.1).
 
 The settings are:
 
@@ -24,14 +28,22 @@ The settings are:
   ``nogat`` (DEV-18.2);
 - ``lang`` (``KARTOGRAF_LANG``, ``NOGAT_LANG``): ``pl`` or ``en``, default ``pl``;
 - ``debug`` (``KARTOGRAF_DEBUG``): print tracebacks and every library log record;
+- ``port`` (``KARTOGRAF_PORT``): the TCP port of ``kartograf server``, default 8065;
 - the limits of ``kartograf server`` (ADR-063), each a whole number of at least 1:
   ``index_max_age`` (seconds an index answer of the metadata cache is reused by a
   plan, default 86400), ``plan_limit`` per ``plan_window`` (plans of one client per
   that many seconds, default 20 per 600), ``plan_max_units`` (units of one plan,
-  default 500) and ``request_limit`` per ``request_window`` (requests of one client,
-  default 300 per 60, DEV-15.9); and ``trusted_proxies``, the addresses or networks
-  whose ``X-Forwarded-For`` the server believes (AGI-6.9), a TOML list or the
-  addresses joined by ``,`` in the variable, default ``127.0.0.1``.
+  default 500), ``plan_max_requests`` (requests to the sources of one plan or
+  availability report, default 2500), ``search_max_sheets`` (sheets of one search,
+  default 25000), ``request_limit`` per ``request_window`` (requests of one client,
+  default 300 per 60, DEV-15.9) and ``client_calls`` (calls of one client that use the
+  network or search sheets at a time, default 2);
+- ``trusted_proxies``, the addresses or networks whose ``X-Forwarded-For`` the server
+  believes (AGI-6.9; ``unix``: every peer of a Unix socket), a TOML list or the
+  addresses joined by ``,`` in the variable, default ``127.0.0.1``;
+- ``allowed_hosts``, the names and addresses the server answers to beside
+  ``localhost``, the loopback addresses, the address of ``--host`` and the hosts of
+  ``[nogat] gui``, a list written the same way, default none.
 
 The command-line options of a call (there are none for these keys yet) go
 before every layer here; ``get_config`` reports what the environment and the
@@ -45,13 +57,15 @@ Examples
 'pl'
 """
 
+import contextlib
 import ipaddress
 import os
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Final, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
+from urllib.parse import urlsplit
 
 import platformdirs
 
@@ -60,15 +74,21 @@ from kartograf.marker import MARKER
 from kartograf.messages import Lang, Message, message
 from kartograf.serialization import Document
 
+if TYPE_CHECKING:
+    from tuga import ClientKeys, CredentialSource
+
 __all__ = [
     "Config",
     "ConfigFile",
+    "Credential",
     "Setting",
     "StoreInfo",
     "StoreRoot",
     "cache_dir",
     "check_config",
+    "client_keys",
     "config_file",
+    "credential_source",
     "data_dir",
     "debug",
     "get_config",
@@ -76,9 +96,11 @@ __all__ = [
     "limit",
     "resolve",
     "resolve_root",
+    "served_hosts",
     "state_dir",
     "store_root",
     "trusted_proxies",
+    "tuga_errors",
 ]
 
 APP: Final = "nogat"
@@ -90,15 +112,24 @@ CONFIG_FILENAME: Final = "nogat.toml"
 SHARED_KEYS: Final[tuple[str, ...]] = ("data_dir", "cache_dir", "state_dir", "lang")
 """Keys of ``[nogat]`` and ``NOGAT_<KEY>``: the same for every tool of the ecosystem."""
 INT_KEYS: Final[Mapping[str, int]] = {
+    "port": 8065,
     "index_max_age": 86400,
     "plan_limit": 20,
     "plan_window": 600,
     "plan_max_units": 500,
+    "plan_max_requests": 2500,
+    "search_max_sheets": 25000,
     "request_limit": 300,
     "request_window": 60,
+    "client_calls": 2,
 }
-"""The limits of ``kartograf server`` with their defaults (ADR-063 decision 8)."""
-LIST_KEYS: Final[Mapping[str, tuple[str, ...]]] = {"trusted_proxies": ("127.0.0.1",)}
+"""The port and the limits of ``kartograf server``, their defaults (ADR-063)."""
+PORT_MAX: Final = 65535
+"""The largest TCP port."""
+LIST_KEYS: Final[Mapping[str, tuple[str, ...]]] = {
+    "trusted_proxies": ("127.0.0.1",),
+    "allowed_hosts": (),
+}
 """Settings that are lists of texts, with their defaults (AGI-6.9)."""
 KEYS: Final[tuple[str, ...]] = (
     "root",
@@ -112,8 +143,18 @@ KEYS: Final[tuple[str, ...]] = (
 )
 """Every setting of Kartograf, in the order of ``config show``."""
 PATH_KEYS: Final[tuple[str, ...]] = ("root", "data_dir", "cache_dir", "state_dir")
-CREDENTIALS: Final[tuple[str, ...]] = ("CLMS_CREDENTIALS",)
-"""Variables that only the environment may give (DEV-18.4); never printed."""
+FRONT_KEY: Final = "KARTOGRAF_FRONT_KEY"
+"""The keys of the clients of ``kartograf server`` (AGI-6.13), as ``config show``
+names them."""
+CLMS_CREDENTIALS: Final = "CLMS_CREDENTIALS"
+"""The account of the CLMS API, which the Auth Proxy reads (``kartograf.auth``)."""
+CREDENTIALS: Final[Mapping[str, str]] = {
+    FRONT_KEY: "front",
+    CLMS_CREDENTIALS: "clms-credentials",
+}
+"""The credentials and ``<name>`` of their fixed files ``keys/kartograf-<name>.key``;
+``<CREDENTIAL>_FILE`` names another file (DEV-18.4). A variable of the credential's
+own name is never read and stops what needs it. None stands in ``nogat.toml``."""
 LANGUAGES: Final[tuple[str, ...]] = ("pl", "en")
 DEFAULT_LANG: Final = "pl"
 _FALSE_WORDS: Final = frozenset({"", "0", "false", "no", "off"})
@@ -180,8 +221,8 @@ class Setting:
     value : pathlib.Path, str, bool, int or tuple of str
         The value in force: a directory (``root``, ``data_dir``, ``cache_dir``,
         ``state_dir``; ``~`` expanded), ``pl`` or ``en`` (``lang``), a flag
-        (``debug``), a whole number (a limit of the server) or the addresses of
-        ``trusted_proxies``.
+        (``debug``), a whole number (the port and the limits of the server) or a list
+        (``trusted_proxies``, ``allowed_hosts``).
     source : {"default", "env", "file"}
         The layer: the built-in default, a variable or ``nogat.toml``.
     name : str or None
@@ -211,7 +252,7 @@ class ConfigFileInfo:
     The settings file as ``config show`` reports it.
 
     ``ignored`` lists the keys of ``[kartograf]`` that no setting uses: a
-    credential (those come from the environment only) or an unknown key.
+    credential (none stands in this file) or an unknown key.
     """
 
     path: Path
@@ -219,6 +260,30 @@ class ConfigFileInfo:
     exists: bool
     error: str | None
     ignored: tuple[IgnoredKey, ...]
+
+
+@dataclass(frozen=True)
+class Credential:
+    """
+    Where a credential comes from, never its value (DEV-18.6).
+
+    Attributes
+    ----------
+    state : {"present", "missing"}
+        Whether one of its places has it.
+    files : tuple of str
+        Its two places in their order: the key file of the configuration directory
+        and the variable that names another file.
+    source : str or None
+        The place it comes from; ``None`` when missing.
+    hidden : bool
+        Whether the key file takes the place of the one the variable names.
+    """
+
+    state: Literal["present", "missing"]
+    files: tuple[str, ...]
+    source: str | None
+    hidden: bool
 
 
 @dataclass(frozen=True)
@@ -286,9 +351,9 @@ class Config(Document):
         and the keys of ``[kartograf]`` that nothing reads.
     keys : Mapping of str to Setting
         Every setting (``root``, ``data_dir``, ``cache_dir``, ``lang``,
-        ``debug``) with its value, ``source`` and ``name``.
-    credentials : Mapping of str to str
-        Each credential variable as ``present`` or ``missing``; the value is
+        ``debug``, ...) with its value, ``source`` and ``name``.
+    credentials : Mapping of str to Credential
+        Each credential by its name with where it comes from; the value is
         never given.
     store : StoreInfo
         The store root with its source and size.
@@ -301,7 +366,7 @@ class Config(Document):
     version: str
     config_file: ConfigFileInfo
     keys: Mapping[str, Setting]
-    credentials: Mapping[str, Literal["present", "missing"]]
+    credentials: Mapping[str, Credential]
     store: StoreInfo
 
 
@@ -407,37 +472,46 @@ def _flag(raw: object) -> bool:
     return str(raw).strip().lower() not in _FALSE_WORDS
 
 
-def _number(raw: object) -> int | None:
-    """Return a limit as a whole number of at least 1, or ``None`` when it is none."""
+def _number(key: str, raw: object) -> int | None:
+    """Return a key of ``INT_KEYS`` as a whole number of at least 1, else ``None``."""
     if isinstance(raw, bool):
         return None
     if isinstance(raw, str) and raw.strip().isdigit():
         raw = int(raw.strip())
-    return raw if isinstance(raw, int) and raw >= 1 else None
+    if not isinstance(raw, int) or raw < 1 or (key == "port" and raw > PORT_MAX):
+        return None
+    return raw
 
 
 def _addresses(raw: object) -> tuple[str, ...] | None:
     """Return ``trusted_proxies`` as addresses or networks, or ``None`` when invalid.
 
     A list of texts (``nogat.toml``) or the texts joined by ``,`` (a variable);
-    each is an IPv4 or IPv6 address or network (``127.0.0.1``, ``192.0.2.0/24``).
+    each is an IPv4 or IPv6 address or network (``127.0.0.1``, ``192.0.2.0/24``) or
+    ``unix``, every peer of a Unix socket.
     """
-    if isinstance(raw, str):
-        items: list[object] = [part.strip() for part in raw.split(",") if part.strip()]
-    elif isinstance(raw, list):
-        items = list(raw)
-    else:
-        return None
-    found: list[str] = []
-    for item in items:
-        if not isinstance(item, str):
-            return None
+    found = _texts(raw)
+    for item in found or ():
         try:
-            ipaddress.ip_network(item.strip(), strict=False)
+            if item != "unix":
+                ipaddress.ip_network(item)
         except ValueError:
             return None
-        found.append(item.strip())
-    return tuple(found)
+    return found
+
+
+def _texts(raw: object) -> tuple[str, ...] | None:
+    """Return a list of texts, or the texts a variable joins by ``,``, stripped."""
+    if isinstance(raw, str):
+        return tuple(part.strip() for part in raw.split(",") if part.strip())
+    if isinstance(raw, list) and all(isinstance(item, str) for item in raw):
+        return tuple(item.strip() for item in raw)
+    return None
+
+
+def _list(key: str, raw: object) -> tuple[str, ...] | None:
+    """Return the value of a key of ``LIST_KEYS``, or ``None`` when it is invalid."""
+    return _addresses(raw) if key == "trusted_proxies" else _texts(raw)
 
 
 def _invalid(key: str, raw: object) -> Message | None:
@@ -445,9 +519,15 @@ def _invalid(key: str, raw: object) -> Message | None:
     if key in PATH_KEYS:
         return None if isinstance(raw, str) else message("config.directory_not_text")
     if key in INT_KEYS:
-        return None if _number(raw) is not None else message("config.not_positive")
+        if _number(key, raw) is not None:
+            return None
+        return message("config.not_port" if key == "port" else "config.not_positive")
     if key in LIST_KEYS:
-        return None if _addresses(raw) is not None else message("config.not_addresses")
+        if _list(key, raw) is not None:
+            return None
+        if key == "trusted_proxies":
+            return message("config.not_addresses")
+        return message("config.not_names")
     if key == "lang":
         value = raw.strip().lower() if isinstance(raw, str) else raw
         if value not in LANGUAGES:
@@ -516,9 +596,9 @@ def resolve(key: str) -> Setting:
     if key in PATH_KEYS:
         value = Path(found.value).expanduser()
     elif key in INT_KEYS:
-        value = _number(found.value)
+        value = _number(key, found.value)
     elif key in LIST_KEYS:
-        value = _addresses(found.value)
+        value = _list(key, found.value)
     elif key == "lang":
         value = found.value.strip().lower()
     else:
@@ -547,12 +627,12 @@ def state_dir() -> Path:
 
 
 def limit(key: str) -> int:
-    """Return a limit of ``kartograf server`` (``plan_limit``, ...; ``INT_KEYS``).
+    """Return a whole number of ``kartograf server`` (``port``, ``plan_limit``, ...).
 
     Raises
     ------
     KeyError
-        ``key`` is not a limit.
+        ``key`` is not one of ``INT_KEYS``.
     """
     if key not in INT_KEYS:
         raise KeyError(key)
@@ -566,6 +646,104 @@ def trusted_proxies() -> tuple[str, ...]:
     value = resolve("trusted_proxies").value
     assert isinstance(value, tuple)  # LIST_KEYS resolve to tuples
     return value
+
+
+def served_hosts() -> tuple[str, ...]:
+    """Return what ``kartograf server`` answers to beside this computer's own names.
+
+    The addresses of ``[nogat] gui`` that name a host (another may be a path of the
+    same origin) and the entries of ``allowed_hosts``, as Tuga's layer takes them.
+    """
+    table = config_file().sections.get(APP, {}).get("gui")
+    addresses = table.values() if isinstance(table, Mapping) else ()
+    named = [a for a in addresses if isinstance(a, str) and _names_a_host(a)]
+    allowed = resolve("allowed_hosts").value
+    assert isinstance(allowed, tuple)  # LIST_KEYS resolve to tuples
+    return (*named, *(host for host in allowed if host))
+
+
+def _names_a_host(address: str) -> bool:
+    """Say whether an address of a page has a host (``https://gamma.example/``)."""
+    try:
+        return bool(urlsplit(address.strip()).hostname)
+    except ValueError:
+        return False
+
+
+@contextlib.contextmanager
+def tuga_errors() -> Iterator[None]:
+    """Raise an error of Tuga's settings and key files as ``ConfigError``.
+
+    Its ``reason`` is kept; no message of Tuga holds a key.
+    """
+    from tuga import TugaError
+
+    try:
+        yield
+    except TugaError as error:
+        path = error.details.get("path")
+        raise ConfigError(
+            message("config.server_unusable", error=error.message),
+            option=error.details.get("variable"),
+            path=None if path is None else Path(str(path)),
+            value=error.details.get("value"),
+            reason=str(error.details["reason"]),
+            hint=message("config.key_file_hint")
+            if "value" not in error.details
+            else None,
+        ) from error
+
+
+def _keys_dir() -> Path:
+    """Return the directory of ``keys/``: ``NOGAT_CONFIG`` does not move it."""
+    return Path(platformdirs.user_config_path(APP))
+
+
+def client_keys() -> "ClientKeys | None":
+    """Return the keys of the clients of ``kartograf server`` (AGI-6.13).
+
+    The file is ``<config>/nogat/keys/kartograf-front.key``, else the one that
+    ``KARTOGRAF_FRONT_KEY_FILE`` names: a line per key, the client's name, a space and
+    64 hexadecimal digits. ``None`` without a file: the server then asks for no key.
+
+    Raises
+    ------
+    ConfigError
+        ``KARTOGRAF_FRONT_KEY`` is set (``credential_in_environment``), the variable of
+        the file is blank or the file cannot be used. No message holds a key.
+    """
+    import tuga
+
+    with tuga_errors():
+        return tuga.client_keys(TOOL, directory=_keys_dir())
+
+
+def credential_source(name: str) -> "CredentialSource":
+    """Return the file of a credential of ``CREDENTIALS``, without reading it.
+
+    Raises
+    ------
+    ConfigError
+        The variable ``name`` is set (``credential_in_environment``) or
+        ``<name>_FILE`` is blank (``key_file_unnamed``).
+    """
+    import tuga
+
+    with tuga_errors():
+        return tuga.credential_source(
+            TOOL, CREDENTIALS[name], variable=name, directory=_keys_dir()
+        )
+
+
+def _credential(name: str) -> Credential:
+    """Return where a credential of ``CREDENTIALS`` comes from (DEV-18.6)."""
+    found = credential_source(name)
+    return Credential(
+        "missing" if found.source is None else "present",
+        found.files,
+        found.source,
+        found.hidden is not None,
+    )
 
 
 def store_root() -> StoreRoot:
@@ -731,14 +909,20 @@ def get_config() -> Config:
     The command-line options of a call apply to that call only and are not
     part of the report: it shows what the environment and ``nogat.toml`` give.
     A settings file that cannot be used is reported (``config_file.error``)
-    instead of raised, so the report can be used to repair it.
+    instead of raised, so the report can be used to repair it. A credential in the
+    environment that belongs in a key file is raised (DEV-13.1).
 
     Returns
     -------
     Config
         The document ``kartograf-config/1``: ``config_file``, ``keys``,
-        ``credentials`` (``present`` or ``missing``, never the value) and
+        ``credentials`` (where each comes from, never the value) and
         ``store`` (the root with its source, existence and size).
+
+    Raises
+    ------
+    ConfigError
+        A variable that would hold a credential is set, or its ``_FILE`` is blank.
 
     Examples
     --------
@@ -751,9 +935,14 @@ def get_config() -> Config:
     file = config_file()
     keys = {key: resolve(key) for key in KEYS}
     ignored = tuple(
-        IgnoredKey(key, "credential" if key.upper() in CREDENTIALS else "unknown")
+        IgnoredKey(
+            key,
+            "credential"
+            if {key.upper(), f"{PREFIX}{key.upper()}"} & {*CREDENTIALS}
+            else "unknown",
+        )
         for key in file.sections.get(TOOL, {})
-        if key not in KEYS or key.upper() in CREDENTIALS
+        if key not in KEYS
     )
     root = keys["root"]
     path = Path(str(root.value))
@@ -764,10 +953,7 @@ def get_config() -> Config:
             file.path, file.source, file.exists, file.error, ignored
         ),
         keys=keys,
-        credentials={
-            name: "present" if os.environ.get(name) else "missing"
-            for name in CREDENTIALS
-        },
+        credentials={name: _credential(name) for name in CREDENTIALS},
         store=StoreInfo(
             root=path,
             source=root.source,
