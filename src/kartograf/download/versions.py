@@ -421,6 +421,20 @@ def same_http_signal(
     return None
 
 
+def _link_over(source: Path, target: Path) -> None:
+    """Put a hardlink of ``source`` in place of the damaged file ``target``.
+
+    In one step: another process that repairs the same version meets either file,
+    never none.
+    """
+    tmp = target.with_name(f".{target.name}.{secrets.token_hex(4)}.tmp")
+    os.link(source, tmp)
+    try:
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)  # a rename onto the same file leaves it
+
+
 def commit_version(
     staged: Path,
     versions_root: Path,
@@ -539,7 +553,7 @@ def commit_version(
         if damaged and target.is_file():
             stored = file_digest(target)[0]
             if not stored.startswith(digest.sha256[:8]):
-                target.unlink()
+                _link_over(source, target)
         os.link(source, target)
         created = True
     except FileExistsError:
