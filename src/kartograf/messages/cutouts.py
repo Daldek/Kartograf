@@ -57,6 +57,20 @@ MESSAGES = {
         "zapytań WCS GUGiK pobieranych po kolei - {wcs_time_text} "
         "({wcs_request_seconds}-{wcs_request_seconds_2} s na zapytanie wg pomiaru)",
     ),
+    "coarser_grid": Text(
+        "{share:.0f} % of the cutout repeats a grid of {cell:g} m: the service gives "
+        "its newest edition, and there it is no finer. `elevation availability` lists "
+        "the editions; a finer one comes in sheets (`--sheet-system 1992`)",
+        "{share:.0f} % wycinka powtarza siatkę {cell:g} m: usługa daje najnowsze "
+        "wydanie, a tam nie jest ono gęstsze. Wydania wylicza `elevation "
+        "availability`; gęstsze jest w arkuszach (`--sheet-system 1992`)",
+    ),
+    "gap_zeros": Text(
+        "{cells} cells of 0 m stand beside ground over 10 m: a gap of the service "
+        "between two editions, not a height. Fill them before you compute a flow",
+        "{cells} komórek 0 m sąsiaduje z terenem powyżej 10 m: to luka usługi między "
+        "dwoma wydaniami, a nie wysokość. Wypełnij je, zanim policzysz spływ",
+    ),
     "part_progress": Text("part of the cutout", "część wycinka"),
     "parts_kept": Text(
         "{kept} of {total} parts of the cutout came and are kept for 24 hours: run the "

@@ -65,6 +65,8 @@ from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.messages import message
 from kartograf.notices import (
     ALL_NODATA,
+    CUTOUT_COARSER,
+    CUTOUT_GAP_ZEROS,
     CUTOUT_PARTS,
     CUTOUT_SIZE,
     Notice,
@@ -86,6 +88,10 @@ logger = logging.getLogger(__name__)
 
 # nodata of GUGiK WCS elevation
 PL_NODATA = -9999.0
+# The cell of GUGiK's coarser NMT, which its WCS repeats on the 1 m grid, and the
+# share of a cutout from which that is told.
+COARSER_CELL_M = 5
+COARSER_SHARE = 0.01
 # PL WCS cutouts have exactly one admissible resolution: 1 m.
 PIXEL_SIZE = 1.0
 # target CRS with a pinned EPSG:2180 -> target operation (KNOWN_PATHS, ADR-027)
@@ -594,6 +600,26 @@ def _cutout_result(
     )
 
 
+def _check_heights(path: Path, zero_pixels: int, sink: NoticeSink | None) -> None:
+    """Tell of a coarser grid and of gaps at 0 m in the heights GUGiK's WCS gave.
+
+    The service answers with the newest edition of each place on the grid asked for, in
+    squares of equal cells where that edition is the 5 m one.
+    """
+    if sink is None:
+        return
+    from kartograf.transport.mosaic import coarse_share, sunk_zeros
+
+    share = coarse_share(path, PL_NODATA, COARSER_CELL_M)  # the source has 1 m cells
+    if share >= COARSER_SHARE:
+        text = message("cutouts.coarser_grid", share=share * 100, cell=COARSER_CELL_M)
+        sink.emit("warning", CUTOUT_COARSER, text)
+    sunk = sunk_zeros(path) if zero_pixels else 0
+    if sunk:
+        text = message("cutouts.gap_zeros", cells=sunk)
+        sink.emit("warning", CUTOUT_GAP_ZEROS, text)
+
+
 def _run_pl_wcs_cutout(
     cutout: PlCutout,
     *,
@@ -698,6 +724,7 @@ def _run_pl_wcs_cutout(
                     on_part=on_part,
                 )
             masked_pixels, zero_pixels = mask.apply(work, PL_NODATA)
+            _check_heights(work, zero_pixels, sink)
             from kartograf.transform.raster import warp_to_grid, with_heights
 
             if cutout.pinned is None:
@@ -803,7 +830,8 @@ def download_pl_cutout(
         ``file`` — standard link and version status; ``masked_pixels`` and
         ``zero_pixels`` — land mask counts; ``all_nodata`` — no valid pixel
         (WCS without data on land); ``notices`` — ``CUTOUT_SIZE`` (before
-        the first WCS request), ``CUTOUT_PARTS`` and ``ALL_NODATA``.
+        the first WCS request), ``CUTOUT_PARTS``, ``CUTOUT_COARSER``,
+        ``CUTOUT_GAP_ZEROS`` and ``ALL_NODATA``.
 
     Raises
     ------

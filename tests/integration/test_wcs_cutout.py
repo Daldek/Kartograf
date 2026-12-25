@@ -25,7 +25,14 @@ from kartograf.download.cutout import (
 from kartograf.download.plan import UpdatePlan
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.marker import prepare_store
-from kartograf.notices import ALL_NODATA, CUTOUT_PARTS, CUTOUT_SIZE, Notice
+from kartograf.notices import (
+    ALL_NODATA,
+    CUTOUT_COARSER,
+    CUTOUT_GAP_ZEROS,
+    CUTOUT_PARTS,
+    CUTOUT_SIZE,
+    Notice,
+)
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.prg import LandMask
@@ -735,6 +742,35 @@ def test_cutout_size_notice_absent_for_one_small_chunk(tmp_path):
         result = download_pl_cutout(bbox=BBOX, root=tmp_path, cache=False, **ARGS)
     assert result.file.status == "new"
     assert result.notices == ()
+
+
+def _notices_of(heights, root):
+    with _factory(_synthetic_session(heights)), patch(MASK, return_value=ALL_LAND):
+        result = download_pl_cutout(bbox=BBOX, root=root, cache=False, **ARGS)
+    return {n.code: n.message for n in result.notices}
+
+
+def test_a_coarser_grid_and_a_gap_at_zero_are_told(tmp_path):
+    def two_editions(xs, ys):
+        """5 m squares, two columns of 0 and then 1 m heights, from west to east."""
+        squares = 200 + (xs - 2.5) // 5 % 100 + (ys - 2.5) // 5 % 100 / 100
+        fine = 200 + (xs - 567580) / 7 + (ys - 243664) / 9
+        gap = (xs > 567597.5) & (xs < 567599.5)
+        return np.where(gap, 0.0, np.where(xs < 567598, squares, fine))
+
+    told = _notices_of(two_editions, tmp_path / "a")
+    assert set(told) == {CUTOUT_COARSER, CUTOUT_GAP_ZEROS}
+    assert "a grid of 5 m" in told[CUTOUT_COARSER]
+    rows = round(BBOX.max_y + 0.4 - 243664.5)
+    assert told[CUTOUT_GAP_ZEROS].startswith(f"{2 * rows} cells of 0 m")
+
+    def lowland(xs, ys):
+        """1 m heights with a lake of one height and a polder at 0 m."""
+        ground = 1 + (xs - 567580) / 7 + (ys - 243664) / 9
+        polder = np.where(ys < 243670, 0.0, ground)
+        return np.where(xs < 567588, 1.2, polder)
+
+    assert _notices_of(lowland, tmp_path / "b") == {}
 
 
 def _breaking_session(broken_at: int | None) -> Mock:

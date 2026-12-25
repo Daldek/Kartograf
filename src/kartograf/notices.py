@@ -32,6 +32,10 @@ CUTOUT_SIZE = "cutout_size"
 # Parts of a PL cutout that came before a failure: kept for its next run, or taken by
 # it.
 CUTOUT_PARTS = "cutout_parts"
+# Heights of a PL cutout that are not what was asked for: GUGiK's WCS repeated a
+# coarser grid, or left a gap between two of its editions at 0 m.
+CUTOUT_COARSER = "cutout_coarser"
+CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
 ALL_NODATA = "all_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
 CORINE_PREVIEW = "corine_preview"
