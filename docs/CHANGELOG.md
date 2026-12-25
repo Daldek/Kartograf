@@ -195,6 +195,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
+  reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
+  `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
+- `store overview` and `store list` of a store that does not exist answer `not_found`, reason `path_missing`, exit
+  code 3, with what to check; it was `io_error`, exit code 9, with the system's text. In Python `NotFoundError`, no
+  longer an `OSError`; a root that exists and cannot be read stays `io_error`.
+- `kartograf --help` names `kartograf server` and `kartograf mcp`.
 - The error of an area over 100 files or 10 GB names `--check --json > plan.json`; it advised `--check --plan FILE`,
   which is deprecated. The help of `--lang` says what stays English (the JSON documents), and that of
   `gui serve --browser, --no-browser` which of the two opens the page.

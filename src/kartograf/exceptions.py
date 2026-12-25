@@ -407,7 +407,8 @@ class YearRangeError(DownloadError):
     ----------
     sheets : dict[str, tuple[int, ...]]
         Sheet code (LAZ: tile sheet code) -> every year the source has for it
-        (ascending); only the conflicting sheets.
+        (ascending); only the conflicting sheets. Empty when the whole LAZ service
+        has no such year: the message lists the years it has.
     min_year, max_year : int or None
         The requested range (closed; ``None`` = open side).
     hints : tuple[str, ...]
@@ -769,7 +770,7 @@ class NotFoundError(KartografError):
     """
     What a request names does not exist (ERR registry ``not_found``).
 
-    A file given to a call (``path_missing``: a geometry, a plan, a file of the store)
+    A file given to a call, or the store it reads (``path_missing``: a geometry, a plan)
     or, of ``kartograf server``, a route (``unknown_route``).
 
     Attributes
