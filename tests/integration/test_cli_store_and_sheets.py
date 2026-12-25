@@ -156,11 +156,13 @@ def test_the_sidecar_command_requires_the_path(capsys):
     assert (code, error_document(err)["details"]["option"]) == (2, "data_file")
 
 
-def test_a_missing_store_is_an_io_error(capsys, tmp_path):
+def test_a_missing_store_is_not_found(capsys, tmp_path):
     code, out, err = run(capsys, "store", "overview", "--root", str(tmp_path / "none"))
 
-    assert (code, out) == (9, "")
-    assert error_document(err)["code"] == "io_error"
+    assert (code, out) == (3, "")
+    report = error_document(err)
+    assert report["code"] == "not_found"
+    assert report["details"]["reason"] == "path_missing"
 
 
 def test_store_sidecar_prints_the_sidecar_of_a_file(capsys, store):
