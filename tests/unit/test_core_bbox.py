@@ -112,18 +112,27 @@ class TestTransformBBoxDuck:
 class TestDatumShift:
     """A datum shift is made or refused, never skipped."""
 
-    def test_krovak_outside_czechia_is_shifted(self):
-        """Near Warsaw PROJ's ballpark operation is 177 m from the Czech one.
-
-        The real operation it takes instead has an accuracy of 7 m and is 15 m from
-        the Czech one, which is far from its own area here.
-        """
-        area = BBox(-225000.0, -880000.0, -224000.0, -879000.0, "EPSG:5514")
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [(-225000.0, -880000.0), (-240000.0, -970000.0), (-300000.0, -1230000.0)],
+        ids=["warsaw", "south-of-warsaw", "slovakia"],
+    )
+    def test_krovak_goes_by_the_czech_operation(self, x, y):
+        """PROJ's own choice was 177 m, 13 m and 143 m from it at these places."""
+        area = BBox(x, y, x + 1000.0, y + 1000.0, "EPSG:5514")
 
         found = transform_bbox(area, "EPSG:2180")
 
-        czech = bbox_to_crs(area, "EPSG:2180")
-        assert found[:4] == pytest.approx(czech[:4], abs=20.0)
+        assert found[:4] == pytest.approx(bbox_to_crs(area, "EPSG:2180")[:4], abs=0.01)
+
+    def test_krovak_to_a_zone_without_the_czech_operation(self):
+        """PROJ offers none for zone 7: its own, 15 m away here, and no error."""
+        point = BBox(-225000.0, -880000.0, -225000.0, -880000.0, "EPSG:5514")
+
+        found = transform_bbox(point, "EPSG:2178")
+
+        through_2180 = transform_bbox(bbox_to_crs(point, "EPSG:2180"), "EPSG:2178")
+        assert found[:2] == pytest.approx(through_2180[:2], abs=20.0)
 
     def test_unknown_datum_is_refused(self):
         wkt = (
