@@ -1607,6 +1607,7 @@ def _request_area(hsg_path: Path) -> "BBox | None":
 
     from kartograf.core.bbox import BBox
     from kartograf.core.sheet_parser import SheetParser
+    from kartograf.stored_names import in_old_names
 
     try:
         meta = json.loads(
@@ -1614,7 +1615,7 @@ def _request_area(hsg_path: Path) -> "BBox | None":
         )
     except (OSError, ValueError):
         return None
-    request = meta.get("request") if isinstance(meta, dict) else None
+    request = in_old_names(meta).get("request") if isinstance(meta, dict) else None
     if not isinstance(request, dict):
         return None
     if request.get("bbox") and request.get("bbox_crs"):
