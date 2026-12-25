@@ -183,8 +183,7 @@
         "max_y",
         "footprint",
         "date",
-        "full_sheet",
-        "survey_work_id"
+        "full_sheet"
       ],
       "properties": {
         "sheet": {

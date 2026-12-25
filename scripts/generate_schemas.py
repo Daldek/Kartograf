@@ -272,6 +272,7 @@ def _tile(schema: _Schema, cls: type) -> dict[str, Any]:
     document = schema.object(cls)
     for key in ("min_x", "min_y", "max_x", "max_y"):
         document["properties"][key]["type"] = _NUMBER_OR_NULL["type"]
+    document["required"].remove("survey_work_id")  # added: see `_ENCODED`
     return document
 
 
@@ -280,10 +281,14 @@ _ENCODED = {
     "LazTile": _tile,
     "Notice": _notice,
     "ResultItem": _optional("code", "reason", "message"),
-    # Added to `kartograf-store-overview/1`: a document of an older release lacks it.
+    # Added to a document of the same number: that of an older release lacks it.
     "SegmentInfo": _optional("name_pl"),
+    "StoreEntry": _optional("current"),
     "UnitFile": _unit_file,
 }
+
+_ADDED = {"kartograf-store-overview/1": ("replica", "notices")}
+"""The keys of a document that one of an older release lacks."""
 
 
 # --- the documents --------------------------------------------------------------------
@@ -333,7 +338,7 @@ def _document(
     return {
         **_head(schema, _summary(classes[0])),
         "type": "object",
-        "required": list(properties),
+        "required": [key for key in properties if key not in _ADDED.get(schema, ())],
         "properties": properties,
         **({"$defs": dict(sorted(writer.defs.items()))} if writer.defs else {}),
     }

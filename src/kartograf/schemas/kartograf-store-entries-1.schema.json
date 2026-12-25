@@ -278,8 +278,7 @@
         "sha8",
         "sidecar",
         "problem",
-        "skipped",
-        "current"
+        "skipped"
       ],
       "properties": {
         "kind": {

@@ -97,3 +97,29 @@ def test_the_schema_takes_a_sidecar_of_an_older_version(request_):
     }
 
     Draft202012Validator(_schema("kartograf-meta-1")).validate(old)
+
+
+def test_a_document_of_an_older_release_fits_the_schema_of_its_number():
+    """Kartograf 0.15 wrote these without the keys added since (DAT-6.1)."""
+    segment = {
+        "segment": "nmt/pl_1992_1m_evrf2007",
+        "product": "nmt",
+        "country": "PL",
+        "dataset_key": "pl.gugik.nmt_1m",
+        "name": "Digital Terrain Model 1 m (ASC grid)",
+        "known": True,
+    }
+    overview = {
+        "schema": "kartograf-store-overview/1",
+        "root": "/data",
+        "segments": [segment],
+    }
+
+    Draft202012Validator(_schema("kartograf-store-overview-1")).validate(overview)
+    added = {
+        ("kartograf-download-1", "LazTile"): "survey_work_id",
+        ("kartograf-store-entries-1", "StoreEntry"): "current",
+    }
+    for (name, kind), key in added.items():
+        found = _schema(name)["$defs"][kind]
+        assert key in found["properties"] and key not in found["required"]
