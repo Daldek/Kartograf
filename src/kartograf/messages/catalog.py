@@ -79,11 +79,11 @@ MESSAGES = {
     "workers_description": Text("Parallel transfers.", "Liczba równoległych pobrań"),
     "lang_description": Text(
         "Language of the text for people: pl or en (default: KARTOGRAF_LANG, then "
-        "nogat.toml, then pl). The --json document, the error line and every notice "
-        "of the library stay English.",
+        "nogat.toml, then pl). The --json document and the JSON document of an error "
+        "are always English.",
         "Język tekstu dla człowieka: pl albo en (domyślnie KARTOGRAF_LANG, potem "
-        "nogat.toml, potem pl); dokument --json, linia błędu i komunikaty biblioteki "
-        "zostają po angielsku",
+        "nogat.toml, potem pl); dokument --json i dokument JSON błędu są zawsze po "
+        "angielsku",
     ),
     "section_selection": Text("Product and area", "Produkt i obszar"),
     "section_product": Text("Product parameters", "Parametry produktu"),

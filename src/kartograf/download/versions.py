@@ -515,9 +515,11 @@ def commit_version(
     vdir = root / f"{version.label}_{digest.sha256[:8]}"
     target = vdir / name
     created = False
+    # data without a sidecar may be of another writer: its bytes are never replaced.
+    # Asked before the sidecar is read: that writer may publish it in between.
+    described = _sidecar(target).exists()
     held = read_version(vdir, name)
-    # data without a sidecar may be of another writer: its bytes are never replaced
-    damaged = (held is None or not held.whole) and _sidecar(target).exists()
+    damaged = described and (held is None or not held.whole)
     try:
         ensure_dir(vdir)
         if damaged and target.is_file():

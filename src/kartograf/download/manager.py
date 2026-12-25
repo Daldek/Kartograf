@@ -7,7 +7,6 @@ single sheets and entire hierarchies of map sheets.
 Supports parallel downloads via ThreadPoolExecutor when workers > 1.
 """
 
-import concurrent.futures
 import copy
 import logging
 import os
@@ -20,6 +19,7 @@ from typing import Any, Final, Literal, Protocol, cast
 
 import requests
 
+from kartograf.bounds import carried
 from kartograf.config import resolve_root
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.arguments import require_bool, require_workers
@@ -866,11 +866,11 @@ class DownloadManager:
             return sheet, selected, years, partial, None
 
         pool = self._workers if workers is None else workers
-        if len(sheets) > 1 and pool > 1:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=pool) as executor:
-                rows = list(executor.map(classify, sheets))
-        else:
-            rows = [classify(g) for g in sheets]
+        with self._provider.asked_together(sheets):
+            if len(sheets) > 1 and pool > 1:
+                rows = run_parallel(carried(classify), sheets, workers=pool)
+            else:
+                rows = [classify(g) for g in sheets]
 
         selected: dict[str, tuple[SkorowidzRecord, ...]] = {}
         available: dict[str, tuple[int, ...]] = {}
@@ -1254,10 +1254,10 @@ class DownloadManager:
                 record_errors=tuple(errors),
             )
 
-        if len(leaves) > 1 and self._workers > 1:
-            with concurrent.futures.ThreadPoolExecutor(self._workers) as executor:
-                return list(executor.map(inspect, leaves))
-        return [inspect(sheet) for sheet in leaves]
+        with self._provider.asked_together(leaves):
+            if len(leaves) > 1 and self._workers > 1:
+                return run_parallel(carried(inspect), leaves, workers=self._workers)
+            return [inspect(sheet) for sheet in leaves]
 
     @plans
     def check_sheets(

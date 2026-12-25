@@ -973,6 +973,14 @@ class TestWALVerification:
         assert result[0] == "wal"
         cache.close()
 
+    def test_a_commit_does_not_wait_for_the_disk(self, cache_path):
+        """A plan commits once a sheet: 90 synced commits took 31 s on a hard disk."""
+        cache = MetadataCache(db_path=cache_path)
+        cache.set_teryt(1.0, 2.0, "1465")
+        (level,) = cache._conn.execute("PRAGMA synchronous").fetchone()
+        assert level == 1  # NORMAL: in WAL mode only a checkpoint syncs
+        cache.close()
+
     def test_wal_failure_logs_warning(self, cache_path, caplog):
         """Test that a warning is logged when WAL mode fails."""
         real_conn = sqlite3.connect(str(cache_path), check_same_thread=False)

@@ -297,6 +297,11 @@ class MetadataCache:
             if result is None or result[0].lower() != "wal":
                 actual = result[0] if result else "unknown"
                 logger.warning(f"Failed to enable WAL journal mode, got: {actual}")
+            else:
+                # A plan commits once a sheet and FULL syncs the disk each time (0.3 s
+                # on a busy hard disk). In WAL mode NORMAL keeps the file whole; a
+                # power cut may lose the last entries, which are asked for again.
+                conn.execute("PRAGMA synchronous=NORMAL")
             self._create_tables(conn)
         except BaseException:
             conn.close()
