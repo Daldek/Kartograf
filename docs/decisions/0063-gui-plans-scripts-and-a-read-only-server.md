@@ -264,3 +264,18 @@ page's own path, not the request's, keeps a mount prefix (Latarnik's) from doubl
 never used. Other files are still served by `_WebFiles`. The image is Nogat's `design/social/kartograf/og-image.png`
 at `develop` `843f8dc`, listed in `nogat.json` with `from`, its own `commit` and `sha256`; the record's `commit`
 stays `18a9f81`, the one the copy of `tokens.css` names.
+
+**Amendment 2 (2026-12-24, decisions 7 and 8: Nogat ECO-120, AGI-6.8, AGI-6.9, AGI-6.13, DEV-13.1):** The server takes
+[Tuga](https://github.com/Daldek/Tuga)'s layer for what every server of the ecosystem does alike, in place of its own
+code: the hosts it answers for, writes of other sites, the type of a body, the trusted proxy, the request limit,
+`/health` and `nogat-server/1`, whose `api` is now `{"1": "../v1"}`, relative to the document. `tuga` is a dependency
+of the package, not of the extra `server`, since `config show` names the places of a key too; it imports the standard
+library only. With a file of its clients' keys (`keys/kartograf-front.key`, else the file `KARTOGRAF_FRONT_KEY_FILE`
+names) every request but `/health` needs a key, each key is one client of the limits of decision 8, no address is
+read, and the run of a data command, which decision 7 refuses to everybody as `writes_disabled`, is
+`public_read_only`. Without the file nobody can open a run either: Kartograf has no run key. The turns of one client
+(`client_calls`, 2) are a setting, since a front is one client for all its visitors. `kartograf gui serve` limits its
+API and its HTML pages itself (decision 9), not in the layer, which would count every file of a page.
+
+A key or a key file that cannot be used is a `ConfigError` with the reason Tuga gives, `validation_error` (exit code
+2) for all, as an unreadable `nogat.toml` is (ADR-050), where Tuga has `io_error` and `data_error` for some.

@@ -184,6 +184,14 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "new layout reads it",
     ),
     ErrorCodeSpec(
+        "NoTrueAreaError",
+        "data_error",
+        "no_true_area",
+        7,
+        "the cells of an HSG raster have no true area: no CRS, one that is not of "
+        "the Earth, or a raster beyond the domain of its projection (details.path)",
+    ),
+    ErrorCodeSpec(
         "ConflictError",
         "conflict",
         None,
@@ -199,7 +207,7 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         6,
         "an optional extra is not installed (kartograf[mcp] for the MCP server); "
-        'the hint names the install command (uv add "kartograf[mcp]")',
+        "the hint is the install command, with the release tag of this version",
     ),
     ErrorCodeSpec(
         "ForbiddenError",
@@ -208,9 +216,11 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         12,
         "the MCP server refuses the call: a path outside its allowed directories "
         "(--allow-dir), or a write on a server that does not write (--allow-writes); "
-        "kartograf server refuses the run of a data command (writes_disabled), an "
-        "option with a path_role (path_option) and a command it does not serve "
-        "(not_served)",
+        "kartograf server refuses the run of a data command (writes_disabled, or "
+        "public_read_only to a client with a key), an option with a path_role "
+        "(path_option), a command it does not serve (not_served), an option that "
+        "asks a source again (force_option), a request under a name that is not its "
+        "own (invalid_host) and a POST of another site's page (cross_site)",
     ),
     ErrorCodeSpec(
         "NotFoundError",

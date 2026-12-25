@@ -54,9 +54,13 @@ def _settings(tmp_path: Path, *, request_limit: int = 300) -> ServerSettings:
         plan_limit=20,
         plan_window=600,
         plan_max_units=500,
+        plan_max_requests=2000,
+        search_max_sheets=25_000,
         request_limit=request_limit,
         request_window=60,
+        client_calls=2,
         trusted_proxies=("127.0.0.1",),
+        hosts=("testserver",),
         cache_path=tmp_path / "metadata.db",
         log_dir=tmp_path / "logs",
         stats_path=tmp_path / "stats.jsonl",
@@ -113,7 +117,7 @@ def test_gui_app_without_operator_serves_no_regulamin(tmp_path):
     ]
     assert (settings["apps"], settings["terms"]) == ({}, None)
     assert terms.status_code == 404
-    assert service["gui"] == "/"
+    assert service["gui"] == "../../"
     assert "terms" not in service
 
 
@@ -328,6 +332,25 @@ def test_gui_site_refuses_basemaps_of_nogat_toml_that_are_no_list(nogat_toml):
         GuiSite.from_config()
 
     assert raised.value.option == "[nogat] basemaps"
+
+
+def test_serve_gui_warns_of_a_key_file_no_browser_can_answer(
+    nogat_toml, user_environment, monkeypatch, caplog
+):
+    nogat_toml("")
+    monkeypatch.setattr(kartograf.gui, "run_app", lambda *_, **__: "http://localhost/")
+    serve_gui(no_browser=True)
+    without = list(caplog.messages)
+    file = user_environment / "config" / "keys" / "kartograf-front.key"
+    file.parent.mkdir(parents=True)
+    file.write_text(f"latarnik {'1a' * 32}\n", encoding="utf-8")
+    file.chmod(0o600)
+
+    serve_gui(no_browser=True)
+
+    assert without == []
+    (warning,) = caplog.messages
+    assert "keys/kartograf-front.key" in warning and "401" in warning
 
 
 def test_serve_gui_serves_the_page_until_a_signal_stops_it(

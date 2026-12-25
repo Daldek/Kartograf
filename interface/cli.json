@@ -1509,11 +1509,6 @@
               "type": "boolean"
             },
             {
-              "name": "--version",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--version",
               "required": false,
@@ -2905,11 +2900,6 @@
               "name": "--upgrade",
               "required": false,
               "type": "boolean"
-            },
-            {
-              "name": "--version",
-              "required": false,
-              "type": "string"
             },
             {
               "default": null,

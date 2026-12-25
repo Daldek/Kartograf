@@ -2,10 +2,17 @@
 the download and check functions take their arguments by name."""
 
 import inspect
+import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 import kartograf
+import kartograf.testing
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # Modules of the data tracks (``check_source_grid`` is a mosaic helper, not a check
 # of a download).
@@ -173,3 +180,73 @@ def test_get_with_retry_any_ogc_url_with_params():
         timeout=5,
         params={"SERVICE": "WFS", "REQUEST": "GetCapabilities"},
     )
+
+
+def test_library_snapshot_names_testing_as_the_only_public_module():
+    """AGI-7.1: ``library.json`` lists the public modules, each with the names of its
+    ``__all__``; a consumer may import from no other submodule."""
+    library = json.loads((ROOT / "interface/library.json").read_text(encoding="utf-8"))
+
+    assert {
+        module["name"]: {export["name"] for export in module["exports"]}
+        for module in library["modules"]
+    } == {"kartograf.testing": set(kartograf.testing.__all__)}
+
+
+def test_import_of_the_top_level_does_not_load_the_test_helpers():
+    """The reason ``kartograf.testing`` is a module of its own (AGI-7.1, AGI-7.3)."""
+    loaded = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys, kartograf; print('kartograf.testing' in sys.modules)",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert loaded.stdout.strip() == "False"
+
+
+def test_sheet_index_answer_is_read_with_public_names_only():
+    """What a reader of the GUGiK sheet index needs: the query of a layer, its records,
+    their year, the label of their pixel and whether their sheet meets an area."""
+    from decimal import Decimal
+    from unittest.mock import Mock
+
+    sheet = "M-34-64-D-d-1-4"
+    fields = {
+        "url": f"https://example.org/1_{sheet}.tif",
+        "godlo": sheet,
+        "aktualnosc": "2024-05-06",
+        "aktualnoscRok": "2024",
+        "wielkoscPiksela": "0.25",
+        "ukladWspolrzednych": "PL-1992",
+    }
+    pushed = ", ".join(f"{key}:{json.dumps(value)}" for key, value in fields.items())
+    response = Mock(status_code=200, text=f"var a = []; a.push({{{pushed}}});")
+    session = Mock()
+    session.get.return_value = response
+
+    (record,) = kartograf.query_skorowidz_layer(
+        kartograf.SessionPerThread(session).get(),
+        kartograf.GugikOrtoProvider.WMS_INDEX_ENDPOINT,
+        "SkorowidzeOrtofotomapy2024",
+        query_bbox="0,0,20,20",
+        sheet=sheet,
+        timeout=5,
+    )
+
+    assert isinstance(record, kartograf.SkorowidzRecord)
+    assert (record.sheet, kartograf.record_year(record)) == (sheet, 2024)
+    assert kartograf.resolution_label(Decimal(str(record.resolution_m))) == "0.25m"
+    box = kartograf.SheetParser(sheet).get_bbox("EPSG:2180")
+    frame = kartograf.sheet_frame_2180(record.sheet)
+    for shift, meets in ((0, True), (10 * (box.max_x - box.min_x), False)):
+        area = (
+            (box.min_x + shift, box.min_y),
+            (box.max_x + shift, box.min_y),
+            (box.max_x + shift, box.max_y),
+            (box.min_x + shift, box.max_y),
+        )
+        assert kartograf.overlaps_area(frame, area) is meets

@@ -32,6 +32,7 @@ from kartograf import (
     download_data,
     run_command,
 )
+from kartograf._install import install_command
 from kartograf._output_schema import OUTPUT_SCHEMA
 from kartograf.cache.defaults import default_cache_path
 from kartograf.catalog.tools import ALWAYS_LOAD_KEY, DESCRIPTION_MAX, tool_specs
@@ -213,7 +214,7 @@ def test_main_without_mcp_reports_missing_dependency_and_exits_6():
     assert "Traceback" not in done.stderr
     document = document_of(done.stderr)
     assert (document["code"], document["exit_code"]) == ("missing_dependency", 6)
-    assert document["hint"] == 'uv add "kartograf[mcp]"'
+    assert document["hint"] == install_command("mcp")
     assert document["details"] == {"extra": "mcp"}
 
 

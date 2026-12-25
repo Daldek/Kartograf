@@ -51,6 +51,7 @@ SPEC_ERROR_TABLE = [
     ("InvalidLayoutError", "data_error", "invalid_layout", 7),
     ("ResolutionMismatchError", "data_error", "resolution_mismatch", 7),
     ("ReleaseLayoutError", "data_error", "release_layout", 7),
+    ("NoTrueAreaError", "data_error", "no_true_area", 7),
     ("ConflictError", "conflict", None, 4),
     ("MissingDependencyError", "missing_dependency", None, 6),
     ("ForbiddenError", "forbidden", None, 12),
@@ -288,7 +289,8 @@ def test_missing_dependency_error_names_the_install_command():
         "code": "missing_dependency",
         "title": "Missing optional dependency",
         "message": "the MCP server needs the mcp package",
-        "hint": 'uv add "kartograf[mcp]"',
+        "hint": 'uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git'
+        f'@v{kartograf.__version__}"',
         "details": {"extra": "mcp"},
         "exit_code": 6,
     }

@@ -122,6 +122,9 @@ class CommandResult[T: Document](Document):
         The notices of the run (the ones of ``result``).
     version : str
         The version of the package (``kartograf.__version__``).
+    computation_version : int or None
+        The version of the command's computation (CMP-2.9), where the catalog declares
+        one; the document has the key only then.
 
     ``to_dict()`` is the document the CLI ``--json`` prints and the MCP tools return;
     ``result`` is written with its own ``schema``. The key ``page`` of the schema is
@@ -148,6 +151,7 @@ class CommandResult[T: Document](Document):
     items: tuple[ResultItem, ...] = ()
     notices: tuple[Notice, ...] = ()
     version: str = field(default_factory=_package_version)
+    computation_version: int | None = None
 
     @property
     def exit_code(self) -> int:
@@ -156,7 +160,7 @@ class CommandResult[T: Document](Document):
 
     def to_dict(self) -> dict[str, object]:
         """Return the envelope as a JSON object; ``result`` keeps its ``schema``."""
-        return {
+        document: dict[str, object] = {
             "schema": self.SCHEMA,
             "tool": TOOL,
             "version": self.version,
@@ -167,6 +171,9 @@ class CommandResult[T: Document](Document):
             "items": encode(self.items),
             "notices": encode(self.notices),
         }
+        if self.computation_version is not None:
+            document["computation_version"] = self.computation_version
+        return document
 
 
 # --- the units of a document ---------------------------------------------------------
@@ -318,9 +325,20 @@ def wrap[T: Document](
     check : bool
         The run was a plan without effects.
     """
+    from kartograf.catalog.commands import declared_commands  # it imports the library
+
     outcome = outcome_of(document, command=command)
+    declaration = declared_commands().get(command)
     return CommandResult(
-        command, check, outcome.status, document, outcome.items, outcome.notices
+        command,
+        check,
+        outcome.status,
+        document,
+        outcome.items,
+        outcome.notices,
+        computation_version=(
+            None if declaration is None else declaration.computation_version
+        ),
     )
 
 

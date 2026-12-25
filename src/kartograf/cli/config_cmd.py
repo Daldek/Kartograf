@@ -11,8 +11,8 @@ import argparse
 
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized, yes_no
-from kartograf.config import Config, Setting, get_config
-from kartograf.messages import message
+from kartograf.config import Config, Credential, Setting, get_config
+from kartograf.messages import Message, message
 
 _SOURCE_TEXT = {
     "default": message("cli.source_default"),
@@ -46,6 +46,19 @@ def _state(report: Config) -> str:
     )
 
 
+def _credential(credential: Credential) -> Message:
+    """Return where a credential comes from, or where it is looked for."""
+    if credential.source is None:
+        return message("cli.credential_missing", files=", ".join(credential.files))
+    if credential.hidden:
+        return message(
+            "cli.credential_hides",
+            source=credential.source,
+            other=credential.files[1],
+        )
+    return message("cli.credential_set", source=credential.source)
+
+
 def render(report: Config) -> str:
     """Return the text of a report: file, settings, credentials and store."""
     file = report.config_file
@@ -75,13 +88,8 @@ def render(report: Config) -> str:
             )
         )
     lines.append(localized(message("cli.credentials_header")))
-    for name, state in report.credentials.items():
-        state_text = (
-            localized(message("cli.credential_set"))
-            if state == "present"
-            else localized(message("cli.missing"))
-        )
-        lines.append(f"  {name}: {state_text}")
+    for name, credential in report.credentials.items():
+        lines.append(f"  {name}: {localized(_credential(credential))}")
     store = report.store
     size = (
         localized(message("cli.store_no_directory"))

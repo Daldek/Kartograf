@@ -23,7 +23,7 @@ each relation is recorded on both sides.
 | ADR | Title | Date | Status |
 |---|---|---|---|
 | [ADR-001](#adr-001-flat-layout-instead-of-src-layout) | Flat layout instead of src layout | 2026-01-17 | Accepted |
-| [ADR-002](#adr-002-auth-proxy-for-isolating-clms-credentials) | Auth Proxy for isolating CLMS credentials | 2026-01-18 | Accepted |
+| [ADR-002](#adr-002-auth-proxy-for-isolating-clms-credentials) | Auth Proxy for isolating CLMS credentials | 2026-01-18 | Accepted; amendment 1: the credentials from a key file, the logs of a server |
 | [ADR-003](#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths) | OpenData (ASC) vs WCS (GeoTIFF) — separating the NMT download paths | 2026-01-18 | Accepted — partly superseded by [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (bbox = WCS GeoTIFF; erratum 1) and [ADR-036](#adr-036-versioned-store) (`DownloadManager.download_bbox` removed; erratum 2) |
 | [ADR-004](#adr-004-evrf2007-as-the-default-vertical-crs) | EVRF2007 as the default vertical CRS | 2026-01-21 | Superseded in 0.8.0 — erratum 1 (vertical CRS required, no default value) |
 | [ADR-005](#adr-005-nmt-directory-structure-split-by-resolution) | NMT directory structure split by resolution | 2026-01-21 | Accepted — partly superseded by [ADR-013](#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m), and then [ADR-026](#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) (implementation of the directory layout; erratum 1) |
@@ -46,7 +46,7 @@ each relation is recorded on both sides.
 | [ADR-022](#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0) | Multi-country source architecture — descriptors, registries, sidecar, strict transformation policy (stage 0) | 2026-08-10 | Accepted — amended by [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (formal engine interface: `CuzkClient`, (a)) and [ADR-031](#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (English sidecar key names) |
 | [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) | CUZK engine, CZ CRS policy and EVRF2007→5621 (stage 1) | 2026-08-11 | Accepted — partly superseded by [ADR-024](#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) (TM33 download mechanism in (c), Additional findings item 1) and [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) (`--target-crs` for CZ only; Additional findings item 6) and [ADR-038](#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system) (a CZ area is always a cutout; now `--cutout`); amended by [ADR-029](#adr-029-choosing-laz-tiles-by-area-coverage-and-downloading-laz-in-the-library) ((f).1 covers LAZ) and [ADR-034](#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) (CUZK chunking in `transport/chunks.py`); amends [ADR-022](#adr-022-multi-country-source-architecture--descriptors-registries-sidecar-strict-transformation-policy-stage-0); erratum 2: `--country` required with an area, values per country (0.8.0) |
 | [ADR-024](#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) | Reprojection of CZ content only locally (no `imageSR` != native) | 2026-08-11 | Accepted — amended by [ADR-034](#adr-034-common-mechanism-for-area-queries-chunks-on-the-source-grid) (common chunk planning with an NW anchor); supersedes part of [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (TM33 download mechanism in (c), Additional findings item 1) |
-| [ADR-025](#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) | Texture -> HSG mapping and the canonical USDA triangle (0.7.0 audit) | 2026-08-22 | Accepted — amended by its erratum 1 (clay = 20 % and 27 % belong to sandy clay loam and clay loam, as worded in the Soil Survey Manual 2017) |
+| [ADR-025](#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) | Texture -> HSG mapping and the canonical USDA triangle (0.7.0 audit) | 2026-08-22 | Accepted — amended by its erratum 1 (clay = 20 % and 27 % belong to sandy clay loam and clay loam, as worded in the Soil Survey Manual 2017) and erratum 3 (loam, silt loam and silt are group C) |
 | [ADR-026](#adr-026-data-layout-per-product--segments-and-templates-in-descriptors) | data/ layout per product — segments and templates in descriptors | 2026-08-28 | Accepted — amended by [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (files in `<segment>/kampanie/`, standard path = hard link or copy; erratum 2), [ADR-036](#adr-036-versioned-store) (`<segment>/versions/`; erratum 3) and [ADR-044](#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) (D7: naming convention for `data/` keys and directories); supersedes [ADR-013](#adr-013-renaming-storage-subdirectories-from-1m5m-to-nmt_1mnmt_5m) and the implementation of the layout from [ADR-005](#adr-005-nmt-directory-structure-split-by-resolution), amends [ADR-017](#adr-017-pl-2000-sheet-naming--composition-pattern-with-auto-detection) (closes the deferral) |
 | [ADR-027](#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) | --target-crs for PL — merged bbox cutout (mosaic + pinned warp) | 2026-08-28 | Accepted — partly superseded by [ADR-035](#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) (cutout source in the CLI and `download_pl_cutout`; sheet API removed in 0.8.0, erratum 2 of ADR-035) and [ADR-038](#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system) (the name `--target-crs`, enabling a cutout with a CRS flag); amended by [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (deprecated sheet path only); supersedes part of [ADR-023](#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) (`--target-crs` for CZ only) and [ADR-003](#adr-003-opendata-asc-vs-wcs-geotiff--separating-the-nmt-download-paths) (bbox = WCS GeoTIFF) |
 | [ADR-028](#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource) | Choosing the GUGiK sheet index record and `extra.source` | 2026-09-30 | Accepted — amended by [ADR-030](#adr-030-campaign-strategies-newestall---min-year-and-the-kampanie-layout-with-a-hard-link) (campaign strategies `newest`/`all`, `--min-year`; the `newest` selection rule unchanged; sheet index failure: erratum 2) and [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (plain mode takes the newest full flight); partly superseded by [ADR-031](#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (`extra.source` key names); supersedes part of [ADR-020](#adr-020-validating-wms-layers-via-getcapabilities) (hard-coded layers and fallback), amends [ADR-019](#adr-019-sqlite-wal-as-metadata-cache) (`record_cache`) |
@@ -84,11 +84,13 @@ each relation is recorded on both sides.
 | [ADR-060](decisions/0060-grid-cell-size-against-the-index-record.md) | The cell size of a downloaded grid against its index record: a failed unit `resolution_mismatch` | 2026-11-09 | Accepted |
 | [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) | HSG from the least permeable SoilGrids layer of 0-100 cm: `depth_rule="least-permeable"` | 2026-11-09 | Accepted |
 | [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) | CAMELS-PL catchments and gauging stations: `hydro download --product camels`, the files of a release read from its ZIP | 2026-11-23 | Accepted — amended by [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of every plain write); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes) and [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); erratum 1: RD after S, P and L; erratum 2: L is the citation that the data description of the release asks for (Nogat standard 1.6, ECO-100), the L of Kartograf 0.9 read as it |
-| [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) | The GUI, plans and scripts for the user's own machine, and a read-only `kartograf server` | 2026-11-25 | Accepted — amended by [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its plan item names the pinned ZIP and the file's SHA-256 in `archive`; erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason` `feed_not_cached`; amendment 1: each notice of a JSON document carries `i18n.pl` beside its English `message`, which the page's plan shows; erratum 3: the regulamin at `terms.html`, `regulamin.html` answers `308` to it (Nogat standard 1.7, DEV-2.6); erratum 4: the start page's Open Graph tags, `og:url` and `og:image` from Kartograf's address in `[nogat.gui]` (Nogat standard 1.7, DEV-15.18) |
+| [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) | The GUI, plans and scripts for the user's own machine, and a read-only `kartograf server` | 2026-11-25 | Accepted — amended by [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its plan item names the pinned ZIP and the file's SHA-256 in `archive`; erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason` `feed_not_cached`; amendment 1: each notice of a JSON document carries `i18n.pl` beside its English `message`, which the page's plan shows; erratum 3: the regulamin at `terms.html`, `regulamin.html` answers `308` to it (Nogat standard 1.7, DEV-2.6); erratum 4: the start page's Open Graph tags, `og:url` and `og:image` from Kartograf's address in `[nogat.gui]` (Nogat standard 1.7, DEV-15.18); amendment 2: Tuga's layer around the server, the clients' keys of a front (decisions 7 and 8; Nogat ECO-120) |
 | [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) | The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK in sidecars, documents and `ATTRIBUTION.txt` | 2026-11-25 | Accepted; amends [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its entry in `files[]`), [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the lines of the result documents; the generic plain write) and [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the direct script's lines; decision 9: the strip of the plan) |
 | [ADR-065](decisions/0065-unit-files-are-outlined-by-their-unit.md) | Unit files are outlined by their unit: `Footprint.unit` and `Footprint.outline` from the cache, the store's PRG or RUIAN package or the unit index | 2026-12-06 | Accepted (released in 0.11.0); amends [ADR-045](#adr-045-public-store-reading-api-for-archiwista) (`file_footprint`: the unit of a file and its outline, a cache of `UnitExtent`) |
 | [ADR-066](decisions/0066-state-territories-of-national-registers.md) | The state territories of national registers: the national files of Estonia, Finland, Lithuania, Latvia and Slovakia (`boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk`) | 2026-12-08 | Accepted (released in 0.12.0); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds `gml` and `geojson`) |
 | [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md) | EMODnet's bathymetry and coastline of the European seas: the group `sea` (`sea download --product bathymetry\|coastline`), an ERDDAP cutout or a published tile of the DTM and one level of the coastline read by range | 2026-12-10 | Accepted (released in 0.12.0) |
+| [ADR-068](decisions/0068-true-areas-of-the-soil-groups.md) | True areas of the soil groups in every projection, and `computation_version` of `soil hsg` | 2026-12-24 | Accepted |
+| [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md) | A stored derived raster names its computation and is reused only by the same one | 2026-12-24 | Accepted; amends [ADR-036](#adr-036-versioned-store) (D33) and [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) (decision 4): when an HSG version is reused |
 
 ---
 
@@ -124,6 +126,14 @@ each relation is recorded on both sides.
 **Decision:** Auth Proxy (option B). A separate process (`kartograf/auth/proxy.py`) launched as a subprocess. The main application communicates with the proxy over localhost HTTP. Credentials are retrieved from the macOS Keychain.
 
 **Consequences:** Safer — credentials do not leave the proxy process. More complex code (2 modules: proxy.py, client.py). Fallback to WMS (PNG) when credentials are missing.
+
+**Amendment 1 (2026-12-24, Nogat DEV-13.1, DEV-18.4, DEV-12.4):** the proxy reads the credentials from a key file,
+`keys/kartograf-clms-credentials.key` of nogat's configuration directory, else the file `CLMS_CREDENTIALS_FILE`
+names, and the macOS Keychain only without one. The variable `CLMS_CREDENTIALS`, which held them later, is an error
+while it is set. The main process learns the place of the file, never its content. The proxy keeps the logs of a
+server (`nogat-log/1`, without addresses). A call of `kartograf server` does not ask the proxy: a fixed file would
+otherwise give a visitor's plan the key of the server's account
+([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8).
 
 ---
 
@@ -772,6 +782,10 @@ implementation; the only record of these commitments is the points below):**
    `"native"` also when `vertical_crs` in the sidecar is already after
    conversion (e.g. `EPSG:5621` after Bpv→EVRF2007, see point (e)); this is not
    an inconsistency, but two different fields describing two different things.
+   **Changed on 2026-12-24:** `"native"` beside converted heights was read as "not converted", so a
+   file whose heights Kartograf converted (a CZ cutout, SM5 sheet or tile with
+   `transform.vertical`) has `vertical_source` `"converted"`; `"native"` means that the heights are
+   the source's own. `transform.vertical` still names the operation.
 2. **Eager import of `rasterio` on `import kartograf`** (CZ exports in
    `__init__.py`): `providers/cuzk/client.py` imports `rasterio`
    at module level (needed for `export_image`/`fetch_file`), and
@@ -1137,7 +1151,7 @@ and (f) now live in `transform/crs.py`, shared by the CZ track and the PL cutout
 ## ADR-025: Texture -> HSG mapping and the canonical USDA triangle (0.7.0 audit)
 
 **Data:** 2026-08-22
-**Status:** Accepted — amended by erratum 1 (class limits as worded in the Soil Survey Manual 2017)
+**Status:** Accepted — amended by erratum 1 (class limits as worded in the Soil Survey Manual 2017) and erratum 3 (loam, silt loam and silt are group C)
 
 **Context:** The pre-release audit of 0.7.0 (findings A4-4, A4-8, A4-9) showed
 two independent problems in `kartograf/hydrology/hsg.py`. (1) The texture classification
@@ -1279,6 +1293,18 @@ compositions (28 `sandy_loam` -> `sandy_clay_loam` at `clay = 20%`, `sand > 52`;
 
 These are the numbers of the A4-4 reference. Hydrolog's `classify_usda_texture` takes the
 same fix, so both classify every composition identically.
+
+**Erratum 2 (2026-12-24):** the table of decision (b) is Hydrolog's `texture_hsg` and lives in
+`_data/texture_hsg.csv` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)); its groups
+are the ones of this decision.
+
+**Erratum 3 (2026-12-24):** decision (b) no longer holds for three classes. Version 2 of Hydrolog's
+`texture_hsg` ([its ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md),
+with the sources and the case against) puts `loam`, `silt_loam` and `silt` in C, where this table had them in B.
+The table now has one source, NEH 630 ch. 7, table 7-1, applied to the class Ksat of Rawls et al. (1982) in a soil
+deeper than 100 cm: the limits [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) quotes. `sandy_loam` = B and `clay_loam`
+and `silty_clay_loam` = C stay and follow from the same rule. The table is no longer "deliberately milder" than
+TR-55: it is stricter for `sandy_loam`, `loam` and `silt_loam` and milder for the two clay loams.
 
 ---
 
@@ -2405,6 +2431,17 @@ no longer applies: `full_sheet/` points to the newest local VERSION of a flight
 declared as full in `versions/`. A missing newest full flight
 from the scope is "no local version" (the default mode downloads it).
 
+**Erratum 2 (2026-12-24, check of stored sheets):** "`full_sheet/` trusts the declaration of the
+sheet index" no longer holds for a file without a single height. GUGiK declares YES for border
+sheets whose part in Poland has no cell in the file (M-34-74-C-c-2-4, N-33-138-A-a-4-3 of NMT 5 m).
+A downloaded NMT or NMPT grid that is nodata only is stored with `extra.campaign.full_sheet` `false`
+and `extra.coverage` `0.0`, gets no `full_sheet/` link and the `warning` `all_nodata`;
+`extra.source.full_sheet` keeps the declaration. Reading stops at the first height, so a sheet with
+data costs one chunk of 64 KiB. A border sheet with any height in Poland stays full. A later run
+that keeps the stored file reads the coverage `0.0` of its sidecar, not the index's declaration, so
+the link stays on the older flight with heights. A sidecar
+written before stays as it is (versions are immutable): delete the version and download it again.
+
 ---
 
 ## ADR-034: Common mechanism for area queries (chunks on the source grid)
@@ -2685,7 +2722,7 @@ specification):
   by default information, `--upgrade` downloads); a version with a different label
   (not from a release) is not comparable. HTTP headers of a channel without a signal
   (`none`) do not distinguish versions (the same content on another day = `unchanged`).
-- D31: the CORINE preview from WMS (without `CLMS_CREDENTIALS`, also 1990) is a separate
+- D31: the CORINE preview from WMS (without CLMS credentials, also 1990) is a separate
   product in the segment `eu_corine_<year>_preview` (WMS channel, `none`,
   date label) — never a version of a CLMS data file.
 - D32: `LandCoverManager` and `HSGCalculator` write exclusively to the store
@@ -2698,6 +2735,7 @@ specification):
   (different ones: sorted, joined with `+`), `extra.source_files[]` with `sha256`
   and the path of the input version; a version with the same set of input sha256 values is
   reused (`reused`, no calculation), `--force` applies to the inputs.
+  (since [ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md) also the version of the computation)
 - Segments (lowercase): `landcover/pl_bdot10k_gpkg[_<layers>]`,
   `landcover/pl_bdot10k_gpkg_zip` (`keep_raw`), `landcover/pl_bdot10k_shp`,
   `landcover/eu_corine_<year>[_preview]`,
@@ -4027,10 +4065,22 @@ pixel. (2) BDOT10k: `--layers` validated against the 58 classes from
 the regulation (Dz.U. 2021 poz. 1412, annex 1; `BDOT10K_CLASSES`) before the
 network, a class absent from the county package is an `Info` `classes_absent`
 (`extra.source.classes`), absence of all classes - the county's `NoCoverageError`;
-classes outside the list (the GUGiK typo `OT_BIUB_L`) are not selectable.
+classes outside the list (the GUGiK typo `OT_BIUB_L`) are not selectable
+(erratum 3).
 (3) CORINE: the WMS preview raster layer is derived from the GetCapabilities of the
 year's service (2012, 2006, 2000), a fully transparent image is a `NoCoverageError`
 before the version. (4) BDOT10k area limit: [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) erratum 4.
+
+**Erratum 3 (2026-12-24, check of stored data):** (1) `--layers BUIB` also takes GUGiK's misspelt table
+`OT_BIUB_L` (county 2472: 2 objects), which it left out without a word; the table keeps GUGiK's name in the
+GeoPackage and `extra.source.classes` names `BUIB`. (2) The `BoundingBox` of a CLMS request is west, north, east,
+south, no longer latitude first. The sources, read on 2026-12-24: the portal's own client puts
+`origin.x, origin.y, end.x, end.y` in the cart (`checkArea` of
+[MenuWidget.jsx](https://github.com/eea/volto-arcgis-block/blob/master/src/components/MapViewer/MenuWidget.jsx),
+Git blob `c8c7c7ea5a9c456585946d43b2e72033ab92420e`), the server reads `width_1, height_1, width_2, height_2`
+(`calculate_bounding_box_area` of [eea/clms.downloadtool](https://github.com/eea/clms.downloadtool)) and its tests
+send `[2.35, 46.85, 4.64, 45.88]`. The prose of the API documentation says N, E, S, W; neither the client nor the
+server does. No request with an account was made.
 
 ---
 

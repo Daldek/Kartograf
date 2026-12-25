@@ -3,6 +3,12 @@
 from kartograf.messages import Text
 
 MESSAGES = {
+    "sheet_without_heights": Text(
+        "{sheet}: the file of GUGiK has no height at all (every cell is nodata), "
+        "as at the state border; it does not count as a full sheet",
+        "{sheet}: plik GUGiK nie ma ani jednej wysokości (każda komórka to nodata), "
+        "jak na granicy państwa; nie liczy się jako pełny arkusz",
+    ),
     # ``download.campaigns``.
     "format_zip": Text("ZIP archive", "archiwum ZIP"),
     "year_not_integer": Text(

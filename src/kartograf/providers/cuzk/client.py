@@ -28,7 +28,7 @@ from kartograf.transport.chunks import (
     fetch_chunks,
     plan_chunks,
 )
-from kartograf.transport.http import download_to, get_with_retry
+from kartograf.transport.http import bounded, download_to, get_with_retry
 
 _TIFF_MAGIC = (b"II*\x00", b"MM\x00*")
 
@@ -49,7 +49,7 @@ class CuzkClient:
     QUERY_PAGE_SIZE = 2000  # maxRecordCount of CUZK services (confirmed in Task 1)
 
     def __init__(self, session: requests.Session | None = None, timeout: int = 60):
-        self._session = session or requests.Session()
+        self._session = session or bounded(requests.Session())
         self._timeout = timeout
 
     def query(

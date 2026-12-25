@@ -8,8 +8,8 @@ Ctrl+C or ``SIGTERM``, which stop it gracefully: it returns, so the command ends
 standard error gets the lifecycle records (``start`` names the address and the
 limits) and the errors reduced to their type (DEV-12.7). uvicorn runs with
 ``log_config=None``, ``access_log=False`` (its access line names the client) and
-without its proxy headers: the client's address is the server's own reading of
-``X-Forwarded-For`` from a trusted proxy (AGI-6.9). The pattern is Hydrolog's ``gui
+without its proxy headers: Tuga's layer reads ``X-Forwarded-For`` from a trusted proxy
+(AGI-6.9). The pattern is Hydrolog's ``gui
 serve`` (``hydrolog.gui._serving``). ``run_app`` is that loop for any application
 of the server: ``kartograf gui serve`` serves its page and the API through it
 (``kartograf.gui``).
@@ -19,8 +19,10 @@ reports their absence as ``missing_dependency`` (the extra ``server``).
 """
 
 import contextlib
+import dataclasses
 import errno
 import importlib
+import ipaddress
 import signal
 import socket
 import sys
@@ -28,6 +30,7 @@ import threading
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any, Final
 
+from kartograf.config import INT_KEYS, limit
 from kartograf.exceptions import ConflictError, MissingDependencyError, ValidationError
 from kartograf.messages import message, reason
 
@@ -48,8 +51,8 @@ __all__ = [
 
 DEFAULT_HOST: Final = "127.0.0.1"
 """This computer only (AGI-6.9): behind a proxy the server keeps listening here."""
-DEFAULT_PORT: Final = 8065
-"""The port of ``kartograf server`` (ADR-063)."""
+DEFAULT_PORT: Final = INT_KEYS["port"]
+"""The port Nogat's registry gives Kartograf: the default of the setting ``port``."""
 EXTRA: Final = "server"
 _MODULES: Final = ("starlette", "uvicorn")
 _GRACE_S: Final = 5
@@ -67,6 +70,14 @@ def url_of(host: str, port: int) -> str:
     """Return the address of the server, ``http://<host>:<port>/`` (IPv6 bracketed)."""
     shown = f"[{host}]" if ":" in host else host
     return f"http://{shown}:{port}/"
+
+
+def _every_address(host: str) -> bool:
+    """Say whether ``host`` stands for all addresses, so for no name of the server."""
+    try:
+        return ipaddress.ip_address(host).is_unspecified
+    except ValueError:
+        return not host
 
 
 def require_extra(extra: str = EXTRA, program: str = "kartograf server") -> None:
@@ -132,15 +143,17 @@ def _bind(host: str, port: int) -> socket.socket:
     return listener
 
 
-def serve(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
+def serve(*, host: str = DEFAULT_HOST, port: int | None = None) -> None:
     """Serve ``kartograf server`` until Ctrl+C or ``SIGTERM``.
 
     Parameters
     ----------
     host : str
-        The address to listen on (``127.0.0.1``: this computer only).
-    port : int
-        The TCP port (``0`` takes a free one; the record ``start`` names it).
+        The address to listen on (``127.0.0.1``: this computer only), which the server
+        answers to; of all addresses (``0.0.0.0``) to those of ``allowed_hosts``.
+    port : int, optional
+        The TCP port (``0`` takes a free one; the record ``start`` names it); ``None``
+        is the setting ``port``.
 
     Raises
     ------
@@ -150,10 +163,13 @@ def serve(*, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
         The port is in use (``port_in_use``).
     ValidationError
         The host cannot be resolved.
+    ConfigError
+        The key file of the clients, a host or a trusted proxy cannot be used.
     """
     require_extra()
     from kartograf.server.app import create_app
 
+    port = limit("port") if port is None else port
     run_app(lambda settings, log: create_app(settings, log=log), host=host, port=port)
 
 
@@ -193,6 +209,8 @@ def run_app(
         The port is in use (``port_in_use``).
     ValidationError
         The host cannot be resolved.
+    ConfigError
+        The key file of the clients, a host or a trusted proxy cannot be used.
     """
     import uvicorn
 
@@ -230,6 +248,8 @@ def run_app(
     listener = _bind(host, port)
     try:
         url = url_of(host, listener.getsockname()[1])
+        if not _every_address(host):
+            settings = dataclasses.replace(settings, hosts=(*settings.hosts, url))
         app = build(settings, log)
         server = _Server(
             uvicorn.Config(

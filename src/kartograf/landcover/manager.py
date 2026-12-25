@@ -1443,7 +1443,7 @@ class LandCoverManager:
         """``CORINE_PREVIEW`` before downloading a WMS preview instead of data.
 
         An ``Info``; a ``Warning`` when the year has CLMS data and the preview
-        is the answer only because ``CLMS_CREDENTIALS`` is set but unusable
+        is the answer only because the key file of CLMS cannot be used
         (the text of the auth proxy names the reason).
         """
         provider = self._provider
@@ -2178,7 +2178,7 @@ def download_landcover(
       voivodeship: ``CLASSES_ABSENT``; none of them: a ``no_coverage``
       failure of the voivodeship).
     - CORINE: required ``year`` 2018/2012/2006/2000 (CLMS data with
-      ``CLMS_CREDENTIALS``, else the WMS preview: ``CORINE_PREVIEW``),
+      CLMS credentials, else the WMS preview: ``CORINE_PREVIEW``),
       1990 (WMS preview only).
     - ZABAGED, Data50, Data250 (CZ): an area (``bbox``/``geometry``) -> one
       GPKG of the object layers of the service in EPSG:5514;

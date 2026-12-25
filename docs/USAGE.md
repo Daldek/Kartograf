@@ -1,13 +1,14 @@
 # User guide — Kartograf
 
-How to use Kartograf from the command line and as a Python library. The document
+How to use Kartograf in a browser, from the command line and as a Python library. The document
 describes user-visible behaviour; technical details and
 contracts are in the canonical documents that the sections refer to:
 scope and limitations — [SCOPE.md](SCOPE.md), architecture, `data/` layout
 and sidecar schema — [ARCHITECTURE.md](ARCHITECTURE.md), rationale —
 [DECISIONS.md](DECISIONS.md). Full list of CLI options: `kartograf <group> <command> --help`
 or, machine-readable, `kartograf commands list --json` and `kartograf commands schema --command ... --json` (section 8.4);
-list of the public API: `src/kartograf/__init__.py` (`__all__`).
+list of the public API: `src/kartograf/__init__.py` (`__all__`) and `kartograf.testing`
+(section 2).
 
 
 For GIS and hydrology work, Kartograf downloads spatial data with its CRS, licence and
@@ -27,13 +28,13 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the browser page use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
-uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.0"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.0"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0" kartograf-mcp
+uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0"
 ```
 
-`kartograf --version` checks the installation (it prints `kartograf 0.12.0`).
+`kartograf --version` checks the installation (it prints `kartograf` and the version).
 The `server` extra adds the read-only HTTP server, and `gui` adds its page;
 the `mcp` extra adds the MCP SDK. The GUI is started with `kartograf gui serve`
 and opens `http://127.0.0.1:8065/` (section 1.16). For development, clone the repository and run
@@ -794,7 +795,7 @@ kartograf landcover download --product bdot10k --bbox 626000,480000,628000,48200
 #   (the path is always teryt/<TERYT> — the package is the whole county; the request area
 #    is in the sidecar extra.parent_request; the same for --sheet and --geometry)
 kartograf landcover download --product corine --year 2018 --sheet N-34-130-D --root ./data
-#   with CLMS_CREDENTIALS: landcover/eu_corine_2018/N-34/130/D/N-34-130-D.tif: nowa wersja V2020_20u1_<sha8>
+#   with CLMS credentials: landcover/eu_corine_2018/N-34/130/D/N-34-130-D.tif: nowa wersja V2020_20u1_<sha8>
 #   without: Info: CORINE 2018: podglad WMS ...
 #            landcover/eu_corine_2018_preview/N-34/130/D/N-34-130-D.png: nowa wersja 2026-10-12_<sha8>
 # The WMS preview works for 2018, 2012, 2006, 2000 (EEA; Kartograf reads the year's raster layer
@@ -859,7 +860,8 @@ are downloaded, exit code 10; an area without a county (sea) is an `Error:`. A B
 (current packages and the `--year` archive) is subject to the limit from section 1.8 (100 files
 or 10 GB according to `HEAD`, `Error:` code 2 before the download) and prints the list of counties
 in `Info:` (`unit_list`). `--layers`: a BDOT10k class code from `landcover list-layers
---product bdot10k` (58 classes, also `BUBD`); an unknown code is an `Error:` code 2 before
+--product bdot10k` (58 classes, also `BUBD`; `BUIB` also takes the
+table GUGiK misspells as `OT_BIUB_L`, under its own name); an unknown code is an `Error:` code 2 before
 the network, a class without objects in the county (absent from the package, e.g. `SWKN` in Sopot)
 is an `Info:` `classes_absent` — the remaining classes are saved, and the absence of all of them is an
 error for the county (as with BDOO). Modes
@@ -2204,7 +2206,7 @@ kartograf script generate --shell bash \
 kartograf script generate --shell bash --direct --target ~/dem \
   --command "elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007" > nmt-direct.sh
 # (c) of a saved plan, for Windows: the file of --check --plan FILE (a store plan) or UpdatePlan.to_json() of the library
-kartograf script generate --shell powershell --direct --plan plan.json --target C:/dane/nmt > nmt.ps1
+kartograf script generate --shell powershell --direct --plan plan.json --target C:/data/dem > nmt.ps1
 ```
 
 **The Kartograf script** (`kind` `kartograf`) pins the running release, `kartograf @
@@ -2212,8 +2214,9 @@ git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the addre
 `uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
 installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
 it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
-exchange (CORINE of CLMS) first checks that `CLMS_CREDENTIALS` is set or, on macOS, that the Keychain holds the item
-`clms-token` the Auth Proxy reads (section 6); else it stops naming the variable. The script reads no key and
+exchange (CORINE of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
+`CLMS_CREDENTIALS_FILE` names another or, on macOS, that the Keychain holds the item `clms-token` the Auth Proxy
+reads (section 6); else it stops naming the file and the variable. The script reads no key and
 writes none. A development version pins no tag: `unsupported` (exit 15, `details.reason` `development_version`,
 `details.version`), whose hint names the direct script.
 
@@ -2273,41 +2276,90 @@ kartograf gui serve --port 8066 --no-browser # another port, no browser
 | `--port PORT` | the TCP port, 0 to 65535; default `8065` |
 | `--no-browser` | do not open the page in a browser |
 
-It serves until Ctrl+C or `SIGTERM` and ends with 0; text mode prints nothing on stdout, `--json` prints
+It serves until Ctrl+C or `SIGTERM` and ends with 0; the startup message on stderr gives the actual address.
+Text mode prints nothing on stdout; `--json` prints
 `kartograf-gui/1` (`url`, `started_at`, `stopped_at`) after the stop. A port in use ends with 4 (`conflict`, reason
 `port_in_use`), a missing extra with 6 (`missing_dependency`), an unusable base map setting with 2 before anything
 listens. It is a catalog command without an MCP tool, and `kartograf server` does not serve it (`rest` `null`).
 
-**The page** (Polish or English, light or dark theme; ES modules, no build step):
+**From an area on the map to a script.** Install the `gui` extra as shown at the top
+of this guide. Run `kartograf gui serve` and leave the terminal open while you work.
+Use a browser with WebGL 2 and a network connection for the base map and plan.
+The screenshots use the Polish interface and example plan data; use the plan on
+your own screen to decide what to download.
 
-1. **The form** of `elevation download` (NMT, NMPT, LAZ) or `imagery download` (the orthophoto), Nogat's
-   `<nogat-command-form>` generated from `commands schema --form`. Each product starts with its usual choices (`pl`,
-   the 1992 sheets, 1 m, EVRF2007; LAZ without a resolution or a sheet system). A line pasted into the form is read by
-   `commands parse` (a line of the other command switches the form); the line of the form is written by `commands
-   format`. The target directory (`-o` or `--root`) is text the page never resolves.
-2. **The area**: a rectangle drawn on the map (`--bbox … --bbox-crs EPSG:4326`), a 1:10 000 PL-1992 sheet picked
-   among the sheets of the view (`sheet find`, from zoom 11) or a sheet typed. A drawn polygon is not offered yet.
-3. **„Sprawdź plan”** sends the options of the line to `POST <group>/download?check=true` and shows the detached plan
-   before anything else: its notices (in the page's language, from their `i18n`), a table of its files (unit and
-   file, size where known, source with provider and licence, state with the `fetch_reason` of a file that has no
-   URL of its own), the sources' lines, and the footprints of its units on the map. A plan that is not `ok`, has a
-   failed check or holds a keyed source (CLMS) is marked incomplete; an error stands under the option it names, and
-   an edit after the check marks the plan stale and hides the outputs.
-4. **The outputs** of a checked plan, for bash or PowerShell, each to copy or to save: (a) the line
-   (`kartograf.txt`); (b) the Kartograf script of the line (`POST script/generate`, `kartograf.sh` or `kartograf.ps1`;
-   section 1.15); (c) the direct script of the checked plan with its count of files and the reasons for those left
-   out.
+1. In **Dane** (Data), leave **Model wysokościowy** and `nmt` selected for a
+   terrain model. For this example, keep Poland (`pl`), 1 m, `EVRF2007` and the
+   PL-1992 sheets (`1992`). The other products are `nmpt` (surface model),
+   `laz` (point cloud) and `orto` under **Ortofotomapa**.
+2. Zoom in on the map; for example, find Warsaw and zoom in until local roads
+   are visible. Click **Zaznacz prostokąt** (the dotted rectangle), then drag
+   from one corner of a small area to the opposite corner. On a phone, drag
+   with one finger. The form switches to `bbox` and fills the bounds in WGS 84
+   (`EPSG:4326`). `Esc` cancels drawing; the × button clears the selected area.
+   To use a whole sheet instead, zoom in and turn on **Arkusze widoku** (the grid).
+   Click a sheet on the map; the form fills `sheet`. You can also type a sheet
+   code or enter `bbox` and its `bbox_crs` directly, without using the map. The
+   map does not draw polygons.
 
-The page has no field for a key and sends none: a keyed source is planned without its key and run by (a) or (b) on
-the user's machine. Its map shows the ecosystem's shared base maps (Nogat's kit catalogue: `openfreemap`, the default,
-`gugik-osm`, `gugik-ortho`). The settings of a deployment are read once at the start (section 9: `nogat.toml`):
+   ![NMT selected in the form and a small rectangle drawn over Warsaw](images/gui-area.png)
+3. Scroll down in **Dane** to **Zapis plików**. Select `output_dir` and enter
+   `./dane/nmt` for plain files, or choose `root` for a versioned store. These
+   paths are for the computer that runs the command or script, not for the
+   browser server. Click **Sprawdź plan**. The server queries the source but
+   does not download the data. Scroll to **Plan** below the form on a phone.
+
+   ![Checked plan showing the files, their sizes and sources, and the outlines of the sheets around the rectangle](images/gui-plan.png)
+
+   Check the file names, sizes where known, licences and notices. A row with
+   an outline lets you highlight it on the map. **Źródła i warunki** opens the
+   source and licence details. If the check fails, read the message in
+   **Plan** and any hint beneath the field it names. Adjust the settings and
+   check again. Changing an option hides the earlier outputs until you check
+   the plan again or undo the change.
+4. Under **Wynik** (Output), choose what to copy or save:
+   - **Polecenie** saves `kartograf.txt`. Run the line on a computer that has
+     Kartograf installed. To check it without writing data, append `--check`.
+   - **Skrypt Kartografa** runs the command with the pinned Kartograf release.
+     Use it for a cutout, a versioned store or Kartograf metadata. It needs
+     `uv` on the computer where it runs.
+   - **Skrypt bezpośredni** downloads only files the plan has direct URLs for.
+     Check the file count and any omissions before saving. It does not create
+     cutouts, Kartograf metadata or a versioned store. It writes plain files
+     and `ATTRIBUTION.txt`. If none of the files can be downloaded directly, use the
+     Kartograf script or command instead (section 1.15).
+
+   ![Direct script in the bash tab, with the file count and Copy and Save buttons](images/gui-script.png)
+
+   For this example, choose **Skrypt Kartografa** and **bash**, then **Zapisz**.
+   In the directory containing the downloaded `kartograf.sh`, run
+   `bash -n kartograf.sh` to check its syntax without downloading anything.
+   Run `bash kartograf.sh` when ready to download. A relative target such as
+   `./dane/nmt` is relative to the directory you run the script from. For
+   PowerShell, select **PowerShell** and save `kartograf.ps1`; run
+   `.\kartograf.ps1` in PowerShell. A direct bash script needs `curl`; its
+   PowerShell counterpart uses `Invoke-WebRequest`. Both script tabs use the
+   same file name for a given shell, so rename a saved file if keeping both.
+
+Use **Wklej polecenie** and **Wczytaj** to load an existing elevation or imagery
+command into the form. **PL** and **EN** switch the interface language; the
+moon button changes the theme. If tiles fail, try another base map in
+**Podkłady kartograficzne**, below the outputs. The choices normally include
+OpenFreeMap (default), GUGiK's OSM and aerial imagery, and no base map.
+**O stronie** describes what runs on the browser server and what runs on your
+computer; a public deployment may also show an app menu and **Regulamin**.
+Stop a local server with Ctrl+C in the terminal where you started it.
+
+**Deployment.** The GUI never asks for an API key or sends one. Its map uses
+Nogat's shared catalogue (`openfreemap`, `gugik-osm`, `gugik-ortho`). The
+settings of a deployment are read once at the start (section 9: `nogat.toml`):
 
 | Setting | Meaning |
 |---|---|
 | `basemaps` (`[kartograf]`, else `[nogat]`; or `KARTOGRAF_BASEMAPS`, `NOGAT_BASEMAPS`, the ids joined by `,`) | the base maps of the catalogue the page offers; all by default |
 | `basemap_mirrors` (file only) | an id -> the address of a copy of that base map the deployment serves |
 | `basemap_extra` (file only) | base maps of the deployment's own (`id`, `name`, `kind`, `url`, `attribution`, optional `grayscale`) |
-| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18) |
+| `[nogat.gui]` | the addresses of the deployment's GUIs by registry name: the others are listed in the app menu; with Kartograf's own address the start page's Open Graph tags name `og:url` (that address with the page's path and the request's query) and `og:image` (`nogat/og-image.png` under it), which are left out without it (DEV-15.18); the server answers at the hosts of these addresses (section 8.8) |
 | `[nogat.operator]` | the operator of a public GUI (`name`, `email`, `terms_effective`, `processor`, `mail_provider`, ...): with it and Kartograf's address in `[nogat.gui]` the page serves the filled regulamin at `/terms.html` (DEV-15.7); its former path `/regulamin.html` answers `308` to it |
 
 A wrong `basemaps`, `basemap_mirrors` or `basemap_extra` stops the start (`invalid_config`); a wrong `[nogat.gui]`
@@ -2315,7 +2367,9 @@ or an unfilled regulamin is logged and the page goes without the menu or the reg
 Content-Security-Policy naming no remote origin but those of the base maps offered. The page finds its API by `GET
 /api/v1/server` of its origin, so the same files run behind Latarnik, which routes `/kartograf/v1/…` to `/api/v1/…`.
 The limits, logs and daily totals are those of `kartograf server`; the HTML pages count in the request limit and in
-`page_views`. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
+`page_views`, the page's other files do not. A browser sends no client's key, so the account that serves the page has no
+`keys/kartograf-front.key` (section 8.8): with one every visitor gets `401`, and a warning says so at the start.
+The setting `port` is that of `kartograf server`; here `--port` alone moves the page. `GET /health` is the server's (section 8.8): an uptime monitor's request is no page view and no visitor.
 The API page `/api/v1/docs/` (section 8.8) is the server's too, before the page's files and under its own
 Content-Security-Policy, which names no base map.
 In the library: `serve_gui(host=..., port=..., no_browser=False)` returns `GuiServed`.
@@ -2872,6 +2926,28 @@ for PL LAZ, `CuzkRasterProvider`/`create_cz_raster_provider` for CZ rasters,
 `ParserTM33`, `FileStorage`) — exports in `src/kartograf/__init__.py`, described
 in [SCOPE 2.10](SCOPE.md#210-python-api---in-scope) and [PRD 5](PRD.md#5-public-api).
 
+**The GUGiK sheet index.** `resolve_campaigns` of a sheet provider returns `SkorowidzRecord`s
+(sheet, date, resolution, file URL, whether the sheet is full), which `download_record` takes; a
+test that stands in for the provider builds them. For a view of the index that no command gives,
+`query_skorowidz_layer` reads the records of a WMS index layer at a point,
+`record_year` and `resolution_label` give the year of a record and the label of its pixel,
+`sheet_frame_2180` the frame of a sheet code in EPSG:2180, `overlaps_area` says whether a frame meets
+an area by more than an edge sliver, and `SessionPerThread` holds one session per thread.
+`GugikImageProvider(source)` serves every image product; `GugikOrtoProvider` is the orthophotomap.
+
+**The public module `kartograf.testing` (Nogat AGI-7.1).** Offline fixtures of the formats
+Kartograf writes, for the tests of a project that reads them: `build_fixture_store` (a small
+store with sidecars and versions, also defective ones), `make_sidecar`, `build_pgw_store` and
+`build_camels_store` with their archives. They come from the real writers, without the network
+and byte-identical at each build. `import kartograf` does not load the module. Every module
+that is neither the top level nor this one is private.
+
+```python
+from kartograf.testing import PL_SEGMENT, build_fixture_store
+
+store = build_fixture_store("<empty-dir>")
+```
+
 **Store reading (since 0.8.0, [ADR-045](DECISIONS.md#adr-045-public-store-reading-api-for-archiwista)).** The library functions index files
 without modifying them, also from an SMB share mounted read-only. `list_segments`
 returns `<product>/<variant>` segments (also those unknown to the registry),
@@ -2977,7 +3053,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
-| `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
+| `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
 | `download_size`, `whole_country_size` | warning | unit file over 100 MiB or a country file: size before transfer (CAMELS-PL: the size of its two files, the bytes to transfer and the size of the ZIP); a `sea` tile over 100 MiB and every coastline member (its size, the bytes to transfer and the size of the release's ZIP) | collections, `landcover --whole-country`, true orthophoto and oblique orthophoto sheets, `sea download` |
@@ -2985,6 +3061,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `newer_release` | info | the record of the concept DOI names a release newer than every one Kartograf knows; it is not read until a Kartograf release adds it | `hydro --product camels` |
 | `area_omitted` | info | the area result deliberately omits source layers that are in the country file (PRG special boundaries, HY-NET, ZABAGED, the 34 attribute tables of PGW) | `boundaries`, `hydro`, `landcover download` |
 | `classes_absent` | info | the package has no file for one of the `--layers` classes (no such objects) | `landcover --product bdot10k` and `bdoo` |
+| `older_computation` | info, warning | the stored HSG raster of these inputs is of an older computation, or of one that recorded no version: it is computed again (`info`); a plan leaves it out, so it is kept (`warning`) (section 5) | `soil hsg` |
 | `corine_preview` | info | CORINE without CLMS credentials: WMS preview instead of data | `landcover --product corine` |
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
@@ -3273,7 +3350,10 @@ kartograf elevation download --sheet N-34-139-C-a-3-1 --full-sheet --max-year 20
   zadania`) and `pelny lot nie pobrany: ... - uzyj --full-sheet`.
 - **Full = within the borders of Poland.** A border sheet marked as full has
   nodata on the foreign side of the frame — this is normal. `full_sheet/` trusts the
-  sheet index declaration and does not measure coverage.
+  sheet index declaration and does not measure coverage, with one exception: a file without a
+  single height is not a full sheet whatever the index says. It is stored with
+  `extra.campaign.full_sheet` `false` and `extra.coverage` `0.0`, without a `full_sheet/` link, and a
+  `Warning:` `all_nodata` names it.
 - **Never backwards:** like the standard path; when with year flags
   the link stays with a full flight outside the range, the CLI prints `Info:`
   with a line `<sheet_code>: full_sheet/ -> dowiazanie <date>_<id>`.
@@ -3439,14 +3519,17 @@ print(report.stale, report.files.get(godlo, ()))
 ## 5. Soils and HSG
 
 - SoilGrids (ISRIC): 11 properties (`ocs` only for the depth 0-30cm, the rest
-  6 depths), 5 statistics, resolution 250 m. The file holds integers
+  6 depths), 5 statistics. ISRIC's grid is 250 m in the Homolosine projection; its WCS
+  answers in EPSG:4326 by nearest neighbour, with cells of about 0.0023 x 0.0024 degrees,
+  that is about 155 m (west to east) x 266 m (south to north) at 52° N, so the cell of the
+  file is not a 250 m square. The file holds integers
   in ISRIC units; conventional unit = value / divisor (`soil
   list-layers`, sidecar `extra.units`): clay, sand, silt g/kg (% = / 10), phh2o
   pH x 10 (/ 10), bdod cg/cm3 (kg/dm3 = / 100), nitrogen cg/kg (g/kg = / 100),
   soc dg/kg (g/kg = / 10), cec mmol(c)/kg (cmol(c)/kg = / 10), cfvo cm3/dm3
   (cm3/100cm3 = / 10), ocd hg/m3 (kg/m3 = / 10), ocs t/ha (kg/m2 = / 10);
   the `uncertainty` statistic is the quotient 10 x (Q0.95 - Q0.05) / Q0.5 (/ 10 = quotient).
-  A window smaller than a pixel (250 m) is expanded to one pixel.
+  A window smaller than a pixel is expanded to one pixel (0.00225 degrees).
   The release (`extra.edition`) comes from the GetCapabilities of the property map; the
   `ocd` map does not give the release in its title, so its release is the release of the `clay` map
   and the `ocd` sidecar says so in machine-readable form: `extra.edition.source_property` =
@@ -3458,14 +3541,21 @@ print(report.stale, report.files.get(godlo, ()))
   and maps it to groups A–D; the result is a GeoTIFF version 1–4 (0 = nodata)
   in `hsg/global_soilgrids_<depth>_mean/` with a sidecar
   (`extra.source_files`: version paths and sha256 of the inputs; [PRD 3.8](PRD.md#38-feature-hsg-hydrologic-soil-groups)). The same
-  inputs = version reused, without computation.
+  inputs and the same computation = version reused, without computation. The sidecar
+  (`extra.computation_version`, `extra.texture_table`: `texture_hsg/2`, Hydrolog's table of the
+  groups and its version) and the tags of the GeoTIFF (`COMPUTATION_VERSION`, `TEXTURE_TABLE`) name the
+  computation; a stored raster of an older one, or of a Kartograf that recorded none (up to
+  0.14.1), is computed again as a new version, and the `info` notice `older_computation` names
+  it, also in `--check` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).
+  The local SoilGrids inputs are used, nothing is downloaded; the old version stays in
+  `versions/`.
 - `--depth-rule least-permeable` (`calculate_hsg(depth_rule="least-permeable")`, instead of
   `--depth`; [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md)) gives the group
   of the least permeable layer of the profile 0-100 cm, the layer that limits infiltration in
   NEH 630 ch. 7: it takes the inputs of 0-5, 5-15, 15-30, 30-60 and 60-100 cm (15 SoilGrids
   versions), classifies the texture of each layer and keeps per cell the layer with the lowest
   saturated hydraulic conductivity of its USDA class (Rawls, Brakensiek & Saxton 1982); its
-  group follows the same texture table as one layer, so a sand over a loam is B, not A. A cell
+  group follows the same texture table as one layer, so a sand over a loam is C, not A. A cell
   without data in any layer is `0`. The raster is in
   `hsg/global_soilgrids_0-100cm_least-permeable_mean/`, the sidecar has `extra.depth_rule`,
   `extra.depths` and the `depth` of every `extra.source_files` entry. The water-table criterion
@@ -3485,26 +3575,29 @@ print(report.stale, report.files.get(godlo, ()))
   and array versions, with every limit closed or open as the Soil Survey Manual (2017) words
   it: sandy loam and loam have clay "to less than" 20 % and 27 %, so clay = 20 % (sand > 52 %)
   is sandy clay loam and clay = 27 % (sand more than 20 to 45 %) clay loam. The texture → HSG
-  mapping is deliberately more lenient than the
-  TR-55 table: `sandy_loam` = **B** (not A), `clay_loam`
-  and `silty_clay_loam` = **C** (not D) — these are transitional classes whose group
-  also depends on the soil structure ([ADR-025](DECISIONS.md)).
+  mapping is Hydrolog's table, the group that NEH 630 ch. 7 (2009, table 7-1) gives the saturated
+  conductivity of the class in a soil deeper than 100 cm to rock and water: A `sand` and
+  `loamy_sand`; B `sandy_loam` (TR-55: A); C `loam` and `silt_loam` (TR-55: B), `silt`,
+  `sandy_clay_loam`, `clay_loam` and `silty_clay_loam` (TR-55: D); D `sandy_clay`, `silty_clay` and
+  `clay`. A texture does not show structure: a well aggregated or stony loam or silt may be B
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 3).
+- **HSG computed up to 0.14.x has `loam`, `silt_loam` and `silt` in B**; they are C now, about 22 % of
+  Poland's area with the least permeable layer. Run the same `kartograf soil hsg` again (the stored
+  raster is not reused) and compute the curve numbers made from it again.
 - **HSG computed by 0.7.0-0.8.1** (sidecar `kartograf_version` 0.7.0 to 0.8.1) put cells whose
   clay is exactly 20 % or 27 % of clay + sand + silt (e.g. 200 or 270 g/kg in a sum of
   1000) in B instead of C, where the other limits make them sandy clay loam or clay loam
-  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) erratum 1). A store reuses such a version for the same inputs, also with
-  `--force`. To recompute it: `kartograf soil hsg ... --output-dir DIR` (a plain write is
-  never reused), or in a store delete the HSG version directory
-  (`hsg/<segment>/versions/<hierarchy>/<label>_<sha8>/`, or the whole `hsg/<segment>/`) and
-  run the same `kartograf soil hsg` again — the local SoilGrids inputs are used, nothing is
-  downloaded.
+  ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit) erratum 1). Run the same `kartograf soil hsg` again: such a version is not reused.
 - `--summary` computes the **task area** (bbox; with `--geometry` its
   envelope in EPSG:2180; with `--sheet` the sheet frame), not the whole raster:
-  the SoilGrids grid (250 m, EPSG:4326) extends beyond the area, so a cell at the
+  the SoilGrids grid (cells of about 155 x 266 m, EPSG:4326) extends beyond the area, so a cell at the
   edge counts by its share in the area, and the sum of areas is the area
-  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The cell
-  area is computed geodetically on the ellipsoid, not in square
-  degrees. The group percentage is the share **in the area with data**; the line
+  (line `Obszar zadania: <ha> ha`; a 2 x 2 km bbox = approx. 400 ha). The areas are true
+  areas on the ellipsoid of the raster's CRS in every projection
+  ([ADR-068](decisions/0068-true-areas-of-the-soil-groups.md)), those of Hydrolog's `soil hsg-stats`;
+  a raster without a CRS of the Earth or beyond the domain of its projection is a
+  `NoTrueAreaError` (`data_error`, reason `no_true_area`). The group percentage is the share **in the area with data**; the line
   `Brak danych: <percent>% obszaru zadania (<ha> ha)` gives the part of the area
   without data (class 0: all inputs 0 or nodata). In the library
   `hsg_statistics(path)` reads the area from the sidecar `request` (a file without
@@ -3527,31 +3620,50 @@ preview where the service offers one.
 1. Register at https://land.copernicus.eu
 2. Generate API credentials (JSON with the fields `client_id`, `private_key`,
    `token_uri`, optionally `key_id` and `user_id`)
-3. Set them in the environment variable `CLMS_CREDENTIALS` — works on every
-   system:
+3. Keep the JSON, as the portal gives it, in a file only you can read (mode `0600`; `0640` for a
+   container's group). Kartograf takes the first of:
+   1. `keys/kartograf-clms-credentials.key` of nogat's configuration directory
+      (`~/.config/nogat/` on Linux, `~/Library/Application Support/nogat/` on macOS,
+      `%LOCALAPPDATA%\nogat\nogat\` on Windows; `NOGAT_CONFIG` does not move it);
+   2. the file that the variable `CLMS_CREDENTIALS_FILE` names.
 
 ```bash
-export CLMS_CREDENTIALS='{
+umask 077; mkdir -p ~/.config/nogat/keys
+mv ~/Downloads/clms.json ~/.config/nogat/keys/kartograf-clms-credentials.key
+chmod 600 ~/.config/nogat/keys/kartograf-clms-credentials.key
+```
+
+```json
+{
   "client_id": "...",
   "private_key": "-----BEGIN RSA PRIVATE KEY-----\n...",
   "token_uri": "https://land.copernicus.eu/@@oauth2-token",
   "key_id": "...",
   "user_id": "..."
-}'
+}
 ```
 
-On macOS an alternative (a fallback when the variable is absent) is Keychain:
+The variable `CLMS_CREDENTIALS`, which held the JSON itself, is no longer read (Nogat DEV-13.1): while
+it is set, a CORINE request of a year with CLMS data and `config show` stop with
+`validation_error`, reason `credential_in_environment`, as they do for a blank `CLMS_CREDENTIALS_FILE`
+(`key_file_unnamed`). A file that is open to others or holds no such JSON gives the WMS preview with
+the `warning` `corine_preview`, which says why. `kartograf config show` names the file in use, never
+its content.
+
+On macOS an alternative (a fallback when there is no file) is Keychain:
 
 ```bash
 security add-generic-password -a "$USER" -s "clms-token" -w '{ ... the same JSON ... }'
 ```
 
 **Security:** the credentials are read only by the Auth Proxy subprocess
-(`python -m kartograf.auth.proxy`), which inherits the environment variables
-of its parent. The main application never sees private keys or the token —
+(`python -m kartograf.auth.proxy`), never by `kartograf server`, whose plans use no key
+of its machine. The main application never sees private keys or the token —
 the proxy downloads the data itself, and the token goes only to the hosts `*.copernicus.eu`
 and `*.eea.europa.eu` (a presigned download link on another `https` host
-is forwarded without the token, an `http` address is rejected). Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
+is forwarded without the token, an `http` address is rejected). It serves only the process that
+started it: every `POST` carries a key that the proxy draws at its start. It keeps the logs of a Nogat
+server (section 8.8) in `<state_dir>/kartograf/logs`, without addresses, bodies and keys. Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
 CLAUDE.md (critical rules).
 
 **Without configuration:** CORINE automatically downloads a PNG preview via WMS
@@ -3574,13 +3686,33 @@ proxy).
   is in another flight of the index (for the 20 sheets checked on 2026-11-08: 2020 and
   2025; `elevation availability` lists the flights). Stores filled before this check keep
   such grids.
+- About 20 % of the NMT 5 m sheets that GUGiK's index declares in PL-EVRF2007-NH seem to hold
+  PL-KRON86-NH heights, which are 0.14 to 0.18 m lower (measurement 2026-12-24: the heights of 118
+  sheets drawn at random against GUGiK's point service on flat ground; standard error about 4
+  percentage points, no clear answer for 26 sheets). 1 m sheets of this kind exist too; their
+  share was not measured. The index, the header of the file and its date do not tell such a sheet
+  from the others. Kartograf gives the heights as published and the declared vertical CRS
+  (`vertical_crs` in the sidecar), which it does not verify.
+  - **What it means.** A step of that size can run along the edge of two neighbouring sheets, and
+    a height set against a level in PL-EVRF2007-NH (a gauge, a design flood level) can be that much
+    too low. Catchments hardly move: in eight trials on flat land, 8 x 8 km each, at most 1 % of
+    the area went to another outlet; a small catchment on flat land can change more.
+  - **How to check one sheet.** Where GUGiK also has the sheet in PL-KRON86-NH (`--resolution 1m
+    --vertical-crs KRON86`), subtract that file from the 5 m one in a GIS and take the median of the
+    difference on open, flat ground: about 0.16 m means that the 5 m sheet holds PL-EVRF2007-NH, as
+    declared, about 0 that it holds PL-KRON86-NH. Otherwise read 20 to 50 points on flat ground from
+    GUGiK's point service, which answers in PL-EVRF2007-NH
+    (`https://services.gugik.gov.pl/nmt/?request=GetHByXY&x=<northing>&y=<easting>`, EPSG:2180), and
+    take the median of the service minus the sheet: about 0 means as declared, about 0.16 m
+    PL-KRON86-NH. A median halfway between the two decides nothing.
 - Kartograf does not merge PL and CZ rasters into a single border-area surface
   (R6); the results are separate, linked by `extra.parent_request`.
 - Land cover and HSG (since 0.8.0): a data correction within the same
   SoilGrids/CORINE release (without a change of the release label) is detected only by
   `--force`; BDOT10k and the CORINE preview have no cheap freshness signal.
   The CORINE GeoTIFF download from CLMS has not been verified live through
-  0.12.0 (reading a release from the CLMS catalogue is not a download); CLC
+  0.14.1 (reading a release from the CLMS catalogue is not a download): the box of its
+  request had latitude first, and now has the order of the portal's own client; CLC
   2024 is blocked on account access. Land cover
   and HSG files from 0.7.x (`bdot10k_teryt_*.gpkg`, `soilgrids_*.tif`,
   `hsg_*.tif`) are not recognised — download them again into the store.
@@ -3739,6 +3871,7 @@ of the library return it as `CommandResult` (`to_dict()` is the same document).
 | `result` | the domain document of the table below |
 | `items` | one entry per unit of a batch, `{id, status, code?, reason?, message?}`: `status` is `ok` or `failed`, a failed unit has the registry `code` of its failure (`reason` where the code is not precise enough); `[]` for a command with no batch |
 | `notices` | `{level, code, message, i18n?}` of the run (the notices of `result`); `i18n` is `{"pl": …}`, the Polish text of a catalog message ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) amendment 1) |
+| `computation_version` | the version of what the command computes, raised whenever its result for the same input can change (CMP-2.9); only `soil hsg` has one, the other commands have no key |
 
 `status` follows the verdict `ok` of the domain document: `ok` when it is true (or the
 document has no verdict), `partial` when it is false and a unit succeeded, `failed` when
@@ -3945,7 +4078,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | 9 | `io_error` | Reading or writing files failed: permissions, no space, path missing. |
 | 10 | `partial` | Batch operation completed for some units; per-unit status in items[]. |
 | 11 | `failed` | Batch operation ran but no unit succeeded; per-unit codes in items[]. |
-| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials). |
+| 12 | `forbidden` | Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only). |
 | 13 | `calculation_error` | Input is valid but no result can be computed: no convergence, series too short, numerical failure, transformation failed. |
 | 14 | `no_data` | Request is valid but the source has no data for the area, period or product requested. |
 | 15 | `unsupported` | Request is valid but this combination is not supported: no safe CRS transformation, product not offered for the country, operation outside the tool's scope. |
@@ -3970,9 +4103,10 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --max-year) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
+| `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
-| `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint names the install command (uv add "kartograf[mcp]") |
-| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled), an option with a path_role (path_option) and a command it does not serve (not_served) |
+| `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
+| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
 | `not_found` | - | `NotFoundError` | 3 | kartograf server has no route of that path (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
 | `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
@@ -3993,12 +4127,16 @@ subclass of `KeyboardInterrupt`, and `internal_error` from every other exception
 `--json` an error is the `kartograf-error/1` document on the last line of stderr and stdout
 stays empty.
 
-`forbidden` and `missing_dependency` belong to the MCP server: `ForbiddenError` is a path
+`forbidden` and `missing_dependency` belong to the servers. In the MCP server `ForbiddenError` is a path
 outside the directories of `--allow-dir` (`details.option`, `details.path` and
 `details.allowed` name it) and `MissingDependencyError` is a missing `mcp` package
-(`details.extra` is `mcp`, the hint is `uv add "kartograf[mcp]"`; `kartograf-mcp` ends with
-exit code 6 and the document as the last line of stderr). The library functions and the CLI
-never raise them.
+(`details.extra` is `mcp`, the hint is the command that installs it from the release tag of
+the running version,
+`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
+`kartograf-mcp` ends with exit code 6 and the document as the last line of stderr).
+`kartograf server` and `kartograf gui serve` end the same way without their extra (`server`,
+`gui`), and the HTTP server answers `forbidden` with `403` (8.8). No other command of the CLI
+raises them.
 
 **Cancellation in the CLI (Ctrl-C, SIGTERM).** Both signals act the same way: the command
 stops the transfer, removes the working directory of its write
@@ -4102,7 +4240,7 @@ of the command (that is `validate_command`, 8.5, or the command with `--check`);
 `groups` (`name`, `summary`, `products`: the product names) and `commands` (`name` =
 `<group> <command>`, `operation_id` = `kartograf_<group>_<command>`, `summary`, `families`,
 `read_only`, `check`: the command that plans this command without effects, that is, itself with the option
-`check`, or `null`; `effects` and `rest`, as in the schema of the command).
+`check`, or `null`; `effects`, `rest` and `computation_version`, as in the schema of the command).
 
 **The schema** (`kartograf-commands/1`, the Nogat schema `schemas/nogat/commands-1.schema.json`; up to
 about 17 thousand characters of compact JSON, the CLI prints it indented) carries one command: `name`,
@@ -4112,7 +4250,7 @@ the main limitation), `options`, `result` (`schema` and `cardinality`: `single`,
 `idempotent`, `network`, `destructive`), `check`, `rest`, `families` (the MCP tool families; `core` is the
 main tasks), `one_of`, `rules`, `examples` (`call` = the full CLI command, `result` = an excerpt of the result,
 `title`), `errors` (codes of the error registry, 8.3) and `i18n.pl` (the Polish `summary`, `description`,
-`rules`). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
+`rules`) and, for `soil hsg` alone, `computation_version` (8.1). `rest` is the route of the command on Kartograf's server ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)): `{method, path, key}` with the
 path `/api/v1/<group>/<command>`, `POST` with `key` true for a data command (the server plans it and runs
 nothing), `POST` for a read-only command that takes an object, `GET` for another read-only command, `null`
 for the commands of `store`, `cache`, `config` and `gui` and for a command that writes. `one_of` is the
@@ -4201,7 +4339,7 @@ plan = check_command(call.command, call.options, root="/dane/kartograf")  # netw
 
 ### 8.6 MCP server
 
-The Model Context Protocol server runs over **stdio** (the transport in 0.12.0): the
+The Model Context Protocol server runs over **stdio**: the
 script `kartograf-mcp` (or `python -m kartograf.mcp_server`) offers one tool per command of
 the catalog, each calling one function of the library (AGI section 5). The name of a tool is
 the `operation_id` of its command (`kartograf_elevation_download`); its description, input
@@ -4215,28 +4353,28 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0"
 ```
 
-(the release 0.14.1 by its tag; without `@v0.14.1` the default branch `main`, which need not be a release; a development
+(a release by its tag; without one the default branch `main`, which need not be a release; a development
 checkout: `uv sync --locked --all-extras` includes `mcp`). `import kartograf` and the CLI work
 without `mcp`; the script `kartograf-mcp` is always installed, and without the SDK it ends with
 the exit code 6 (`missing_dependency`):
-the last line of stderr is the `kartograf-error/1` document with the hint
-`uv add "kartograf[mcp]"`, stdout stays empty.
+the last line of stderr is the `kartograf-error/1` document with the command that installs the
+extra as its hint, stdout stays empty.
 
 **Client configuration.** Claude Code:
 
 ```bash
 claude mcp add kartograf -- kartograf-mcp                  # reads and plans only
-claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /data/kartograf
+claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /srv/data/kartograf
 ```
 
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4246,7 +4384,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
   "mcpServers": {
     "kartograf": {
       "command": "kartograf-mcp",
-      "args": ["--allow-writes", "--allow-dir", "/data/kartograf", "--tools", "core"]
+      "args": ["--allow-writes", "--allow-dir", "/srv/data/kartograf", "--tools", "core"]
     }
   }
 }
@@ -4255,12 +4393,12 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.14.1", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.0", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
 `"args": ["-m", "kartograf.mcp_server", ...]`. The server prints one line on stderr when it
-starts (`kartograf-mcp 0.12.0: stdio, writes off, allow-dir none, tools all`); a
+starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none, tools all`); a
 failure to start prints `Error: ...` and the `kartograf-error/1` document as the last line.
 
 **Server options:**
@@ -4281,7 +4419,7 @@ as usual, and each of the 14 tools that write and have a plan (the thirteen data
 out), its hints say `readOnlyHint: true`, and every call is the plan (`check: true` in the
 envelope, the document `kartograf-plan/1`).
 An argument of a run, or `check: false`, answers `forbidden` (12) with `details.option`
-and the hint to start the server with `--allow-writes`. With `--allow-writes` all 37
+and the hint to start the server with `--allow-writes`. With `--allow-writes` all 39
 tools are offered as declared, and `check: true` still plans.
 
 #### MCP server tools
@@ -4359,7 +4497,7 @@ them with the meaning of every allowed value. The same task, run and then planne
     "sheet": "N-34-130-D-d-2-4",
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
-    "root": "/data/kartograf"
+    "root": "/srv/data/kartograf"
   }
 }
 ```
@@ -4372,7 +4510,7 @@ them with the meaning of every allowed value. The same task, run and then planne
     "sheet": "N-34-130-D-d-2-4",
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
-    "root": "/data/kartograf",
+    "root": "/srv/data/kartograf",
     "check": true
   }
 }
@@ -4472,7 +4610,9 @@ Results. A result is the envelope kartograf-result/1: status (ok, partial, faile
 `kartograf server` serves the command catalog over HTTP, read only ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decisions 2, 7 and
 8; Nogat AGI section 6): the catalog, the queries without paths, the plans of the data commands
 and `script generate`, for the page of the GUI and for any other client. It runs no download,
-writes no data, takes no path from a client and reads no key of any source. Like
+writes no data, takes no path from a client and reads no key of any source. What every server of
+the ecosystem shares (the clients' keys, the hosts, the request limit, the proxy, `/health`) is
+[Tuga](https://github.com/Daldek/Tuga)'s layer around it. Like
 `kartograf-mcp` it is no catalog command (it starts a process); its answers are the documents
 of `--json` (8.1).
 
@@ -4487,12 +4627,12 @@ kartograf server --host 0.0.0.0 --port 8080 --lang en
 
 | Option | Meaning |
 |---|---|
-| `--host HOST` | the address to listen on; default `127.0.0.1`, which a server behind a reverse proxy keeps |
-| `--port PORT` | the TCP port, 0 to 65535; default `8065`; `0` takes a free one, which the record `start` names |
+| `--host HOST` | the address to listen on; default `127.0.0.1`, which a server behind a reverse proxy keeps. The server answers to that address; of `0.0.0.0` to the names of `allowed_hosts` |
+| `--port PORT` | the TCP port, 0 to 65535; default the setting `port` (section 9), `8065`; `0` takes a free one, which the record `start` names |
 | `--lang pl\|en` | the language of the `Error:` line of a failed start; the answers do not depend on it |
 
 The command checks the settings first (an unusable `nogat.toml` or limit ends with 2,
-`invalid_config`), then serves until Ctrl+C or `SIGTERM`: both stop it gracefully (open
+`invalid_config`; so does a key file, below, with a reason of its own), then serves until Ctrl+C or `SIGTERM`: both stop it gracefully (open
 requests get 5 s) and it ends with 0. A port in use ends with 4 (`conflict`, reason
 `port_in_use`), an unknown host with 2; a failure to start prints `Error: ...` and the
 `kartograf-error/1` document as the last line of stderr.
@@ -4516,7 +4656,8 @@ A `GET` takes its options from the query by the names of `commands schema`: a wh
 switch as `true` or `false` (also `1` and `0`), `bbox` as four numbers joined by `,`, a list as
 its values joined by `,`, a value per country as on the command line (`resolution=pl=1m,cz=2m`);
 a name given twice is a `validation_error`. A `POST` takes a JSON object (an empty body: no
-options) of at most 4 MiB (`validation_error`, reason `body_too_large`), and its query holds
+options) as `Content-Type: application/json` (reason `content_type`) of at most 4 MiB
+(`validation_error`, reason `body_too_large`), received within 60 s (`body_timeout`), and its query holds
 nothing but `check` of a data command. A plan is the detached plan of the line
 (`check_command(..., detached=True)`, section 1.15): `output_dir` `"."`, the path of each item
 relative to it, every file `write`, with `fetch` and `sources`, so it tells nothing of the
@@ -4530,13 +4671,49 @@ curl -s -X POST 'http://127.0.0.1:8065/api/v1/elevation/download?check=true' \
   -d '{"product": "nmt", "sheet": "N-34-130-D-d-2-4", "resolution": "1m", "vertical_crs": "EVRF2007"}'
 ```
 
+**A server of a front (Nogat AGI-6.13).** A front such as Latarnik, or another tool, calls the
+server as a client with a key of its own. The keys stand in one file of mode `0600` (`0640` for a
+container's group), read once at the start and never from a variable: `keys/kartograf-front.key`
+of nogat's configuration directory (`~/.config/nogat/` on Linux; `NOGAT_CONFIG` does not move it),
+and only without it the file that `KARTOGRAF_FRONT_KEY_FILE` names. A line per key: the client's
+name, a space and 64 hexadecimal digits:
+
+```sh
+umask 077; mkdir -p ~/.config/nogat/keys
+printf 'latarnik %s\n' "$(openssl rand -hex 32)" >> ~/.config/nogat/keys/kartograf-front.key
+```
+
+- With this file every request but `/health` needs `Authorization: Bearer <key>`, else `401
+  unauthorized`, reason `front_key_missing` or `front_key_invalid`. No log holds a key.
+- A client has two lines while its key changes: add the new line, start the server again, give the
+  client the new key, remove the old line and start the server again.
+- Each key is one client of every limit below, whatever address `X-Forwarded-For` names, so a
+  front's server needs `request_limit`, `plan_limit` and `client_calls` for its whole traffic; the
+  front limits each visitor.
+- A client with a key gets what the public gets: the run of a data command answers `403
+  forbidden`, `public_read_only`.
+- A key in the variable `KARTOGRAF_FRONT_KEY`, a blank `KARTOGRAF_FRONT_KEY_FILE` and a file that
+  is empty, malformed or open to others stop the start (exit code 2, `details.reason`
+  `credential_in_environment`, `key_file_unnamed`, `key_file_malformed`, `key_file_open`,
+  `key_file_unreadable`); the message names the variable or the file, never the key.
+
+Without the file the server asks for no key.
+
 **What it refuses.** `403 forbidden`, before anything is read, with `details.reason`:
 
 | Reason | When |
 |---|---|
 | `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`update`, `plan`, `workers`, `summary`) |
+| `public_read_only` | a data command without `check=true` asked by a client with a key |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
+| `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
+| `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host`, the hosts of the addresses in `[nogat.gui]` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
+| `cross_site` | a write that a page of another site sends (`Sec-Fetch-Site: cross-site`, or an `Origin` that is none of those hosts) |
+
+The last two hold for a server without a file of its clients' keys, since no page has a key. A public server, one behind
+a proxy that passes the visitor's `Host`, one in a container that others call by its name and one on `--host 0.0.0.0`
+need their name or address in `[nogat.gui]` or in `allowed_hosts`.
 
 A path that is no route is `404 not_found` (reason `unknown_route`, `details.route`); a route
 asked with another method is `405 method_not_allowed` with `Allow` (`details.method`,
@@ -4566,27 +4743,33 @@ Accept-Language`, and the machine fields are the same in both:
 }
 ```
 
-`not_found`, `method_not_allowed` and `rate_limited` are codes of the REST interface: no command
-line ends with them, so the exit code table leaves them out, and `error_report` of
-`method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry giving them none
-(8.3).
+`not_found`, `method_not_allowed`, `rate_limited` and `unauthorized` are codes of the REST
+interface: no command line ends with them, so the exit code table leaves them out, and
+`error_report` of `method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry
+giving them none (8.3). `unauthorized` (`401`, no exit code) has no exception of Kartograf, so
+the error code table leaves it out too.
 
-**Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its IP
+**Limits ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8, DEV-15.9).** The settings of section 9; a client is its key
+(above), or on a server without a file of keys its IP
 address: the address of the connection, or, when that is a trusted proxy (`trusted_proxies`,
 `127.0.0.1` by default), the right-most address of `X-Forwarded-For` that is no trusted proxy
-(AGI-6.9). An address stays in memory for its window only and is written nowhere.
+(AGI-6.9). The limits count an IPv6 address by its /64 network. An address stays in memory
+for its window only and is written nowhere.
 
 | Limit | Default | Over it |
 |---|---|---|
-| `request_limit` per `request_window`: every request under `/api/` | 300 per 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, and each direct script of a line (it plans) | 20 per 600 s | `429 rate_limited`, reason `plan_limit` |
-| `plan_max_units`: the units of one plan or direct script | 500 | `400 validation_error`, reason `too_many_units` |
+| `request_limit` per `request_window`: every request but `/health`; of `kartograf gui serve` those under `/api/` but `/api/v1/server`, and its HTML pages | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
+| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
+| `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
+| `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
 
-A `429` carries `Retry-After` in seconds and `details` `retry_after_s`, `limit` and `window_s`.
+A `429` carries `Retry-After` in seconds and `details` `retry_after_s`.
 The options of a plan are checked before the plan limit counts it, so a mistake costs no plan.
 The plans read the sources' indexes through the server's metadata cache
 (`<cache_dir>/kartograf/metadata.db`), whose index answers younger than `index_max_age` (1 day)
-are reused without a request; at most four calls use the network at once. The data bytes never
+are reused without a request. At most four calls use the network and two search sheets at once, `client_calls` (2)
+of one client; its further ones wait. An answer of a source is read up to 128 MB. The data bytes never
 pass through the server: a URL of a plan is the source's.
 
 **`GET /api/v1/server`** answers `nogat-server/1` (AGI-6.7), the one request with which a page
@@ -4595,8 +4778,11 @@ finds its API, the same under `kartograf server` and behind Latarnik, which rout
 
 ```json
 {"schema": "nogat-server/1", "services": [{"tool": "kartograf", "version": "0.9.0",
-  "api": {"1": "/api/v1"}, "capabilities": ["catalog", "plan", "script"]}]}
+  "api": {"1": "../v1"}, "capabilities": ["catalog", "plan", "script"]}]}
 ```
+
+`api` is relative to the document (`/api/v1/server`), so it reads right behind a prefix; `gui` and `terms`, which only
+`kartograf gui serve` names, are the address of `[nogat.gui]` or relative too.
 
 **`GET /api/v1/openapi.json`** is OpenAPI 3.1 built from the catalog: one operation per route,
 `operationId` the command's `operation_id`, its summary, its description with its rules, its
@@ -4628,8 +4814,8 @@ at the root the server serves (`<prefix>/health` behind a proxy with a prefix), 
 authentication: `200`, `Cache-Control: no-store`, `application/json`
 `{"status": "ok", "app": "kartograf", "version": "<installed version>"}` (`HEAD`: the same
 headers, no body). It reads nothing (neither the metadata cache nor the settings' files) and asks
-no source, so it says only that the process answers. It is not under `/api/`: the request limit
-and the daily totals do not count it, the access log records it as any request, and it is not in
+no source, so it says only that the process answers. The request limit
+and the daily totals do not count it, it needs no client's key, the access log records it as any request, and it is not in
 the OpenAPI document. A monitor asks this path, not `/api/v1/server`, the discovery document:
 
 ```bash
@@ -4656,7 +4842,7 @@ shutdown (after a restart the day's line grows):
 | Key | What `kartograf server` counts |
 |---|---|
 | `date` | the UTC day, `YYYY-MM-DD` |
-| `visitors` | the distinct clients of the day's API requests (not of `/health`): a client is the HMAC-SHA-256 of its address and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
+| `visitors` | the distinct visitors of the day's API requests (not of `/health` and `/api/v1/server`): a visitor is the HMAC-SHA-256 of its address (of a front that of the front, which counts its own visitors) and its User-Agent under a 32-byte salt drawn at start and at each 00:00 UTC, kept in memory only |
 | `page_views` | the HTML pages of the GUI served; 0 from the server alone |
 | `stations_opened` | always 0: Kartograf has no stations |
 | `analyses_run` | the plans answered and the scripts generated |
@@ -4669,7 +4855,8 @@ shutdown (after a restart the day's line grows):
 Kartograf keeps its settings where every Nogat tool does (Nogat DEV-18, [ADR-050](decisions/0050-nogat-user-environment.md)): one file,
 `nogat.toml`, and variables with a fixed prefix. A setting comes from the first of:
 
-1. the command-line option (`--lang` for `lang`, `--root` for `root`; the other keys have none);
+1. the command-line option (`--lang` for `lang`, `--root` for `root`, `--port` of `kartograf server`
+   for `port`; the other keys have none);
 2. the variable `KARTOGRAF_<KEY>`;
 3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir`, `state_dir` and `lang`
    only;
@@ -4690,17 +4877,25 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `state_dir` | `KARTOGRAF_STATE_DIR`, `NOGAT_STATE_DIR` | user state directory of `nogat` | parent of the state kept between runs: the logs of `kartograf server` are `<state_dir>/kartograf/logs` |
 | `lang` | `KARTOGRAF_LANG`, `NOGAT_LANG` | `pl` | `pl` or `en`, and `--lang` on every command: the language of the text for people (the `Error:` line, the status lines); the `--json` document, the error line on stderr and the MCP server are English ([ADR-053](decisions/0053-message-catalog-and-english-machine-output.md)) |
 | `debug` | `KARTOGRAF_DEBUG` | off | tracebacks of unexpected errors and every library log record in the `--json` mode |
+| `port` | `KARTOGRAF_PORT` | `8065` | the TCP port of `kartograf server` without `--port`; no shared key gives it |
 | `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
 | `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
 | `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
+| `plan_max_requests` | `KARTOGRAF_PLAN_MAX_REQUESTS` | `2500` | `kartograf server`: requests to the sources of one plan or availability report |
+| `search_max_sheets` | `KARTOGRAF_SEARCH_MAX_SHEETS` | `25000` | `kartograf server`: sheets of one search |
 | `request_limit`, `request_window` | `KARTOGRAF_REQUEST_LIMIT`, `KARTOGRAF_REQUEST_WINDOW` | `300`, `60` | `kartograf server`: requests of one client per that many seconds (DEV-15.9) |
-| `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9); a TOML list, or the addresses joined by `,` in the variable |
+| `client_calls` | `KARTOGRAF_CLIENT_CALLS` | `2` | `kartograf server`: calls of one client that use the network or search sheets at a time; its further ones wait |
+| `trusted_proxies` | `KARTOGRAF_TRUSTED_PROXIES` | `127.0.0.1` | `kartograf server`: the IP addresses or networks whose `X-Forwarded-For` it believes (AGI-6.9), `unix` for a Unix socket; a TOML list, or the addresses joined by `,` in the variable |
+| `allowed_hosts` | `KARTOGRAF_ALLOWED_HOSTS` | none | `kartograf server` and `kartograf gui serve`: the names and addresses they answer to beside `localhost`, the loopback addresses, the address of `--host` and the hosts of `[nogat.gui]` (section 8.8); a TOML list, or the names joined by `,` in the variable |
 
 The limits of the server are whole numbers of at least 1; another value, like an address that is not one,
 is refused as every invalid setting is (`invalid_config`) and `config show` reports it.
 
-The credential `CLMS_CREDENTIALS` (section 6) is read from the environment only, never from
-`nogat.toml`, and is never printed. A directory may start with `~`. Kartograf writes no cache
+No credential stands in `nogat.toml` and none is printed. `KARTOGRAF_FRONT_KEY`, the keys of the server's
+clients, comes from the key file `keys/kartograf-front.key` or the one `KARTOGRAF_FRONT_KEY_FILE` names
+(section 8.8), and `CLMS_CREDENTIALS`, the account of CORINE's GeoTIFF (section 6), from
+`keys/kartograf-clms-credentials.key` or the file `CLMS_CREDENTIALS_FILE` names. A variable of the credential's own
+name is never read: set, it stops what needs the credential and `config show`. A directory may start with `~`. Kartograf writes no cache
 and no state into the current directory.
 
 ```toml
@@ -4713,7 +4908,7 @@ cache_dir = "/var/cache/kartograf"
 ```
 
 `kartograf config show` (the library function `get_config`) prints every setting with its
-value and source, each credential as present or missing, and the store root with its size
+value and source, where each credential comes from, and the store root with its size
 (a hard-linked file counted once). `--json` prints the envelope (8.1) whose `result` is the document `kartograf-config/1`:
 
 ```json
@@ -4721,20 +4916,26 @@ value and source, each credential as present or missing, and the store root with
   "schema": "kartograf-config/1",
   "tool": "kartograf",
   "version": "0.8.0.dev0",
-  "config_file": {"path": "/home/ola/.config/nogat/nogat.toml", "source": "default",
+  "config_file": {"path": "/srv/nogat/nogat.toml", "source": "env",
                   "exists": true, "error": null, "ignored": []},
   "keys": {
     "root": {"value": "/srv/nogat/kartograf", "source": "default", "name": null, "error": null},
     "cache_dir": {"value": "/var/cache/kartograf", "source": "file", "name": "[kartograf]", "error": null}
   },
-  "credentials": {"CLMS_CREDENTIALS": "missing"},
+  "credentials": {
+    "KARTOGRAF_FRONT_KEY": {"state": "present",
+                            "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
+                            "source": "keys/kartograf-front.key", "hidden": false}
+  },
   "store": {"root": "/srv/nogat/kartograf", "source": "default", "name": null,
             "exists": true, "size_bytes": 1835008}
 }
 ```
 
-(`keys` is shortened here: the real document has all thirteen keys. `source` is `default`, `env`
-or `file`; `name` is the variable or the table.) `config_file.ignored` lists the keys of
+(`keys` and `credentials` are shortened here: the real document has every one. `source` of a key is
+`default`, `env` or `file`; `name` is the variable or the table. A credential (Nogat DEV-18.6) has its `state`,
+`present` or `missing`, its two places in their order, the one it comes from and whether the key file hides the one
+the variable names.) `config_file.ignored` lists the keys of
 `[kartograf]` that nothing reads: an unknown key, or a credential (`clms_credentials`).
 
 **The default root without the size.** `kartograf.store_root()` returns `StoreRoot(root, source,

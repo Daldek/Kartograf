@@ -11,9 +11,9 @@ machine reads (a leading ``~`` is the home directory there).
   stops with the address of uv's installation guide when ``uv`` is missing, installs
   the pinned tag with ``uv tool install`` when ``kartograf`` is missing, runs the line
   with ``uvx --from`` when another version is installed (which it leaves as it is) and
-  otherwise with ``kartograf``. Before that it stops, naming them, when the variables
-  of a keyed source of the command's product are not set and, on macOS, the Keychain
-  has no key either (the Auth Proxy of Kartograf reads both). A development version
+  otherwise with ``kartograf``. Before that it stops, naming them, when a keyed source
+  of the command's product has no key file, no variable that names one and, on macOS,
+  no key in the Keychain (the Auth Proxy of Kartograf reads them). A development version
   pins no tag: ``unsupported``, ``development_version``.
 - The *direct script* (``kind`` ``direct``) downloads every file of a plan that is the
   bytes of a URL (``fetch``) with ``curl`` or ``Invoke-WebRequest`` into the target
@@ -45,15 +45,17 @@ from dataclasses import dataclass
 from typing import Final, Literal, Protocol, get_args
 from urllib.parse import urlsplit
 
+from kartograf._install import requirement
 from kartograf._version import build_version
 from kartograf.attribution import ATTRIBUTION_FILE, date_parts
 from kartograf.cache.metadata import MetadataCache
 from kartograf.catalog.commands import declared_commands
 from kartograf.commands import CommandCall, check_command, format_command, parse_command
+from kartograf.config import CLMS_CREDENTIALS, CREDENTIALS, TOOL
 from kartograf.download.arguments import require_bool, require_str
 from kartograf.download.plan import PlanItem, UpdatePlan, plan_lines
 from kartograf.exceptions import UnsupportedError, ValidationError
-from kartograf.messages import message
+from kartograf.messages import Message, message
 from kartograf.notices import Notice
 from kartograf.serialization import Document
 from kartograf.source_info import SOURCE_GROUPS, list_sources
@@ -71,8 +73,6 @@ SHELLS: Final[tuple[Shell, ...]] = get_args(Shell)
 """The shells a script is written for (``--shell``)."""
 ScriptKind = Literal["kartograf", "direct"]
 
-REPOSITORY: Final = "https://github.com/Daldek/Kartograf.git"
-"""The repository whose released tag a Kartograf script installs."""
 UV_GUIDE: Final = "https://docs.astral.sh/uv/getting-started/installation/"
 """The installation guide of uv, which a Kartograf script names when uv is missing."""
 PLANNED_LINES: Final[Mapping[str, tuple[str, str]]] = {
@@ -86,20 +86,58 @@ the line, ``geometry``). An interface that confines paths (the MCP server's
 
 @dataclass(frozen=True)
 class _Key:
-    """Where Kartograf takes the key of a source from: a variable, on macOS a Keychain.
+    """Where Kartograf takes the key of a source from: a file, on macOS a Keychain.
 
-    ``keychain`` is the service of the macOS Keychain the Auth Proxy reads when the
-    variable is not set (``kartograf.auth.proxy.KEYCHAIN_SERVICE``), or ``None``.
+    ``credential`` is its name in ``config.CREDENTIALS``. ``keychain`` is the service of
+    the macOS Keychain the Auth Proxy reads when there is no file
+    (``kartograf.auth.proxy.KEYCHAIN_SERVICE``), or ``None``.
     """
 
-    variable: str
+    credential: str
     keychain: str | None = None
+
+    @property
+    def file(self) -> str:
+        """The key file in ``keys/`` of nogat's configuration directory."""
+        return f"{TOOL}-{CREDENTIALS[self.credential]}.key"
+
+    @property
+    def variable(self) -> str:
+        """The variable that names another file."""
+        return f"{self.credential}_FILE"
+
+    @property
+    def missing(self) -> Message:
+        """What a script says when none of its places has the key."""
+        return message(
+            "script.key_missing", file=f"keys/{self.file}", variable=self.variable
+        )
 
 
 # The key of each key exchange of the registry (``auth`` of a source, ``list-sources``).
 _KEYS: Final[Mapping[str, _Key]] = {
-    "clms_oauth": _Key("CLMS_CREDENTIALS", "clms-token"),
+    "clms_oauth": _Key(CLMS_CREDENTIALS, "clms-token"),
 }
+# ``keys`` in nogat's configuration directory, where ``platformdirs`` has it.
+_BASH_KEYS: Final = (
+    'case "$(uname -s)" in',
+    '  Darwin) config="$HOME/Library/Application Support" ;;',
+    '  *) config="$HOME/.config" ;;',
+    "esac",
+    'keys="${XDG_CONFIG_HOME:-$config}/nogat/keys"',
+    'case "$(uname -s)" in',
+    '  MINGW* | MSYS* | CYGWIN*) keys="${LOCALAPPDATA:-}/nogat/nogat/keys" ;;',
+    "esac",
+)
+_POWERSHELL_KEYS: Final = (
+    '$config = "$env:LOCALAPPDATA/nogat"',
+    'if ($IsLinux) { $config = "$HOME/.config" }',
+    'if ($IsMacOS) { $config = "$HOME/Library/Application Support" }',
+    "if (($IsLinux -or $IsMacOS) -and $env:XDG_CONFIG_HOME) {",
+    "    $config = $env:XDG_CONFIG_HOME",
+    "}",
+    '$keys = "$config/nogat/keys"',
+)
 # A released version: the tag ``v<version>`` exists (a development one has no tag).
 _RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
@@ -476,12 +514,17 @@ def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
         *_wrapped(message("script.kartograf_steps", version=version)),
     ]
     if keys:
-        variables = [key.variable for key in keys]
-        header += _wrapped(message("script.kartograf_keys", variables=variables))
+        header += _wrapped(
+            message(
+                "script.kartograf_keys",
+                files=[f"keys/{key.file}" for key in keys],
+                variables=[key.variable for key in keys],
+            )
+        )
     text = writer.kartograf(
         header,
         version=version,
-        pin=f"kartograf @ git+{REPOSITORY}@v{version}",
+        pin=requirement(version),
         keys=keys,
         arguments=_arguments(call, line),
     )
@@ -776,8 +819,10 @@ class _Bash:
             "  exit 1",
             "fi",
         ]
+        if keys:
+            lines += _BASH_KEYS
         for key in keys:
-            unset = f'[ -z "${{{key.variable}:-}}" ]'
+            unset = f'[ ! -f "$keys/{key.file}" ] && [ -z "${{{key.variable}:-}}" ]'
             if key.keychain is not None:
                 found = (
                     '{ [ "$(uname -s)" = Darwin ] && security find-generic-password '
@@ -786,9 +831,7 @@ class _Bash:
                 unset = f"{unset} && ! {found}"
             lines += [
                 f"if {unset}; then",
-                "  echo "
-                + _said(message("script.key_missing", variable=key.variable))
-                + " >&2",
+                "  echo " + _said(key.missing) + " >&2",
                 "  exit 1",
                 "fi",
             ]
@@ -1015,15 +1058,18 @@ class _PowerShell:
                 "    }",
                 "}",
             ]
+        if keys:
+            lines += _POWERSHELL_KEYS
         for key in keys:
-            unset = f"-not $env:{key.variable}"
+            unset = (
+                f'-not (Test-Path -PathType Leaf "$keys/{key.file}")'
+                f" -and -not $env:{key.variable}"
+            )
             if key.keychain is not None:
                 unset += f" -and -not (Test-Keychain {_ps_quoted(key.keychain)})"
             lines += [
                 f"if ({unset}) {{",
-                "    [Console]::Error.WriteLine("
-                + _said(message("script.key_missing", variable=key.variable))
-                + ")",
+                "    [Console]::Error.WriteLine(" + _said(key.missing) + ")",
                 "    exit 1",
                 "}",
             ]

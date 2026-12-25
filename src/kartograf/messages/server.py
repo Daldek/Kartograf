@@ -55,6 +55,29 @@ MESSAGES = {
         "Podziel obszar albo zaplanuj na swoim komputerze: kartograf <grupa> download "
         "... --check.",
     ),
+    # ``bounds``: what one call of the server may use.
+    "too_many_sheets": Text(
+        "the area or the sheet has more than {limit} sheets, the most this server "
+        "takes at once",
+        "obszar albo arkusz ma więcej niż {limit} arkuszy, tyle ten serwer przyjmuje "
+        "naraz",
+    ),
+    "too_many_requests": Text(
+        "the call needs more than {limit} requests to the sources or more than "
+        "{seconds} s, the most this server gives it",
+        "wywołanie wymaga ponad {limit} żądań do źródeł albo ponad {seconds} s, tyle "
+        "ten serwer mu daje",
+    ),
+    "force_option": Text(
+        "{option} asks the source again, which this server does not do for a client: "
+        "its answers are at most {seconds} s old",
+        "{option} pyta źródło ponownie, czego ten serwer nie robi dla klienta: jego "
+        "odpowiedzi mają najwyżej {seconds} s",
+    ),
+    "force_option_hint": Text(
+        "Leave out {option}, or run the command on your own machine.",
+        "Pomiń {option} albo uruchom komendę na swoim komputerze.",
+    ),
     "query_repeated": Text(
         "{name} is given {count} times in the query: give it once (an array as its "
         "values joined by ',')",
@@ -115,6 +138,14 @@ MESSAGES = {
         "the body of the request is not JSON: {error}",
         "treść żądania nie jest JSON: {error}",
     ),
+    "body_too_deep": Text(
+        "the body of the request is nested too deep",
+        "treść żądania jest zbyt głęboko zagnieżdżona",
+    ),
+    "body_timeout": Text(
+        "the body of the request did not arrive in {seconds} s",
+        "treść żądania nie dotarła w {seconds} s",
+    ),
     "body_not_object": Text(
         "the body of POST {route} must be a JSON object of the options of {command}",
         "treść POST {route} musi być obiektem JSON z opcjami {command}",
@@ -140,14 +171,17 @@ MESSAGES = {
         "/api/v1/docs/, /health and the route of every command (rest of kartograf "
         "commands list). It runs no download, writes no data and takes no path from a "
         "client; its plans are plans of a plain write into a new directory. Needs the "
-        "extra server. Settings (limits, trusted proxies): kartograf config show.",
+        "extra server. With a file of its clients' keys (keys/kartograf-front.key, "
+        "else KARTOGRAF_FRONT_KEY_FILE) every request but /health needs one. Settings "
+        "(limits, hosts, trusted proxies): kartograf config show.",
         "Udostępnij katalog komend, plany i skrypty przez HTTP, tylko do odczytu "
         "(ADR-063): GET /api/v1/server, /api/v1/openapi.json, strona API "
         "/api/v1/docs/, /health i ścieżka każdej komendy (rest z kartograf commands "
         "list). Niczego nie pobiera, nie zapisuje danych i nie przyjmuje ścieżek od "
         "klienta; jego plany to plany zapisu zwykłych plików do nowego katalogu. "
-        "Wymaga dodatku server. Ustawienia (limity, zaufane proxy): kartograf config "
-        "show.",
+        "Wymaga dodatku server. Z plikiem kluczy klientów (keys/kartograf-front.key, "
+        "inaczej KARTOGRAF_FRONT_KEY_FILE) każde żądanie poza /health wymaga klucza. "
+        "Ustawienia (limity, nazwy hosta, zaufane proxy): kartograf config show.",
     ),
     "cli_host": Text(
         "address to listen on (default 127.0.0.1: this computer only; behind a proxy "
@@ -156,8 +190,10 @@ MESSAGES = {
         "i ustaw trusted_proxies)",
     ),
     "cli_port": Text(
-        "TCP port (default 8065; 0 takes a free one, named in the record start)",
-        "port TCP (domyślnie 8065; 0 bierze wolny, podany w rekordzie start)",
+        "TCP port (default: the setting port, 8065; 0 takes a free one, named in the "
+        "record start)",
+        "port TCP (domyślnie ustawienie port, 8065; 0 bierze wolny, podany w rekordzie "
+        "start)",
     ),
     "cli_port_invalid": Text(
         "{value} is no TCP port: a whole number from 0 to 65535",

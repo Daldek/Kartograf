@@ -82,7 +82,10 @@ Kartograf automates this process by offering:
   TTN|GRD|DXF|DGN`, among others TBD 1–50 m): without conversion, cutout or mosaic,
   versions in the store (segment with format token, e.g.
   `nmt/pl_1992_tbd_25m_kron86`); sheets (various scales) from the sheet index
-- Vertical CRSs: KRON86, EVRF2007 (availability per variant from the registry)
+- Vertical CRSs: KRON86, EVRF2007 (availability per variant from the registry).
+  The vertical CRS of a file is the one GUGiK's sheet index declares: Kartograf
+  does not verify it and changes no height because of it (USAGE 7: some 5 m
+  sheets seem to hold the heights of the other one)
 - Availability report (`kartograf elevation availability` /
   `check_availability`, ADR-041): for a PL area, combinations of year × sheet
   system × resolution × vertical CRS × format with completeness of
@@ -310,7 +313,7 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - Download by sheet code, bbox or geometry (no TERYT)
 - Format: GeoTIFF (CLMS API) or PNG (WMS fallback: EEA Discomap, for 1990
   DLR; sidecar extra.fallback = "wms_png")
-- OAuth2 RSA authentication (optional; CLMS_CREDENTIALS on every system,
+- OAuth2 RSA authentication (optional; a key file on every system,
   Keychain only on macOS)
 - Auth Proxy for credentials isolation
 - Version store (0.8.0): CLMS in landcover/eu_corine_<year>/ with the release
@@ -328,7 +331,8 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - 11 soil parameters (clay, sand, silt, soc, pH, etc.)
 - 6 depths (0-5cm to 100-200cm)
 - 5 statistics (mean, Q0.05, Q0.5, Q0.95, uncertainty)
-- Resolution: 250m (global)
+- Resolution: 250 m grid of ISRIC (global, Homolosine); the WCS answers in EPSG:4326 cells of
+  about 155 x 266 m at 52° N (nearest neighbour)
 - Download by sheet code, bbox or geometry (WITHOUT TERYT — see 3.2)
 - Format: GeoTIFF
 - Version store (0.8.0): soil/global_soilgrids_<property>_<depth>_<stat>/,
@@ -345,7 +349,7 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - Texture classification by the USDA triangle (12 classes)
 - Texture → HSG mapping (A, B, C, D)
 - Inputs clay/sand/silt = SoilGrids versions in the same store
-  (missing ones are downloaded); the same inputs = HSG version reused
+  (missing ones are downloaded); the same inputs and computation = HSG version reused
 - Coverage statistics for each group
 - Output format: GeoTIFF (values 1-4, 0 = nodata) in
   hsg/global_soilgrids_<depth>_<stat>/
@@ -495,17 +499,21 @@ from kartograf import (
     download_landcover, check_landcover, LandCoverReport,
     download_soil, check_soil, SoilReport, Edition,
     # Providers
-    BaseProvider, GugikProvider, GugikNmptProvider, GugikOrtoProvider,
+    BaseProvider, GugikProvider, GugikNmptProvider, GugikImageProvider, GugikOrtoProvider,
     GugikLazProvider, LazTile, LazTileSelection, SupersededLazTile,
     LandCoverProvider, Bdot10kProvider, Bdot10kPackage, CorineProvider,
     SoilGridsProvider, CuzkRasterProvider, create_cz_raster_provider,
     CuzkLazProvider,
+    # The GUGiK sheet index: records and the parts to read it on one's own
+    SkorowidzRecord, query_skorowidz_layer, record_year, resolution_label,
+    sheet_frame_2180, overlaps_area,
     # TERYT (PRG)
     discover_teryts_for_bbox, teryt_for_point,
     # Hydrology
     calculate_hsg, check_hsg, HsgReport, hsg_statistics, hsg_from_rasters,
     # Transport and mosaic (stable since 0.7.1)
-    get_with_retry, make_gugik_session, mosaic_and_crop, check_source_grid,
+    get_with_retry, make_gugik_session, SessionPerThread, mosaic_and_crop,
+    check_source_grid,
     # Store reading without writing (Archiwista, ADR-045, ARCHITECTURE 3.3.1)
     list_segments, list_partitions, iter_store, StoreEntry, read_sidecar, Sidecar,
     describe_segment, SegmentInfo, file_footprint, Footprint, UnitExtent, link_target,
@@ -525,12 +533,14 @@ from kartograf import (
     read_store_sidecar, StoreSidecar, ErrorReport, error_report,
     # Exceptions
     KartografError, ParseError, ValidationError, UsageError, ConfigError, DownloadError,
-    NoCoverageError, YearRangeError, ResolutionMismatchError, ReleaseLayoutError, CacheError,
-    InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError,
+    NoCoverageError, YearRangeError, ResolutionMismatchError, ReleaseLayoutError, NoTrueAreaError,
+    CacheError, InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError,
     ForbiddenError, MissingDependencyError, CommandNotRebuildableError,
     # Version
     __version__,
 )
+# The one public module beside the top level (AGI-7.1): offline fixtures for consumers' tests:
+# from kartograf.testing import build_fixture_store, make_sidecar
 # Registry of NMT/NMPT/LAZ variants (ADR-041) — data module outside __all__:
 # from kartograf.sources.variants import variants, ProductVariant, IndexRef
 ```
@@ -1409,7 +1419,8 @@ kartograf/
 │   ├── manager.py            # download_landcover/check_landcover, download_soil/check_soil; internal LandCoverManager
 │   └── store.py              # HSG segment and land cover unit selection
 ├── hydrology/             # Hydrological calculations
-│   └── hsg.py                # calculate_hsg/check_hsg, hsg_statistics; internal HSGCalculator (input versions, reused)
+│   ├── hsg.py                # calculate_hsg/check_hsg, hsg_statistics; internal HSGCalculator (input versions, reused)
+│   └── areas.py              # True areas of raster cells (ADR-068)
 ├── auth/                  # Authentication (CLMS)
 │   ├── proxy.py               # Auth Proxy server
 │   └── client.py               # Auth Proxy client
@@ -1447,6 +1458,7 @@ numpy >= 1.24.0        # Array operations (HSG, CZ per-pixel vertical transforma
 pyshp >= 2.3.0         # Shapefile reading
 pyogrio >= 0.10        # Vector GDAL: writing GPKG of collection area results (ADR-042)
 platformdirs >= 4      # user data, cache and config directories (config.py)
+tuga                   # the layer of kartograf server: clients' keys, hosts, limits, /health (ADR-063, amendment 2)
 shapely >= 2.1         # geometry: geometry files, sheet outlines, PL-2000 zone areas
 mcp >= 2.3.0, < 3      # optional extra `kartograf[mcp]`: MCP server (ADR-046)
 starlette >= 1.9, < 2  # optional extras `kartograf[server]` and `kartograf[gui]`: kartograf server, gui serve (ADR-063)

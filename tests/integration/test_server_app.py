@@ -9,6 +9,7 @@ kit's API page at ``/api/v1/docs/`` (Nogat AGI-6.12), ``script generate``, a fai
 of the server and the access log. No request leaves the machine.
 """
 
+import asyncio
 import contextlib
 import dataclasses
 import hashlib
@@ -19,18 +20,23 @@ from collections.abc import Callable, Iterator
 from importlib import resources
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import Mock
 from urllib.parse import urljoin
 
 import pytest
+import requests
 from starlette.applications import Starlette
 from starlette.routing import Mount
 from starlette.testclient import TestClient
+from tuga import Client
 
 import kartograf
 from kartograf._version import build_version
+from kartograf.bounds import count_request
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.envelope import CommandResult, wrap
 from kartograf.messages import message
+from kartograf.server import app as server_app
 from kartograf.server.app import BODY_MAX_BYTES, create_app
 from kartograf.server.calls import ServerState
 from kartograf.server.nogat_logging import ServerLog
@@ -41,6 +47,7 @@ REGISTRY = Path(__file__).resolve().parents[2] / "schemas/nogat/error_registry.j
 REGISTRY_PAGE = "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md"
 PROBLEM = "application/problem+json"
 PROXY = "127.0.0.1"
+JSON = {"Content-Type": "application/json"}
 VISITOR = "198.51.100.23"
 DOWNLOAD = "/api/v1/elevation/download"
 PACKAGED = resources.files("kartograf.server").joinpath("nogat")
@@ -169,9 +176,13 @@ def settings(tmp_path) -> ServerSettings:
         plan_limit=100,
         plan_window=600,
         plan_max_units=10,
+        plan_max_requests=2000,
+        search_max_sheets=25_000,
         request_limit=1000,
         request_window=60,
+        client_calls=2,
         trusted_proxies=(PROXY,),
+        hosts=("testserver",),
         cache_path=tmp_path / "cache" / "metadata.db",
         log_dir=tmp_path / "logs",
         stats_path=tmp_path / "data" / "stats.jsonl",
@@ -564,7 +575,7 @@ def test_post_body_not_a_json_object_is_validation_error(client, content):
     response = client.post(
         "/api/v1/commands/format",
         content=content,
-        headers={"Content-Type": "application/json"},
+        headers=JSON,
     )
 
     assert response.status_code == 400
@@ -574,8 +585,10 @@ def test_post_body_not_a_json_object_is_validation_error(client, content):
 def test_post_body_over_the_limit_is_body_too_large(client):
     body = b" " * (BODY_MAX_BYTES + 1)
 
-    declared = client.post(SCRIPT, content=body)
-    streamed = client.post(SCRIPT, content=iter([body[:1024], body[1024:]]))
+    declared = client.post(SCRIPT, content=body, headers=JSON)
+    streamed = client.post(
+        SCRIPT, content=iter([body[:1024], body[1024:]]), headers=JSON
+    )
 
     assert [declared.status_code, streamed.status_code] == [400, 400]
     assert {r.json()["details"]["reason"] for r in (declared, streamed)} == {
@@ -587,7 +600,7 @@ def test_post_body_at_the_limit_is_read(client):
     text = json.dumps({"command": "sheet parse", "options": {"sheet": SHEET}})
     body = text.encode("ascii").ljust(BODY_MAX_BYTES)
 
-    response = client.post("/api/v1/commands/format", content=body)
+    response = client.post("/api/v1/commands/format", content=body, headers=JSON)
 
     assert response.status_code == 200
     assert response.json()["command"] == "commands format"
@@ -756,16 +769,6 @@ def test_request_limit_ignores_forwarded_for_of_an_untrusted_peer(open_server):
     assert [r.status_code for r in statuses] == [200, 200, 429]
 
 
-def test_request_limit_counts_only_the_api(open_server):
-    client = open_server({"request_limit": 1})
-    client.get("/favicon.ico")
-    client.get("/index.html")
-
-    response = client.get("/api/v1/server")
-
-    assert response.status_code == 200
-
-
 # --- the uptime path (Nogat AGI-6.11) ----------------------------------------------
 
 
@@ -885,9 +888,9 @@ def test_api_page_file_is_revalidated_by_its_etag(client):
 
 
 def test_stats_count_visitors_and_analyses(client, fake_check, released):
-    client.get("/api/v1/server", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/server", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/server", headers={"User-Agent": "curl/8.5.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
+    client.get("/api/v1/openapi.json", headers={"User-Agent": "curl/8.5.0"})
     client.post(CHECK, json=OPTIONS)
     client.post(SCRIPT, json={"shell": "bash", "command": LINE})
     client.post(DOWNLOAD, json=OPTIONS)  # refused: no analysis
@@ -1004,3 +1007,299 @@ def test_access_log_has_a_record_per_request_without_the_client(open_server, tmp
     written = "".join(p.read_text(encoding="utf-8") for p in directory.iterdir())
     assert VISITOR not in written
     assert PROXY not in written
+
+
+# --- the bounds of one call --------------------------------------------------------
+
+SEARCH = "/api/v1/sheet/find"
+
+
+@pytest.mark.parametrize(
+    ("scale", "system", "side"),
+    [("1:10000", "1992", 200_000), ("1:500", "2000", 40_000)],
+)
+def test_sheet_search_ends_past_search_max_sheets(open_server, scale, system, side):
+    client = open_server({"search_max_sheets": 60})
+    area = {"bbox_crs": "EPSG:2180", "scale": scale, "sheet_system": system}
+
+    large = client.get(
+        SEARCH,
+        params={**area, "bbox": f"500000,400000,{500000 + side},{400000 + side}"},
+    )
+    small = client.get(SEARCH, params={**area, "bbox": "500000,400000,501000,401000"})
+
+    assert large.status_code == 400
+    problem = large.json()
+    assert problem["details"]["reason"] == "too_many_units"
+    assert problem["details"]["allowed"] == ["60"]
+    assert [error["pointer"] for error in problem["errors"]] == ["/query/bbox"]
+    assert small.status_code == 200
+    assert 0 < len(small.json()["result"]["sheets"]) <= 60
+
+
+@pytest.mark.parametrize(
+    ("sheet", "scale"), [("N-34-130", "1:5000"), ("6.179.12", "1:500")]
+)
+def test_descendants_of_a_sheet_end_past_search_max_sheets(open_server, sheet, scale):
+    client = open_server({"search_max_sheets": 100})
+
+    response = client.get(
+        "/api/v1/sheet/parse", params={"sheet": sheet, "descendants": scale}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["details"]["reason"] == "too_many_units"
+    assert response.json()["details"]["option"] == "descendants"
+
+
+def test_the_whole_poland_at_1_25000_is_within_the_default_bound(client):
+    response = client.get(
+        SEARCH,
+        params={
+            "bbox": "171000,133000,862000,775000",
+            "bbox_crs": "EPSG:2180",
+            "scale": "1:25000",
+            "sheet_system": "1992",
+        },
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()["result"]["sheets"]) > 20_000
+
+
+def test_a_plan_of_too_many_sheets_is_refused_before_a_request(
+    open_server, monkeypatch
+):
+    session = Mock(spec=requests.Session)
+    monkeypatch.setattr("kartograf.transport.http.make_gugik_session", lambda: session)
+    client = open_server({"plan_max_units": 10})
+
+    response = client.post(
+        "/api/v1/imagery/download?check=true",
+        json={
+            "product": "orto",
+            "country": "pl",
+            "bbox": [600000, 460000, 640000, 500000],
+            "bbox_crs": "EPSG:2180",
+            "sheet_system": "1992",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["details"]["reason"] == "too_many_units"
+    assert session.mock_calls == []
+
+
+def test_a_plan_ends_at_plan_max_requests(open_server, monkeypatch):
+    made = []
+
+    def endless(*args: object, **kwargs: object) -> None:
+        while True:
+            count_request()
+            made.append(1)
+
+    monkeypatch.setattr("kartograf.server.calls.check_command", endless)
+    client = open_server({"plan_max_requests": 7})
+
+    responses = [client.post(CHECK, json=OPTIONS) for _ in range(2)]
+
+    assert [response.status_code for response in responses] == [400, 400]
+    assert responses[0].json()["details"]["reason"] == "too_many_requests"
+    assert len(made) == 14
+
+
+@pytest.fixture
+def asked(monkeypatch) -> list[dict[str, object]]:
+    """The options of the queries run, each answered with a small document."""
+    options: list[dict[str, object]] = []
+
+    def run(command: str, given: dict[str, object], **_: object) -> CommandResult[Any]:
+        options.append(dict(given))
+        return wrap(command, _plan((SHEET,)))
+
+    monkeypatch.setattr("kartograf.server.calls.run_command", run)
+    return options
+
+
+AVAILABILITY = "/api/v1/elevation/availability"
+
+
+def test_availability_counts_by_the_plan_limit(open_server, asked):
+    client = open_server({"plan_limit": 2})
+    params = {"product": "nmt", "sheet": SHEET}
+
+    codes = [client.get(AVAILABILITY, params=params).status_code for _ in range(3)]
+
+    assert codes == [200, 200, 429]
+    assert client.get("/api/v1/sheet/parse?sheet=N-34").status_code == 200
+
+
+def test_availability_does_not_ask_the_source_again_for_a_client(client, asked):
+    params = {"product": "nmt", "sheet": SHEET}
+
+    forced = client.get(AVAILABILITY, params={**params, "force": "true"})
+    plain = client.get(AVAILABILITY, params={**params, "force": "false"})
+
+    assert (forced.status_code, plain.status_code) == (403, 200)
+    details = forced.json()["details"]
+    assert (details["reason"], details["option"]) == ("force_option", "force")
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("turns", [2, 3])
+def test_the_calls_of_one_client_wait_for_its_turns(settings, turns):
+    async def scenario() -> None:
+        state = ServerState(dataclasses.replace(settings, client_calls=turns))
+        running: list[str] = []
+        release = asyncio.Event()
+
+        async def call(name: str) -> None:
+            async with state.turn(Client(name)):
+                running.append(name)
+                await release.wait()
+
+        tasks = [asyncio.create_task(call("latarnik")) for _ in range(turns + 2)]
+        await asyncio.sleep(0.01)
+        assert len(running) == turns
+        tasks.append(asyncio.create_task(call(VISITOR)))
+        await asyncio.sleep(0.01)
+        assert running[-1] == VISITOR
+        release.set()
+        await asyncio.gather(*tasks)
+
+        assert len(running) == turns + 3
+        assert state._turns == {}
+        state.close()
+
+    asyncio.run(scenario())
+
+
+# --- a query and a body that cannot be read ------------------------------------------
+
+
+def test_a_number_of_thousands_of_digits_is_validation_error(client):
+    response = client.get(
+        AVAILABILITY, params={"product": "nmt", "sheet": SHEET, "year": "9" * 5000}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["details"]["option"] == "year"
+
+
+@pytest.mark.parametrize("depth", [500, 200_000])
+def test_a_deeply_nested_body_is_validation_error(client, depth):
+    body = b'{"command": "sheet parse", "options": {"sheet": %s}}' % (
+        b"[" * depth + b"]" * depth
+    )
+
+    response = client.post("/api/v1/commands/format", content=body, headers=JSON)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "validation_error"
+
+
+@pytest.mark.parametrize("given", ["text/plain", "application/x-www-form-urlencoded"])
+def test_a_body_of_another_type_is_validation_error(client, fake_check, given):
+    response = client.post(
+        CHECK, content=json.dumps(OPTIONS), headers={"Content-Type": given}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["details"]["reason"] == "content_type"
+    assert fake_check.calls == []
+
+
+def test_json_with_a_charset_is_read(client, fake_check):
+    response = client.post(
+        CHECK,
+        content=json.dumps(OPTIONS),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+    )
+
+    assert response.status_code == 200
+
+
+def test_a_body_that_does_not_arrive_is_given_up(settings, monkeypatch):
+    async def scenario() -> None:
+        monkeypatch.setattr(server_app, "BODY_SECONDS", 0.05)
+        app = create_app(settings)
+        sent = []
+
+        async def receive() -> dict[str, object]:
+            await asyncio.sleep(30)
+            raise AssertionError
+
+        async def send(event: dict[str, object]) -> None:
+            sent.append(event)
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": SCRIPT,
+            "raw_path": SCRIPT.encode(),
+            "root_path": "",
+            "query_string": b"",
+            "headers": [(b"host", b"localhost")],
+            "client": (VISITOR, 1),
+            "server": ("localhost", 80),
+            "scheme": "http",
+        }
+        await asyncio.wait_for(app(scope, receive, send), 10)  # type: ignore[arg-type]
+
+        assert sent[0]["status"] == 400
+        assert b"body_timeout" in cast(bytes, sent[1]["body"])
+        app.state.server.close()
+
+    asyncio.run(scenario())
+
+
+# --- the names of the server and the pages of other sites ---------------------------
+
+
+@pytest.mark.parametrize(
+    ("host", "status"),
+    [
+        ("localhost:8065", 200),
+        ("127.0.0.1:8065", 200),
+        ("[::1]:8065", 200),
+        ("192.168.1.20:8065", 403),
+        ("192.0.2.7:8065", 200),
+        ("Kartograf.example:443", 200),
+        ("other.example", 403),
+        ("kartograf.example.other.example", 403),
+        ("", 403),
+        ("[", 403),
+    ],
+)
+def test_the_server_answers_at_its_names_only(open_server, host, status):
+    client = open_server(
+        {"hosts": ("https://kartograf.example/", "http://192.0.2.7:8065/")}
+    )
+
+    response = client.get("/api/v1/server", headers={"Host": host})
+
+    assert response.status_code == status
+    assert client.get("/health", headers={"Host": host}).status_code == 200
+    if status == 403:
+        assert response.json()["details"]["reason"] == "invalid_host"
+
+
+@pytest.mark.parametrize(
+    ("site", "status"),
+    [
+        ("cross-site", 403),
+        ("same-origin", 200),
+        ("none", 200),
+        (None, 200),
+    ],
+)
+def test_a_post_of_another_sites_page_is_forbidden(client, fake_check, site, status):
+    headers = {} if site is None else {"Sec-Fetch-Site": site}
+
+    response = client.post(CHECK, json=OPTIONS, headers=headers)
+
+    assert response.status_code == status
+    assert client.get("/api/v1/server", headers=headers).status_code == 200
+    assert len(fake_check.calls) == (status == 200)
+    if status == 403:
+        assert response.json()["details"]["reason"] == "cross_site"

@@ -35,6 +35,9 @@ dependencies = [
     "pyshp>=2.3.0",
     "pyogrio>=0.10",
     "platformdirs>=4",
+    # The layer of kartograf server and the reader of its key files; it imports the
+    # standard library only.
+    "tuga @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
     # 2.1: orient_polygons (GeoJSON ring order of the PL-2000 sheet outlines).
     "shapely>=2.1",
 ]
@@ -65,6 +68,7 @@ kartograf = [
     "_data/line_products.json",
     "_data/release_citations.json",
     "_data/camels_fixture.json",
+    "_data/texture_hsg.csv",
     "gui/web/**/*",
     "server/nogat/*",
 ]
@@ -93,7 +97,13 @@ dev = [
     "jsonschema>=4.18",
     "httpx2>=2.16,<3",
     "playwright>=1.64,<2",
+    # The conformance suite of a server (Nogat AGI-6.13).
+    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
 ]
+
+[tool.uv]
+# The build backends' versions of Nogat's current release set candidate (DEV-6.3).
+build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.ruff]
 target-version = "py312"

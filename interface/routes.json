@@ -376,7 +376,7 @@
             "GET",
             "HEAD"
           ],
-          "name": "describe_server",
+          "name": "_by_the_layer",
           "path": "/api/v1/server"
         },
         {
@@ -489,7 +489,7 @@
             "GET",
             "HEAD"
           ],
-          "name": "answer_health",
+          "name": "_by_the_layer",
           "path": "/health"
         }
       ]
@@ -883,7 +883,7 @@
             "GET",
             "HEAD"
           ],
-          "name": "describe_server",
+          "name": "_by_the_layer",
           "path": "/api/v1/server"
         },
         {
@@ -996,7 +996,7 @@
             "GET",
             "HEAD"
           ],
-          "name": "answer_health",
+          "name": "_by_the_layer",
           "path": "/health"
         },
         {

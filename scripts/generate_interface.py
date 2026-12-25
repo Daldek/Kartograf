@@ -12,7 +12,8 @@ DEV-15.6):
   defaults (no metadata cache);
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of ``kartograf server``
   and the routes of its app (``api``) and of ``kartograf gui serve`` (``gui``);
-* ``library.json``: the signatures of ``kartograf.__all__``;
+* ``library.json``: the signatures of ``kartograf.__all__`` and of the modules named
+  public (`PUBLIC_MODULES`, AGI-7.1);
 * ``config.json``: ``kartograf config show --json`` at its defaults, the default
   directories written ``<data_dir>``, ``<cache_dir>``, ``<state_dir>``, credentials
   without values;
@@ -32,6 +33,7 @@ Usage::
 import argparse
 import contextlib
 import filecmp
+import importlib
 import importlib.util
 import io
 import os
@@ -45,6 +47,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 DIRECTORY = ROOT / "interface"
 COMMAND = "uv run scripts/generate_interface.py"
+PUBLIC_MODULES = ("kartograf.testing",)
+"""The modules public beside the top level, each with its ``__all__`` (AGI-7.1)."""
 NO_CALLS = "Kartograf stores no calls of other tools"
 
 
@@ -59,12 +63,15 @@ def _reference() -> ModuleType:
     return module
 
 
+_VARIABLES = ("KARTOGRAF_", "NOGAT_", "CLMS_")
+
+
 @contextlib.contextmanager
 def _isolated() -> Iterator[None]:
     """Hide the settings of the environment and the configuration file."""
     saved = dict(os.environ)
     with tempfile.TemporaryDirectory(prefix="kartograf-interface-") as empty:
-        for name in [n for n in os.environ if n.startswith(("KARTOGRAF_", "NOGAT_"))]:
+        for name in [n for n in os.environ if n.startswith(_VARIABLES)]:
             del os.environ[name]
         path = Path(empty) / "nogat.toml"
         path.write_text("", encoding="utf-8")
@@ -142,16 +149,20 @@ def _routes(reference: ModuleType) -> dict[str, Any]:
 
 
 def _config(reference: ModuleType) -> dict[str, Any]:
-    """Read ``config show --json`` at its defaults, the directories as placeholders."""
+    """Read ``config show --json`` at its defaults, the directories as placeholders.
+
+    A document writes a path with ``/`` on every system, so the directories are given
+    in that form; ``str`` of a Windows path has backslashes and would match none.
+    """
     from kartograf import config
 
     snapshot: dict[str, Any] = reference.read_config(
         _run(["kartograf", "config", "show", "--json"]),
         "kartograf",
         placeholders={
-            "<data_dir>": str(config.default_data_dir()),
-            "<cache_dir>": str(config.default_cache_dir()),
-            "<state_dir>": str(config.default_state_dir()),
+            "<data_dir>": config.default_data_dir().as_posix(),
+            "<cache_dir>": config.default_cache_dir().as_posix(),
+            "<state_dir>": config.default_state_dir().as_posix(),
         },
     )
     return snapshot
@@ -186,7 +197,11 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
             dict(openapi_document(kartograf.__version__))
         ),
         "routes.json": lambda: _routes(reference),
-        "library.json": lambda: reference.read_library(kartograf, "kartograf"),
+        "library.json": lambda: reference.read_library(
+            kartograf,
+            "kartograf",
+            modules=[importlib.import_module(name) for name in PUBLIC_MODULES],
+        ),
         "config.json": lambda: _config(reference),
         "errors.json": _errors,
     }

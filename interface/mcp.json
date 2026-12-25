@@ -226,6 +226,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -431,6 +436,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -553,6 +562,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -758,6 +772,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -970,6 +988,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -1175,6 +1198,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -1295,6 +1322,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -1500,6 +1532,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -1635,6 +1671,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -1840,6 +1881,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -1951,6 +1996,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -2156,6 +2206,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -2278,6 +2332,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -2483,6 +2542,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -2610,6 +2673,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -2815,6 +2883,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -3013,6 +3085,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -3218,6 +3295,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -3601,6 +3682,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -3806,6 +3892,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -3928,6 +4018,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -4133,6 +4228,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -4392,6 +4491,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -4597,6 +4701,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -4717,6 +4825,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -4922,6 +5035,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -5133,6 +5250,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -5338,6 +5460,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -5459,6 +5585,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -5664,6 +5795,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -5974,6 +6109,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -6179,6 +6319,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -6301,6 +6445,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -6506,6 +6655,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -6737,6 +6890,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -6942,6 +7100,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -7069,6 +7231,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -7274,6 +7441,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -7398,6 +7569,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -7603,6 +7779,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -7828,6 +8008,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -8033,6 +8218,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -8152,6 +8341,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -8357,6 +8551,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -8575,6 +8773,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -8780,6 +8983,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -8901,6 +9108,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -9106,6 +9318,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -9320,6 +9536,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -9525,6 +9746,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -9645,6 +9870,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -9850,6 +10080,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -9993,6 +10227,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -10198,6 +10437,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -10477,6 +10720,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -10682,6 +10930,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -10802,6 +11054,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -11007,6 +11264,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -11182,6 +11443,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -11387,6 +11653,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -11523,6 +11793,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -11729,6 +12004,10 @@
           "command": {
             "$ref": "#/$defs/command_name"
           },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
           "items": {
             "items": {
               "$ref": "#/$defs/item"
@@ -11803,7 +12082,7 @@
         "readOnlyHint": true,
         "title": "Download one SoilGrids layer (property, depth, statistic) for an area"
       },
-      "description": "Download one SoilGrids layer (property, depth, statistic) for an area\n\nFetches one SoilGrids layer (ISRIC, 250 m) for an area given by `sheet`, `bbox` or `geometry`; values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.\n\nTake `property`, `depth` and `stat` from `soil list-layers`.\n\nThis server only plans: nothing is written.",
+      "description": "Download one SoilGrids layer (property, depth, statistic) for an area\n\nFetches one SoilGrids layer (ISRIC, 250 m grid) for an area given by `sheet`, `bbox` or `geometry`, in EPSG:4326 cells of about 155 x 266 m (nearest neighbour); values keep the SoilGrids units. For hydrologic soil groups use `soil hsg`. Never overwrites: new content is a new version. `output_dir` writes plain files, not the store.\n\nTake `property`, `depth` and `stat` from `soil list-layers`.\n\nThis server only plans: nothing is written.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -11948,6 +12227,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -12154,6 +12438,10 @@
           "command": {
             "$ref": "#/$defs/command_name"
           },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
           "items": {
             "items": {
               "$ref": "#/$defs/item"
@@ -12228,7 +12516,7 @@
         "readOnlyHint": true,
         "title": "Compute hydrologic soil groups (HSG) from SoilGrids texture for an area"
       },
-      "description": "Compute hydrologic soil groups (HSG) from SoilGrids texture for an area\n\nFetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only when the inputs change. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.\n\nGive `depth` or `depth_rule`; add `summary` for the share and area of each group.\n\nThis server only plans: nothing is written.",
+      "description": "Compute hydrologic soil groups (HSG) from SoilGrids texture for an area\n\nFetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.\n\nGive `depth` or `depth_rule`; add `summary` for the share and area of each group.\n\nThis server only plans: nothing is written.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -12346,6 +12634,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -12551,6 +12844,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -12662,6 +12959,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -12867,6 +13169,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -12986,6 +13292,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -13191,6 +13502,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -13327,6 +13642,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -13532,6 +13852,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -13654,6 +13978,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -13859,6 +14188,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -13975,6 +14308,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -14180,6 +14518,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {
@@ -14299,6 +14641,11 @@
             "pattern": "^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
             "type": "string"
           },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
           "document": {
             "properties": {
               "schema": {
@@ -14504,6 +14851,10 @@
           },
           "command": {
             "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
           },
           "items": {
             "items": {

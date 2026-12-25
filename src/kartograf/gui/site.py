@@ -103,8 +103,12 @@ class GuiSite:
 
     @property
     def address(self) -> str:
-        """The address of this GUI: Kartograf's entry of ``[nogat] gui``, else ``/``."""
-        return self.apps.get(SERVICE) or "/"
+        """The address of this GUI, as ``nogat-server/1`` names it (AGI-6.7).
+
+        Kartograf's entry of ``[nogat] gui``, else the root of the server relative to
+        ``/api/v1/server``.
+        """
+        return self.apps.get(SERVICE) or "../../"
 
     def preview_tags(self, page: str, query: str) -> str:
         """Return the start page's tags that name its address (DEV-15.18).
