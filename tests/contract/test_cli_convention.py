@@ -32,10 +32,8 @@ from kartograf.renames import (
     renamed_line,
     renamed_options,
 )
-from scripts import nogat_cli
 from scripts.nogat_cli import CHECKS, OldName, Program, problems
 
-_native_placeless = nogat_cli._placeless
 ROOT = Path(__file__).resolve().parents[2]
 BOX = "565000,242000,569000,246000"
 NMT = "elevation download --product nmt --sheet N-34-130-D-d-2-4"
@@ -81,22 +79,6 @@ PROGRAM = Program(
     ),
     waits={"box": f"--bbox without --crs warns and is EPSG:2180 until {REMOVED_IN}"},
 )
-
-
-def _placeless(text: str, scratch: Path) -> str:
-    """Take the run's own directory out of a text, also as the documents write it.
-
-    Nogat's module knows a path in the form of the system only; a document has it with
-    ``/``, so on Windows the results of two runs differed by their directories.
-    """
-    for path in {scratch, scratch.resolve()}:
-        text = text.replace(path.as_posix(), "<scratch>")
-    return _native_placeless(text, scratch)
-
-
-@pytest.fixture(autouse=True)
-def _results_without_a_place(monkeypatch):
-    monkeypatch.setattr(nogat_cli, "_placeless", _placeless)
 
 
 @pytest.mark.parametrize("check", CHECKS)
