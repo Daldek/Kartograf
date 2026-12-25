@@ -500,6 +500,17 @@ MESSAGES = {
         "Skipped version with a mismatched sha256: {directory}",
         "Pominięto wersję o niezgodnym sha256: {directory}",
     ),
+    "broken_version": Text(
+        "The file of a stored version has another size than its sidecar says: "
+        "{directory}",
+        "Plik zapisanej wersji ma inny rozmiar, niż podaje jego sidecar: {directory}",
+    ),
+    "broken_version_hint": Text(
+        "Restore the directory from a copy, or run the command with --force, which "
+        "writes it again: {directory}",
+        "Przywróć katalog z kopii albo uruchom polecenie z --force, które zapisze go "
+        "od nowa: {directory}",
+    ),
     "version_sha256_mismatch": Text(
         "{target}: version file has a different sha256 ({existing_prefix}) than the "
         "downloaded one ({downloaded_prefix}) - collision or corrupted file",

@@ -1776,7 +1776,8 @@ def _versions_of_inputs(
 
     for version in list_versions(slot.versions_root, slot.name):
         files = (version.meta.get("extra") or {}).get("source_files") or []
-        if shas == tuple(str(f.get("sha256")) for f in files if isinstance(f, dict)):
+        read = tuple(str(f.get("sha256")) for f in files if isinstance(f, dict))
+        if shas == read and version.whole:  # a damaged one is computed again
             yield version
 
 

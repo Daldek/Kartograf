@@ -195,6 +195,15 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "new layout reads it",
     ),
     ErrorCodeSpec(
+        "BrokenVersionError",
+        "data_error",
+        "broken_version",
+        7,
+        "the file of a stored version has another size than its sidecar says "
+        "(details.path): restore the directory it names or run the command again "
+        "with --force",
+    ),
+    ErrorCodeSpec(
         "NoTrueAreaError",
         "data_error",
         "no_true_area",
