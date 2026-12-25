@@ -5,7 +5,25 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-25
+
+A minor release: the server can stand behind a front, and the soil groups change. Breaking changes:
+
+- **Loam, silt loam and silt are soil group C; they were B.** Curve numbers and runoff computed
+  from new soil group rasters are higher where these soils lie. A stored raster is computed again.
+- The account of the CLMS comes from a key file. The variable `CLMS_CREDENTIALS`, which held
+  the account itself, is refused.
+- `kartograf server` and `kartograf gui serve` answer only under the names they know: put a
+  public name, a container's name or an address into `KARTOGRAF_ALLOWED_HOSTS`.
+- In `config show --json` each credential is an object; read its `state`.
+
+Known limits:
+
+- `landcover download --product data50` for an area ends with exit code 11, because ČÚZK replaced
+  layer 65 of Data50 by layers 69 and 70. Earlier releases have this too. The file of the
+  whole country works.
+- On macOS the CLMS Auth Proxy, which CORINE as GeoTIFF needs, may fail to start
+  (`Proxy did not output port number`). Linux is not affected.
 
 ### Added
 
@@ -5944,7 +5962,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Daldek/Kartograf/compare/v0.12.0...v0.13.0
