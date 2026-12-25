@@ -750,22 +750,6 @@ MESSAGES = {
         "Brak endpointu skorowidza dla {product}, {variant}",
     ),
     "no_campaign": Text("No campaign for {sheet}", "Brak kampanii {sheet}"),
-    "wms_caps_invalid_xml": Text(
-        "GUGiK WMS GetCapabilities {wms_endpoint}: invalid XML: {error}",
-        "GUGiK WMS GetCapabilities {wms_endpoint}: nieprawidłowy XML: {error}",
-    ),
-    "wms_layer_pattern_mismatch": Text(
-        "GetCapabilities layer {layer_name} of the product family does not match "
-        "pattern {pattern} - NOT queried",
-        "Warstwa GetCapabilities {layer_name} z rodziny produktu nie pasuje do wzorca "
-        "{pattern} - NIE odpytywana",
-    ),
-    "wms_no_index_layers": Text(
-        "GUGiK WMS GetCapabilities {wms_endpoint}: endpoint does not publish sheet "
-        "index layers for this product",
-        "GUGiK WMS GetCapabilities {wms_endpoint}: endpoint nie publikuje warstw "
-        "skorowidza dla tego produktu",
-    ),
     "descendant_sheet_available": Text(
         "Available descendant {sheet} - use --scale {scale}",
         "Dostępny potomek {sheet} - użyj --scale {scale}",

@@ -93,6 +93,14 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`imagery download --product orto` finds every flight of a sheet of the Polish orthophoto
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
+  erratum 6).** Kartograf asked GUGiK's WMS index, which gives at most 20 records of a point and leaves out the
+  newest years before 2024, without a word. Where many flights overlap, mostly in cities, a year that exists was
+  "no data" (`--year 2023`), a PL-2000 sheet got an older flight (Poznań, `6.177.11.10`: 2017 instead of 2023)
+  or was said to have no orthophoto. The sheets now come from the WFS index, as those of NMT and NMPT, in one
+  request instead of four. For sheets of the orthophoto downloaded before, run the same command with `--check`:
+  `newer` marks a sheet that has a newer flight.
 - A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
   reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
   `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
