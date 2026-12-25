@@ -3654,7 +3654,7 @@ some of the selected classes = `Info` `classes_absent`, a lack of all =
 `get_supported_formats()` - `["ZIP"]`.
 
 **Data50 and Data250 (CZ, plan E4).** Like ZABAGED: an area = one GPKG
-of all feature layers of the service `DATA50/MapServer` (69) or
+of all feature layers of the service `DATA50/MapServer` (70) or
 `DATA250/MapServer` (116; relief rasters 5 and 6 are not data) in EPSG:5514,
 ASCII layer names from the CUZK names, without conversion to BDOT10k classes;
 `whole_country=True` with `horizontal_crs` (`EPSG:5514` or `EPSG:3045`) =
