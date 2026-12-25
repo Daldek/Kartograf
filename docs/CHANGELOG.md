@@ -12,6 +12,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`commands schema --form` gives each option a label**, its name for a person, in English (`label`) and in
   Polish (`i18n.pl.label`): `bbox` is "Rectangle" and „Prostokąt”. A form shows it in place of the name, which
   stays the key.
+- **`kartograf imagery availability`, `landcover availability` and `models3d availability`** ([USAGE 1.7](USAGE.md#17-availability-report-elevation-availability),
+  [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)) say what exists before a download: for the Polish orthophoto the years,
+  sheet systems, pixels and colours with a full set of sheets; for BDOT10k with its archive, BDOO, 3D buildings and trees the
+  releases and formats, the units that have a package, its size and its date. In Python `check_availability(product="orto")` and
+  `check_unit_availability`. The document is `kartograf-availability/1`; its `vertical_crs` is `null` for data without heights.
+- A combination of every availability report has three more fields: `color`, `lod` and `segment`, the segment of the store that a
+  download writes into.
+- `elevation download --prj` with `--output-dir` writes `<sheet>.prj` beside each ASC sheet of NMT and NMPT, the coordinate
+  system that an ASC grid does not name ([USAGE 1.12](USAGE.md#112-plain-files-or-the-store---output-dir---root)). A store does not change.
+- The plan of the SHP package of the current BDOT10k and of `--keep-raw` has the size of the ZIP (`fetch.size_bytes`). The
+  GeoPackage that Kartograf merges has none, because it is not a file of the source.
 - **The catchments of ČHMÚ's gauges:
   `kartograf hydro download --product camels --country cz --whole-country`**
   ([USAGE 1.14](USAGE.md#114-camels-pl-catchments-and-gauging-stations-poland),

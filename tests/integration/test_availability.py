@@ -363,8 +363,8 @@ def test_input_errors_same_as_download_data(tmp_path, kwargs):
 
 def test_choices_of_the_report_are_validated_before_network():
     session = RecordedIndex()
-    with pytest.raises(ValidationError, match=r"--product 'orto': unknown"):
-        _check(session, product="orto", country="pl", bbox=KRAKOW)
+    with pytest.raises(ValidationError, match=r"--product 'bdoo': unknown"):
+        _check(session, product="bdoo", country="pl", bbox=KRAKOW)
     with pytest.raises(ValidationError, match="--product required"):
         _check(session, product=None, country="pl", bbox=KRAKOW)
     with pytest.raises(

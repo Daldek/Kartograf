@@ -48,6 +48,7 @@ MESSAGES = {
     "output_dir": Text("Plain folder", "Zwykły folder"),
     "plan": Text("Plan to run", "Plan do wykonania"),
     "port": Text("Port", "Numer portu"),
+    "prj": Text(".prj file beside each ASC sheet", "Plik .prj obok arkusza ASC"),
     "product": Text("Product", "Produkt"),
     "property": Text("Soil property", "Właściwość gleby"),
     "region": Text("Sea region", "Region morza"),

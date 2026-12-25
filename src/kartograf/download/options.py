@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import cast
 
 from kartograf.core.bbox import BBox, validate_bbox
+from kartograf.core.parser_registry import detect_system
 from kartograf.core.sheet_parser import SheetParser, series_scale
 from kartograf.download.arguments import (
     option_error,
@@ -1332,6 +1333,7 @@ def validate_request(task: SimpleNamespace) -> None:
         ("--cutout", "cutout"),
         ("--all-campaigns", "all_campaigns"),
         ("--full-sheet", "full_sheet"),
+        ("--prj", "prj"),
     ):
         require_bool(getattr(task, name), flag)
     if task.min_points_per_m2 is not None:
@@ -1421,6 +1423,15 @@ def validate_request(task: SimpleNamespace) -> None:
             "min_points_per_m2",
             "product",
         )
+    if task.prj and (
+        task.product not in ("nmt", "nmpt")
+        or task.cutout
+        or task.format not in (None, "ASC")
+        or file_variant is not None
+        or task.country == "cz"
+        or (task.sheet is not None and detect_system(task.sheet).country == "CZ")
+    ):
+        raise option_error(message("options.prj_only_asc"), "prj")
     if task.product == "laz" and task.full_sheet:
         raise option_error(
             message("options.full_sheet_not_laz"),

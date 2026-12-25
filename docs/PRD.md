@@ -1458,7 +1458,7 @@ fix an error without parsing text.
   options of a data command call and MCP tool schemas are generated from the declarations. Command layer:
   `parse_command`, `validate_command`, `format_command`, `run_command`,
   `check_command` (KB-1..KB-5 of the Archiwista).
-- MCP server `kartograf-mcp` (extra `kartograf[mcp]`, stdio): 39 tools, one per command except
+- MCP server `kartograf-mcp` (extra `kartograf[mcp]`, stdio): 42 tools, one per command except
   `commands guide`, `cache stats|clear|path`, `config show` and `gui serve` (`kartograf_<group>_<command>`),
   result = the `kartograf-result/1` envelope (`outputSchema`),
   `is_error` only for an error, with no default values affecting data (a given `root`

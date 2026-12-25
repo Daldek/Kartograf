@@ -52,6 +52,7 @@ ADR-056), so a plan of a hint right after the report asks the index nothing.
 
 import functools
 import math
+import re
 import shlex
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -145,7 +146,9 @@ from kartograf.serialization import Document, utc_text
 from kartograf.sources.descriptor import TransportKind
 from kartograf.sources.registry import (
     CZ_SYSTEM_CRS,
+    ORTO_INDEX,
     channel_for,
+    get_source,
     parse_pl_system,
     vertical_crs_code,
 )
@@ -165,6 +168,12 @@ from kartograf.transport.http import MAX_RETRIES, SessionPerThread, head_signal
 AVAILABILITY_SCHEMA = "kartograf-availability/1"
 # Products of the report (the `elevation` group).
 AVAILABILITY_PRODUCTS = ("nmt", "nmpt", "laz")
+# Products of the report of the ``imagery`` group (PL only, ADR-077).
+IMAGERY_AVAILABILITY_PRODUCTS = ("orto",)
+_PRODUCTS = (*AVAILABILITY_PRODUCTS, *IMAGERY_AVAILABILITY_PRODUCTS)
+# Colours of the orthophotomap index; ``imagery download`` fetches the first.
+_COLORS = ("RGB", "CIR", "B/W")
+_ORTO_KEY = "pl.gugik.orto"
 # Countries of the report (`--country`; a sheet code names its country).
 AVAILABILITY_COUNTRIES = {
     "pl": "pl (GUGiK)",
@@ -271,6 +280,14 @@ class AvailabilityCombination:
     ``full_m2`` (KD-2): land in the frames of the full records, measured as
     ``complete`` (PL: ``complete`` <=> ``full_m2 == land_m2`` of the area;
     not in CZ, below).
+    ``vertical_crs`` is ``None`` for data without heights (the orthophotomap, units of
+    a map). ``color`` (``RGB``, ``CIR``, ``B/W``): the orthophotomap, else ``None``;
+    ``lod``: the level of detail of 3D models. ``segment``: the store segment a
+    download writes into (``nmt/pl_1992_1m_evrf2007``), so a store knows its files of
+    the combination. ``download_hint`` is empty when no command downloads exactly it:
+    a colour other than RGB, a PL-1992 sheet of a coarser cut,
+    or a pixel for which the same year has a newer record of the sheet with another
+    one.
     ``sheet_records`` (KD-1): the records the hint downloads, by sheet,
     newest first - NMT/NMPT the newest record of each sheet and, when it is
     not full while a full one exists (``--full-sheet``), the newest full one;
@@ -303,7 +320,7 @@ class AvailabilityCombination:
     campaigns: tuple[str, ...]
     horizontal: str
     resolution: str | None
-    vertical_crs: str
+    vertical_crs: str | None
     format: str
     densities: tuple[int, ...]
     complete: bool
@@ -317,6 +334,9 @@ class AvailabilityCombination:
     full_m2: float
     sheet_records: tuple[AvailabilityRecord, ...]
     campaign_coverage: tuple[AvailabilityCampaign, ...]
+    color: str | None = None
+    lod: str | None = None
+    segment: str | None = None
 
 
 @dataclass(frozen=True)
@@ -377,13 +397,14 @@ class _Entry:
     density: int | None
     footprint: tuple[tuple[float, float], ...] | None
     issue: str | None
+    color: str | None = None
 
 
 @dataclass(frozen=True)
 class _Service:
-    """A WFS index service of the product and its height system."""
+    """A WFS index service of the product and its height system (``None``: images)."""
 
-    vertical_crs: str
+    vertical_crs: str | None
     ref: IndexRef
 
 
@@ -460,8 +481,9 @@ class _Group:
 
     year: int
     system: str
-    vertical_crs: str
+    vertical_crs: str | None
     variant: ProductVariant
+    color: str | None = None
     entries: list[_Entry] = field(default_factory=list)
 
 
@@ -494,8 +516,9 @@ def check_availability(
 ) -> AvailabilityReport:
     """Report which data the sources have for an area - nothing is downloaded.
 
-    Parameter names and values are the ``elevation availability`` flags in
-    ``snake_case``: ``product`` (``nmt``, ``nmpt``, ``laz``), one area choice
+    Parameter names and values are the flags of ``elevation availability`` and
+    ``imagery availability`` in ``snake_case``: ``product`` (``nmt``, ``nmpt``,
+    ``laz``; ``orto``, only in PL), one area choice
     (``sheet`` - a PL or CZ sheet code, ``bbox`` in any supported CRS,
     ``geometry`` SHP/GPKG with ``layer``), ``country`` (``pl``, ``cz`` or
     ``auto``; required with ``bbox``/``geometry``, a sheet code names its
@@ -643,7 +666,15 @@ def _check_pl(
     # one grid selection per sheet system and scale for all the hints
     select = functools.cache(functools.partial(_selected_sheets, request))
     found = [
-        _combination(request, group, (land_px, target_px), measure, areas, select)
+        _combination(
+            request,
+            group,
+            (land_px, target_px),
+            measure,
+            areas,
+            select,
+            chosen=_chosen(group, groups),
+        )
         for group, measure in zip(groups, measured, strict=True)
     ]
     if found and land_px == 0:
@@ -677,19 +708,19 @@ def _validated(
     country = canonical_country(country)
     bbox = canonical_bbox(bbox)
     validate_area_choice(sheet, bbox, geometry, layer)
-    choices = product_choices(AVAILABILITY_PRODUCTS)
+    choices = product_choices(_PRODUCTS)
     if product is None:
         raise ValidationError(
             message("availability.product_required", choices=choices),
             option="product",
-            allowed=AVAILABILITY_PRODUCTS,
+            allowed=_PRODUCTS,
             reason="missing_option",
         )
-    if product not in AVAILABILITY_PRODUCTS:
+    if product not in _PRODUCTS:
         raise ValidationError(
             message("availability.product_unknown", product=product, choices=choices),
             option="product",
-            allowed=AVAILABILITY_PRODUCTS,
+            allowed=_PRODUCTS,
         )
     if sheet is None and country is None:
         raise ValidationError(
@@ -737,6 +768,12 @@ def _validated(
                     e.option = "sheet"
                     raise
     assert country is not None
+    if product in IMAGERY_AVAILABILITY_PRODUCTS and country != "pl":
+        raise ValidationError(
+            message("availability.orto_pl_only", country=country),
+            option="country" if sheet is None else "sheet",
+            allowed=("pl",) if sheet is None else (),
+        )
     lo, hi = year_bounds(year, years)
     year_args = (
         ("year", "--year", year),
@@ -916,6 +953,8 @@ def _area_polygons(
 
 def _services(product: str) -> list[_Service]:
     """WFS index services of the product (registry order, one per endpoint)."""
+    if product == "orto":
+        return [_Service(None, ORTO_INDEX)]
     found: dict[str, _Service] = {}
     for variant in variants(product=product, country="PL"):
         if variant.index_ref is not None and variant.vertical_crs is not None:
@@ -949,7 +988,7 @@ def _no_layer_error(
     """Year bounds outside every layer of the product's services."""
     name = request.product.upper()
     available = "; ".join(
-        f"{service.vertical_crs}: "
+        (f"{service.vertical_crs}: " if service.vertical_crs is not None else "")
         + ", ".join(str(y) for y in sorted({type_year(t) for t in types}, reverse=True))
         for service, types in typed
     )
@@ -985,7 +1024,11 @@ def _index_entries(
     The answer goes through the cache as the index gave it
     (``area_features``), the entry the sheet download reads too (ADR-056).
     """
-    parse = _laz_entry if service.ref.layer_prefix.endswith("LIDAR") else _sheet_entry
+    parse = _sheet_entry
+    if service.ref == ORTO_INDEX:
+        parse = _orto_entry
+    elif service.ref.layer_prefix.endswith("LIDAR"):
+        parse = _laz_entry
     return [
         parse(feature)
         for feature in area_features(_index(service, sessions), envelope, types, cache)
@@ -1031,6 +1074,16 @@ def _sheet_entry(feature: ET.Element) -> _Entry:
         density=None,
         footprint=footprint or sheet_frame_2180(record.sheet),
         issue=None if record.system is not None else "crs",
+    )
+
+
+def _orto_entry(feature: ET.Element) -> _Entry:
+    """Entry of an orthophotomap feature: ``piksel`` (m) and ``kolor`` of its own."""
+    return replace(
+        _sheet_entry(feature),
+        resolution_m=metres(feature_text(feature, "piksel")),
+        format="TIFF",
+        color=feature_text(feature, "kolor"),
     )
 
 
@@ -1129,32 +1182,64 @@ def _group(
                         "availability.name_file_suffix", name=name, suffix=suffix
                     )
                 slot = unsupported.setdefault(
-                    (service.vertical_crs, name, label or "", reason or "crs"),
+                    (service.vertical_crs or "", name, label or "", reason or "crs"),
                     {"years": set(), "sheets": set()},
                 )
                 slot["years"].add(entry.year)
                 slot["sheets"].add(entry.sheet)
                 continue
-            key = (entry.year, entry.system, variant.source, service.vertical_crs)
+            key = (
+                entry.year,
+                entry.system,
+                variant.source,
+                service.vertical_crs,
+                entry.color,
+                variant.resolution_m if entry.color is not None else None,
+            )
             group = groups.get(key)
             if group is None:
                 group = groups[key] = _Group(
-                    entry.year, entry.system, service.vertical_crs, variant
+                    entry.year,
+                    entry.system,
+                    service.vertical_crs,
+                    variant,
+                    entry.color,
                 )
             group.entries.append(entry)
     ordered = sorted(groups.values(), key=_group_order)
     return ordered, unsupported
 
 
+def _orto_variant(entry: _Entry) -> tuple[str | None, ProductVariant | None]:
+    """Return the variant of an orthophotomap record: a GeoTIFF of its own pixel."""
+    if not entry.url.lower().endswith(".tif"):
+        return "file", None
+    if entry.color not in _COLORS or entry.resolution_m is None:
+        return "registry", None
+    return None, ProductVariant(
+        source=_ORTO_KEY,
+        product="orto",
+        country="PL",
+        resolution_m=Decimal(repr(entry.resolution_m)),
+        vertical_crs=None,
+        format="TIFF",
+        systems=("1992", "2000"),
+        channel=TransportKind.WFS,
+        index_ref=ORTO_INDEX,
+    )
+
+
 def _variant(
     product: str,
-    vertical_crs: str,
+    vertical_crs: str | None,
     entry: _Entry,
     found: dict[tuple[Any, ...], ProductVariant | None],
 ) -> tuple[str | None, ProductVariant | None]:
     """``(reason, variant)``: the registered variant of a record, else why not."""
     if entry.issue is not None:
         return entry.issue, None
+    if product == "orto":
+        return _orto_variant(entry)
     if product == "laz":
         laz = variants(product="laz", country="PL", vertical_crs=vertical_crs)
         return (None, laz[0]) if laz else ("registry", None)
@@ -1190,7 +1275,8 @@ def _group_order(group: _Group) -> tuple[Any, ...]:
         group.system,
         value is None,
         value if value is not None else Decimal(0),
-        group.vertical_crs,
+        group.vertical_crs or "",
+        _COLORS.index(group.color) if group.color is not None else 0,
         _FORMAT_ORDER.get(group.variant.format, len(_FORMAT_ORDER)),
     )
 
@@ -1336,6 +1422,51 @@ def _span(values: list[str]) -> tuple[str, str] | None:
     return (present[0], present[-1]) if present else None
 
 
+def _segment(
+    source: str, system: str, vertical_crs: str | None, color: str | None = None
+) -> str:
+    """Return the store segment a download of a combination writes into."""
+    segment = get_source(source).storage_subdir.replace("{system}", system)
+    if vertical_crs is not None:
+        segment = segment.replace("{vcrs}", vertical_crs.lower())
+    if color not in (None, _COLORS[0]):  # as ``storage_variant`` of the provider
+        segment += "_" + re.sub(r"[^a-z0-9]", "", str(color).lower())
+    return segment
+
+
+def _chosen(group: _Group, groups: Sequence[_Group]) -> bool:
+    """Whether ``imagery download`` takes the records of ``group``.
+
+    It fetches RGB, PL-1992 only in 1:10000 sheets (a coarser code means those of
+    its area) and has no choice of the pixel: of a year it takes the newest record
+    of a sheet, whatever its pixel. Always true of the other products.
+    """
+    if group.color is None:
+        return True
+    if group.color != _COLORS[0]:
+        return False
+    if group.system == "1992" and any(
+        SheetParser(e.sheet).scale != "1:10000" for e in group.entries
+    ):
+        return False
+    rivals = [
+        g
+        for g in groups
+        if (g.year, g.system, g.color) == (group.year, group.system, group.color)
+    ]
+    if len(rivals) == 1:
+        return True
+    own = {id(e) for e in group.entries}
+    every: dict[str, list[_Entry]] = {}
+    for entry in (e for g in rivals for e in g.entries):
+        every.setdefault(entry.sheet, []).append(entry)
+    return all(
+        id(record) in own
+        for sheet in {e.sheet for e in group.entries}
+        for record in _sheet_records(every[sheet])
+    )
+
+
 def _combination(
     request: _Request,
     group: _Group,
@@ -1343,11 +1474,13 @@ def _combination(
     missing: _Missing,
     areas: Sequence[Polygon],
     select: Callable[[str, str], frozenset[str]],
+    *,
+    chosen: bool = True,
 ) -> AvailabilityCombination:
     """Build the combination of a group of records, its sheets and download hint.
 
     The records the hint downloads are carried too; ``land`` = ``(land_px,
-    target_px)``.
+    target_px)``. Not ``chosen``: no command downloads the group (`_chosen`).
     """
     by_sheet: dict[str, list[_Entry]] = {}
     for entry in group.entries:
@@ -1385,7 +1518,9 @@ def _combination(
         uncovered=missing.any > 0,
         uncovered_m2=float(missing.any),
         size_bytes=None,
-        download_hint=_download_hint(request, group, by_sheet, select),
+        download_hint=(
+            _download_hint(request, group, by_sheet, select) if chosen else ()
+        ),
         full_m2=_full_m2(land_px, target_px, missing.full),
         sheet_records=tuple(_record(e) for e in records),
         campaign_coverage=tuple(
@@ -1396,6 +1531,8 @@ def _combination(
             )
             for campaign, count in missing.campaigns.items()
         ),
+        color=group.color,
+        segment=_segment(variant.source, group.system, group.vertical_crs, group.color),
     )
 
 
@@ -1861,6 +1998,7 @@ def _cz_combination(
         full_m2=_frames_m2(with_file, system_crs, area),
         sheet_records=(),
         campaign_coverage=(),
+        segment=_segment(variant.source, file.system, file.vertical_crs),
     )
 
 
@@ -2016,20 +2154,21 @@ def _download_hint(
             )
     variant = group.variant
     flags: list[str] = []
-    if request.product != "laz":
+    if request.product not in ("laz", "orto"):
         if variant.source_file:
             flags += ["--format", variant.format]
         if variant.label is not None:
             flags += ["--resolution", variant.label]
-    flags += ["--vertical-crs", group.vertical_crs, "--year", str(group.year)]
+    if group.vertical_crs is not None:
+        flags += ["--vertical-crs", group.vertical_crs]
+    flags += ["--year", str(group.year)]
     if request.product != "laz" and any(
         _needs_full_sheet(rows) for rows in by_sheet.values()
     ):
         flags.append("--full-sheet")
+    section = "imagery" if request.product == "orto" else "elevation"
     return tuple(
-        shlex.join(
-            ["elevation", "download", "--product", request.product, *area, *flags]
-        )
+        shlex.join([section, "download", "--product", request.product, *area, *flags])
         for area in areas
     )
 

@@ -68,6 +68,7 @@ from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.config import resolve_root
 from kartograf.core.bbox import BBox
+from kartograf.core.parser_2000 import Parser2000
 from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
     cz_geometry_bbox,
@@ -128,6 +129,7 @@ from kartograf.download.plan import (
     PlanItem,
     UpdatePlan,
     conflict_plan,
+    fetch_fields,
     is_attribution,
     plain_items,
 )
@@ -559,6 +561,7 @@ _SELECTION = (
     "all_campaigns",
     "full_sheet",
     "min_points_per_m2",
+    "prj",
 )
 
 
@@ -597,14 +600,58 @@ def _preflight(task: SimpleNamespace, run: _Run) -> None:
     _execute(task, probe)
     write = plain_of(task.root)
     assert write is not None  # only a plain write is checked
+    plans = [_with_prj(plan) for plan in probe.plans] if task.prj else probe.plans
     names = [
-        item.name
-        for plan in probe.plans
-        for item in plan.items
-        if not is_attribution(item)
+        item.name for plan in plans for item in plan.items if not is_attribution(item)
     ]
     refusal = attribution_refusal(write)
     refuse([*write.plan(names), *([] if refusal is None else [refusal])])
+
+
+def _prj_name(name: str) -> str | None:
+    """Name of the ``.prj`` of a file of a plain write; ``None`` for no ASCII grid."""
+    return name[: -len(".asc")] + ".prj" if name.endswith(".asc") else None
+
+
+def _with_prj(plan: UpdatePlan) -> UpdatePlan:
+    """Return a plain plan with the ``.prj`` after each ASCII grid it writes."""
+    items: list[PlanItem] = []
+    for item in plan.items:
+        items.append(item)
+        name = _prj_name(item.name)
+        if name is None or item.status == "check_failed":
+            continue
+        fetch, why = fetch_fields(item.source, None)
+        items.append(
+            replace(
+                item,
+                name=name,
+                available_label=None,
+                available_signal=None,
+                fetch=fetch,
+                fetch_reason=why,
+            )
+        )
+    return replace(plan, items=tuple(items))
+
+
+def _write_prj(write: Staging, files: Sequence[UnitFile]) -> list[UnitFile]:
+    """Write the ``.prj`` of every ASCII grid of the write (ESRI WKT of its CRS)."""
+    from pyproj import CRS
+
+    written = []
+    for file in files:
+        name = _prj_name(file.file.path.name)
+        if name is None:
+            continue
+        sheet = file.file.path.stem
+        system = parse_sheet(sheet).sheet_system
+        crs = Parser2000(sheet).native_crs if system == "2000" else "EPSG:2180"
+        staged = write.stage_path(name)
+        staged.write_text(CRS(crs).to_wkt("WKT1_ESRI"), encoding="ascii")
+        result = write.commit(staged, file.file.path.with_name(name))
+        written.append(UnitFile(file.unit, file.country, plain_file(result)))
+    return written
 
 
 def _rejudged(write: Staging, plans: list[UpdatePlan]) -> list[UpdatePlan]:
@@ -653,6 +700,8 @@ def _start(
     ) as root:
         task = _task(**{**kwargs, "root": root})
         write = plain_of(root)
+        if write is None and task.prj:
+            raise option_error(message("options.prj_needs_output_dir"), "prj", "root")
         if write is None:
             run.root = task.root
             refusal = store_refusal(task.root)
@@ -679,8 +728,12 @@ def _start(
                 _preflight(task, run)
         rc = _execute(task, run)
         if write is not None and check:
+            if task.prj:
+                run.plans = [_with_prj(plan) for plan in run.plans]
             run.plans = _rejudged(write, run.plans)
         elif write is not None:
+            if task.prj:
+                run.files.extend(_write_prj(write, run.files))
             run.files.extend(attribution_files(root, run.files))
     return run, rc
 
@@ -711,6 +764,7 @@ def download_data(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
     upgrade: bool = False,
     force: bool = False,
     plan: UpdatePlan | None = None,
@@ -759,7 +813,9 @@ def download_data(
     instead of the store at ``root`` (the default root when neither is given): no
     sidecar, no version, no link; ``force`` replaces existing files, any other
     existing file or a name two files share is a ``conflict`` before the first byte; it
-    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``cache``: ``True``
+    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``prj`` (with
+    ``output_dir``) writes ``<sheet>.prj`` beside each ASC sheet of NMT or NMPT:
+    the horizontal CRS, which an ASC grid does not name. ``cache``: ``True``
     = default metadata cache in the current directory, a ``MetadataCache`` = that
     cache, ``False`` =
     none. ``on_notice`` receives each data notice when it is emitted (e.g.
@@ -829,6 +885,7 @@ def check_data(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
@@ -892,6 +949,7 @@ def validate_data_request(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
 ) -> None:
     """Check a request completely before its first network access.
 

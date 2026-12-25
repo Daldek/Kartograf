@@ -146,7 +146,8 @@ def build_instructions(
         f"read. Discover with {_tool('commands list')} (groups, products and commands) "
         f'and {schema}(command="elevation download") (the options of one command, '
         "its allowed values with their meanings, rules, examples and errors). What "
-        f"years, grids and CRSs an area has: {_tool('elevation availability')}. Read "
+        f"years, grids and CRSs an area has: {_tool('elevation availability')} (also "
+        "of imagery, landcover and models3d). Read "
         f"the store: {_tool('store overview')}, {_tool('store list')}, "
         f"{_tool('store sidecar')}; the sidecar of a file has its CRS, source and "
         "licence."

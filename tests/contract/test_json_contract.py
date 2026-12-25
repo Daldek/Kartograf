@@ -925,6 +925,9 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "full_m2",
             "sheet_records",
             "campaign_coverage",
+            "color",
+            "lod",
+            "segment",
         ],
     ),
     "AvailabilityRecord": (

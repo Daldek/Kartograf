@@ -646,7 +646,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the boundaries group (offline)"
+      "summary": "List the sources of the boundaries group (offline)"
     },
     {
       "check": "cache clear",
@@ -1248,7 +1248,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the cadastre group (offline)"
+      "summary": "List the sources of the cadastre group (offline)"
     },
     {
       "check": null,
@@ -1688,7 +1688,7 @@
               "value": "elevation download"
             },
             {
-              "meaning": "List the registered data sources of the elevation group (offline)",
+              "meaning": "List the sources of the elevation group (offline)",
               "value": "elevation list-sources"
             },
             {
@@ -1700,16 +1700,24 @@
               "value": "imagery download"
             },
             {
-              "meaning": "List the registered data sources of the imagery group (offline)",
+              "meaning": "List the sources of the imagery group (offline)",
               "value": "imagery list-sources"
+            },
+            {
+              "meaning": "Report the years and pixels of the PL orthophoto",
+              "value": "imagery availability"
             },
             {
               "meaning": "Download land cover: BDOT10k, BDOO, CORINE, ZABAGED, Data50 or Data250",
               "value": "landcover download"
             },
             {
-              "meaning": "List the registered data sources of the landcover group (offline)",
+              "meaning": "List the sources of the landcover group (offline)",
               "value": "landcover list-sources"
+            },
+            {
+              "meaning": "Report the GUGiK releases of bdot10k, bdoo",
+              "value": "landcover availability"
             },
             {
               "meaning": "List the layers, classes or years of a land-cover product (offline)",
@@ -1724,7 +1732,7 @@
               "value": "soil hsg"
             },
             {
-              "meaning": "List the registered data sources of the soil group (offline)",
+              "meaning": "List the sources of the soil group (offline)",
               "value": "soil list-sources"
             },
             {
@@ -1736,7 +1744,7 @@
               "value": "boundaries download"
             },
             {
-              "meaning": "List the registered data sources of the boundaries group (offline)",
+              "meaning": "List the sources of the boundaries group (offline)",
               "value": "boundaries list-sources"
             },
             {
@@ -1744,7 +1752,7 @@
               "value": "cadastre download"
             },
             {
-              "meaning": "List the registered data sources of the cadastre group (offline)",
+              "meaning": "List the sources of the cadastre group (offline)",
               "value": "cadastre list-sources"
             },
             {
@@ -1752,15 +1760,19 @@
               "value": "models3d download"
             },
             {
-              "meaning": "List the registered data sources of the models3d group (offline)",
+              "meaning": "List the sources of the models3d group (offline)",
               "value": "models3d list-sources"
+            },
+            {
+              "meaning": "Report the GUGiK releases of buildings, trees",
+              "value": "models3d availability"
             },
             {
               "meaning": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)",
               "value": "hydro download"
             },
             {
-              "meaning": "List the registered data sources of the hydro group (offline)",
+              "meaning": "List the sources of the hydro group (offline)",
               "value": "hydro list-sources"
             },
             {
@@ -1768,7 +1780,7 @@
               "value": "names download"
             },
             {
-              "meaning": "List the registered data sources of the names group (offline)",
+              "meaning": "List the sources of the names group (offline)",
               "value": "names list-sources"
             },
             {
@@ -1776,7 +1788,7 @@
               "value": "maps download"
             },
             {
-              "meaning": "List the registered data sources of the maps group (offline)",
+              "meaning": "List the sources of the maps group (offline)",
               "value": "maps list-sources"
             },
             {
@@ -1784,7 +1796,7 @@
               "value": "geodesy download"
             },
             {
-              "meaning": "List the registered data sources of the geodesy group (offline)",
+              "meaning": "List the sources of the geodesy group (offline)",
               "value": "geodesy list-sources"
             },
             {
@@ -1792,7 +1804,7 @@
               "value": "sea download"
             },
             {
-              "meaning": "List the registered data sources of the sea group (offline)",
+              "meaning": "List the sources of the sea group (offline)",
               "value": "sea list-sources"
             },
             {
@@ -2864,6 +2876,16 @@
           "type": "string"
         },
         {
+          "default": false,
+          "description": "With `output_dir`: write `<sheet>.prj` beside each ASC sheet of NMT or NMPT in PL - its horizontal CRS as ESRI WKT, which an ASC grid does not name.",
+          "name": "prj",
+          "required": false,
+          "requires": [
+            "output_dir"
+          ],
+          "type": "boolean"
+        },
+        {
           "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Cheap signal: the ETag of SM5 sheets, TM33 DMR 4G and DMP OK EVRF2007 tiles and CZ LAZ; cutouts and ImageServer tiles have none.",
           "name": "check",
           "required": false,
@@ -3004,7 +3026,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the elevation group (offline)"
+      "summary": "List the sources of the elevation group (offline)"
     },
     {
       "check": "geodesy download",
@@ -3460,7 +3482,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the geodesy group (offline)"
+      "summary": "List the sources of the geodesy group (offline)"
     },
     {
       "check": null,
@@ -4051,7 +4073,242 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the hydro group (offline)"
+      "summary": "List the sources of the hydro group (offline)"
+    },
+    {
+      "check": null,
+      "description": "Read only. The years, sheet systems, pixels and colours (RGB, CIR, B/W) for which the area has full sheets in the GUGiK index. Use it before `imagery download`, which fetches RGB; it fetches no data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": true,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "source_unavailable",
+        "no_data",
+        "store_unavailable",
+        "io_error",
+        "forbidden",
+        "not_found"
+      ],
+      "examples": [
+        {
+          "call": "kartograf imagery availability --product orto --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180",
+          "result": {
+            "combinations": [
+              {
+                "complete": true,
+                "country": "PL",
+                "format": "ASC",
+                "resolution": "1m",
+                "vertical_crs": "EVRF2007",
+                "year": 2022
+              }
+            ],
+            "ok": true,
+            "request": {
+              "country": "pl",
+              "product": "nmt",
+              "sheet": "N-34-130-D-d-2-4"
+            },
+            "schema": "kartograf-availability/1"
+          },
+          "title": "Orthophoto availability for a rectangle"
+        },
+        {
+          "call": "kartograf imagery availability --product orto --sheet N-34-130-D-d-2-4 --years 2015-",
+          "result": {
+            "combinations": [
+              {
+                "complete": true,
+                "country": "PL",
+                "format": "ASC",
+                "resolution": "1m",
+                "vertical_crs": "EVRF2007",
+                "year": 2022
+              }
+            ],
+            "ok": true,
+            "request": {
+              "country": "pl",
+              "product": "nmt",
+              "sheet": "N-34-130-D-d-2-4"
+            },
+            "schema": "kartograf-availability/1"
+          },
+          "title": "Orthophoto availability of a sheet since 2015"
+        }
+      ],
+      "families": [
+        "availability"
+      ],
+      "function": "check_availability",
+      "i18n": {
+        "pl": {
+          "description": "Bez pobierania danych: dla jakich lat, układów arkuszy, pikseli i barw (RGB, CIR, B/W) obszar ma komplet pełnych arkuszy wg skorowidza GUGiK (kompletna kombinacja: cały ląd obszaru leży w arkuszach pełnych). `imagery download` pobiera RGB. Stopka podaje polecenia pobrania najnowszej kompletnej kombinacji.",
+          "rules": [
+            "Użyj `download_hint` kompletnej kombinacji; kombinacja bez niego nie ma polecenia pobrania."
+          ],
+          "summary": "Raport dostępności ortofotomapy PL dla obszaru (bez pobierania)"
+        }
+      },
+      "name": "imagery availability",
+      "one_of": [
+        [
+          "sheet"
+        ],
+        [
+          "bbox"
+        ],
+        [
+          "geometry"
+        ]
+      ],
+      "operation_id": "kartograf_imagery_availability",
+      "options": [
+        {
+          "description": "Product.",
+          "enum": [
+            {
+              "meaning": "RGB orthophoto; PL and CZ.",
+              "value": "orto"
+            }
+          ],
+          "name": "product",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Country: `pl` (CUZK publishes the newest sheets only, without years); required with `bbox` or `geometry`.",
+          "enum": [
+            {
+              "meaning": "Poland (GUGiK sources).",
+              "value": "pl"
+            }
+          ],
+          "name": "country",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "name": "sheet",
+          "one_of": "area",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "examples": [
+            [
+              565000,
+              242000,
+              566000,
+              243000
+            ]
+          ],
+          "items": "number",
+          "name": "bbox",
+          "one_of": "area",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "CRS of bbox, required with it.",
+          "enum": [
+            {
+              "meaning": "PL-1992 (ETRS89 / Poland CS92).",
+              "value": "EPSG:2180"
+            },
+            {
+              "meaning": "WGS 84 geographic coordinates, in degrees.",
+              "value": "EPSG:4326"
+            },
+            {
+              "meaning": "PL-2000 zone 5.",
+              "value": "EPSG:2176"
+            },
+            {
+              "meaning": "PL-2000 zone 6.",
+              "value": "EPSG:2177"
+            },
+            {
+              "meaning": "PL-2000 zone 7.",
+              "value": "EPSG:2178"
+            },
+            {
+              "meaning": "PL-2000 zone 8.",
+              "value": "EPSG:2179"
+            },
+            {
+              "meaning": "S-JTSK / Krovak East North (CZ).",
+              "value": "EPSG:5514"
+            },
+            {
+              "meaning": "ETRS89 / UTM zone 33N.",
+              "value": "EPSG:3045"
+            }
+          ],
+          "name": "crs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Vector file (SHP, GPKG or GeoJSON): the area is its features, not its extent. Give exactly one of `sheet`, `bbox`, `geometry`.",
+          "name": "geometry",
+          "one_of": "area",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "GPKG layer of geometry (default: the first one).",
+          "name": "layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
+          "excludes": [
+            "years"
+          ],
+          "name": "year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/imagery/availability"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "kartograf-availability/1"
+      },
+      "rules": [
+        "Run the `download_hint` of a complete combination; a combination without a hint has no download command."
+      ],
+      "summary": "Report the years and pixels of the PL orthophoto"
     },
     {
       "check": "imagery download",
@@ -4706,7 +4963,244 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the imagery group (offline)"
+      "summary": "List the sources of the imagery group (offline)"
+    },
+    {
+      "check": null,
+      "description": "Read only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": true,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "source_unavailable",
+        "no_data",
+        "store_unavailable",
+        "io_error",
+        "forbidden",
+        "not_found"
+      ],
+      "examples": [
+        {
+          "call": "kartograf landcover availability --product bdot10k --teryt 1465",
+          "result": {
+            "combinations": [
+              {
+                "complete": true,
+                "country": "PL",
+                "format": "ASC",
+                "resolution": "1m",
+                "vertical_crs": "EVRF2007",
+                "year": 2022
+              }
+            ],
+            "ok": true,
+            "request": {
+              "country": "pl",
+              "product": "nmt",
+              "sheet": "N-34-130-D-d-2-4"
+            },
+            "schema": "kartograf-availability/1"
+          },
+          "title": "BDOT10k releases and formats of a county"
+        },
+        {
+          "call": "kartograf landcover availability --product bdoo --bbox 523000,253000,528000,258000 --crs EPSG:2180 --years 2023-",
+          "result": {
+            "combinations": [
+              {
+                "complete": true,
+                "country": "PL",
+                "format": "ASC",
+                "resolution": "1m",
+                "vertical_crs": "EVRF2007",
+                "year": 2022
+              }
+            ],
+            "ok": true,
+            "request": {
+              "country": "pl",
+              "product": "nmt",
+              "sheet": "N-34-130-D-d-2-4"
+            },
+            "schema": "kartograf-availability/1"
+          },
+          "title": "BDOO releases since 2023 for the voivodeships of a rectangle"
+        }
+      ],
+      "families": [
+        "availability"
+      ],
+      "function": "check_unit_availability",
+      "i18n": {
+        "pl": {
+          "description": "Bez pobierania danych: dla każdego wydania i formatu powiaty (bdoo: województwa) z paczką i bez niej, data publikacji i rozmiar. Jedno zapytanie HEAD na jednostkę, wydanie i format, najwyżej 100 w raporcie. Stopka podaje polecenia pobrania najnowszej kompletnej kombinacji.",
+          "rules": [
+            "Dla wielu powiatów podaj `year` albo `years`: raport sprawdza najwyżej 100 paczek."
+          ],
+          "summary": "Raport wydań i formatów paczek GUGiK dla jednostek obszaru (bdot10k, bdoo; bez pobierania)"
+        }
+      },
+      "name": "landcover availability",
+      "one_of": [
+        [
+          "teryt"
+        ],
+        [
+          "sheet"
+        ],
+        [
+          "bbox"
+        ],
+        [
+          "geometry"
+        ]
+      ],
+      "operation_id": "kartograf_landcover_availability",
+      "options": [
+        {
+          "description": "Product.",
+          "enum": [
+            {
+              "meaning": "BDOT10k topographic object database; PL.",
+              "value": "bdot10k"
+            },
+            {
+              "meaning": "BDOO general geographic object database (1:250000); PL.",
+              "value": "bdoo"
+            }
+          ],
+          "name": "product",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "teryt",
+          "one_of": "area",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "sheet",
+          "one_of": "area",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "examples": [
+            [
+              565000,
+              242000,
+              566000,
+              243000
+            ]
+          ],
+          "items": "number",
+          "name": "bbox",
+          "one_of": "area",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "CRS of bbox, required with it.",
+          "enum": [
+            {
+              "meaning": "PL-1992 (ETRS89 / Poland CS92).",
+              "value": "EPSG:2180"
+            },
+            {
+              "meaning": "WGS 84 geographic coordinates, in degrees.",
+              "value": "EPSG:4326"
+            },
+            {
+              "meaning": "PL-2000 zone 5.",
+              "value": "EPSG:2176"
+            },
+            {
+              "meaning": "PL-2000 zone 6.",
+              "value": "EPSG:2177"
+            },
+            {
+              "meaning": "PL-2000 zone 7.",
+              "value": "EPSG:2178"
+            },
+            {
+              "meaning": "PL-2000 zone 8.",
+              "value": "EPSG:2179"
+            },
+            {
+              "meaning": "S-JTSK / Krovak East North (CZ).",
+              "value": "EPSG:5514"
+            },
+            {
+              "meaning": "ETRS89 / UTM zone 33N.",
+              "value": "EPSG:3045"
+            }
+          ],
+          "name": "crs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Vector file (SHP, GPKG or GeoJSON): the units that its extent intersects. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "geometry",
+          "one_of": "area",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "GPKG layer of geometry (default: the first one).",
+          "name": "layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+          "excludes": [
+            "years"
+          ],
+          "name": "year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/landcover/availability"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "kartograf-availability/1"
+      },
+      "rules": [
+        "For many counties give `year` or `years`: a report asks about at most 100 packages."
+      ],
+      "summary": "Report the GUGiK releases of bdot10k, bdoo"
     },
     {
       "check": "landcover download",
@@ -5348,7 +5842,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the landcover group (offline)"
+      "summary": "List the sources of the landcover group (offline)"
     },
     {
       "check": "maps download",
@@ -5798,7 +6292,221 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the maps group (offline)"
+      "summary": "List the sources of the maps group (offline)"
+    },
+    {
+      "check": null,
+      "description": "Read only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": true,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "source_unavailable",
+        "no_data",
+        "store_unavailable",
+        "io_error",
+        "forbidden",
+        "not_found"
+      ],
+      "examples": [
+        {
+          "call": "kartograf models3d availability --product buildings --teryt 1261",
+          "result": {
+            "combinations": [
+              {
+                "complete": true,
+                "country": "PL",
+                "format": "ASC",
+                "resolution": "1m",
+                "vertical_crs": "EVRF2007",
+                "year": 2022
+              }
+            ],
+            "ok": true,
+            "request": {
+              "country": "pl",
+              "product": "nmt",
+              "sheet": "N-34-130-D-d-2-4"
+            },
+            "schema": "kartograf-availability/1"
+          },
+          "title": "Releases of the 3D buildings of a county"
+        }
+      ],
+      "families": [
+        "availability"
+      ],
+      "function": "check_unit_availability",
+      "i18n": {
+        "pl": {
+          "description": "Bez pobierania danych: dla każdego wydania i formatu powiaty (bdoo: województwa) z paczką i bez niej, data publikacji i rozmiar. Jedno zapytanie HEAD na jednostkę, wydanie i format, najwyżej 100 w raporcie. Stopka podaje polecenia pobrania najnowszej kompletnej kombinacji.",
+          "rules": [
+            "Dla wielu powiatów podaj `year` albo `years`: raport sprawdza najwyżej 100 paczek."
+          ],
+          "summary": "Raport wydań i formatów paczek GUGiK dla jednostek obszaru (buildings, trees; bez pobierania)"
+        }
+      },
+      "name": "models3d availability",
+      "one_of": [
+        [
+          "teryt"
+        ],
+        [
+          "sheet"
+        ],
+        [
+          "bbox"
+        ],
+        [
+          "geometry"
+        ]
+      ],
+      "operation_id": "kartograf_models3d_availability",
+      "options": [
+        {
+          "description": "Product.",
+          "enum": [
+            {
+              "meaning": "3D building models (CityGML, LoD1 and LoD2); PL.",
+              "value": "buildings"
+            },
+            {
+              "meaning": "3D tree models (CityGML, LoD1); PL.",
+              "value": "trees"
+            }
+          ],
+          "name": "product",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "teryt",
+          "one_of": "area",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "sheet",
+          "one_of": "area",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "examples": [
+            [
+              565000,
+              242000,
+              566000,
+              243000
+            ]
+          ],
+          "items": "number",
+          "name": "bbox",
+          "one_of": "area",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "CRS of bbox, required with it.",
+          "enum": [
+            {
+              "meaning": "PL-1992 (ETRS89 / Poland CS92).",
+              "value": "EPSG:2180"
+            },
+            {
+              "meaning": "WGS 84 geographic coordinates, in degrees.",
+              "value": "EPSG:4326"
+            },
+            {
+              "meaning": "PL-2000 zone 5.",
+              "value": "EPSG:2176"
+            },
+            {
+              "meaning": "PL-2000 zone 6.",
+              "value": "EPSG:2177"
+            },
+            {
+              "meaning": "PL-2000 zone 7.",
+              "value": "EPSG:2178"
+            },
+            {
+              "meaning": "PL-2000 zone 8.",
+              "value": "EPSG:2179"
+            },
+            {
+              "meaning": "S-JTSK / Krovak East North (CZ).",
+              "value": "EPSG:5514"
+            },
+            {
+              "meaning": "ETRS89 / UTM zone 33N.",
+              "value": "EPSG:3045"
+            }
+          ],
+          "name": "crs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Vector file (SHP, GPKG or GeoJSON): the units that its extent intersects. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+          "name": "geometry",
+          "one_of": "area",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "GPKG layer of geometry (default: the first one).",
+          "name": "layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+          "excludes": [
+            "years"
+          ],
+          "name": "year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+          "examples": [
+            "2018-2022"
+          ],
+          "name": "years",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/models3d/availability"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "kartograf-availability/1"
+      },
+      "rules": [
+        "For many counties give `year` or `years`: a report asks about at most 100 packages."
+      ],
+      "summary": "Report the GUGiK releases of buildings, trees"
     },
     {
       "check": "models3d download",
@@ -6250,7 +6958,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the models3d group (offline)"
+      "summary": "List the sources of the models3d group (offline)"
     },
     {
       "check": "names download",
@@ -6677,7 +7385,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the names group (offline)"
+      "summary": "List the sources of the names group (offline)"
     },
     {
       "check": null,
@@ -7565,7 +8273,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the sea group (offline)"
+      "summary": "List the sources of the sea group (offline)"
     },
     {
       "check": null,
@@ -8695,7 +9403,7 @@
       "rules": [
         "Offline: nothing is fetched."
       ],
-      "summary": "List the registered data sources of the soil group (offline)"
+      "summary": "List the sources of the soil group (offline)"
     },
     {
       "check": "store init",

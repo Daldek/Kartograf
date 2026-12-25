@@ -167,7 +167,7 @@ MESSAGES = {
     ),
     # ``catalog.shared``: ``list-sources`` of every group.
     "list_sources_summary": Text(
-        "List the registered data sources of the {group} group (offline)",
+        "List the sources of the {group} group (offline)",
         "{group:skip}Wypisz źródła danych grupy (rejestr źródeł, bez sieci)",
     ),
     "list_sources_group_description": Text(
@@ -278,6 +278,66 @@ MESSAGES = {
     "section_year_flights_tiles": Text(
         "Data year, flights and tiles (PL only)",
         "Rok danych, loty i kafle (tylko PL)",
+    ),
+    "availability_sheet_description": Text(
+        "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame.",
+        "Godło arkusza PL (PL-1992 albo PL-2000); obszar = rama arkusza",
+    ),
+    "availability_verbose_description": Text(
+        "For every combination: the sheets or units without data, the area they leave "
+        "uncovered and every download command; the whole log on stderr",
+        "Dla każdej kombinacji: arkusze albo jednostki bez danych, obszar bez danych "
+        "i wszystkie polecenia pobrania; cały log na stderr",
+    ),
+    "availability_json_description": Text(
+        "Print the report as JSON (kartograf-availability/1)",
+        "Wypisz raport jako JSON (kartograf-availability/1)",
+    ),
+    "availability_force_description": Text(
+        "Skip the metadata cache: ask the services again and overwrite the cache "
+        "entries.",
+        "Pomiń cache metadanych (odpytaj usługi ponownie, nadpisz cache)",
+    ),
+    "rule_availability_one_area": Text(
+        "Give exactly one area.",
+        "Podaj dokładnie jeden obszar.",
+    ),
+    "unit_availability_summary": Text(
+        "Report the GUGiK releases of {products}",
+        "Raport wydań i formatów paczek GUGiK dla jednostek obszaru ({products}; bez "
+        "pobierania)",
+    ),
+    "unit_availability_description": Text(
+        "Read only. For each release and format: the counties (`bdoo`: voivodeships) "
+        "that have a package, those without one, the publication date and the size. "
+        "One `HEAD` request per unit, release and format, at most 100 in a report; it "
+        "fetches no data.",
+        "Bez pobierania danych: dla każdego wydania i formatu powiaty (bdoo: "
+        "województwa) z paczką i bez niej, data publikacji i rozmiar. Jedno zapytanie "
+        "HEAD na jednostkę, wydanie i format, najwyżej 100 w raporcie. Stopka podaje "
+        "polecenia pobrania najnowszej kompletnej kombinacji.",
+    ),
+    "unit_availability_rule": Text(
+        "For many counties give `year` or `years`: a report asks about at most 100 "
+        "packages.",
+        "Dla wielu powiatów podaj `year` albo `years`: raport sprawdza najwyżej 100 "
+        "paczek.",
+    ),
+    "unit_availability_teryt_description": Text(
+        "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a "
+        "voivodeship.",
+        "Kod TERYT jednostki: 4 cyfry powiatu, dla bdoo 2 cyfry województwa",
+    ),
+    "unit_availability_geometry_description": Text(
+        "Vector file (SHP, GPKG or GeoJSON): the units that its extent intersects.",
+        "Plik geometrii obszaru (SHP, GPKG albo GeoJSON): jednostki przecinające jego "
+        "obwiednię",
+    ),
+    "unit_availability_year_description": Text(
+        "Only the release of this year; the current edition of BDOT10k has no year. "
+        "Excludes `years`.",
+        "Tylko wydanie z tego roku; bieżące wydanie BDOT10k nie ma roku. Wyklucza "
+        "--years",
     ),
     "section_year_availability": Text(
         "Data year (PL only - CUZK does not publish survey years: an error with "

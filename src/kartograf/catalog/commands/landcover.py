@@ -7,6 +7,7 @@ BDOT10k and BDOO (GUGiK), CORINE Land Cover, ZABAGED, Data50 and Data250 (CUZK)
 from dataclasses import replace
 
 from kartograf.catalog import shared
+from kartograf.catalog.commands._availability import unit_availability
 from kartograf.catalog.shared import (
     OUTPUT_TITLE,
     PL_SHEETS,
@@ -16,6 +17,7 @@ from kartograf.catalog.shared import (
 )
 from kartograf.catalog.spec import Command, Constraint, Example, Group, Param
 from kartograf.download.options import store_files
+from kartograf.download.unit_availability import LANDCOVER_AVAILABILITY_PRODUCTS
 from kartograf.landcover.manager import (
     COLLECTION_SOURCES,
     LANDCOVER_PRODUCT_CHOICES,
@@ -246,6 +248,25 @@ COMMANDS = (
         core=True,
     ),
     shared.list_sources_command("landcover", lambda: LANDCOVER_PRODUCTS),
+    unit_availability(
+        "landcover",
+        LANDCOVER_AVAILABILITY_PRODUCTS,
+        (
+            Example(
+                {"product": "bdot10k", "teryt": "1465"},
+                title=message("catalog_landcover.example_bdot10k_availability_county"),
+            ),
+            Example(
+                {
+                    "product": "bdoo",
+                    "bbox": [523000, 253000, 528000, 258000],
+                    "crs": "EPSG:2180",
+                    "years": "2023-",
+                },
+                title=message("catalog_landcover.example_bdoo_availability_rectangle"),
+            ),
+        ),
+    ),
     Command(
         "landcover list-layers",
         message("catalog_landcover.landcover_list_layers_summary"),

@@ -144,6 +144,16 @@ MESSAGES = {
         "<segment>/full_sheet/; pełny = w granicach Polski; nie działa z --cutout ani "
         "z LAZ",
     ),
+    "prj_description": Text(
+        "With `output_dir`: write `<sheet>.prj` beside each ASC sheet of NMT or NMPT "
+        "in PL - its horizontal CRS as ESRI WKT, which an ASC grid does not name.",
+        "Z --output-dir: zapisz <godlo>.prj obok każdego arkusza ASC NMT i NMPT w PL "
+        "- układ poziomy jako ESRI WKT, którego siatka ASC nie podaje",
+    ),
+    "rule_prj_needs_output_dir": Text(
+        "`prj` works only with `output_dir`; a store does not change.",
+        "`prj` działa tylko z `output_dir`; magazyn się nie zmienia.",
+    ),
     "min_points_per_m2_description": Text(
         "LAZ PL only: keep the tiles with at least this point density (points per m2).",
         "Tylko LAZ PL (--product laz; z innym produktem błąd): zostaw kafle o "

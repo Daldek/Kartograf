@@ -692,10 +692,11 @@ SERVING = {"gui serve"}
 
 def test_every_cli_command_has_a_json_test():
     """A command added to the catalog is a data command (the parity tests above),
-    ``elevation availability``, one of ``OFFLINE`` or one of ``SERVING``."""
+    an ``availability``, one of ``OFFLINE`` or one of ``SERVING``."""
     leaves = {c.id for c in declared().commands}
     data = {c.id for c in declared().commands if c.kind == "data"}
-    data.add("elevation availability")
+    # the documents of the others: tests/integration/test_availability_orto_units.py
+    data |= {c.id for c in declared().commands if c.family == "availability"}
 
     assert set(OFFLINE) | data | SERVING == leaves
     assert not set(OFFLINE) & data

@@ -260,6 +260,13 @@ _DOWNLOAD_PARAMS = (
         unit="1/m2",
     ),
     *shared.target(_output_files, sheets=True),
+    Param(
+        "prj",
+        "flag",
+        message("catalog_elevation.prj_description"),
+        default=False,
+        section=OUTPUT_TITLE,
+    ),
     *shared.update_params(
         check=message("catalog_elevation.check_description"),
         upgrade=message("catalog_elevation.download_upgrade_description"),
@@ -281,6 +288,12 @@ _DOWNLOAD_CONSTRAINTS = (
         "one_of",
         ("sheet", "bbox", "geometry"),
         message("catalog_elevation.rule_give_exactly_one_area_sheet_bbox_geometry"),
+    ),
+    Constraint(
+        "requires",
+        ("output_dir",),
+        message("catalog_elevation.rule_prj_needs_output_dir"),
+        "prj",
     ),
     Constraint(
         "requires",
