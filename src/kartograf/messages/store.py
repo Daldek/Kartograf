@@ -79,6 +79,10 @@ MESSAGES = {
         "Grupy hydrologiczne gleb HSG (z SoilGrids){separator}{tokens}",
     ),
     # ``store_documents``.
+    "list_options_required": Text(
+        "store list requires {options:join( and )}",
+        "store list wymaga {options:join( i )}",
+    ),
     "limit_at_least_one": Text(
         "limit must be >= 1, got {limit}",
         "limit musi być >= 1, podano {limit}",

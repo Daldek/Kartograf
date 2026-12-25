@@ -195,13 +195,26 @@ def list_store_entries(
     Raises
     ------
     ValidationError
-        ``segment`` not a ``<product>/<variant>`` string, ``units`` a string, a
-        malformed or reserved unit, ``limit`` not an integer >= 1.
+        ``segment`` or ``limit`` missing, ``segment`` not a ``<product>/<variant>``
+        string, ``units`` a string, a malformed or reserved unit, ``limit`` not an
+        integer >= 1.
     NotFoundError
         ``root`` does not exist.
     OSError
         ``root`` cannot be listed.
     """
+    missing = [
+        name
+        for name, value in (("segment", segment), ("limit", limit))
+        if value is None
+    ]
+    if missing:
+        raise ValidationError(
+            message("store.list_options_required", options=missing),
+            option=missing[0] if len(missing) == 1 else None,
+            options=missing if len(missing) > 1 else None,
+            reason="missing_option",
+        )
     require_int(limit, "limit")
     if limit < 1:
         raise ValidationError(

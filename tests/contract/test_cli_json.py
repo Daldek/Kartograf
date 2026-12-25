@@ -612,7 +612,7 @@ SCRIPTED_LINE = (
 
 def released(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run as a released version, whose tag the Kartograf script of ``script
-    generate`` pins (a development version has none: ``development_version``)."""
+    generate`` pins (a checkout has neither tag nor commit: ``development_version``)."""
     monkeypatch.setattr("kartograf.__version__", "0.9.0")
 
 

@@ -7,7 +7,8 @@ lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the 
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
 `feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`; erratum 3: the
 regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it; erratum 4: the start page carries the
-Open Graph tags, `og:url` and `og:image` filled from Kartograf's address in `[nogat.gui]`. Decisions 1 to 9
+Open Graph tags, `og:url` and `og:image` filled from Kartograf's address in `[nogat.gui]`; erratum 5: a development
+version pins its commit. Decisions 1 to 9
 are implemented on `develop` and documented; the live run of the scripts is open.
 **Standard:** Nogat `develop` `f5f6e67` (kit 1.3.0, ECO-093 to ECO-095): DEV-17.4, HUB-5.2, AGI-2.1 to AGI-2.4,
 AGI §6 (AGI-6.1 to AGI-6.10), DEV-12.4 to DEV-12.9, DEV-13.1, DEV §15 (DEV-15.1 to DEV-15.11, DEV-15.15,
@@ -279,3 +280,9 @@ API and its HTML pages itself (decision 9), not in the layer, which would count 
 
 A key or a key file that cannot be used is a `ConfigError` with the reason Tuga gives, `validation_error` (exit code
 2) for all, as an unreadable `nogat.toml` is (ADR-050), where Tuga has `io_error` and `data_error` for some.
+
+**Erratum 5 (2026-12-25, decision 5 (b)):** decision 5 (b) refused every development version, which has no tag. Such a
+version now pins the commit it was installed from, which the installer recorded (PEP 610), and its script runs the line
+with `uvx --from` alone: it installs nothing and does not use an installed `kartograf`, whose number is the same for
+every commit between two releases. `unsupported` with the reason `development_version` stays for a build whose commit is
+not known, such as a checkout of the repository.

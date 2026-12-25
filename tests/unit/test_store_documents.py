@@ -108,6 +108,17 @@ def test_entries_require_segment_and_a_positive_limit(tmp_path):
     assert (none.value.option, bad.value.option) == ("segment", "segment")
 
 
+def test_entries_name_every_missing_option(tmp_path):
+    with pytest.raises(ValidationError) as one:
+        list_store_entries(tmp_path, segment=SEGMENT, limit=None)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as both:
+        list_store_entries(tmp_path, segment=None, limit=None)  # type: ignore[arg-type]
+
+    assert (one.value.reason, one.value.option) == ("missing_option", "limit")
+    assert str(both.value) == "store list requires segment and limit"
+    assert both.value.options == ("segment", "limit")
+
+
 def test_unit_of_a_sidecar_selects_the_same_unit_again(tmp_path):
     root = tmp_path / "data"
     segment = "names/pl_prng_shp"

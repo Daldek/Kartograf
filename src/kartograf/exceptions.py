@@ -665,10 +665,10 @@ class UnsupportedError(KartografError):
 
     The request is well formed, but this combination is outside what Kartograf
     supports; ``reason`` says which (``details.reason``): ``script generate`` cannot pin
-    a development version in a script that installs Kartograf
-    (``development_version``), no file of the plan has a URL a direct script can
-    download (``no_direct_files``; ADR-063 decision 5), or the product of
-    ``whole_country`` is not offered for a whole country (``no_whole_country``;
+    a development version whose commit is not known (``development_version``), no file
+    of the plan has a URL a direct script can download (``no_direct_files``; ADR-063
+    decision 5), or the product of ``whole_country`` is not offered for a whole country
+    (``no_whole_country``;
     ADR-071).
 
     Attributes

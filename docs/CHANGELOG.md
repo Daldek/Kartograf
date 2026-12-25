@@ -90,6 +90,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
   meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
   and a log record written with `exc_info=False` is no longer lost. No document changes.
+- The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
+  called itself 0.15.2, a release it is not. Its `script generate`
+  pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
+  not known, such as a checkout, still refuses (`development_version`).
 
 ### Fixed
 
@@ -132,6 +136,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was compared with the sha256 of the sidecar, not with the stored file, so the run said `unchanged` and kept the damaged one,
   also in 0.15.2. `--upgrade` finds it only when it fetches the file; a download without these options and `--check` still
   compare the size alone.
+- The command that installs a missing extra (`gui`, `mcp`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
+- `store list` without `--segment` or `--limit` names the missing options (`missing_option`); it
+  said that `limit` must be an integer, got `None`.
+- `sheet parse` of a PL-2000 code names the zone once and gives the native CRS above the parts of
+  the code, not among them.
+- A hint about sheets without data that holds for several of them is one line with their number
+  (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
+  lines. `DownloadResult.no_coverage_hints` keeps all.
 
 ## [0.15.2] - 2026-12-25
 

@@ -116,13 +116,12 @@ def _format_basics(info: SheetInfo) -> str:
         localized(message("cli.label_sheet_code", sheet=info.sheet)),
         localized(message("cli.label_scale", scale=info.scale)),
         localized(message("cli.label_system", system=info.sheet_system)),
-        localized(message("cli.label_components")),
     ]
+    if info.zone is not None:  # the zone itself is the first of the parts
+        lines.append(localized(message("cli.label_native_crs", crs=info.crs)))
+    lines.append(localized(message("cli.label_components")))
     for name, value in (info.components or {}).items():
         lines.append(f"  {name}: {value}")
-    if info.zone is not None:
-        lines.append(localized(message("cli.label_zone", zone=info.zone)))
-        lines.append(localized(message("cli.label_native_crs", crs=info.crs)))
     return "\n".join(lines)
 
 
