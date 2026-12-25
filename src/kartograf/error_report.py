@@ -248,8 +248,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         3,
         "a file given to the call does not exist: a geometry, a plan, a file of the "
-        "store (reason path_missing, details.path); of kartograf server also a route "
-        "it does not have (reason unknown_route)",
+        "store, or the store it reads (reason path_missing, details.path); of "
+        "kartograf server also a route it does not have (reason unknown_route)",
     ),
     ErrorCodeSpec(
         "MethodNotAllowedError",

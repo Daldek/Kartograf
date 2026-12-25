@@ -89,6 +89,16 @@ MESSAGES = {
         "segment jest wymagany: <produkt>/<wariant> (otrzymano {segment!r}); segmenty "
         "magazynu: describe_store",
     ),
+    "root_missing": Text(
+        "no store at {root}: the directory does not exist",
+        "Brak magazynu {root}: katalog nie istnieje",
+    ),
+    "root_missing_hint": Text(
+        "Check --root, or that its drive or share is connected; the first download "
+        "to it, or store init, makes a new store",
+        "Sprawdź --root albo czy dysk lub udział jest podłączony; nowy magazyn "
+        "zakłada pierwsze pobranie do niego albo store init",
+    ),
     # ``cli.store_cmd``: ``store init``.
     "init_written": Text(
         "Wrote the store marker {marker}",
