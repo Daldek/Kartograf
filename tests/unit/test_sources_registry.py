@@ -138,7 +138,7 @@ _CAMELS_ANSWERS = json.loads(
     (_CAMELS_FIXTURES / "answers.json").read_text(encoding="utf-8")
 )
 _CAMELS_RECORD = json.loads(
-    (_CAMELS_FIXTURES / "record_23275336.json").read_text(encoding="utf-8")
+    (_CAMELS_FIXTURES / "record_24725254.json").read_text(encoding="utf-8")
 )
 
 
@@ -996,9 +996,10 @@ class TestCollectionChannels:
 
     def test_camels_releases_are_the_checked_ones(self):
         """CAMELS-PL (ADR-062): the releases checked on 2026-11-23 from the central
-        directories of their ZIPs - 1.0.0 refused, 2.0.0 and 2.1.0 with the same two
-        members below their roots, the newest the default - and the recorded record
-        of 2.1.0, which names its ZIP, its size and the concept DOI."""
+        directories of their ZIPs (2.2.0 on 2026-12-25) - 1.0.0 refused, 2.0.0, 2.1.0
+        and 2.2.0 with the same two members below their roots, the newest the
+        default - and the recorded record of 2.2.0, which names its ZIP, its
+        size and the concept DOI."""
         d = get_source("pl.camels.camels")
         (channel,) = d.channels
         params = channel.params
@@ -1046,11 +1047,21 @@ class TestCollectionChannels:
                 f"{records}/23275336/files/CAMELS_PL_2.1.zip/content",
                 1_670_805_350,
             ),
+            (
+                "2.2.0",
+                "24725254",
+                "10.5281/zenodo.24725254",
+                "2026-12-01",
+                f"{records}/24725254/files/CAMELS_PL_2.2.0.zip/content",
+                1_550_532_098,
+            ),
         ]
         refused, *supported = params.releases
         assert (refused.refusal is not None, refused.members) == (True, ())
         for release, root in zip(
-            supported, ("CAMELS_PL_2.0", "CAMELS_PL_2.1"), strict=True
+            supported,
+            ("CAMELS_PL_2.0", "CAMELS_PL_2.1", "CAMELS_PL_2.2.0"),
+            strict=True,
         ):
             assert release.refusal is None
             assert release.members == (
@@ -1081,12 +1092,12 @@ class TestCollectionChannels:
             "10.5281/zenodo.20133182",
             ("S", "P", "L", "RD"),
         )
-        assert choose_release(params, None, product="camels").version == "2.1.0"
+        assert choose_release(params, None, product="camels").version == "2.2.0"
         with pytest.raises(ValidationError) as raised:
             choose_release(params, "1.0.0", product="camels")
         assert (raised.value.option, raised.value.allowed) == (
             "release",
-            ("2.0.0", "2.1.0"),
+            ("2.0.0", "2.1.0", "2.2.0"),
         )
         newest = params.releases[-1]
         record = _CAMELS_RECORD

@@ -482,14 +482,19 @@ _CAMELS_FILES = (
 
 
 @pytest.mark.parametrize(
-    ("version", "root"), [("2.0.0", "CAMELS_PL_2.0"), ("2.1.0", "CAMELS_PL_2.1")]
+    ("version", "root"),
+    [
+        ("2.0.0", "CAMELS_PL_2.0"),
+        ("2.1.0", "CAMELS_PL_2.1"),
+        ("2.2.0", "CAMELS_PL_2.2.0"),
+    ],
 )
 def test_camels_archive_has_the_published_layout_of_the_release(
     tmp_path, version, root
 ):
     """The root of the release, the directories and each GeoPackage after its
     ``.prj``; six gauges in EPSG:2180 with the published fields, the same bytes in
-    both releases."""
+    every release."""
     path = build_camels_archive(tmp_path / f"{version}.zip", version=version)
     newest = build_camels_archive(tmp_path / "newest.zip")
 
@@ -501,12 +506,12 @@ def test_camels_archive_has_the_published_layout_of_the_release(
     archive = zipfile.ZipFile(path)
     assert archive.namelist() == expected
     latest = zipfile.ZipFile(newest)
-    assert latest.namelist()[0] == "CAMELS_PL_2.1/"
+    assert latest.namelist()[0] == "CAMELS_PL_2.2.0/"
     for folder, name, layer in _CAMELS_FILES:
         member = f"{base}/{folder}/{name}.gpkg"
         assert archive.getinfo(member).compress_type == zipfile.ZIP_DEFLATED
         assert archive.read(member) == latest.read(
-            member.replace(root, "CAMELS_PL_2.1")
+            member.replace(root, "CAMELS_PL_2.2.0")
         )
         info = pyogrio.read_info(f"/vsizip/{path}/{member}", layer=layer)
         assert (info["features"], info["crs"]) == (6, "EPSG:2180")
@@ -532,14 +537,14 @@ def test_camels_store_holds_both_files_as_the_whole_country_command_stores_them(
     camels_store, tmp_path
 ):
     """Each file one version labelled by the first release with its bytes (2.0.0);
-    the sidecar names the release read and both releases, and gives the command
+    the sidecar names the release read and every release, and gives the command
     that selects it again. 2.0.0 gives the same versions."""
     older = build_camels_store(tmp_path / "data", version="2.0.0")
-    archive = zipfile.ZipFile(build_camels_archive(tmp_path / "2.1.zip"))
+    archive = zipfile.ZipFile(build_camels_archive(tmp_path / "2.2.zip"))
 
     assert list_segments(camels_store.root) == [CAMELS_SEGMENT]
     assert all(entry.problem is None for entry in iter_store(camels_store.root))
-    assert (camels_store.release, older.release) == ("2.1.0", "2.0.0")
+    assert (camels_store.release, older.release) == ("2.2.0", "2.0.0")
     files = (camels_store.catchments, camels_store.gauging_stations)
     previous = (older.catchments, older.gauging_stations)
     for file, again, (folder, name, _) in zip(
@@ -550,20 +555,24 @@ def test_camels_store_holds_both_files_as_the_whole_country_command_stores_them(
         assert (version.label, version.status) == ("2026-10-07", "new")
         assert version.path.parent.name == f"2026-10-07_{version.sha256[:8]}"
         assert file.path.samefile(version.path)
-        member = f"CAMELS_PL_2.1/CAMELS_PL_catchment_boundaries/{folder}/{name}.gpkg"
+        member = f"CAMELS_PL_2.2.0/CAMELS_PL_catchment_boundaries/{folder}/{name}.gpkg"
         assert version.path.read_bytes() == archive.read(member)
         assert again.versions[0].sha256 == version.sha256
         meta = read_sidecar(version.path)
         assert (meta.dataset_key, meta.product) == (CAMELS_DATASET, "camels")
-        assert meta.raw["request"] == {"whole_country": True, "release": "2.1.0"}
+        assert meta.raw["request"] == {"whole_country": True, "release": "2.2.0"}
         assert meta.extra is not None
         assert meta.extra["source"]["read"] == "range"
-        assert [r["version"] for r in meta.extra["releases"]] == ["2.0.0", "2.1.0"]
+        assert [r["version"] for r in meta.extra["releases"]] == [
+            "2.0.0",
+            "2.1.0",
+            "2.2.0",
+        ]
         assert command_for_file(meta).options == {
             "product": "camels",
             "country": "pl",
             "whole_country": True,
-            "release": "2.1.0",
+            "release": "2.2.0",
         }
     assert [file.unit for file in files] == ["pl_catchments", "pl_gauging-stations"]
 

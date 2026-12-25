@@ -4245,7 +4245,8 @@
                     "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
                     "enum": [
                       "2.0.0",
-                      "2.1.0"
+                      "2.1.0",
+                      "2.2.0"
                     ],
                     "type": "string"
                   },

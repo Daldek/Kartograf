@@ -61,16 +61,17 @@ The CAMELS-PL store (``build_camels_store``, ADR-062)::
         versions/country/2026-10-07_<sha8>/pl_gauging-stations.gpkg
 
 Its archives (``build_camels_archive``) have the layout of the published ZIPs of
-releases 2.0.0 and 2.1.0 (the root ``CAMELS_PL_2.0/`` or ``CAMELS_PL_2.1/``, the
-members the registry names, the ``.prj`` beside each GeoPackage) and the same two
-tiny GeoPackages in both, as the published releases hold the same bytes: the
-layers ``CAMELS_PL_catchments`` (GEOMETRY) and ``CAMELS_PL_gauging_stations``
-(POINT) in EPSG:2180 with the fields ``gauge_id`` (INTEGER), ``gauge_name`` and
-``water_body_name``, six gauges of 2.1.0 with their codes, names and points as
-published and fictional catchments (``_data/camels_fixture.json``). The store holds
-what ``hydro download --product camels --country pl --whole-country`` writes: the
-release is read by the engine itself through range requests answered from memory,
-its checks made against a registry that pins the bytes of the fixture archive.
+releases 2.0.0 to 2.2.0 (the root ``CAMELS_PL_2.0/``, ``CAMELS_PL_2.1/`` or
+``CAMELS_PL_2.2.0/``, the members the registry names, the ``.prj`` beside each
+GeoPackage) and the same two tiny GeoPackages in each, as the published releases
+hold the same bytes: the layers ``CAMELS_PL_catchments`` (GEOMETRY) and
+``CAMELS_PL_gauging_stations`` (POINT) in EPSG:2180 with the fields ``gauge_id``
+(INTEGER), ``gauge_name`` and ``water_body_name``, six gauges of 2.1.0 with their
+codes, names and points as published and fictional catchments
+(``_data/camels_fixture.json``). The store holds what ``hydro download --product
+camels --country pl --whole-country`` writes: the release is read by the engine
+itself through range requests answered from memory, its checks made against a
+registry that pins the bytes of the fixture archive.
 """
 
 import contextlib
@@ -834,7 +835,7 @@ class CamelsFixture:
     root : Path
         The store root (``root`` of the read API and of ``download_collection``).
     release : str
-        The release whose files were read (``2.1.0``).
+        The release whose files were read (``2.2.0``).
     catchments : FixtureFile
         The catchments: segment ``CAMELS_SEGMENT``, unit ``pl_catchments``, one
         version labelled ``2026-10-07``, the date of the first release with these
@@ -1359,11 +1360,11 @@ def build_pgw_store(root: str | Path) -> PgwFixture:
 def build_camels_archive(path: str | Path, *, version: str | None = None) -> Path:
     """Write a tiny ZIP of a CAMELS-PL release in its published layout, offline.
 
-    The ZIP has the root directory of the release (``CAMELS_PL_2.1/`` for 2.1.0,
+    The ZIP has the root directory of the release (``CAMELS_PL_2.2.0/`` for 2.2.0,
     ``CAMELS_PL_2.0/`` for 2.0.0), the members the registry names for it -
     ``CAMELS_PL_catchment_boundaries/catchments/CAMELS_PL_catchments.gpkg`` and
     ``CAMELS_PL_catchment_boundaries/gauging_stations/CAMELS_PL_gauging_stations.gpkg``
-    - each beside its ``.prj``, under their directory entries, deflated. Both
+    - each beside its ``.prj``, under their directory entries, deflated. The
     releases hold the same two GeoPackages, as the published ones do (module
     docstring): six gauges of 2.1.0 as published (``gauge_id``, ``gauge_name``,
     ``water_body_name``, the points) and fictional catchments in EPSG:2180, nested
@@ -1377,8 +1378,8 @@ def build_camels_archive(path: str | Path, *, version: str | None = None) -> Pat
     path : str or Path
         The ZIP to write; its directory is created, an existing file replaced.
     version : str, optional
-        A release the registry supports (``2.0.0``, ``2.1.0``); the newest without
-        it, as ``hydro download --product camels``.
+        A release the registry supports (``2.0.0``, ``2.1.0``,
+        ``2.2.0``); the newest without it, as ``hydro download --product camels``.
 
     Returns
     -------
@@ -1396,9 +1397,9 @@ def build_camels_archive(path: str | Path, *, version: str | None = None) -> Pat
     >>> from pathlib import Path
     >>> from kartograf.testing import build_camels_archive
     >>> with tempfile.TemporaryDirectory() as tmp:
-    ...     archive = build_camels_archive(Path(tmp) / "CAMELS_PL_2.1.zip")
+    ...     archive = build_camels_archive(Path(tmp) / "CAMELS_PL_2.2.0.zip")
     ...     print(zipfile.ZipFile(archive).namelist()[0])
-    CAMELS_PL_2.1/
+    CAMELS_PL_2.2.0/
     """
     release = choose_release(_camels_params(), version, product="camels")
     target = Path(path)
@@ -1422,8 +1423,8 @@ def build_camels_store(
     sidecar that command writes: ``request`` ``{"whole_country": true, "version":
     ...}``, ``license.attribution`` the provider lines S, P and L of the release and
     the terms line RD, one per line, ``extra.release`` (``version``, ``record``,
-    ``doi``, ``published``), ``extra.releases`` (2.0.0 and 2.1.0, which hold these
-    bytes), ``extra.attribution`` (S, P and L as a list), ``extra.terms_notice``
+    ``doi``, ``published``), ``extra.releases`` (2.0.0, 2.1.0 and 2.2.0, which hold
+    these bytes), ``extra.attribution`` (S, P and L as a list), ``extra.terms_notice``
     (``[RD]``), ``extra.source`` (``url``, ``member``, ``crc32``, ``read``
     ``range``) and ``extra.version``.
 
@@ -1432,7 +1433,7 @@ def build_camels_store(
     root : str or Path
         Store directory; it must not exist or must be empty.
     version : str, optional
-        The release to read (``2.0.0``, ``2.1.0``); the newest without it.
+        The release to read (``2.0.0``, ``2.1.0``, ``2.2.0``); the newest without it.
 
     Returns
     -------
@@ -1457,7 +1458,7 @@ def build_camels_store(
     ...     print(list_segments(store.root), store.catchments.versions[0].label)
     ...     print([r["version"] for r in meta.raw["extra"]["releases"]])
     ['hydro/pl_camels'] 2026-10-07
-    ['2.0.0', '2.1.0']
+    ['2.0.0', '2.1.0', '2.2.0']
     """
     base = _new_root(root)
     with _fixed_clock():

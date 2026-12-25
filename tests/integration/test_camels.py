@@ -6,7 +6,7 @@ archives of ``kartograf.testing`` (``tests.support.camels.use_params``; their le
 and the size, CRC and SHA-256 of their GeoPackages, everything else as registered).
 Zenodo is ``ZenodoServer``: the fixture ZIP of each supported release, answering
 range requests, and the concept DOI with the answers recorded on 2026-11-23
-(``tests/fixtures/pl/camels``: its 302 to the record of 2.1.0, then that record).
+(``tests/fixtures/pl/camels``: its 302 to the record of 2.2.0, then that record).
 """
 
 import io
@@ -73,6 +73,7 @@ THEMES = ["catchments", "gauging-stations"]
 REGISTERED = release_params(get_source(CAMELS_DATASET).channels[0])
 URL_20 = "https://zenodo.org/api/records/23102156/files/CAMELS_PL_2.0.zip/content"
 URL_21 = "https://zenodo.org/api/records/23275336/files/CAMELS_PL_2.1.zip/content"
+URL_22 = "https://zenodo.org/api/records/24725254/files/CAMELS_PL_2.2.0.zip/content"
 RELEASE_20 = {
     "version": "2.0.0",
     "record": "23102156",
@@ -84,6 +85,12 @@ RELEASE_21 = {
     "record": "23275336",
     "doi": "10.5281/zenodo.23275336",
     "published": "2026-10-11",
+}
+RELEASE_22 = {
+    "version": "2.2.0",
+    "record": "24725254",
+    "doi": "10.5281/zenodo.24725254",
+    "published": "2026-12-01",
 }
 # The provider lines S and P of IMGW-PIB and L of each release, the citation its data
 # description asks for, and the terms line RD of IMGW-PIB (DEV §20, DEV-20.7,
@@ -101,6 +108,11 @@ CITED = (
     "Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). "
     "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
     "catchments in Poland"
+)
+L_22 = (
+    f"{CITED} (Version 2.2.0) [Dataset]. Zenodo. "
+    "https://doi.org/10.5281/zenodo.24725254, licencja CC BY 4.0 "
+    "(https://creativecommons.org/licenses/by/4.0/)"
 )
 L_21 = (
     f"{CITED} (Version 2.1.0) [Dataset]. Zenodo. "
@@ -166,7 +178,7 @@ def _by_ranges(params: ReleaseFilesParams, version: str, url: str) -> list[Asked
 def test_newest_release_is_read_by_ranges_into_the_store(
     tmp_path, monkeypatch, fixture
 ):
-    """The default release, 2.1.0: the concept DOI asked once (it names 2.1.0, which
+    """The default release, 2.2.0: the concept DOI asked once (it names 2.2.0, which
     the registry knows: no notice), the size announced after the directory and
     before any member; both files labelled by the date of the first release with
     their bytes, 2.0.0 of 2026-10-07, and linked from their standard paths."""
@@ -198,7 +210,7 @@ def test_newest_release_is_read_by_ranges_into_the_store(
         assert file.label == "2026-10-07"
         assert file.path.samefile(file.version_path)
         assert file.path.read_bytes() == _camels_gpkg(theme)
-    assert server.asked == [*_concept(), *_by_ranges(fixture, "2.1.0", URL_21)]
+    assert server.asked == [*_concept(), *_by_ranges(fixture, "2.2.0", URL_22)]
     assert seen == [(WHOLE_COUNTRY_SIZE, 3)]
     (size,) = report.notices
     assert size.level == "warning"
@@ -225,14 +237,14 @@ def test_a_damaged_file_of_a_release_is_an_error_until_it_is_forced(
 
 @pytest.mark.parametrize(
     ("version", "release", "url", "line"),
-    [(None, RELEASE_21, URL_21, L_21), ("2.0.0", RELEASE_20, URL_20, L_20)],
+    [(None, RELEASE_22, URL_22, L_22), ("2.0.0", RELEASE_20, URL_20, L_20)],
     ids=["newest", "2.0.0"],
 )
 def test_sidecar_names_the_release_its_twin_and_the_provider_lines(
     tmp_path, monkeypatch, fixture, version, release, url, line
 ):
     """``request`` and ``extra.release`` name the release read, ``extra.releases``
-    every release with these bytes (both), the attribution is S, P and the L of
+    every release with these bytes, the attribution is S, P and the L of
     the release read with the terms line RD after them (``extra.terms_notice``),
     ``extra.source`` the published member read by ranges."""
     server = _serve(monkeypatch, zenodo(fixture))
@@ -263,12 +275,13 @@ def test_sidecar_names_the_release_its_twin_and_the_provider_lines(
                 "read": "range",
             },
             "release": release,
-            "releases": [RELEASE_20, RELEASE_21],
+            "releases": [RELEASE_20, RELEASE_21, RELEASE_22],
             "version": {"label": "2026-10-07", "label_source": "edition"},
         }
         assert (meta["attribution"], meta["terms_notice"]) == ([S, P, line], [RD])
         assert (meta["sha256"], meta["size_bytes"]) == (member.sha256, member.size)
-        assert member.path.startswith(f"CAMELS_PL_{pinned.version[:3]}/")
+        root = {"2.0.0": "CAMELS_PL_2.0/", "2.2.0": "CAMELS_PL_2.2.0/"}
+        assert member.path.startswith(root[pinned.version])
 
 
 def test_server_that_ignores_ranges_gets_the_whole_zip_read(
@@ -288,8 +301,8 @@ def test_server_that_ignores_ranges_gets_the_whole_zip_read(
         assert _meta(item.file.version_path)["extra"]["source"]["read"] == "archive"
     assert server.asked == [
         *_concept(),
-        Asked("GET", URL_21, f"bytes=-{TAIL_BYTES}"),
-        Asked("GET", URL_21, None),
+        Asked("GET", URL_22, f"bytes=-{TAIL_BYTES}"),
+        Asked("GET", URL_22, None),
     ]
     assert server.bodies[2].taken == 0
     assert list(tmp_path.rglob("*.zip")) == []
@@ -330,16 +343,16 @@ def test_ranges_refused_after_the_directory_get_the_whole_zip_read(
     report = download_collection(**CHOICE, root=tmp_path)
 
     header, _ = member_ranges(
-        _camels_archive_bytes("2.1.0"), fixture.releases[-1].members[0].path
+        _camels_archive_bytes("2.2.0"), fixture.releases[-1].members[0].path
     )
     assert report.ok
     assert [n.code for n in report.notices] == [WHOLE_COUNTRY_SIZE, WHOLE_ARCHIVE]
     assert [item.file.status for item in report.files] == ["new", "new"]
     assert server.asked == [
         *_concept(),
-        Asked("GET", URL_21, f"bytes=-{TAIL_BYTES}"),
-        Asked("GET", URL_21, header),
-        Asked("GET", URL_21, None),
+        Asked("GET", URL_22, f"bytes=-{TAIL_BYTES}"),
+        Asked("GET", URL_22, header),
+        Asked("GET", URL_22, None),
     ]
     assert {
         _meta(item.file.version_path)["extra"]["source"]["read"]
@@ -352,8 +365,8 @@ def test_ranges_refused_after_the_directory_get_the_whole_zip_read(
 def test_release_with_the_same_bytes_makes_no_new_version(
     tmp_path, monkeypatch, fixture
 ):
-    """2.0.0, then 2.1.0 (the same bytes): the versions of 2.0.0 are the files of
-    2.1.0, without a request; ``update="force"`` reads the ZIP again and finds the
+    """2.0.0, then 2.2.0 (the same bytes): the versions of 2.0.0 are the files of
+    2.2.0, without a request; ``update="force"`` reads the ZIP again and finds the
     same bytes (``unchanged``). The version keeps the sidecar written first."""
     server = _serve(monkeypatch, zenodo(fixture))
     first = download_collection(**CHOICE, root=tmp_path, release="2.0.0")
@@ -367,7 +380,7 @@ def test_release_with_the_same_bytes_makes_no_new_version(
     assert [item.file.status for item in newest.files] == ["local", "local"]
     assert asked == []
     assert [item.file.status for item in forced.files] == ["unchanged", "unchanged"]
-    assert server.asked == [*_concept(), *_by_ranges(fixture, "2.1.0", URL_21)]
+    assert server.asked == [*_concept(), *_by_ranges(fixture, "2.2.0", URL_22)]
     for report in (newest, forced):
         assert [item.file.version_path for item in report.files] == [
             item.file.version_path for item in first.files
@@ -422,7 +435,7 @@ def test_version_of_kartograf_0_9_keeps_its_lines_and_its_report_cites_in_full(
                 version="1.0.0",
                 record="20133183",
                 refusal=message("sources.camels_1_0_0_refused"),
-                versions="2.0.0, 2.1.0",
+                versions="2.0.0, 2.1.0, 2.2.0",
             ),
         ),
         (
@@ -432,7 +445,7 @@ def test_version_of_kartograf_0_9_keeps_its_lines_and_its_report_cites_in_full(
                 dataset="CAMELS-PL",
                 version="9.9.9",
                 product="camels",
-                versions="2.0.0, 2.1.0",
+                versions="2.0.0, 2.1.0, 2.2.0",
             ),
         ),
     ],
@@ -450,7 +463,7 @@ def test_refused_or_unknown_version_is_refused_before_any_request(
         assert str(raised.value) == text
         assert (raised.value.option, raised.value.allowed) == (
             "release",
-            ("2.0.0", "2.1.0"),
+            ("2.0.0", "2.1.0", "2.2.0"),
         )
 
     assert server.asked == []
@@ -473,7 +486,7 @@ def test_version_of_another_product_is_refused_before_any_request(
     monkeypatch.setattr(col, "_session", lambda: session)
 
     with pytest.raises(ValidationError) as raised:
-        download_collection(**choice, release="2.1.0", root=tmp_path / "store")
+        download_collection(**choice, release="2.2.0", root=tmp_path / "store")
 
     assert raised.value.option == "release"
     assert "--product camels" in str(raised.value)
@@ -513,7 +526,7 @@ def _members(version: str) -> list[tuple[zipfile.ZipInfo, bytes]]:
 
 def _rezip(members: list[tuple[str, bytes, int]]) -> bytes:
     """A ZIP of ``(name, body, method)`` with the date of the fixture members."""
-    date = _members("2.1.0")[0][0].date_time
+    date = _members("2.2.0")[0][0].date_time
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, body, method in members:
@@ -524,7 +537,7 @@ def _rezip(members: list[tuple[str, bytes, int]]) -> bytes:
 
 
 def _layout(case: str) -> tuple[bytes, ReleaseFilesParams, str, str | None]:
-    """The ZIP served for 2.1.0, the registry pins, the error text and its member.
+    """The ZIP served for 2.2.0, the registry pins, the error text and its member.
 
     The registry pins the length of the served ZIP (but for ``zip-length``), so the
     check of the case is the one that fails.
@@ -533,20 +546,20 @@ def _layout(case: str) -> tuple[bytes, ReleaseFilesParams, str, str | None]:
     *older, release = params.releases
     catchments, gauges = release.members
     pattern = params.files[0].pattern
-    members = [(i.filename, body, i.compress_type) for i, body in _members("2.1.0")]
+    members = [(i.filename, body, i.compress_type) for i, body in _members("2.2.0")]
     common: dict[str, Any] = {
         "dataset": "CAMELS-PL",
-        "version": "2.1.0",
-        "record": "23275336",
+        "version": "2.2.0",
+        "record": "24725254",
     }
     if case == "zip-length":
         served = _rezip(
-            [*members, ("CAMELS_PL_2.1/README.txt", b"CAMELS-PL", zipfile.ZIP_STORED)]
+            [*members, ("CAMELS_PL_2.2.0/README.txt", b"CAMELS-PL", zipfile.ZIP_STORED)]
         )
         text = message(
             "releases.zip_length",
             **common,
-            url=URL_21,
+            url=URL_22,
             length=len(served),
             expected=release.size,
         )
@@ -558,7 +571,7 @@ def _layout(case: str) -> tuple[bytes, ReleaseFilesParams, str, str | None]:
         text = message("releases.member_count", **common, pattern=pattern, count=0)
         member: str | None = pattern
     elif case == "pattern-twice":
-        copy = catchments.path.replace("CAMELS_PL_2.1/", "CAMELS_PL_2.1/old/")
+        copy = catchments.path.replace("CAMELS_PL_2.2.0/", "CAMELS_PL_2.2.0/old/")
         body = _camels_gpkg("catchments")
         served = _rezip([*members, (copy, body, zipfile.ZIP_DEFLATED)])
         text = message("releases.member_count", **common, pattern=pattern, count=2)
@@ -591,7 +604,7 @@ def _layout(case: str) -> tuple[bytes, ReleaseFilesParams, str, str | None]:
         )
         member = catchments.path
     else:  # sha256: the registry pins the published bytes, Zenodo has other ones
-        served = _camels_archive_bytes("2.1.0")
+        served = _camels_archive_bytes("2.2.0")
         published = REGISTERED.releases[-1].member("gauging-stations").sha256
         gauges = replace(gauges, sha256=published)
         release = replace(release, members=(catchments, gauges))
@@ -621,7 +634,7 @@ def test_zip_of_another_layout_is_refused_and_nothing_is_written(
     use_params(monkeypatch, params)
     server = _serve(
         monkeypatch,
-        ZenodoServer({URL_21: (served, ZIP_HEADERS)}, answers=concept_answers()),
+        ZenodoServer({URL_22: (served, ZIP_HEADERS)}, answers=concept_answers()),
     )
     root = tmp_path / "store"
 
@@ -631,9 +644,9 @@ def test_zip_of_another_layout_is_refused_and_nothing_is_written(
     error = raised.value
     assert str(error) == text
     assert (error.version, error.record, error.url, error.member) == (
-        "2.1.0",
-        "23275336",
-        URL_21,
+        "2.2.0",
+        "24725254",
+        URL_22,
         member,
     )
     assert (error.code, error.reason, error.exit_code) == (
@@ -642,7 +655,7 @@ def test_zip_of_another_layout_is_refused_and_nothing_is_written(
         7,
     )
     assert error.hint is not None
-    assert "https://doi.org/10.5281/zenodo.23275336" in error.hint
+    assert "https://doi.org/10.5281/zenodo.24725254" in error.hint
     assert server.asked[: len(_concept())] == _concept()
     assert sorted(root.rglob("*")) == []
 
@@ -687,7 +700,7 @@ def test_plain_write_writes_both_files_and_the_provider_lines(
     ]
     for unit, theme in zip(UNITS, THEMES, strict=True):
         assert (out / f"{unit}.gpkg").read_bytes() == _camels_gpkg(theme)
-    assert (out / "ATTRIBUTION.txt").read_text("utf-8") == f"{S}\n{P}\n{L_21}\n{RD}\n"
+    assert (out / "ATTRIBUTION.txt").read_text("utf-8") == f"{S}\n{P}\n{L_22}\n{RD}\n"
 
 
 def test_second_plain_write_of_another_release_merges_its_line(
@@ -695,7 +708,7 @@ def test_second_plain_write_of_another_release_merges_its_line(
 ):
     """Without ``force`` the files are a conflict before any request; with it they
     are replaced and ``ATTRIBUTION.txt`` gets the ``L`` line of 2.0.0 after the one
-    of 2.1.0, none removed."""
+    of 2.2.0, none removed."""
     server = _serve(monkeypatch, zenodo(fixture))
     out = tmp_path / "out"
     download_collection(**CHOICE, output_dir=out)
@@ -719,7 +732,7 @@ def test_second_plain_write_of_another_release_merges_its_line(
         ("ATTRIBUTION.txt", "replaced"),
     ]
     assert (out / "ATTRIBUTION.txt").read_text("utf-8") == (
-        f"{S}\n{P}\n{L_21}\n{L_20}\n{RD}\n"
+        f"{S}\n{P}\n{L_22}\n{L_20}\n{RD}\n"
     )
 
 
@@ -752,7 +765,7 @@ def test_plain_write_beside_an_unreadable_attribution_needs_force(
         ("pl_gauging-stations", "written"),
         ("ATTRIBUTION.txt", "replaced"),
     ]
-    assert (out / "ATTRIBUTION.txt").read_text("utf-8") == f"{S}\n{P}\n{L_21}\n{RD}\n"
+    assert (out / "ATTRIBUTION.txt").read_text("utf-8") == f"{S}\n{P}\n{L_22}\n{RD}\n"
 
 
 def test_plain_write_beside_the_lines_of_kartograf_0_9_carries_l_once_in_full(
@@ -769,8 +782,8 @@ def test_plain_write_beside_the_lines_of_kartograf_0_9_carries_l_once_in_full(
         f"{S}\n{P}\n{OLD_L_21}\n{own}\n{RD}\n", "utf-8"
     )
 
-    plan = check_collection(**CHOICE, output_dir=out)
-    report = download_collection(**CHOICE, output_dir=out)
+    plan = check_collection(**CHOICE, output_dir=out, release="2.1.0")
+    report = download_collection(**CHOICE, output_dir=out, release="2.1.0")
 
     (attribution,) = [item for item in plan.items if item.name == "ATTRIBUTION.txt"]
     assert attribution.action == "replace"
@@ -810,7 +823,7 @@ def test_check_tells_missing_current_and_newer_without_a_transfer(
         ("pl_gauging-stations", "current", "2026-10-07", "2026-10-07"),
     ]
     assert [item.available_signal for item in after.items] == [
-        {"version": "2.1.0", "record": "23275336", "sha256": member.sha256}
+        {"version": "2.2.0", "record": "24725254", "sha256": member.sha256}
         for member in fixture.releases[-1].members
     ]
     assert [(item.unit, item.status) for item in published.items] == [
@@ -828,21 +841,21 @@ def test_check_tells_missing_current_and_newer_without_a_transfer(
 def test_concept_record_of_an_unknown_release_is_a_notice(
     tmp_path, monkeypatch, fixture
 ):
-    """The recorded record edited into a fictional newer release (2.2.0, record
+    """The recorded record edited into a fictional newer release (2.3.0, record
     24000000), to which the concept DOI redirects: an info notice in a check and in
     a run, which still reads the newest release the registry supports."""
     record = recorded_record()
     record.update(id=24000000, doi="10.5281/zenodo.24000000")
-    record["metadata"].update(version="2.2.0", publication_date="2027-03-01")
+    record["metadata"].update(version="2.3.0", publication_date="2027-03-01")
     server = _serve(monkeypatch, zenodo(fixture, concept=concept_answers(record)))
     text = message(
         "releases.newer_release",
         dataset="CAMELS-PL",
-        version="2.2.0",
+        version="2.3.0",
         record="24000000",
         doi="10.5281/zenodo.24000000",
         published="2027-03-01",
-        newest="2.1.0",
+        newest="2.2.0",
     )
 
     plan = check_collection(**CHOICE, root=tmp_path)
@@ -859,7 +872,7 @@ def test_concept_record_of_an_unknown_release_is_a_notice(
     assert {
         _meta(item.file.version_path)["extra"]["release"]["version"]
         for item in report.files
-    } == {"2.1.0"}
+    } == {"2.2.0"}
 
 
 def test_failed_concept_lookup_warns_in_a_check_and_is_silent_in_a_run(
@@ -895,6 +908,6 @@ def test_command_for_a_stored_file_names_its_release(tmp_path, monkeypatch, fixt
 
         assert line == (
             "kartograf hydro download --product camels --country pl --whole-country "
-            "--release 2.1.0"
+            "--release 2.2.0"
         )
         assert parse_command(line) == call

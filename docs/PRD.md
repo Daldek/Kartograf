@@ -1247,8 +1247,8 @@ store to show a gauge's catchment.
 #### Requirements
 - `--whole-country --country pl`: `hydro/pl_camels/country/pl_catchments.gpkg` and `pl_gauging-stations.gpkg`, the
   members of the ZIP of the release as published (EPSG:2180), read by HTTP range requests (about 55.5 MB of a
-  1.67 GB ZIP; the whole ZIP when the server does not answer range requests, `whole_archive`).
-- Releases: 2.0.0 and 2.1.0 (the default); `--release` chooses one; 1.0.0 and an unknown version are a
+  1.55 GB ZIP; the whole ZIP when the server does not answer range requests, `whole_archive`).
+- Releases: 2.0.0, 2.1.0 and 2.2.0 (the default); `--release` chooses one; 1.0.0 and an unknown version are a
   `validation_error` before any request. A newer release on Zenodo is an `Info:` (`newer_release`), read only by
   the Kartograf release that adds it after checking its layout.
 - The length of the ZIP and the size, CRC and SHA-256 of each file are checked against the registry, and its
@@ -1259,7 +1259,7 @@ store to show a gauge's catchment.
 - The sidecar names the release read, every release with these bytes and the published member; the files carry the
   provider lines S, P and L and the terms line RD of Nogat DEV §20 in the sidecar (RD in `extra.terms_notice`) and
   in `ATTRIBUTION.txt` of a plain write.
-- Licence: CC BY 4.0 (the record licence of 2.0.0 and 2.1.0).
+- Licence: CC BY 4.0 (the record licence of 2.0.0 to 2.2.0).
 
 #### CLI Commands
 ```bash

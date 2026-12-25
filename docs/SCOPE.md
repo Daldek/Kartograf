@@ -384,7 +384,7 @@ kartograf imagery download --sheet CTES96 --product orto --root ./data # CZ orth
 kartograf landcover download --product zabaged --bbox=... --crs EPSG:5514 --root ./data # ZABAGED (22 layers, EPSG:5514); --whole-country --horizontal-crs EPSG:5514|EPSG:3045
 kartograf boundaries download --product admin --country cz --level obec --bbox=... --crs EPSG:5514 --root ./data # RUIAN; auto: --level pl=gmina,cz=obec
 kartograf hydro download --product network --country cz --bbox=... --crs EPSG:5514 --root ./data # HY-NET; --whole-country (EPSG:3045)
-kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --release 2.0.0|2.1.0
+kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --release 2.0.0|2.1.0|2.2.0
 kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --crs EPSG:4326 --vertical-crs LAT --root ./data # EMODnet DTM cutout (2.16.1); --tile D5 --format NETCDF; --product coastline --region europe
 kartograf elevation download --geometry area.shp --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # NMT from a geometry file
 kartograf elevation download --geometry area.gpkg --layer catchments --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
@@ -851,7 +851,7 @@ from kartograf import (
 ```text
 # `hydro` group, `download --product camels --country pl --whole-country` (pl.camels.camels); ECO-086.
 - source: the ZIP of a CAMELS-PL release on Zenodo (concept DOI 10.5281/zenodo.20133182); read: 2.0.0
-  (record 23102156) and 2.1.0 (record 23275336, the default); 1.0.0 is refused (another layout, CC BY-NC 4.0)
+  (record 23102156), 2.1.0 (record 23275336) and 2.2.0 (record 24725254, the default); 1.0.0 is refused (another layout, CC BY-NC 4.0)
 - the two GeoPackages of the release, read from the ZIP by HTTP range requests (the whole ZIP when the server
   does not answer them) and stored as published, EPSG:2180: hydro/pl_camels/country/pl_catchments.gpkg (869
   catchments of the gauges of IMGW-PIB) and hydro/pl_camels/country/pl_gauging-stations.gpkg (869 points)
@@ -863,7 +863,7 @@ from kartograf import (
   ATTRIBUTION.txt of a plain write
 - out of scope: the rest of CAMELS-PL (attributes, signatures, forcing, simulations: Obserwator's provider CAMELS)
 
-# Source: CAMELS-PL (Brzezinska et al.), Zenodo; CC BY 4.0 (the record licence of 2.0.0 and 2.1.0)
+# Source: CAMELS-PL (Brzezinska et al.), Zenodo; CC BY 4.0 (the record licence of 2.0.0 to 2.2.0)
 # API: HTTP range requests of the ZIP of a release; the Zenodo records API for the concept DOI
 ```
 

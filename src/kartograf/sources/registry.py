@@ -113,7 +113,7 @@ _PGW_LICENSE = LicenseInfo(
     url="https://apgw.gov.pl/pl/III-cykl-materialy-do-pobrania",
 )
 
-# CAMELS-PL: the record licence of releases 2.0.0 and 2.1.0 (ECO-086). The sidecar of
+# CAMELS-PL: the record licence of releases 2.0.0 to 2.2.0 (ECO-086). The sidecar of
 # a file carries the provider lines of its release instead (DEV-20.12, ADR-062).
 _CAMELS_LICENSE = LicenseInfo(
     id="CC-BY-4.0",
@@ -2571,10 +2571,11 @@ _PL_PGW = SourceDescriptor(
 )
 
 # CAMELS-PL (ECO-086, ADR-062): the catchment boundaries and the gauging stations of
-# a release, two GeoPackages (EPSG:2180) of its ZIP on Zenodo. Checked on 2026-11-23
-# from the central directories of the ZIPs (range requests): 2.0.0 and 2.1.0 hold the
-# same bytes of both files; 1.0.0 (354 catchments, another file under the root
-# ``CAMELS-PL/``, CC BY-NC 4.0) is known and refused.
+# a release, two GeoPackages (EPSG:2180) of its ZIP on Zenodo. Checked on 2026-11-23,
+# and 2.2.0 on 2026-12-25, from the central directories of the ZIPs (range requests):
+# 2.0.0, 2.1.0 and 2.2.0 hold the same bytes of both files; 1.0.0 (354
+# catchments, another file under the root ``CAMELS-PL/``, CC BY-NC 4.0) is known and
+# refused.
 _ZENODO_RECORDS = "https://zenodo.org/api/records"
 _CAMELS_CATCHMENTS = (
     "CAMELS_PL_catchment_boundaries/catchments/CAMELS_PL_catchments.gpkg"
@@ -2591,7 +2592,7 @@ _CAMELS_GAUGES_SHA256 = (
 
 
 def _camels_members(root: str) -> tuple[ReleaseMember, ...]:
-    """Return the two files of releases 2.0.0 and 2.1.0 below the root of a ZIP."""
+    """Return the two files of releases 2.0.0 to 2.2.0 below the root of a ZIP."""
     return (
         ReleaseMember(
             "catchments",
@@ -2665,6 +2666,15 @@ _PL_CAMELS = SourceDescriptor(
                         url=f"{_ZENODO_RECORDS}/23275336/files/CAMELS_PL_2.1.zip/content",
                         size=1_670_805_350,
                         members=_camels_members("CAMELS_PL_2.1"),
+                    ),
+                    DatasetRelease(
+                        version="2.2.0",
+                        record="24725254",
+                        doi="10.5281/zenodo.24725254",
+                        published="2026-12-01",
+                        url=f"{_ZENODO_RECORDS}/24725254/files/CAMELS_PL_2.2.0.zip/content",
+                        size=1_550_532_098,
+                        members=_camels_members("CAMELS_PL_2.2.0"),
                     ),
                 ),
                 concept=f"{_ZENODO_RECORDS}/20133182",

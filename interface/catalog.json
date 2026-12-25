@@ -3869,6 +3869,10 @@
             {
               "meaning": "Release 2.1.0 of the published data set (CAMELS-PL), as its publisher numbers it.",
               "value": "2.1.0"
+            },
+            {
+              "meaning": "Release 2.2.0 of the published data set (CAMELS-PL), as its publisher numbers it.",
+              "value": "2.2.0"
             }
           ],
           "name": "release",

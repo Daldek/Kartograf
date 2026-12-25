@@ -1142,8 +1142,9 @@ of a coded answer as the length of a file.
 `pl.camels.camels` (`hydro --product camels --country pl`, [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md); the key by [ADR-044](DECISIONS.md#adr-044-unifying-cli-and-api---product---summary-land-cover-soils-and-hsg-functions) D7) has one channel:
 `DIRECT_FILES` + `ReleaseFilesParams`, `country_files`, EPSG:2180, signal `metadata`, endpoint
 `https://zenodo.org/api/records/`. Its releases: 1.0.0 (record 20133183, `refusal`: another layout, CC BY-NC
-4.0), 2.0.0 (23102156, published 2026-10-07, `CAMELS_PL_2.0.zip`, 1,654,474,228 B) and 2.1.0 (23275336, 2026-10-11,
-`CAMELS_PL_2.1.zip`, 1,670,805,350 B); both supported releases hold the same members,
+4.0), 2.0.0 (23102156, published 2026-10-07, `CAMELS_PL_2.0.zip`, 1,654,474,228 B), 2.1.0 (23275336, 2026-10-11,
+`CAMELS_PL_2.1.zip`, 1,670,805,350 B) and 2.2.0 (24725254, 2026-12-01, `CAMELS_PL_2.2.0.zip`, 1,550,532,098 B); the
+supported releases hold the same members,
 `<root>/CAMELS_PL_catchment_boundaries/catchments/CAMELS_PL_catchments.gpkg` (95,703,040 B, CRC `2ff1251b`) and
 `<root>/CAMELS_PL_catchment_boundaries/gauging_stations/CAMELS_PL_gauging_stations.gpkg` (196,608 B, CRC
 `6addfeba`), each pinned by its SHA-256. `concept` is `https://zenodo.org/api/records/20133182` (concept DOI
