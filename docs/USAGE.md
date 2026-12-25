@@ -94,7 +94,7 @@ Commands are grouped by data type (`kartograf <group> <command>`, [ADR-039](DECI
 | `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ), and national state territories (EE, FI, LT, LV, SK); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
 | `cadastre` | `download`, `list-sources` | cadastral map (`map`): EGiB — parcels and buildings (PL), cadastral map (CZ, `--ku`); RCN real estate prices (`prices`, PL) |
 | `models3d` | `download`, `list-sources` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
-| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release; section 1.14) |
+| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release) and catchment boundaries of CAMELS-CZ (`camels`, CZ: a shapefile, no commercial use; section 1.14) |
 | `names` | `download`, `list-sources` | geographic names (`geographic`): PRNG RP (PL), Geonames (CZ); Polish names of the world (`world`, PL) |
 | `maps` | `download`, `list-sources` | topographic maps (`topographic`): BDOT10k visualisations (PL), ZTM (CZ) |
 | `geodesy` | `download`, `list-sources` | geodetic control networks (`control`): PL (GUGiK) and CZ (Bodove pole); quasi-geoids (`geoid`): PL-geoid2021 and QGZU-2013 |
@@ -2240,6 +2240,26 @@ full (DEV-20.4). The GeoPackages stay as published (their bytes are pinned), so 
 CAMELS-PL's own. Pass the lines on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and
 ČÚZK files carry their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
 
+**CAMELS-CZ: the catchments of ČHMÚ's gauges** ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)). `--country cz` reads
+the catchment boundaries of CAMELS-CZ, the data set ČHMÚ publishes on Zenodo (concept DOI 10.5281/zenodo.17338510), in
+the same way:
+
+```bash
+kartograf hydro download --product camels --country cz --whole-country --root ~/kartograf-data
+#   Warning: camels CZ: CAMELS-CZ 17769325 (rekord Zenodo 17769325): 5 plików, 53407215 B (ok. 53 MB), czytane z ZIP 706970757 B (ok. 707 MB) pod https://zenodo.org/api/records/17769325/files/CAMELS-CZ.zip/content zapytaniami o zakres - 40166205 B (ok. 40 MB) do przesłania
+#   hydro/cz_camels_chmu/country/cz_catchments.shp: nowa wersja 2025-11-30_92d9fb80
+```
+
+- The file is a shapefile in EPSG:4326: 249 catchments with `gauge_id`, `id` (the number of ČHMÚ's station: `001000` is
+  `0-203-1-001000`), `ID_FEWS` and `BasinArea` (m²). Two of them have the `id` `216000` (Žatec). There is no layer of gauges.
+- Its `.shx`, `.dbf`, `.prj` and `.cpg` stand beside the `.shp`, in the version and at the standard path; copy all five.
+  They have no sidecar: that of the `.shp` names each with its size and SHA-256 (`extra.companions`), and `store list` has
+  one entry. With `-o DIR` the plan and the report list every file.
+- The release is named by its Zenodo record, since it has no version: `--release 17769325`. Record 17593968 (1.1) is an
+  `Error:` that says why.
+- **Rights: CC BY-NC 4.0, no commercial use.** The record names CC BY 4.0 and the licence file in the ZIP CC BY-NC 4.0;
+  Kartograf takes the stricter. The lines are C and CP of ČHMÚ and the citation of CAMELS-CZ (LC).
+
 ### 1.15 Scripts for another machine (`script generate`)
 
 `kartograf script generate` writes a bash or PowerShell script of the line of a data command, for a machine where
@@ -2988,7 +3008,7 @@ an area by more than an edge sliver, and `SessionPerThread` holds one session pe
 **The public module `kartograf.testing` (Nogat AGI-7.1).** Offline fixtures of the formats
 Kartograf writes, for the tests of a project that reads them: `build_fixture_store` (a small
 store with sidecars and versions, also defective ones), `make_sidecar`, `build_pgw_store` and
-`build_camels_store` with their archives. They come from the real writers, without the network
+`build_camels_store` with their archives, and `build_camels_cz_store` for CAMELS-CZ. They come from the real writers, without the network
 and byte-identical at each build. `import kartograf` does not load the module. Every module
 that is neither the top level nor this one is private.
 
@@ -3456,6 +3476,7 @@ query the sheet index for the file selection (sheet index records from the cache
 | national RUIAN and HY-NET files, CZ cadastral map packages | `ETag`/`Last-Modified` (`http`) | like SM5 sheets |
 | PGW geodatabase archive and the GeoPackage of an area (`hydro --product pgw`) | none (`none`) | label = edition (`2023-09-15`); a local version without a request; `--check` = `nie da się sprawdzić bez pobrania` for the archive, `aktualne` for a GeoPackage written from the local archive; `--force` downloads the archive again (section 1.13) |
 | catchments and gauging stations of CAMELS-PL (`hydro --product camels`) | the bytes the registry pins for the release (`metadata`) | label = the date of the first release with these bytes (`2026-10-07`); a version with them is used without a request; `--check` = `aktualne` or `nowsza` without a transfer, and the record of the concept DOI tells of a newer release (`Info:` `newer_release`); `--force` reads the files again (section 1.14) |
+| catchments of CAMELS-CZ (`hydro --product camels --country cz`) | as those of CAMELS-PL | label = the date of the release (`2025-11-30`) |
 | national ZABAGED, Data50 and Data250 files | release from the ATOM feed (`metadata`) | label = release date (`2026-10-04`); like CZ orthophoto |
 | PRNG/Geonames areas, PRNG country | none (`none`) | `--force` to check for new content; PRNG RP has two national packages |
 | Geonames country, QGZU-2013 (`geodesy --product geoid --country cz`) | ATOM feed release (`metadata`) | `--check` compares the release date without downloading the ZIP |

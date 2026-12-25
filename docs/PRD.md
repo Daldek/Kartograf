@@ -1268,6 +1268,11 @@ kartograf hydro download --product camels --country pl --whole-country --release
 kartograf hydro download --product camels --country pl --whole-country --check --root ./data
 ```
 
+#### CAMELS-CZ (ADR-076)
+- `--country cz`: `hydro/cz_camels_chmu/country/cz_catchments.shp`, the catchments of ČHMÚ's gauges as published
+  (EPSG:4326), with the four other files of the shapefile beside it; the five are one version.
+- Release `17769325` (its Zenodo record); licence CC BY-NC 4.0; the lines C, CP and LC.
+
 ---
 
 ### 3.22 Feature: PRG addresses, PRG special boundaries and RCN (`boundaries`, `cadastre`, ADR-043)

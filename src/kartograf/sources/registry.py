@@ -121,6 +121,14 @@ _CAMELS_LICENSE = LicenseInfo(
     url="https://creativecommons.org/licenses/by/4.0/",
 )
 
+# ČHMÚ's CAMELS-CZ (ADR-076): the Zenodo record says CC BY 4.0, the licence file in the
+# ZIP CC BY-NC 4.0; the stricter counts until its authors say otherwise.
+_CAMELS_CZ_LICENSE = LicenseInfo(
+    id="CC-BY-NC-4.0",
+    attribution=message("legal.camels_cz_attribution"),
+    url="https://creativecommons.org/licenses/by-nc/4.0/",
+)
+
 # EMODnet's data products are the EU's under CC BY 4.0 (its terms of use, read on
 # 2026-12-10; ADR-067). No row of Nogat DEV §20 names them yet (``line`` None): the
 # sidecar of a file carries the lines of its release (``kartograf.sources.sea``).
@@ -2688,6 +2696,117 @@ _PL_CAMELS = SourceDescriptor(
     license=_CAMELS_LICENSE,
 )
 
+# ČHMÚ's CAMELS-CZ (ADR-076): the boundaries of the catchments of ČHMÚ's gauges, a
+# shapefile (WGS 84) of its ZIP on Zenodo. Read on 2026-12-25 from the central directory
+# and the members (range requests). The record has no version, so the release is named
+# by its id. Record 17593968 (1.1) holds a ``.tgz``, which cannot be read by ranges;
+# record 17338511 (1.0) holds no file.
+_CAMELS_CZ_SHAPES = "CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes"
+
+
+def _camels_cz_member(
+    extension: str,
+    size: int,
+    crc32: str,
+    sha256: str,
+    companions: tuple[ReleaseMember, ...] = (),
+) -> ReleaseMember:
+    """Return one file of the shapefile of the catchments."""
+    path = f"{_CAMELS_CZ_SHAPES}{extension}"
+    return ReleaseMember("catchments", path, size, crc32, sha256, companions)
+
+
+_CZ_CAMELS = SourceDescriptor(
+    key="cz.camelschmu.camels",
+    country="CZ",
+    product="camels",
+    name=message("sources.camels_cz_name"),
+    provider_name="CAMELS-CZ (CHMU)",
+    channels=(
+        AccessChannel(
+            transport=TransportKind.DIRECT_FILES,
+            update_signal="metadata",
+            horizontal_crs="EPSG:4326",
+            capabilities=frozenset({"country_files"}),
+            endpoint=f"{_ZENODO_RECORDS}/",
+            notes=message("sources.camels_cz_note"),
+            params=ReleaseFilesParams(
+                dataset="CAMELS-CZ",
+                files=(
+                    ReleaseFile(
+                        "catchments",
+                        r"(?:^|/)shapefiles/camelscz/camelscz_basin_shapes\.shp$",
+                    ),
+                ),
+                releases=(
+                    DatasetRelease(
+                        version="17593968",
+                        record="17593968",
+                        doi="10.5281/zenodo.17593968",
+                        published="2025-11-12",
+                        url=f"{_ZENODO_RECORDS}/17593968/files/CAMELS-CZ.tgz/content",
+                        size=823_501_225,
+                        refusal=message("sources.camels_cz_1_1_refused"),
+                    ),
+                    DatasetRelease(
+                        version="17769325",
+                        record="17769325",
+                        doi="10.5281/zenodo.17769325",
+                        published="2025-11-30",
+                        url=f"{_ZENODO_RECORDS}/17769325/files/CAMELS-CZ.zip/content",
+                        size=706_970_757,
+                        members=(
+                            _camels_cz_member(
+                                ".shp",
+                                53_320_368,
+                                "32f0a163",
+                                "92d9fb8031178d978cc05e96284484eb"
+                                "da4df780f9c6d06da4f50f1b4be42c52",
+                                (
+                                    _camels_cz_member(
+                                        ".shx",
+                                        2_092,
+                                        "b3628eb8",
+                                        "c158260eb6cd0c22db8ca6fd4769cd30"
+                                        "63d55eec0594a1407cdea1adf770392c",
+                                    ),
+                                    _camels_cz_member(
+                                        ".dbf",
+                                        84_605,
+                                        "d40cea7e",
+                                        "563bc258059f19540c88be9137c2d874"
+                                        "bdf46e274ef25b9ca05b53a1fbc7b5d2",
+                                    ),
+                                    _camels_cz_member(
+                                        ".prj",
+                                        145,
+                                        "af437f55",
+                                        "a02a27b1d1982c8516d83398e85a3c8b"
+                                        "1aef1713c13ef4d84d7bde17430c07c4",
+                                    ),
+                                    _camels_cz_member(
+                                        ".cpg",
+                                        5,
+                                        "0e813c50",
+                                        "3ad3031f5503a4404af825262ee8232c"
+                                        "c04d4ea6683d42c5dd0a2f2a27ac9824",
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                concept=f"{_ZENODO_RECORDS}/17338510",
+                concept_doi="10.5281/zenodo.17338510",
+                lines=("C", "CP", "LC"),
+            ),
+        ),
+    ),
+    storage_subdir="hydro/cz_camels_chmu",
+    default_extension=".shp",
+    license=_CAMELS_CZ_LICENSE,
+)
+
 # Survey control of CR (raport E, wiersz 23; service and layers recorded
 # 2026-10-16, tests/fixtures/cz/survey_control): --network -> the point layers
 # of BodovaPole/MapServer, layer names without diacritics. The points
@@ -3341,6 +3460,8 @@ _SOURCES: dict[str, SourceDescriptor] = {
         _PL_PGW,
         # ADR-062: the catchments and gauges of CAMELS-PL.
         _PL_CAMELS,
+        # ADR-076: the catchments of ČHMÚ's CAMELS-CZ.
+        _CZ_CAMELS,
         SourceDescriptor(
             key="eu.clms.corine",
             country="EU",

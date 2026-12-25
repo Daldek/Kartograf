@@ -4089,7 +4089,7 @@
     },
     "/hydro/download": {
       "post": {
-        "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
+        "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests; CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326) in the same way. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: `POST ...?check=true` answers the plan (`kartograf-plan/1`) of a plain write into a directory that does not exist yet (`output_dir` `.`, the paths relative to it, every file `write`), with the URL, size, source and licence of each file. Without `check=true`, with an option of a run or with an option that is a path the answer is 403 `forbidden` (`writes_disabled`, a run asked by a client with a key `public_read_only`, `path_option`). Counted by `plan_limit`; more than `plan_max_units` units answer 400 `too_many_units`.",
         "operationId": "kartograf_hydro_download",
         "parameters": [
           {
@@ -4171,6 +4171,14 @@
                     "release": "2.0.0",
                     "whole_country": true
                   }
+                },
+                "example7": {
+                  "summary": "CAMELS-CZ: the catchment boundaries of the gauges of CHMU",
+                  "value": {
+                    "country": "cz",
+                    "product": "camels",
+                    "whole_country": true
+                  }
                 }
               },
               "schema": {
@@ -4242,17 +4250,18 @@
                     "type": "string"
                   },
                   "release": {
-                    "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
+                    "description": "CAMELS only: the release whose files are read, X.Y.Z of CAMELS-PL or the Zenodo record of CAMELS-CZ; without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
                     "enum": [
                       "2.0.0",
                       "2.1.0",
-                      "2.2.0"
+                      "2.2.0",
+                      "17769325"
                     ],
                     "type": "string"
                   },
                   "whole_country": {
                     "default": false,
-                    "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045, with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `version`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
+                    "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045 or, for `product=camels`, the shapefile of the catchments of CAMELS-CZ (EPSG:4326); with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `release`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
                     "type": "boolean"
                   }
                 },
@@ -4464,7 +4473,7 @@
             "description": "`store_unavailable`: Store unavailable"
           }
         },
-        "summary": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)",
+        "summary": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)",
         "tags": [
           "hydro"
         ]
@@ -10051,7 +10060,7 @@
       "name": "models3d"
     },
     {
-      "description": "Hydrography: the water network (HY-NET, CZ), the water management plans (PGW, PL) and the CAMELS-PL catchments (PL)",
+      "description": "Hydrography: the water network (HY-NET, CZ), the water management plans (PGW, PL) and the CAMELS catchments (PL, CZ)",
       "name": "hydro"
     },
     {

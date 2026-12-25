@@ -1756,7 +1756,7 @@
               "value": "models3d list-sources"
             },
             {
-              "meaning": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)",
+              "meaning": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)",
               "value": "hydro download"
             },
             {
@@ -3539,7 +3539,7 @@
     },
     {
       "check": "hydro download",
-      "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.",
+      "description": "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests; CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326) in the same way. Never overwrites. `output_dir` writes plain files, not the store.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -3691,6 +3691,28 @@
             "schema": "kartograf-download/1"
           },
           "title": "CAMELS-PL: the files of release 2.0.0"
+        },
+        {
+          "call": "kartograf hydro download --product camels --country cz --whole-country --root ./data",
+          "result": {
+            "failed": [],
+            "files": [
+              {
+                "country": "PL",
+                "label": "2022-05-10_83233",
+                "path": "/srv/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
+                "sha256": "10be475e6b5c43d5...",
+                "size_bytes": 4096,
+                "status": "new",
+                "unit": "N-34-130-D-d-2-4"
+              }
+            ],
+            "mode": "store",
+            "ok": true,
+            "root": "/srv/data",
+            "schema": "kartograf-download/1"
+          },
+          "title": "CAMELS-CZ: the catchment boundaries of the gauges of CHMU"
         }
       ],
       "families": [
@@ -3699,9 +3721,9 @@
       "function": "download_collection",
       "i18n": {
         "pl": {
-          "description": "Sieć wód HY-NET CUZK: cieki i węzły przecinające obszar (GeoPackage, EPSG:5514) albo krajowy ZIP (GeoPackage, EPSG:3045). PGW Wody Polskie: krajowy ZIP geobazy IIaPGW (EPSG:2180) albo obiekty jej warstw przecinające obszar (GeoPackage), czytane z tego archiwum w magazynie. CAMELS-PL: zlewnie i wodowskazy wydania (dwa GeoPackage, EPSG:2180), czytane z jego ZIP w Zenodo zapytaniami o zakres. Nigdy nie nadpisuje. --output-dir zapisuje zwykłe pliki, nie magazyn.",
+          "description": "Sieć wód HY-NET CUZK: cieki i węzły przecinające obszar (GeoPackage, EPSG:5514) albo krajowy ZIP (GeoPackage, EPSG:3045). PGW Wody Polskie: krajowy ZIP geobazy IIaPGW (EPSG:2180) albo obiekty jej warstw przecinające obszar (GeoPackage), czytane z tego archiwum w magazynie. CAMELS-PL: zlewnie i wodowskazy wydania (dwa GeoPackage, EPSG:2180), czytane z jego ZIP w Zenodo zapytaniami o zakres; CAMELS-CZ CHMU: tak samo jego zlewnie (shapefile, EPSG:4326). Nigdy nie nadpisuje. --output-dir zapisuje zwykłe pliki, nie magazyn.",
           "rules": [],
-          "summary": "Pobierz hydrografię: HY-NET (CZ), plany gospodarowania wodami PGW (PL) albo zlewnie CAMELS-PL (PL)"
+          "summary": "Pobierz hydrografię: HY-NET (CZ), plany gospodarowania wodami PGW (PL) albo zlewnie CAMELS (PL, CZ)"
         }
       },
       "name": "hydro download",
@@ -3726,7 +3748,7 @@
               "value": "pgw"
             },
             {
-              "meaning": "CAMELS-PL catchment boundaries and gauging stations of the gauges of IMGW-PIB, as published on Zenodo; PL.",
+              "meaning": "Catchment boundaries of river gauges, as published on Zenodo: CAMELS-PL with the gauging stations of IMGW-PIB (PL), CAMELS-CZ of CHMU, no commercial use (CZ).",
               "value": "camels"
             },
             {
@@ -3830,7 +3852,7 @@
         },
         {
           "default": false,
-          "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045, with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `version`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
+          "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045 or, for `product=camels`, the shapefile of the catchments of CAMELS-CZ (EPSG:4326); with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `release`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
           "name": "whole_country",
           "one_of": "area",
           "required": false,
@@ -3860,7 +3882,7 @@
               "camels"
             ]
           },
-          "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
+          "description": "CAMELS only: the release whose files are read, X.Y.Z of CAMELS-PL or the Zenodo record of CAMELS-CZ; without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
           "enum": [
             {
               "meaning": "Release 2.0.0 of the published data set (CAMELS-PL), as its publisher numbers it.",
@@ -3873,6 +3895,10 @@
             {
               "meaning": "Release 2.2.0 of the published data set (CAMELS-PL), as its publisher numbers it.",
               "value": "2.2.0"
+            },
+            {
+              "meaning": "The release of CAMELS-CZ in the Zenodo record 17769325, which has no version.",
+              "value": "17769325"
             }
           ],
           "name": "release",
@@ -3900,7 +3926,7 @@
           "type": "string"
         },
         {
-          "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS-PL files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice).",
+          "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice).",
           "name": "check",
           "required": false,
           "type": "boolean"
@@ -3936,7 +3962,7 @@
         "schema": "kartograf-download/1"
       },
       "rules": [],
-      "summary": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)"
+      "summary": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)"
     },
     {
       "check": null,
@@ -4000,7 +4026,7 @@
               "value": "pgw"
             },
             {
-              "meaning": "CAMELS-PL catchment boundaries and gauging stations of the gauges of IMGW-PIB, as published on Zenodo; PL.",
+              "meaning": "Catchment boundaries of river gauges, as published on Zenodo: CAMELS-PL with the gauging stations of IMGW-PIB (PL), CAMELS-CZ of CHMU, no commercial use (CZ).",
               "value": "camels"
             },
             {

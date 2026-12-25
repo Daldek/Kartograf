@@ -50,6 +50,8 @@ from kartograf.testing import (
     FixtureStore,
     _pgw_archive_bytes,
     build_camels_archive,
+    build_camels_cz_archive,
+    build_camels_cz_store,
     build_camels_store,
     build_fixture_store,
     build_pgw_archive,
@@ -575,6 +577,22 @@ def test_camels_store_holds_both_files_as_the_whole_country_command_stores_them(
             "release": "2.2.0",
         }
     assert [file.unit for file in files] == ["pl_catchments", "pl_gauging-stations"]
+
+
+def test_camels_cz_store_holds_the_shapefile_as_its_archive_has_it(tmp_path):
+    store = build_camels_cz_store(tmp_path / "data")
+    archive = zipfile.ZipFile(build_camels_cz_archive(tmp_path / "cz.zip"))
+
+    (version,) = store.catchments.versions
+    base = "CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes"
+    assert archive.namelist() == [
+        f"{base}{suffix}" for suffix in (".shp", ".shx", ".dbf", ".prj", ".cpg")
+    ]
+    for name in archive.namelist():
+        stored = version.path.with_suffix(Path(name).suffix)
+        assert stored.read_bytes() == archive.read(name)
+    assert [entry.problem for entry in iter_store(store.root)] == [None, None]
+    assert _tree(build_camels_cz_store(tmp_path / "again").root) == _tree(store.root)
 
 
 # --- make_sidecar ------------------------------------------------------------------

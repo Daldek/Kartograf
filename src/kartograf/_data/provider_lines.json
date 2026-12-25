@@ -1,5 +1,5 @@
 {
-  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4)",
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); the row LC of CAMELS-CZ, at its order, from standard 1.14 (ECO-136); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4)",
   "lines": [
     {
       "code": "S",
@@ -68,6 +68,13 @@
       "code": "Z",
       "text": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
       "order": 11
+    },
+    {
+      "code": "LC",
+      "text": "Źródło danych: Krejči, J. & Nearing, G. (2025). CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.17769325, licencja CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)",
+      "order": 25,
+      "processed_code": "LCP",
+      "processed": "Dane CAMELS-CZ zostały przetworzone"
     }
   ],
   "terms": [

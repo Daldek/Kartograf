@@ -734,7 +734,7 @@ kartograf/
 │                        # (kartograf-guide/1), inject_block; templates in _data/agents/*.md
 ├── testing.py           # Offline fixtures of the written formats for consumers: build_fixture_store
 │                        # (FixtureStore), make_sidecar, build_pgw_archive/build_pgw_store (PgwFixture),
-│                        # build_camels_archive/build_camels_store (CamelsFixture);
+│                        # build_camels_archive/build_camels_store (CamelsFixture), build_camels_cz_* (CamelsCzFixture);
 │                        # built by the real writers under a fixed clock
 ├── catalog/             # Command catalog - the single source of truth (section 4.11), no cli/mcp import
 │   ├── spec.py          # Command, Param, Constraint, Example, Group (data; value providers from the registry)
@@ -931,6 +931,7 @@ are subject to the naming convention (section 3.3, rule 10; [ADR-044](DECISIONS.
 | `cz.cuzk.hynet` | `hydro/cz_hynet` (prefix + tokens, rule 9) | `.gpkg` |
 | `pl.pgw.pgw` | `hydro/pl_pgw` (prefix + `--layers` token, rule 9) and `hydro/pl_pgw_gdb` (the archive, format token `gdb`) | `.gpkg` (the archive `.zip`) |
 | `pl.camels.camels` | `hydro/pl_camels` (prefix, rule 9); slot `country/<country>_<theme>` (`pl_catchments`, `pl_gauging-stations`) | `.gpkg` |
+| `cz.camelschmu.camels` | `hydro/cz_camels_chmu` (prefix, rule 9); slot `country/cz_catchments`, five files of a shapefile ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)) | `.shp` |
 | `pl.gugik.bdoo` | `landcover/pl_bdoo` (prefix + tokens: vintage and `--layers` classes, rule 9); slot `teryt/<woj>` | `.zip` |
 | `cz.cuzk.data50`, `cz.cuzk.data250` | `landcover/cz_data50`, `landcover/cz_data250` (prefix + tokens, rule 9) | `.gpkg` (nationwide file `.zip`) |
 | `pl.gugik.mesh` | `models3d/pl_mesh` (prefix, rule 9); slot `<crs>[/<zone>]/<file of the tile>` | `.zip` |
@@ -1048,7 +1049,7 @@ immutable engine configuration - data without IO:
 | `FeatureBBoxParams` | `protocol` (`wfs`/`arcgis`/`ogcapi`, consistent with the `transport` of the `WFS`/`ARCGIS_QUERY`/`OGC_API_FEATURES` channel), `native_crs`, `axis_order` (`yx` = northing first in BBOX), `page_size`, `layers` (`FeatureLayer`), `selection` (`level` = the layers of one code of the option `selection_key`, `--level` by default, `network` for the CZ control; `all` = every one), `order_field` (ArcGIS `orderByFields`), `drop_fields`, `choice` (option values selecting the channel when a product has one service per value), `timeout`, `area_omitted` and `response_note` (texts of the `Info` of an area request) | `transport/feature_bbox.py` + `transform/gpkg.py` |
 | `FeatureLayer` | `code` (value of `--level`/`--layers` or a fixed code), `source` (WFS type `ms:A03_Granice_gmin`, ArcGIS layer id or the layer of a geodatabase), `name` (GPKG layer), `id_field` (stable feature identifier: dedupe and ordering) | as above |
 | `ArchiveLayersParams` ([ADR-059](decisions/0059-pgw-water-management-plan-data.md)) | `native_crs` (the CRS written to the GeoPackage; nothing is reprojected), `layers` (`FeatureLayer`: `code` = the group `--layers` chooses), `area_omitted` | `download/collections.py::run_layers_job` + `transform/gpkg.py::write_archive_gpkg` |
-| `ReleaseFilesParams` ([ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md)) | `dataset` (the name in messages), `files` (`ReleaseFile`: `theme` = the unit `<country>_<theme>`, `pattern` = a regular expression searched in the path of every ZIP member), `releases` (`DatasetRelease`: `version`, `record`, `doi`, `published`, `url` and `size` of the ZIP, `members` = `ReleaseMember(theme, path, size, crc32, sha256)`, `refusal` = why a known release is not read), `concept` and `concept_doi` (the record that resolves to the newest release), `lines` (the codes of the provider lines of DEV §20) | `download/releases.py` + `transport/zip_range.py` |
+| `ReleaseFilesParams` ([ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md)) | `dataset` (the name in messages), `files` (`ReleaseFile`: `theme` = the unit `<country>_<theme>`, `pattern` = a regular expression searched in the path of every ZIP member), `releases` (`DatasetRelease`: `version`, `record`, `doi`, `published`, `url` and `size` of the ZIP, `members` = `ReleaseMember(theme, path, size, crc32, sha256, companions)` (`companions`: the other files of a shapefile, [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)), `refusal` = why a known release is not read), `concept` and `concept_doi` (the record that resolves to the newest release), `lines` (the codes of the provider lines of DEV §20) | `download/releases.py` + `transport/zip_range.py` |
 | `AtomFilesParams` (plan D) | `service_feed` (ATOM service feed), `entry_pattern` (expression on the dataset feed id; group `sheet` = index key, `woj` = TERYT of a voivodeship, `year` = release year in the file name; without `sheet`/`woj` the feed has one dataset), `crs` (EPSG codes of the CRS category of the dataset files; `()` = one file), `members` (pairs of ZIP member suffix -> save suffix; `()` = ZIP 1:1), `segment_tokens` (+ EPSG code, when `crs` has several CRSs), `choice` (option values selecting the feed), `force_https` | `transport/atom.py` |
 | `WcsCutoutParams` (plan D) | `variant` (`--coverage`: `standard`/`high`; true orthophoto: `true`), `coverage_id`, `native_step` (coverage step, 0.1 m; true orthophoto 0.05 m), `resolutions` (result pixels: 0.1, 0.25, 0.5, 1, true orthophoto also 0.05; labels K2), `max_native_pixels` (request budget in coverage pixels, 4 Mpx) | `GugikImageProvider` (`GugikOrtoProvider` for the orthophoto) + `download/orto_cutout.py` |
 
@@ -1150,6 +1151,12 @@ supported releases hold the same members,
 `6addfeba`), each pinned by its SHA-256. `concept` is `https://zenodo.org/api/records/20133182` (concept DOI
 10.5281/zenodo.20133182), `lines` `S`, `P`, `L`. The descriptor's `license` is `CC-BY-4.0`; its attribution text
 (`messages/legal.py`) is that of `list-sources`, and the sidecar of a file carries the lines of its release instead.
+
+`cz.camelschmu.camels` (`hydro --product camels --country cz`, [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)) is the same channel in EPSG:4326:
+release 17769325 (published 2025-11-30, `CAMELS-CZ.zip`, 706,970,757 B), named by its record, which has no version;
+17593968 has a `refusal` (a `.tgz`). Its one file is `CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes.shp`
+(53,320,368 B, CRC `32f0a163`) with the companions `.shx`, `.dbf`, `.prj` and `.cpg`. `concept` is
+`https://zenodo.org/api/records/17338510`, `lines` `C`, `CP`, `LC`, the licence `CC-BY-NC-4.0`.
 
 `eu.emodnet.bathymetry` (`sea --product bathymetry`, [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)) has two channels with the signal `metadata` (the
 registry pins the release, `sources/sea.py`): `ERDDAP`, `bbox_raster`, EPSG:4326, LAT, endpoint
@@ -1385,6 +1392,11 @@ read, `extra.releases` = every supported release with these bytes, oldest first 
 version was written) and `extra.version` (`label` = the date of the first
 release with these bytes, `label_source="edition"`); no `extra.http`.
 
+**A file of several members ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)).** The sidecar of the main one, the `.shp` of CAMELS-CZ, has
+`extra.companions`: `{name, member, size_bytes, crc32, sha256}` of each other file, which stands beside it under `name`
+and has no sidecar. `download/versions.py` reads them (`companions_of`): a version is whole with all of them, in their
+sizes.
+
 **The seas ([ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)) in the sidecar.** `download/sea.py` writes `vertical_crs` (`LAT`, `MSL`,
 `EPSG:5872` HAT), `request` = the selection with `vertical_crs`, `format` and `release` (the release read),
 `attribution` = the release's citation and EMODnet's acknowledgement of data
@@ -1530,6 +1542,7 @@ data/
 │   ├── pl_pgw[_<layers>]/bbox/<coords>.gpkg    # PGW layers of the area (read from the archive), EPSG:2180
 │   ├── pl_pgw_gdb/country/pl.zip               # IIaPGW geodatabase archive 1:1 (ZIP, signal none, label = edition)
 │   ├── pl_camels/country/pl_catchments.gpkg    # CAMELS-PL catchments as published (EPSG:2180, read by ranges)
+│   ├── cz_camels_chmu/country/cz_catchments.shp    # CAMELS-CZ catchments (EPSG:4326) with .shx, .dbf, .prj, .cpg beside it
 │   └── pl_camels/country/pl_gauging-stations.gpkg   # CAMELS-PL gauges; versions 2026-10-07_<sha8> (the first release with the bytes)
 ├── geodesy/
 │   ├── pl_control_horizontal/bbox/<coords>.gpkg      # network points of the area (network WFS), EPSG:2180
@@ -1759,7 +1772,7 @@ data/
     before the release (no migration). It is enforced by the registry test
     `tests/unit/test_sources_registry.py::TestNamingConvention`.
     - **Source key** = `<country>.<provider>.<name>`: descriptor country (`pl`,
-      `cz`, `eu`, `global`), provider (`gugik`, `cuzk`, `pgw`, `camels`, `clms`, `isric`, `emodnet`),
+      `cz`, `eu`, `global`), provider (`gugik`, `cuzk`, `pgw`, `camels`, `camelschmu`, `clms`, `isric`, `emodnet`),
       `<name>` - words `[a-z0-9]` joined by `_` (no `-` or dot in the key:
       `0.5m` -> `0_5m`), composed of whole words of the `data/` path:
       the dataset name from the segment (`hynet`, `geoid2021`, `cadastral-map` ->
@@ -1809,7 +1822,7 @@ data/
       the raw `dataset` in the sidecar and in `Sidecar.dataset` stays unchanged,
       `Sidecar.dataset_key` gives the descriptor's current key, and a key
       unknown to the registry gives `dataset_key=None`, not an error (3.3.1).
-      The provider's id is in the sidecar's `provider` field (`GUGIK`, `CUZK`, `PGW`, `CAMELS`, `CLMS`, `ISRIC`,
+      The provider's id is in the sidecar's `provider` field (`GUGIK`, `CUZK`, `PGW`, `CAMELS`, `CAMELSCHMU`, `CLMS`, `ISRIC`,
       `EMODNET`; the middle part of the key in capitals, Nogat DAT-2.3), its name for people in `provider_name` of the
       descriptor, the country in the `country` field; a consumer compares the key as a whole and does not derive from it
       the product, variant, provider or country (it takes them from the sidecar
@@ -4440,6 +4453,10 @@ with only the ATOM channel of one dataset); an area = an error with `--whole-cou
 Kartograf does not apply the models to other data ([ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)).
 
 ### 4.10.1 The files of a release of a published data set: CAMELS-PL (ADR-062)
+
+CAMELS-CZ ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)) goes the same way. A file of several members (`ReleaseMember.companions`) is one
+job: `_entries` finds each companion beside the main member, all are checked and staged together, and
+`publish_companions` links them beside the version before its sidecar is written. A plain write lists each file.
 
 `download_collection(product="camels", country="pl", whole_country=True, version=None)` (and
 `check_collection` with the same arguments) resolves like every collection request; the channel with

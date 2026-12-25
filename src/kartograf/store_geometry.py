@@ -483,6 +483,20 @@ def _las_bbox(path: Path, crs: str | None) -> BBox | None:
         return None
 
 
+def _shp_bbox(path: Path, crs: str | None) -> BBox | None:
+    if not crs:
+        return None
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(100)
+        if struct.unpack_from(">I", header)[0] != 9994:
+            return None
+        min_x, min_y, max_x, max_y = struct.unpack_from("<4d", header, 36)
+        return _valid_bbox((min_x, min_y, max_x, max_y), crs)
+    except (OSError, struct.error):
+        return None
+
+
 def _companion(entry: StoreEntry, name: str) -> Path | None:
     """``name`` next to the file.
 
@@ -532,6 +546,8 @@ def _header_bbox(entry: StoreEntry, meta: Sidecar | None) -> BBox | None:
         return _raster_bbox(image, crs, entry.path) if image is not None else None
     if suffix == ".gpkg":
         return _gpkg_bbox(entry.path)
+    if suffix == ".shp":
+        return _shp_bbox(entry.path, crs)
     if suffix in {".las", ".laz"}:
         return _las_bbox(entry.path, crs)
     return None
@@ -1009,7 +1025,7 @@ def file_footprint(
     tile selected for an area - its ``request.bbox`` is that area and the
     extent of the tile is its header), a computable sheet code (PL-1992,
     PL-2000, TM33), the file header (GeoTIFF, ASC, JPEG + world file, GPKG,
-    LAS/LAZ), the unit (TERYT from PRG, KU from RUIAN, SM5 sheet from the
+    shapefile, LAS/LAZ), the unit (TERYT from PRG, KU from RUIAN, SM5 sheet from the
     CUZK index). A malformed source is skipped, and so is a source whose
     envelope has no safe operation to WGS84 (``TransformError``: none within
     the policy, or the envelope outside the area of the pinned operation) -

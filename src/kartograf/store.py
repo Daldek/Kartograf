@@ -37,6 +37,7 @@ from kartograf.download.versions import (
     STALE_AFTER_S,
     VERSIONS_DIR,
     BrokenVersion,
+    companions_of,
     newest_or_broken,
     pick_current,
     scan_versions,
@@ -171,7 +172,8 @@ class StoreEntry:
         (a segment the registry cannot produce), ``legacy_campaigns`` (0.7.x
         ``kampanie/``), ``stale_incoming`` (staging older than 24 h) or
         ``size_mismatch`` (a version whose file has another size than its sidecar
-        says; ``store list`` compares it, ``iter_store`` does not).
+        says, or a companion of it has or is missing; ``store list`` compares it,
+        ``iter_store`` does not).
     skipped : bool
         ``True`` for a version whose directory was listed in
         ``skip_versions``: its sidecar was not read.
@@ -975,6 +977,26 @@ def _data_names(listing: list[tuple[str, bool]]) -> list[str]:
     ]
 
 
+def _belongs(directory: str, name: str, names: Set[str]) -> bool:
+    """Whether the sidecar of another file there names ``name`` its companion.
+
+    Asked only of a file without a sidecar: the ``.dbf`` of a shapefile (ADR-076) stands
+    beside the ``.shp``, whose sidecar names it, and is no entry of its own.
+    """
+    stem = os.path.splitext(name)[0]
+    for other in names:
+        main = other.removesuffix(_META_SUFFIX)
+        if main == other or os.path.splitext(main)[0] != stem:
+            continue
+        try:
+            meta = _load(os.path.join(directory, other))
+            if any(item.name == name for item in companions_of(meta.raw)):
+                return True
+        except (InvalidSidecarError, ValueError, KeyError, TypeError):
+            continue
+    return False
+
+
 def _matches(name: str, stems: Set[str]) -> bool:
     """``name`` is ``<stem>.<extension...>`` of a wanted unit code."""
     index = name.find(".")
@@ -1120,7 +1142,7 @@ def _link_files(
             continue
         if name + _META_SUFFIX in names:
             yield _link_entry(kind, segment, level, directory, name, slot)
-        else:
+        elif not _belongs(directory, name, names):
             yield _problem("missing_sidecar", segment, level, Path(directory, name))
 
 
@@ -1181,9 +1203,10 @@ def _version_files(
         file = os.path.join(directory, name)
         path = Path(file)
         if name + _META_SUFFIX not in names:
-            yield _problem(
-                "missing_sidecar", segment, level, path, label=label, sha8=sha8
-            )
+            if not _belongs(directory, name, names):
+                yield _problem(
+                    "missing_sidecar", segment, level, path, label=label, sha8=sha8
+                )
             continue
         if skipped:
             yield _skipped(segment, level, name, path, label, sha8)
@@ -1897,11 +1920,12 @@ def _judge(
     """Judge the versions of a file.
 
     Returns the directory of the current one, a broken one too, and the directories
-    whose file has another size than its sidecar says.
+    whose file, or a companion of it, has another size than its sidecar says or is
+    missing.
     """
     valid, broken = scan_versions(root / segment / VERSIONS_DIR / hierarchy, name)
     found = newest_or_broken(valid, broken)
-    resized = {v.directory for v in broken if v.problem == "size_mismatch"}
+    resized = {v.directory for v in broken if v.problem in ("size_mismatch", "no_data")}
     if isinstance(found, BrokenVersion):
         return found.directory, resized
     return None if found is None else found.path.parent, resized

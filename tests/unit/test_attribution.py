@@ -130,7 +130,7 @@ def test_release_lines_cite_each_release_as_its_data_description_asks(version, l
 
 
 def test_release_citations_name_every_supported_release_and_its_version():
-    """A release the registry reads has the citation of its data description under its
+    """A release that L cites has the citation of its data description under its
     own DOI with the registry's version (a new release needs its row of
     ``_data/release_citations.json``), and no citation names another release."""
     citations = json.loads(
@@ -143,6 +143,7 @@ def test_release_citations_name_every_supported_release_and_its_version():
         for source in all_sources()
         for channel in source.channels
         if isinstance(channel.params, ReleaseFilesParams)
+        and "L" in channel.params.lines
         for release in supported_releases(channel.params)
     }
 

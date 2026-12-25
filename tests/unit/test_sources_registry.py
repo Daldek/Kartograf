@@ -140,6 +140,11 @@ _CAMELS_ANSWERS = json.loads(
 _CAMELS_RECORD = json.loads(
     (_CAMELS_FIXTURES / "record_24725254.json").read_text(encoding="utf-8")
 )
+_CAMELS_CZ_RECORD = json.loads(
+    (_CAMELS_FIXTURES.parents[1] / "cz/camels/record_17769325.json").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 # Signal inventory (2026-10-12;
@@ -1121,6 +1126,46 @@ class TestCollectionChannels:
         assert _CAMELS_ANSWERS["range"]["url"] == newest.url
         assert content_range.endswith(f"/{newest.size}")
 
+    def test_camels_cz_release_is_the_recorded_one(self):
+        """CAMELS-CZ (ADR-076): the release of the recorded record, whose shapefile is
+        one member with four companions; record 1.1, a ``.tgz``, is refused."""
+        d = get_source("cz.camelschmu.camels")
+        (channel,) = d.channels
+        params = channel.params
+        assert isinstance(params, ReleaseFilesParams)
+        assert (d.provider, d.license.id, channel.horizontal_crs) == (
+            "CAMELSCHMU",
+            "CC-BY-NC-4.0",
+            "EPSG:4326",
+        )
+        refused, release = params.releases
+        assert (refused.version, refused.refusal is None) == ("17593968", False)
+        record = _CAMELS_CZ_RECORD
+        (archive,) = [f for f in record["files"] if f["key"] == "CAMELS-CZ.zip"]
+        assert (
+            str(record["id"]),
+            record["doi"],
+            record["conceptdoi"],
+            record["metadata"]["publication_date"],
+            archive["links"]["self"],
+            archive["size"],
+        ) == (
+            release.version,
+            release.doi,
+            params.concept_doi,
+            release.published,
+            release.url,
+            release.size,
+        )
+        (main,) = release.members
+        root = "CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes"
+        assert re.search(params.files[0].pattern, main.path)
+        assert [m.path for m in (main, *main.companions)] == [
+            f"{root}{extension}"
+            for extension in (".shp", ".shx", ".dbf", ".prj", ".cpg")
+        ]
+        assert all(re.fullmatch("[0-9a-f]{64}", digest) for digest in main.digests)
+
     def test_bdot10k_archive_is_channel_of_bdot10k(self):
         d = get_source("pl.gugik.bdot10k")
         files = [ch for ch in d.channels if ch.transport == TransportKind.DIRECT_FILES]
@@ -1271,18 +1316,20 @@ class TestNamingConvention:
 
     def test_keys_name_country_provider_and_storage_path(self):
         """``<country>.<provider>.<name>``: the country of the descriptor, a word
-        of its provider (words split on whitespace and ``-``: ``camels`` of
-        ``CAMELS-PL``), and a name made of whole words of its ``data/`` path - the
-        directory or the dataset token, fixed tokens of the descriptor
-        (``nmt_tbd_25m``, ``zabaged_contours_shp``) - never another name of
-        the same data (``orto_true`` for ``true-orto/``, ``hy_net`` for
+        of its provider or two joined (words split on whitespace, ``-`` and brackets:
+        ``camels`` of ``CAMELS-PL``, ``camelschmu`` of ``CAMELS-CZ (CHMU)``), and a name
+        made of whole words of its ``data/`` path - the directory or the dataset token,
+        fixed tokens of the descriptor (``nmt_tbd_25m``, ``zabaged_contours_shp``) -
+        never another name of the same data (``orto_true`` for ``true-orto/``,
+        ``hy_net`` for
         ``cz_hynet``)."""
         for d in all_sources():
             match = _KEY.fullmatch(d.key)
             assert match is not None, d.key
             assert match["country"] == d.country.lower(), d.key
-            words = re.split(r"[\s-]+", d.provider_name.lower())
-            assert match["provider"] in words, d.key
+            words = re.findall(r"[^\s()-]+", d.provider_name.lower())
+            pairs = ["".join(pair) for pair in itertools.combinations(words, 2)]
+            assert match["provider"] in (*words, *pairs), d.key
             assert _composed(match["name"], _key_tokens(d)), (d.key, d.storage_subdir)
 
     def test_directory_is_product_or_group(self):

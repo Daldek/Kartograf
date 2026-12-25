@@ -5120,9 +5120,9 @@
         "idempotentHint": true,
         "openWorldHint": true,
         "readOnlyHint": true,
-        "title": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)"
+        "title": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)"
       },
-      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
+      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests; CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326) in the same way. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -5151,7 +5151,7 @@
           "check": {
             "const": true,
             "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS-PL files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice). Always true here: this server only plans.",
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice). Always true here: this server only plans.",
             "type": "boolean"
           },
           "country": {
@@ -5206,11 +5206,12 @@
             "type": "string"
           },
           "release": {
-            "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
+            "description": "CAMELS only: the release whose files are read, X.Y.Z of CAMELS-PL or the Zenodo record of CAMELS-CZ; without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
             "enum": [
               "2.0.0",
               "2.1.0",
-              "2.2.0"
+              "2.2.0",
+              "17769325"
             ],
             "type": "string"
           },
@@ -5220,7 +5221,7 @@
           },
           "whole_country": {
             "default": false,
-            "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045, with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `version`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
+            "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045 or, for `product=camels`, the shapefile of the catchments of CAMELS-CZ (EPSG:4326); with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `release`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
             "type": "boolean"
           }
         },

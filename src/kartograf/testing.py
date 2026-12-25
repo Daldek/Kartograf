@@ -72,6 +72,13 @@ codes, names and points as published and fictional catchments
 camels --country pl --whole-country`` writes: the release is read by the engine
 itself through range requests answered from memory, its checks made against a
 registry that pins the bytes of the fixture archive.
+
+The CAMELS-CZ store (``build_camels_cz_store``, ADR-076) is the same for the shapefile
+of ČHMÚ's CAMELS-CZ, five files that are one version::
+
+    hydro/cz_camels_chmu/
+        country/cz_catchments.shp  .shx .dbf .prj .cpg      standard paths (hard links)
+        versions/country/2025-11-30_<sha8>/cz_catchments.shp  .shx .dbf .prj .cpg
 """
 
 import contextlib
@@ -85,7 +92,7 @@ import tempfile
 import threading
 import zipfile
 import zlib
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from importlib import resources
@@ -124,7 +131,11 @@ from kartograf.marker import prepare_store
 from kartograf.messages import message
 from kartograf.notices import NoticeSink
 from kartograf.providers.pl.skorowidz import SkorowidzRecord
-from kartograf.sources.descriptor import DatasetRelease, ReleaseFilesParams
+from kartograf.sources.descriptor import (
+    DatasetRelease,
+    ReleaseFilesParams,
+    ReleaseMember,
+)
 from kartograf.sources.registry import get_source
 from kartograf.sources.sidecar import emit_sidecar
 
@@ -139,6 +150,8 @@ __all__ = [
     "PGW_AREA",
     "CAMELS_DATASET",
     "CAMELS_SEGMENT",
+    "CAMELS_CZ_DATASET",
+    "CAMELS_CZ_SEGMENT",
     "VARIANTS",
     "Variant",
     "FixtureFile",
@@ -146,11 +159,14 @@ __all__ = [
     "FixtureVersion",
     "PgwFixture",
     "CamelsFixture",
+    "CamelsCzFixture",
     "build_fixture_store",
     "build_pgw_archive",
     "build_pgw_store",
     "build_camels_archive",
     "build_camels_store",
+    "build_camels_cz_archive",
+    "build_camels_cz_store",
     "make_sidecar",
 ]
 
@@ -177,6 +193,9 @@ PGW_AREA_SEGMENT = "hydro/pl_pgw_pgw-wp"
 CAMELS_DATASET = "pl.camels.camels"
 # The segment of the files of every CAMELS-PL release (``build_camels_store``).
 CAMELS_SEGMENT = "hydro/pl_camels"
+# The catchments of ČHMÚ's CAMELS-CZ (``build_camels_cz_store``).
+CAMELS_CZ_DATASET = "cz.camelschmu.camels"
+CAMELS_CZ_SEGMENT = "hydro/cz_camels_chmu"
 # One span of a ``Range`` header: ``bytes=<first>-[<last>]`` or ``bytes=-<count>``.
 _RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 
@@ -490,6 +509,7 @@ def _pgw_archive_bytes() -> bytes:
 
 # The six gauges, the layers and the dates of the fixture files (package data).
 _CAMELS_DATA = "camels_fixture.json"
+_CAMELS_CZ_DATA = "camels_cz_fixture.json"
 
 
 @functools.cache
@@ -612,11 +632,113 @@ def _camels_release(release: DatasetRelease) -> DatasetRelease:
     )
 
 
-def _camels_session(params: ReleaseFilesParams) -> requests.Session:
+@functools.cache
+def _camels_cz_data() -> dict[str, Any]:
+    """Return the fixture data of CAMELS-CZ (``_data/camels_cz_fixture.json``)."""
+    text = (
+        resources.files("kartograf")
+        .joinpath("_data", _CAMELS_CZ_DATA)
+        .read_text(encoding="utf-8")
+    )
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+@functools.cache
+def _camels_cz_shapefile() -> dict[str, bytes]:
+    """Return the files of the fixture shapefile by extension, built once.
+
+    The fields and the CRS are those of the published ``camelscz_basin_shapes``; the
+    date GDAL writes into the ``.dbf`` is fixed, so one GDAL version gives the same
+    bytes.
+    """
+    import numpy as np  # lazy: heavy, and only the fixtures of geodata need them
+    import pyogrio.raw
+    import shapely
+    from shapely.geometry import shape
+
+    data = _camels_cz_data()
+    gauges = data["gauges"]
+    text = ("gauge_id", "id", "ID_FEWS", "CHMI_Googl")
+    fields = ("gauge_id", "id", "ID_FEWS", "BasinArea", "CHMI_Googl")
+    with tempfile.TemporaryDirectory(prefix="kartograf-testing-") as tmp:
+        path = Path(tmp) / "camelscz_basin_shapes.shp"
+        pyogrio.raw.write(
+            path,
+            np.array(
+                [shapely.to_wkb(shape(g["catchment"])) for g in gauges], dtype=object
+            ),
+            [
+                np.array(
+                    [g[name] for g in gauges],
+                    dtype=object if name in text else np.int64,
+                )
+                for name in fields
+            ],
+            list(fields),
+            driver="ESRI Shapefile",
+            geometry_type="Polygon",
+            crs=data["crs"],
+            layer_options={
+                "DBF_DATE_LAST_UPDATE": data["last_update"],
+                "ENCODING": "UTF-8",
+            },
+        )
+        return {file.suffix: file.read_bytes() for file in Path(tmp).iterdir()}
+
+
+def _camels_cz_params() -> ReleaseFilesParams:
+    """Return the releases of CAMELS-CZ as the registry knows them."""
+    (channel,) = get_source(CAMELS_CZ_DATASET).channels
+    return release_params(channel)
+
+
+@functools.cache
+def _camels_cz_archive_bytes(version: str) -> bytes:
+    """Return the fixture ZIP of the supported release ``version``, built once."""
+    release = next(r for r in _camels_cz_params().releases if r.version == version)
+    year, month, day, hour, minute, second = _camels_cz_data()["member_date"]
+    date = (year, month, day, hour, minute, second)
+    (main,) = release.members
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for member in (main, *main.companions):
+            info = zipfile.ZipInfo(member.path, date_time=date)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, _camels_cz_shapefile()[Path(member.path).suffix])
+    return buffer.getvalue()
+
+
+def _camels_cz_release(release: DatasetRelease) -> DatasetRelease:
+    """Return ``release`` as if it were published with the fixture shapefile."""
+    if release.refusal is not None:
+        return release
+
+    def pinned(member: ReleaseMember) -> ReleaseMember:
+        body = _camels_cz_shapefile()[Path(member.path).suffix]
+        return replace(
+            member,
+            size=len(body),
+            crc32=f"{zlib.crc32(body):08x}",
+            sha256=hashlib.sha256(body).hexdigest(),
+            companions=tuple(pinned(other) for other in member.companions),
+        )
+
+    return replace(
+        release,
+        size=len(_camels_cz_archive_bytes(release.version)),
+        members=tuple(pinned(member) for member in release.members),
+    )
+
+
+def _camels_session(
+    params: ReleaseFilesParams, archive: Callable[[str], bytes]
+) -> requests.Session:
     """Return a session that serves the fixture releases of ``params`` from memory.
 
-    The ZIP of every supported release, answering range requests, and the record of
-    the concept DOI, which names the newest release as Zenodo does.
+    The ZIP of every supported release (``archive`` by its version), answering range
+    requests, and the record of the concept DOI, which names the newest release as
+    Zenodo does.
     """
     newest = params.releases[-1]
     record = {
@@ -626,7 +748,7 @@ def _camels_session(params: ReleaseFilesParams) -> requests.Session:
     }
     files: dict[str, tuple[bytes, Mapping[str, str]]] = {
         release.url: (
-            _camels_archive_bytes(release.version),
+            archive(release.version),
             {"Content-Type": "application/octet-stream"},
         )
         for release in params.releases
@@ -849,6 +971,27 @@ class CamelsFixture:
     release: str
     catchments: FixtureFile
     gauging_stations: FixtureFile
+
+
+@dataclass(frozen=True)
+class CamelsCzFixture:
+    """The CAMELS-CZ store built by ``build_camels_cz_store``.
+
+    Attributes
+    ----------
+    root : Path
+        The store root.
+    release : str
+        The release whose files were read (``17769325``, its Zenodo record).
+    catchments : FixtureFile
+        The ``.shp`` of the catchments: segment ``CAMELS_CZ_SEGMENT``, unit
+        ``cz_catchments``, one version labelled ``2025-11-30``. Its ``.shx``, ``.dbf``,
+        ``.prj`` and ``.cpg`` stand beside it at both paths; the sidecar names them.
+    """
+
+    root: Path
+    release: str
+    catchments: FixtureFile
 
 
 # --- writers -------------------------------------------------------------------
@@ -1118,23 +1261,33 @@ def _pgw_area_file(root: Path) -> FixtureFile:
     )
 
 
-def _camels_files(root: Path, version: str | None) -> tuple[str, list[FixtureFile]]:
-    """Store the files of a CAMELS-PL release as ``hydro download`` stores them.
+def _camels_files(
+    root: Path,
+    country: str,
+    version: str | None,
+    fixture_release: Callable[[DatasetRelease], DatasetRelease],
+    archive: Callable[[str], bytes],
+) -> tuple[str, list[FixtureFile]]:
+    """Store the files of a CAMELS release as ``hydro download`` stores them.
 
-    The request is resolved as ``--product camels --country pl --whole-country``
-    resolves it and the release is read by the engine of the command
-    (``run_release``), its range requests answered from memory; the only change is
-    that the registry pins the bytes of the fixture archives, not the published ones.
-    Returns the release read and the files in the order of the registry.
+    The request is resolved as ``--product camels --whole-country`` resolves it and the
+    release is read by the engine of the command (``run_release``), its range requests
+    answered from memory; the only change is that the registry pins the bytes of the
+    fixture archives (``fixture_release``, ``archive``), not the published ones. Returns
+    the release read and the files in the order of the registry.
     """
     request = validate_collection_request(
-        product="camels", country="pl", whole_country=True, release=version, root=root
+        product="camels",
+        country=country,
+        whole_country=True,
+        release=version,
+        root=root,
     )
     (part,) = request.parts
     assert part.release is not None
     params = release_params(part.channel)
     fixture = replace(
-        params, releases=tuple(_camels_release(r) for r in params.releases)
+        params, releases=tuple(fixture_release(r) for r in params.releases)
     )
     release = choose_release(fixture, part.release.version, product="camels")
     stored, _ = run_release(
@@ -1149,7 +1302,7 @@ def _camels_files(root: Path, version: str | None) -> tuple[str, list[FixtureFil
         plan=None,
         sink=NoticeSink(None),
         track="collection",
-        session=_camels_session(fixture),
+        session=_camels_session(fixture, archive),
     )
     files = []
     for item in stored:
@@ -1162,9 +1315,9 @@ def _camels_files(root: Path, version: str | None) -> tuple[str, list[FixtureFil
         )
         files.append(
             FixtureFile(
-                CAMELS_SEGMENT,
+                part.segment,
                 item.unit,
-                CAMELS_DATASET,
+                part.descriptor.key,
                 item.file.path,
                 None,
                 (version_,),
@@ -1463,9 +1616,85 @@ def build_camels_store(
     base = _new_root(root)
     with _fixed_clock():
         prepare_store(base)  # the marker, as the first write into a root writes it
-        release, (catchments, gauges) = _camels_files(base, version)
+        release, (catchments, gauges) = _camels_files(
+            base, "pl", version, _camels_release, _camels_archive_bytes
+        )
     _remove_staging(base)
     return CamelsFixture(base, release, catchments, gauges)
+
+
+def build_camels_cz_archive(path: str | Path) -> Path:
+    """Write a tiny ZIP of ČHMÚ's CAMELS-CZ in its published layout, offline.
+
+    The five files of the shapefile
+    ``CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes``, deflated, with the
+    published fields (``gauge_id``, ``id``, ``ID_FEWS``, ``BasinArea``, ``CHMI_Googl``)
+    and CRS (WGS 84): five gauges with their codes, two of which have the number of one
+    station, as published, and fictional catchments, one inside another
+    (``_data/camels_cz_fixture.json``). One GDAL version gives the same bytes.
+
+    Parameters
+    ----------
+    path : str or Path
+        The ZIP to write; its directory is created, an existing file replaced.
+
+    Returns
+    -------
+    Path
+        ``path``.
+    """
+    release = choose_release(_camels_cz_params(), None, product="camels")
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(_camels_cz_archive_bytes(release.version))
+    return target
+
+
+def build_camels_cz_store(root: str | Path) -> CamelsCzFixture:
+    """Build a store with the catchments of ČHMÚ's CAMELS-CZ, offline.
+
+    ``hydro download --product camels --country cz --whole-country`` reads the archive
+    of ``build_camels_cz_archive`` by range requests answered from memory and stores the
+    shapefile: the version ``2025-11-30_<sha8>`` of
+    ``hydro/cz_camels_chmu/country/cz_catchments.shp`` with its four companions, named
+    in ``extra.companions`` of the sidecar, and the standard paths linked to them
+    (ADR-076).
+
+    Parameters
+    ----------
+    root : str or Path
+        Store directory; it must not exist or must be empty.
+
+    Returns
+    -------
+    CamelsCzFixture
+        ``root``, the release read and the catchments with their version.
+
+    Raises
+    ------
+    ValidationError
+        A ``root`` that exists and is not an empty directory.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> from pathlib import Path
+    >>> from kartograf import read_sidecar
+    >>> from kartograf.testing import build_camels_cz_store
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     store = build_camels_cz_store(Path(tmp) / "data")
+    ...     meta = read_sidecar(store.catchments.path)
+    ...     print([item["name"] for item in meta.extra["companions"]][:2])
+    ['cz_catchments.shx', 'cz_catchments.dbf']
+    """
+    base = _new_root(root)
+    with _fixed_clock():
+        prepare_store(base)  # the marker, as the first write into a root writes it
+        release, (catchments,) = _camels_files(
+            base, "cz", None, _camels_cz_release, _camels_cz_archive_bytes
+        )
+    _remove_staging(base)
+    return CamelsCzFixture(base, release, catchments)
 
 
 def make_sidecar(
