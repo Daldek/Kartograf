@@ -10,7 +10,7 @@ import json
 import re
 from typing import Final
 
-__all__ = ["REPOSITORY", "install_command", "requirement"]
+__all__ = ["REPOSITORY", "install_command", "installed_reference", "requirement"]
 
 _RELEASE: Final = re.compile(r"\d+\.\d+\.\d+")
 REPOSITORY: Final = "https://github.com/Daldek/Kartograf.git"
@@ -22,7 +22,7 @@ def requirement(reference: str, extra: str | None = None) -> str:
     return f"kartograf{extras} @ git+{REPOSITORY}@{reference}"
 
 
-def _reference() -> str | None:
+def installed_reference() -> str | None:
     """Return the tag of a release, else the commit installed; None in a checkout.
 
     A development version has no tag. The commit is the one the installer recorded for
@@ -41,7 +41,7 @@ def _reference() -> str | None:
 
 def install_command(extra: str) -> str:
     """Return the command that adds an ``extra`` to the version that runs."""
-    reference = _reference()
+    reference = installed_reference()
     if reference is None:
         return "uv sync --all-extras"
     return f'uv add "{requirement(reference, extra)}"'

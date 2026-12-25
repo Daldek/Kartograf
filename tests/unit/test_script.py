@@ -374,9 +374,75 @@ def test_every_key_exchange_of_the_registry_has_its_key_file_and_keychain():
     assert _KEYS["clms_oauth"].keychain == KEYCHAIN_SERVICE
 
 
+class _Installed:
+    """The package as an installer recorded it: its ``direct_url.json``."""
+
+    def __init__(self, origin):
+        self.origin = origin
+
+    def read_text(self, name):
+        return self.origin if name == "direct_url.json" else None
+
+
+@pytest.fixture
+def installed_from(monkeypatch):
+    """Return a function that makes Kartograf a build an installer recorded."""
+
+    def install(origin, version="0.10.0.dev0"):
+        monkeypatch.setattr(kartograf, "__version__", version)
+        monkeypatch.setattr(
+            "importlib.metadata.distribution", lambda name: _Installed(origin)
+        )
+
+    return install
+
+
+def test_the_script_of_a_development_version_runs_its_commit_and_nothing_else(
+    installed_from, tmp_path
+):
+    """Another build of the same number may be installed: only uvx names the commit."""
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    installed_from(f'{{"vcs_info": {{"commit_id": "{commit}"}}}}')
+    pin = f"kartograf @ git+https://github.com/Daldek/Kartograf.git@{commit}"
+
+    bash = generate_script(shell="bash", command=LINE).text
+    powershell = generate_script(shell="powershell", command=LINE).text
+
+    _bash_syntax(bash, tmp_path)
+    assert f"commit {commit}" in " ".join(bash.replace("\n# ", " ").split())
+    assert powershell.isascii() and _ps_balanced(powershell)
+    assert _ps_line(powershell, "$pin = ") == f"'{pin}'"
+    assert powershell.endswith(
+        "& uvx --from $pin kartograf @arguments\nexit $LASTEXITCODE\n"
+    )
+    assert "tool install" not in bash + powershell
+    # run beside an installed kartograf that prints the same number
+    (tmp_path / "bin").mkdir()
+    for name, text in {
+        "uv": "exit 3",
+        "uvx": 'printf "%s\\n" "$@"',
+        "kartograf": "echo kartograf 0.10.0.dev0",
+    }.items():
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n", encoding="utf-8")
+        (tmp_path / "bin" / name).chmod(0o755)
+    run = subprocess.run(
+        [BASH, "-c", bash],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        env={"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)},
+    )
+    assert run.returncode == 0
+    assert run.stdout.splitlines()[:4] == ["--from", pin, "kartograf", "elevation"]
+
+
 @pytest.mark.parametrize("version", ["0.10.0.dev0", "0.9.0rc1", "0.9.0+abc"])
-def test_a_development_version_has_no_kartograf_script(monkeypatch, version):
-    monkeypatch.setattr(kartograf, "__version__", version)
+@pytest.mark.parametrize("origin", [None, '{"dir_info": {"editable": true}}'])
+def test_a_development_version_of_no_known_commit_has_no_kartograf_script(
+    installed_from, version, origin
+):
+    installed_from(origin, version)
 
     with pytest.raises(UnsupportedError) as caught:
         generate_script(shell="bash", command=LINE)

@@ -57,16 +57,16 @@ MESSAGES = {
         "dane jednej z: {data_commands}",
     ),
     "development_version": Text(
-        "Kartograf {version} is no release: a script that installs Kartograf pins "
-        "a released tag",
-        "Kartograf {version} nie jest wydaniem: skrypt instalujący Kartografa "
-        "przypina wydany tag",
+        "Kartograf {version} is no release and its commit is not known: a script "
+        "that installs Kartograf pins a tag or a commit",
+        "Kartograf {version} nie jest wydaniem, a jego commit nie jest znany: skrypt "
+        "instalujący Kartografa przypina tag albo commit",
     ),
     "development_version_hint": Text(
-        "Generate the script with a released Kartograf, or give the command line or "
-        "a direct script (--direct)",
-        "Wygeneruj skrypt wydanym Kartografem albo użyj linii komendy lub skryptu "
-        "bezpośredniego (--direct)",
+        "Generate the script with a released Kartograf or one installed from a "
+        "commit, or give the command line or a direct script (--direct)",
+        "Wygeneruj skrypt Kartografem wydanym albo zainstalowanym z commita, albo "
+        "użyj linii komendy lub skryptu bezpośredniego (--direct)",
     ),
     "no_direct_files": Text(
         "No file of the plan can be downloaded directly ({count} left out: "
@@ -110,6 +110,18 @@ MESSAGES = {
         "install, gdy brak kartograf, i uruchamia komendę przez uvx, gdy jest "
         "zainstalowana inna wersja Kartografa, której nie zmienia. Działają "
         "ponawiania, kontrole, pliki boczne, magazyn i ATTRIBUTION.txt Kartografa.",
+    ),
+    "kartograf_steps_commit": Text(
+        "It stops when uv is missing and runs the command with uvx, which builds "
+        "Kartograf from its commit {commit}; an installed Kartograf stays as it is "
+        "and is not used, for the number of a development version does not tell its "
+        "commit. Kartograf's retries, checks, sidecars, store and ATTRIBUTION.txt "
+        "apply.",
+        "Zatrzymuje się, gdy brak uv, i uruchamia komendę przez uvx, który buduje "
+        "Kartografa z commita {commit}; zainstalowany Kartograf zostaje bez zmian "
+        "i nie jest używany, bo numer wersji rozwojowej nie mówi, z którego jest "
+        "commita. Działają ponawiania, kontrole, pliki boczne, magazyn "
+        "i ATTRIBUTION.txt Kartografa.",
     ),
     "kartograf_keys": Text(
         "It stops when nogat's configuration directory has no {files:join}, "

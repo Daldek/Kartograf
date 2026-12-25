@@ -2259,7 +2259,9 @@ it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply
 exchange (CORINE of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
 `CLMS_CREDENTIALS_FILE` names another or, on macOS, that the Keychain holds the item `clms-token` the Auth Proxy
 reads (section 6); else it stops naming the file and the variable. The script reads no key and
-writes none. A development version pins no tag: `unsupported` (exit 15, `details.reason` `development_version`,
+writes none. A development version has no tag: its script pins the commit it was installed from and always runs the
+line with `uvx --from`, since the number an installed Kartograf prints does not tell its commit. Without a known
+commit (a checkout of the repository) it is `unsupported` (exit 15, `details.reason` `development_version`,
 `details.version`), whose hint names the direct script.
 
 **The direct script** (`--direct`, `kind` `direct`) downloads every file of the plan that is the bytes of a URL
@@ -4160,7 +4162,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `calculation_error` | `transform_failed` | `TransformError` | 13 | coordinate transformation failed (for example an infinite result) |
 | `unsupported` | `transform_unavailable` | `TransformUnavailableError` | 15 | no safe operation for the pair of coordinate systems |
 | `unsupported` | `command_not_rebuildable` | `CommandNotRebuildableError` | 15 | command_for_file: no command selects the stored file again (details.family; details.field names a missing sidecar field): a land cover, soil or collection file chosen by an area, soil hsg, a reprojected PL cutout |
-| `unsupported` | - | `UnsupportedError` | 15 | script generate cannot write the script asked for (reasons: development_version, a Kartograf script of a development version, which no released tag pins; no_direct_files, a direct script of a plan none of whose files a URL serves, details.files naming each with its reason), or the product of a download is not offered for whole_country (no_whole_country; details.options names the areas and units it takes) |
+| `unsupported` | - | `UnsupportedError` | 15 | script generate cannot write the script asked for (reasons: development_version, a Kartograf script of a development version whose commit is not known; no_direct_files, a direct script of a plan none of whose files a URL serves, details.files naming each with its reason), or the product of a download is not offered for whole_country (no_whole_country; details.options names the areas and units it takes) |
 | `io_error` | - | `OSError` | 9 | directory or file unavailable: missing, permissions, no space, disconnected share |
 | `cancelled` | - | `KeyboardInterrupt` | 130 | cancelled by the user (Ctrl-C); versions are committed atomically, so units unfinished at the interrupt (also those queued with --workers > 1) do not exist and no half-written file is left |
 | `terminated` | - | `Terminated` | 143 | terminated by SIGTERM (timeout, docker stop, kill): cleanup as after Ctrl-C |
