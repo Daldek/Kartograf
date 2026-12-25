@@ -5,16 +5,14 @@ Campaigns in the GUGiK providers (ADR-030): ``resolve_campaigns``,
 NMT/NMPT: WFS answers recorded 2026-10-15
 (``tests/fixtures/gugik_wfs/real_2026_10_15/``) replayed by ``recorded_wfs``
 of ``tests/unit/test_real_gugik_responses.py``; feature types of the services from
-the autouse stub in ``tests/conftest.py``. Orthophoto: WMS bodies of
+the autouse stub in ``tests/conftest.py``. Orthophoto: the records of the bodies of
 ``tests/fixtures/gugik_skorowidz/real_2026_10_06/`` (E2E round 2026-10-06)
-and ``real_2026_10_10/`` (year-range round); GetCapabilities layers from the
-autouse stub.
+and ``real_2026_10_10/`` (year-range round) as one WFS answer (``orto_wfs_answer``).
 """
 
 import re
 from pathlib import Path
 from unittest.mock import Mock, patch
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 import requests
@@ -28,8 +26,16 @@ from kartograf.exceptions import (
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
+from kartograf.sources.registry import ORTO_INDEX
 from kartograf.sources.variants import source_format
-from tests.conftest import wfs_endpoint, wfs_fixture, wfs_requests, wfs_types
+from tests.conftest import (
+    orto_wfs_answer,
+    wfs_endpoint,
+    wfs_fixture,
+    wfs_requests,
+    wfs_response,
+    wfs_types,
+)
 from tests.unit.test_real_gugik_responses import EMPTY_WFS, recorded_wfs
 
 REAL = Path(__file__).parent.parent / "fixtures" / "gugik_skorowidz" / "real_2026_10_06"
@@ -51,49 +57,14 @@ def _key(sheet: str) -> tuple[str, str, str, str]:
     return ("pl.gugik.nmt_1m", "1m", "EVRF2007", sheet)
 
 
-def _response(body: str) -> Mock:
-    response = Mock(spec=requests.Response)
-    response.status_code = 200
-    response.text = body
-    response.raise_for_status = Mock()
-    return response
-
-
-def _layer_of(url: str) -> str:
-    return parse_qs(urlparse(url).query)["LAYERS"][0]
-
-
-def routed_session(path_for_layer) -> Mock:
-    """GetFeatureInfo -> the raw layer body; an OpenData file -> ``b"DATA"``."""
-    session = Mock(spec=requests.Session)
-
-    def get(url, **kwargs):
-        if url.startswith("https://opendata.geoportal.gov.pl/"):
-            response = _response("")
-            response.iter_content = Mock(return_value=[b"DATA"])
-            return response
-        path = path_for_layer(_layer_of(url))
-        body = path.read_text(encoding="utf-8") if path else EMPTY
-        return _response(body)
-
-    session.get = Mock(side_effect=get)
-    return session
-
-
 def orto_session(sheet: str, base: Path = REAL) -> Mock:
-    def path_for_layer(layer):
-        path = base / "orto" / f"{sheet}_{layer}.html"
-        return path if path.exists() else None
-
-    return routed_session(path_for_layer)
-
-
-def queried_layers(session: Mock) -> list[str]:
-    return [
-        _layer_of(call.args[0])
-        for call in session.get.call_args_list
-        if "LAYERS=" in call.args[0]
-    ]
+    """A session of the orthophoto index with the recorded records of a sheet."""
+    bodies = sorted((base / "orto").glob(f"{sheet}_*.html"))
+    assert bodies
+    answer = orto_wfs_answer(*(path.read_text(encoding="utf-8") for path in bodies))
+    session = Mock(spec=requests.Session)
+    session.get = Mock(return_value=wfs_response(answer))
+    return session
 
 
 def file_id(url: str) -> str:
@@ -344,12 +315,11 @@ def test_all_no_records_is_no_coverage_with_provider_hints():
     assert "No NMT 1m data for N-33-46-C-c-3-2" in str(every.value)
 
 
-def test_orto_all_min_year_always_queries_starsze():
+def test_orto_all_min_year():
     s = orto_session("M-34-90-C-b-4-4")
     recs = GugikOrtoProvider(session=s, color="RGB").resolve_campaigns(
         "M-34-90-C-b-4-4", all_campaigns=True, min_year=2024
     )
-    assert "SkorowidzeOrtofotomapyStarsze" in queried_layers(s)
     assert ids(recs) == ["84466", "81437"]
 
 
@@ -412,7 +382,7 @@ def test_record_source_carries_endpoint_and_orto_color():
     p = GugikOrtoProvider(session=orto_session("M-34-90-C-b-4-4"), color="RGB")
     [r] = p.resolve_campaigns("M-34-90-C-b-4-4")
     src = p.record_source(r)
-    assert src["index_url"] == GugikOrtoProvider.WMS_INDEX_ENDPOINT
+    assert src["index_url"] == ORTO_INDEX.endpoint
     assert src["color"] == "RGB"
 
 

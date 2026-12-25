@@ -160,6 +160,14 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`imagery download --product orto` finds every flight of a sheet of the Polish orthophoto
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
+  erratum 6).** Kartograf asked GUGiK's WMS index, which gives at most 20 records of a point and leaves out the
+  newest years before 2024, without a word. Where many flights overlap, mostly in cities, a year that exists was
+  "no data" (`--year 2023`), a PL-2000 sheet got an older flight (Poznań, `6.177.11.10`: 2017 instead of 2023)
+  or was said to have no orthophoto. The sheets now come from the WFS index, as those of NMT and NMPT, in one
+  request instead of four. For sheets of the orthophoto downloaded before, run the same command with `--check`:
+  `newer` marks a sheet that has a newer flight.
 - `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
   word.
 - **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`

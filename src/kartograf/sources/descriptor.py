@@ -93,9 +93,10 @@ class SheetIndexParams:
     sheet (GetFeatureInfo at its centre) and downloads the file of the
     chosen record: the orthophotomap, the intensity images, the true and the
     oblique orthophotomap share one code. ``layers``: the index layers, the
-    newest first; ``()`` = the yearly layers named by GetCapabilities (the
-    orthophotomap). ``directions``: ``(code, layer)`` of each view direction
-    of an oblique image - one file per direction in its own layer, the
+    newest first; ``()`` = the provider resolves the sheets by a WFS index of its
+    own (the orthophotomap, ``ORTO_INDEX``). ``directions``: ``(code, layer)`` of
+    each view direction of an oblique image - one file per direction in its own
+    layer, the
     record field ``kierunek`` holds the code in upper case. ``systems``: the
     PL sheet systems of the records (``"1992"``, ``"2000"``);
     ``sheet_parts``: the members of their PL-1992 codes (7 = the ``1:10000``

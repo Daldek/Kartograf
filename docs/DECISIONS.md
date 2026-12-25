@@ -3177,7 +3177,7 @@ problem of its task.
 ## ADR-041: Product variant registry, WFS sheet index for NMT/NMPT and availability report
 
 **Date:** 2026-10-15
-**Status:** Accepted — amended by [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) (NMT 100 m in the variant registry without a vertical CRS; 8-part PL-1992 sheet codes - closes Limitations, erratum 4), [ADR-047](#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) (`full_m2`, `sheet_records`, `campaign_coverage`) and [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) (the report's index answers serve the sheet download, the archive sheets and the LAZ tiles); errata 1-3: completion of plan A, CZ variants (plan B), completion of plan B; erratum 5: availability: country envelope, area without land (`no_land`), `--min-density` error (E2E test 0.8.0)
+**Status:** Accepted — amended by [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) (NMT 100 m in the variant registry without a vertical CRS; 8-part PL-1992 sheet codes - closes Limitations, erratum 4), [ADR-047](#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) (`full_m2`, `sheet_records`, `campaign_coverage`) and [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) (the report's index answers serve the sheet download, the archive sheets and the LAZ tiles); errata 1-3: completion of plan A, CZ variants (plan B), completion of plan B; erratum 5: availability: country envelope, area without land (`no_land`), `--min-density` error (E2E test 0.8.0); erratum 6: the orthophoto on its WFS index
 
 **Context:** The GUGiK 2025 sheet indexes have NMT only in 0.5 m and 5 m,
 and NMPT in 73% in 0.5 m; Kartograf knew only NMT 1 m and 5 m and NMPT 1 m,
@@ -3419,6 +3419,16 @@ with zero area is rejected by the common `validate_request_bbox` (code 2,
 the sheets, units and pixels in which it lies; the cutout, LAZ tiles, `soil hsg`
 and this report work on an area and reject it (`require_geometry_area`,
 `option=geometry`; round 3 of the 0.8.0 E2E test).
+
+**Erratum 6 (2026-12-25, a check of the orthophoto against its WFS index):** The orthophoto no longer stays on WMS.
+An answer of `ORTO/WMS/SkorowidzeWgAktualnosci` holds at most 20 records of a point; `FEATURE_COUNT` and `FILTER`
+change nothing. Its layer of the years before 2024 gives them oldest first, so the newest are the ones left out, and
+nothing in the answer says so. Of 330 random PL-1992 1:10 000 sheets 226 had orthophoto; 14 answers held 20 records, 9 had lost
+some, 6 a RGB flight of the sheet itself (2021-2023). Of 88 sheets in 22 cities 41, 31 and 26. No sheet had a
+record in WMS that WFS lacks. `GugikOrtoProvider` therefore resolves the sheets by `WfsSkorowidzLayersMixin` and
+`ORTO_INDEX` (`ORTO/WFS/Skorowidze`, 49 yearly types). The fields of the sidecar keep their names and values; `index_url` and
+`layer` name the WFS. The cache key is `orto-wfs`: an entry kept from the WMS index may be cut. The other image
+products stay on WMS: their indexes gave 0 to 3 records of a point in ten cities.
 
 ---
 

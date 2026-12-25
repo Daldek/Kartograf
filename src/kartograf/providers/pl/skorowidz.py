@@ -4,7 +4,6 @@ import json
 import logging
 import re
 import threading
-import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +20,7 @@ from kartograf.exceptions import (
     ParseError,
     ValidationError,
 )
-from kartograf.messages import message, reason
+from kartograf.messages import message
 from kartograf.sources.registry import parse_pl_system
 from kartograf.transport.http import (
     SessionPerThread,
@@ -502,17 +501,12 @@ class SourceInfoMixin:
 
 
 class SkorowidzLayersMixin(SourceInfoMixin):
-    """HTTP session per thread and WMS index layers discovered per endpoint.
+    """Sheets resolved over the layers of a sheet index, with a session per thread.
 
-    The derived class declares a two-group ``LAYER_PATTERN``: group 1 = layer
-    year (empty for a layer without a year), group 2 = aggregate-layer marker
-    (``iStarsze``/``Starsze``, empty for a yearly layer) — and sets
-    ``self._sessions`` (``SessionPerThread`` with a session supplied by the
-    caller or ``None``).
+    The derived class names the layers (``_layers``) and sets ``self._sessions``
+    (``SessionPerThread`` with a session supplied by the caller or ``None``).
     """
 
-    LAYER_PATTERN: re.Pattern[str]
-    LAYER_FAMILY: re.Pattern[str]
     _sessions: SessionPerThread
     _cache: MetadataCache | None
     MAX_RETRIES: int
@@ -877,75 +871,9 @@ class SkorowidzLayersMixin(SourceInfoMixin):
         except ParseError:
             return False
 
-    def _fetch_wms_layers(
-        self, wms_endpoint: str, timeout: float | None = None
-    ) -> list[str]:
-        """Discover the product's layers; a service error has no hardcoded fallback.
-
-        ``timeout`` defaults to the provider's ``DEFAULT_TIMEOUT`` (30 s
-        NMT/NMPT, 60 s orto; N3) — a GetCapabilities failure ends the whole
-        path, so it must not have a shorter limit than the sheet download.
-        """
-        if timeout is None:
-            timeout = self.DEFAULT_TIMEOUT
-        params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetCapabilities"}
-        response = get_with_retry(
-            self._sessions.get(),
-            f"{wms_endpoint}?{urlencode(params)}",
-            timeout=timeout,
-            description=f"GUGiK WMS GetCapabilities {wms_endpoint}",
-        )
-        try:
-            root = ET.fromstring(response.text)
-        except ET.ParseError as exc:
-            raise DownloadError(
-                message(
-                    "providers.wms_caps_invalid_xml",
-                    wms_endpoint=wms_endpoint,
-                    error=reason(exc),
-                )
-            ) from exc
-        # {name: (no year, aggregate, -year)} — yearly newest first, aggregate
-        # last, the layer without a year ("Starsze") after all yearly ones
-        layers: dict[str, tuple[bool, bool, int]] = {}
-        for elem in root.iter():
-            if elem.tag.rsplit("}", 1)[-1] != "Name" or not elem.text:
-                continue
-            match = self.LAYER_PATTERN.fullmatch(elem.text)
-            if match is None:
-                if self.LAYER_FAMILY.match(elem.text):
-                    logger.warning(
-                        message(
-                            "providers.wms_layer_pattern_mismatch",
-                            layer_name=elem.text,
-                            pattern=self.LAYER_PATTERN.pattern,
-                        ),
-                    )
-            else:
-                year, cumulative = match.group(1), match.group(2)
-                layers[elem.text] = (
-                    year is None,
-                    cumulative is not None,
-                    -int(year) if year else 0,
-                )
-        if not layers:
-            raise DownloadError(
-                message("providers.wms_no_index_layers", wms_endpoint=wms_endpoint)
-            )
-        return sorted(layers, key=layers.__getitem__)
-
     def _layers(self, endpoint: str, timeout: float | None = None) -> list[str]:
-        """Memoize only success, once per endpoint; a lock guards the queries.
-
-        ``timeout`` (default: the provider's ``DEFAULT_TIMEOUT``) goes to
-        GetCapabilities — the same as for layer queries in ``_resolve_record``.
-        """
-        with self._layers_lock:
-            if endpoint not in self._validated_layers:
-                self._validated_layers[endpoint] = self._fetch_wms_layers(
-                    endpoint, timeout
-                )
-            return self._validated_layers[endpoint]
+        """Return the index layers to ask, the newest first (provider hook)."""
+        raise NotImplementedError
 
 
 def coverage_hints(parser: SheetParser, records: Iterable[SkorowidzRecord]) -> set[str]:

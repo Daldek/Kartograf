@@ -176,7 +176,6 @@ markers = [
     "slow: more than ~10 s or Docker",
     "db: needs a database (none in this project)",
     "e2e: the GUI in Chromium (Playwright); skipped without a browser",
-    "real_wms_layers: opt out of the offline GetCapabilities stub (tests that exercise _fetch_wms_layers itself)",
     "real_wfs_types: opt out of the offline WFS feature-type stub of the NMT/NMPT index services (tests that exercise WfsIndex.feature_types itself)",
 ]
 
