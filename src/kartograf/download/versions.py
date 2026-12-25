@@ -21,6 +21,7 @@ import re
 import secrets
 import shutil
 import socket
+import stat
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -129,6 +130,11 @@ class BrokenVersion:
         """The date its label begins with; ``""`` without one."""
         date = _LABEL_DATE.match(self.directory.name)
         return date.group(0) if date else ""
+
+    @property
+    def label(self) -> str:
+        """The label in the name of the directory (``<label>_<sha8>``)."""
+        return self.directory.name.rpartition("_")[0]
 
 
 @dataclass(frozen=True)
@@ -244,7 +250,12 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
     if match is None:
         return None
     data, sidecar = directory / name, _sidecar(directory / name)
-    there = data.is_file()
+    try:
+        found = data.stat()
+        size = found.st_size if stat.S_ISREG(found.st_mode) else None
+    except OSError:
+        size = None
+    there = size is not None
     if not sidecar.is_file():
         # The data of a version come first: without a sidecar it is being written now.
         writing = there and time.time() - directory.stat().st_mtime < _WRITING_S
@@ -260,6 +271,8 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
         return BrokenVersion(directory, "sha256_mismatch")
     if not there:
         return BrokenVersion(directory, "no_data")
+    if isinstance(meta.get("size_bytes"), int) and meta["size_bytes"] != size:
+        return BrokenVersion(directory, "size_mismatch")
     return LocalVersion(data, str(label), str(label_source), sha256, meta)
 
 
@@ -275,8 +288,9 @@ def scan_versions(
     """List the versions of ``name`` in one hierarchy directory, and the broken ones.
 
     A directory is a version only with both the data file and a readable version
-    sidecar whose sha256 matches the ``_<sha8>`` suffix; one with either of them alone,
-    or with a sidecar that does not fit, is broken. Both by directory name.
+    sidecar whose sha256 matches the ``_<sha8>`` suffix and whose size is that of the
+    file; one with either of them alone, or with a sidecar that does not fit, is broken.
+    The bytes of the file are not read. Both by directory name.
     """
     root = Path(versions_root)
     try:
@@ -320,18 +334,26 @@ def newest_or_broken(
 
     The newest valid version, unless a broken one may be newer: nobody can read when it
     was downloaded, so the date of its label decides, and one of the same day counts.
-    The size of the newest file is compared with its sidecar; its bytes are not read.
     """
     newest = newest_version(valid)
     suspects = sorted(broken, key=lambda version: version.date)
     if suspects and (newest is None or suspects[-1].date >= version_key(newest)[0]):
         return suspects[-1]
-    if newest is None:
-        return None
-    size = newest.meta.get("size_bytes")
-    if isinstance(size, int) and newest.path.stat().st_size != size:
-        return BrokenVersion(newest.path.parent, "size_mismatch")
     return newest
+
+
+def broken_error(version: BrokenVersion) -> BrokenVersionError:
+    """Return the error of a command that needs the broken ``version`` (ADR-075)."""
+    return BrokenVersionError(
+        message(
+            "download.broken_version",
+            directory=version.directory,
+            problem=version.problem,
+        ),
+        path=version.directory,
+        problem=version.problem,
+        hint=message("download.broken_version_hint", directory=version.directory),
+    )
 
 
 def pick_current(
@@ -346,16 +368,7 @@ def pick_current(
     """
     current = newest_or_broken(valid, broken)
     if isinstance(current, BrokenVersion):
-        raise BrokenVersionError(
-            message(
-                "download.broken_version",
-                directory=current.directory,
-                problem=current.problem,
-            ),
-            path=current.directory,
-            problem=current.problem,
-            hint=message("download.broken_version_hint", directory=current.directory),
-        )
+        raise broken_error(current)
     return current
 
 
@@ -528,7 +541,10 @@ def commit_version(
     with ``same_as`` = its label. New content: ``os.link`` publishes the data
     exclusively (D18); an existing target is compared by sha256:
     different = ``DownloadError``, equal with a sidecar = ``unchanged``
-    (e.g. a second download on the same day), equal without = repair.
+    (e.g. a second download on the same day), equal without = repair. A target
+    that is a broken version (``scan_versions``) is written again and ``new``: its
+    file is replaced when its bytes are not those of the directory's name, then
+    its sidecar (ADR-075). Until the new sidecar stands the version stays broken.
 
     ``write_sidecar(data, version, digest)`` must create ``<data>.meta.json``
     EXCLUSIVELY: ``FileExistsError`` means another writer published the
@@ -552,7 +568,8 @@ def commit_version(
     if staged.parent.parent.name == INCOMING_DIR:
         _clean_incoming(staged.parent.parent, limit, keep=staged.parent)
 
-    same = [v for v in list_versions(root, name) if v.sha256 == digest.sha256]
+    valid, broken = scan_versions(root, name)
+    same = [v for v in valid if v.sha256 == digest.sha256]
     source = staged
     status: CommitStatus = "new"
     same_as: str | None = None
@@ -564,7 +581,8 @@ def commit_version(
                 for v in same
                 if signal is None or same_http_signal(http_signal_of(v), signal)
             ]
-        if labelled:
+        # a broken current version: the file gets its own directory below
+        if labelled and not isinstance(newest_or_broken(valid, broken), BrokenVersion):
             match = max(labelled, key=version_key)
             _discard(staged)
             return VersionCommit(
@@ -588,8 +606,14 @@ def commit_version(
     vdir = root / f"{version.label}_{digest.sha256[:8]}"
     target = vdir / name
     created = False
+    # data without a sidecar may be of another writer: its bytes are never replaced
+    damaged = any(v.directory == vdir and v.problem != "no_sidecar" for v in broken)
     try:
         ensure_dir(vdir)
+        if damaged and target.is_file():
+            stored = file_digest(target)[0]
+            if not stored.startswith(digest.sha256[:8]):
+                target.unlink()
         os.link(source, target)
         created = True
     except FileExistsError:
@@ -604,7 +628,7 @@ def commit_version(
                     downloaded_prefix=digest.sha256[:8],
                 )
             ) from None
-        if _sidecar(target).exists():
+        if not damaged and _sidecar(target).exists():
             _discard(staged)
             return VersionCommit(
                 "unchanged", target, digest.sha256, digest.size_bytes, version.label
@@ -625,6 +649,9 @@ def commit_version(
     _discard(staged)
 
     try:
+        if damaged:
+            _sidecar(target).unlink(missing_ok=True)
+            created = False  # without a sidecar the version is broken, not gone
         write_sidecar(target, version, digest)
     except FileExistsError:
         return VersionCommit(

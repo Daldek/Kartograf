@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import time
+from unittest.mock import patch
 
 import pytest
 
@@ -11,9 +12,21 @@ from kartograf import BrokenVersionError, current_version, iter_store
 from kartograf.cli.commands import main
 from kartograf.download.links import ensure_link
 from kartograf.download.manager import DownloadManager
-from kartograf.download.versions import list_versions, version_key
+from kartograf.download.versions import (
+    BrokenVersion,
+    LocalVersion,
+    VersionRef,
+    commit_version,
+    list_versions,
+    new_incoming_dir,
+    newest_or_broken,
+    read_content,
+    scan_versions,
+    version_key,
+)
+from kartograf.exceptions import DownloadError
 from kartograf.store_documents import list_store_entries
-from tests.integration.test_manager_campaigns import REC, G, c14_fake
+from tests.integration.test_manager_campaigns import G, c14_fake
 
 VARIANT = ["--resolution", "1m", "--vertical-crs", "EVRF2007"]
 
@@ -137,8 +150,6 @@ def test_a_file_without_a_version_has_no_current_one(store):
 
 def test_a_download_of_a_broken_sheet_fails_alone_and_says_why(store, capsys):
     """The default mode kept the older version without a word."""
-    from unittest.mock import patch
-
     (current,) = [entry for entry in _versions(store) if entry.current]
     _damage(current.path.parent, current.name, "invalid_sidecar")
     fake = c14_fake()
@@ -156,4 +167,142 @@ def test_a_download_of_a_broken_sheet_fails_alone_and_says_why(store, capsys):
     if document:
         (item,) = [i for i in document["items"] if i["status"] == "failed"]
         assert (item["code"], item["reason"]) == ("data_error", "broken_version")
-    assert REC  # the records of the fake
+
+
+def _download(store, *flags):
+    fake = c14_fake()
+    argv = ["elevation", "download", "--product", "nmt", "--sheet", G, *VARIANT]
+    with patch(
+        "kartograf.download.data._create_provider_and_storage",
+        return_value=(fake, None),
+    ):
+        return main([*argv, "--root", str(store), "--json", *flags]), fake
+
+
+@pytest.mark.parametrize("problem", ["size_mismatch", "invalid_sidecar"])
+def test_a_plain_download_does_not_pass_a_damaged_campaign_as_good(
+    store, capsys, problem
+):
+    """The newest campaign is the current version: its label alone was enough."""
+    (current,) = [entry for entry in _versions(store) if entry.current]
+    linked = next(e.path for e in _entries(store) if e.kind == "link")
+    _damage(current.path.parent, current.name, problem)
+    before = current.path.read_bytes()
+
+    code, fake = _download(store)
+
+    (item,) = json.loads(capsys.readouterr().out)["items"]
+    assert code != 0 and fake.downloads == []
+    assert (item["status"], item["code"]) == ("failed", "data_error")
+    assert item["reason"] == "broken_version"
+    assert current.path.read_bytes() == before and linked.samefile(current.path)
+
+
+@pytest.mark.parametrize("mode", ["--force", "--upgrade"])
+@pytest.mark.parametrize("problem", ["size_mismatch", "invalid_sidecar"])
+def test_the_fetched_bytes_replace_a_damaged_version(store, capsys, problem, mode):
+    (current,) = [entry for entry in _versions(store) if entry.current]
+    (link,) = [entry for entry in _entries(store) if entry.kind == "link"]
+    good = current.path.read_bytes()
+    others = {e.path: e.path.read_bytes() for e in _versions(store) if not e.current}
+    _damage(current.path.parent, current.name, problem)
+
+    code, fake = _download(store, mode)
+
+    report = json.loads(capsys.readouterr().out)
+    assert code == 0 and len(fake.downloads) == 1
+    assert [item["status"] for item in report["items"]] == ["ok"]
+    assert [file["status"] for file in report["result"]["files"]] == ["new"]
+    assert current_version(store, **_file(current)) == current.path
+    assert current.path.read_bytes() == good == link.path.read_bytes()
+    assert link.path.samefile(current.path)
+    assert {path: path.read_bytes() for path in others} == others
+    assert _download(store)[0] == 0  # and the next plain download has a good file
+
+
+def test_the_list_names_a_version_of_another_size(store):
+    for entry in _versions(store):
+        _damage(entry.path.parent, entry.name, "size_mismatch")
+
+    problems = [entry for entry in _entries(store) if entry.kind == "problem"]
+
+    assert {entry.problem for entry in problems} == {"size_mismatch"}
+    assert [entry.current for entry in problems].count(True) == 1
+
+
+def test_every_campaign_asked_for_must_be_whole(store):
+    """An older broken version is of no matter only to a request for the newest."""
+    older = min(_versions(store), key=lambda entry: entry.label)
+    _damage(older.path.parent, older.name, "size_mismatch")
+    fake = c14_fake()
+
+    with pytest.raises(BrokenVersionError):
+        DownloadManager(provider=fake, root=store, all_campaigns=True).download_sheet(G)
+    assert DownloadManager(provider=fake, root=store).download_sheet(G).local == [G]
+    assert fake.downloads == []
+
+
+def _commit(root, body, day):
+    """Commit ``body`` under the day of its download, as a file without an edition."""
+    staged = new_incoming_dir(root) / "a.gpkg"
+    staged.write_bytes(body)
+
+    def write(data, version, digest):
+        meta = {
+            "sha256": digest.sha256,
+            "size_bytes": digest.size_bytes,
+            "downloaded_at": f"{day}T10:00:00Z",
+            "extra": {"version": version.to_extra()},
+        }
+        with open(f"{data}.meta.json", "x", encoding="utf-8") as file:
+            json.dump(meta, file)
+
+    ref = VersionRef(day, "downloaded")
+    return commit_version(
+        staged,
+        root,
+        "a.gpkg",
+        ref,
+        read_content(staged, ext="gpkg", coverage=False),
+        write,
+    )
+
+
+def test_an_older_copy_of_the_bytes_does_not_stand_for_a_damaged_newer_version(
+    tmp_path,
+):
+    first = _commit(tmp_path, b"first", "2026-12-01")
+    second = _commit(tmp_path, b"second", "2026-12-02")
+    _damage(second.path.parent, "a.gpkg", "size_mismatch")
+
+    again = _commit(tmp_path, b"first", "2026-12-03")
+
+    assert first.path != again.path and again.status == "relabeled"
+    newest = newest_or_broken(*scan_versions(tmp_path, "a.gpkg"))
+    assert isinstance(newest, LocalVersion) and newest.path == again.path
+
+
+def test_a_repair_that_cannot_write_the_sidecar_leaves_the_version_broken(tmp_path):
+    """Without a trace of it an older version would become the current one."""
+    commit = _commit(tmp_path, b"whole", "2026-12-01")
+    _damage(commit.path.parent, "a.gpkg", "size_mismatch")
+    staged = new_incoming_dir(tmp_path) / "a.gpkg"
+    staged.write_bytes(b"whole")
+
+    def refuse(data, version, digest):
+        raise OSError("disk full")
+
+    with pytest.raises(DownloadError):
+        commit_version(
+            staged,
+            tmp_path,
+            "a.gpkg",
+            VersionRef("2026-12-01", "downloaded"),
+            read_content(staged, ext="gpkg", coverage=False),
+            refuse,
+        )
+
+    _age(commit.path.parent)
+    assert isinstance(
+        newest_or_broken(*scan_versions(tmp_path, "a.gpkg")), BrokenVersion
+    )

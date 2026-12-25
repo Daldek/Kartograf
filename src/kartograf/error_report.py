@@ -200,8 +200,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "broken_version",
         7,
         "the current version of a file of the store is broken (details.path, "
-        "details.problem): an older one is never used in its place; delete the "
-        "directory it names and run the command again",
+        "details.problem): an older one is never used in its place; restore the "
+        "directory it names or run the command again with --force",
     ),
     ErrorCodeSpec(
         "NoTrueAreaError",

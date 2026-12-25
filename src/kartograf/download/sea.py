@@ -1188,6 +1188,8 @@ def run_sea(
         link_version(job.slot.std, stored, refresh=False)
         outcome = local_file(job.slot.std, stored)
     else:
+        if write is None and update is None:
+            local_version(job.slot)  # a broken current version stops the file here
         outcome = _fetch(job, sink, session)
     if outcome is None:
         return (), stale

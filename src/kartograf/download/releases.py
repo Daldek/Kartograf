@@ -310,6 +310,8 @@ def run_release(
             link_version(job.slot.std, stored, refresh=False)
             outcomes[job.key] = local_file(job.slot.std, stored)
         else:
+            if write is None and update is None:
+                local_version(job.slot)  # a broken current version stops the file here
             wanted.append(job)
             continue
         progress(job, "skipped")

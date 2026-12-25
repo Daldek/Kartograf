@@ -66,6 +66,7 @@ ProblemCode = Literal[
     "unknown_segment",
     "legacy_campaigns",
     "stale_incoming",
+    "size_mismatch",
 ]
 
 
@@ -168,7 +169,9 @@ class StoreEntry:
         ``missing_sidecar``, ``invalid_sidecar`` (unreadable, another schema,
         or a version sidecar not matching its directory), ``unknown_segment``
         (a segment the registry cannot produce), ``legacy_campaigns`` (0.7.x
-        ``kampanie/``) or ``stale_incoming`` (staging older than 24 h).
+        ``kampanie/``), ``stale_incoming`` (staging older than 24 h) or
+        ``size_mismatch`` (a version whose file has another size than its sidecar
+        says; ``store list`` compares it, ``iter_store`` does not).
     skipped : bool
         ``True`` for a version whose directory was listed in
         ``skip_versions``: its sidecar was not read.
@@ -1888,31 +1891,45 @@ def iter_store(
     return _segment_entries(base, segment, skip)
 
 
-def _current(root: Path, segment: str, hierarchy: str, name: str) -> Path | None:
-    """Return the directory of the current version of a file, a broken one too."""
-    versions = root / segment / VERSIONS_DIR / hierarchy
-    found = newest_or_broken(*scan_versions(versions, name))
+def _judge(
+    root: Path, segment: str, hierarchy: str, name: str
+) -> tuple[Path | None, set[Path]]:
+    """Judge the versions of a file.
+
+    Returns the directory of the current one, a broken one too, and the directories
+    whose file has another size than its sidecar says.
+    """
+    valid, broken = scan_versions(root / segment / VERSIONS_DIR / hierarchy, name)
+    found = newest_or_broken(valid, broken)
+    resized = {v.directory for v in broken if v.problem == "size_mismatch"}
     if isinstance(found, BrokenVersion):
-        return found.directory
-    return None if found is None else found.path.parent
+        return found.directory, resized
+    return None if found is None else found.path.parent, resized
 
 
 def with_current(root: Path, entries: Iterable[StoreEntry]) -> tuple[StoreEntry, ...]:
     """Say of each entry of the store at ``root`` whether it is current (DAT-8.2).
 
-    The sidecars of the versions of every file among ``entries`` are read, no data.
+    The sidecars of the versions of every file among ``entries`` are read, no data. A
+    version whose file has another size than its sidecar says becomes a problem.
     """
-    known: dict[tuple[str, str, str], Path | None] = {}
+    known: dict[tuple[str, str, str], tuple[Path | None, set[Path]]] = {}
 
     def judged(entry: StoreEntry) -> StoreEntry:
         key = (entry.segment, entry.hierarchy, entry.name)
         if entry.kind == "full_sheet" or (entry.kind == "problem" and not entry.sha8):
             return entry
         if key not in known:
-            known[key] = _current(root, *key)
+            known[key] = _judge(root, *key)
         path = entry.version_path if entry.kind == "link" else entry.path
         held = None if path is None else path.parent
-        return replace(entry, current=held is not None and held == known[key])
+        newest, resized = known[key]
+        current = held is not None and held == newest
+        if entry.kind == "version" and held in resized:
+            return replace(
+                entry, kind="problem", problem="size_mismatch", current=current
+            )
+        return replace(entry, current=current)
 
     return tuple(judged(entry) for entry in entries)
 

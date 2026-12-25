@@ -500,9 +500,9 @@ MESSAGES = {
     ),
     "broken_version_hint": Text(
         "An older version is not used in its place. Restore the directory from a "
-        "copy, or delete it and run the command again: {directory}",
+        "copy, or run the command with --force, which writes it again: {directory}",
         "Starsza wersja nie jest używana zamiast niej. Przywróć katalog z kopii albo "
-        "usuń go i uruchom polecenie jeszcze raz: {directory}",
+        "uruchom polecenie z --force, które zapisze ją od nowa: {directory}",
     ),
     "version_sha256_mismatch": Text(
         "{target}: version file has a different sha256 ({existing_prefix}) than the "

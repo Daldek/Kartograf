@@ -231,7 +231,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
 
 - **A broken current version is `data_error` (`broken_version`)**, where an older one was used with a line in the log. The error
-  names the directory: restore it, or delete it and run the command again.
+  names the directory: restore it, or run the command with `--force`, which writes the version again.
+- **A stored file of another size than its sidecar says is no longer reported as good.** Until now `download`, also with
+  `--upgrade` and `--force`, ended with success and left the damaged file. `store list` names it (`size_mismatch`).
 - **Every request to a provider names Kartograf and its address** (DAT-9.3, Nogat's `nogat_http.py`), SoilGrids, CORINE and ČÚZK among them. A 408 is
   sent again; a provider that asks in `Retry-After` for more than a minute is not asked again (it was, after a minute).
 

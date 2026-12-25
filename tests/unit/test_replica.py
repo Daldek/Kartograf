@@ -94,3 +94,12 @@ def test_the_reads_do_not_mind(replica, capsys):
     assert json.loads(capsys.readouterr().out)["result"]["entries"]
     (replica / REPLICA_MARKER).unlink()
     assert describe_store(replica).replica is False
+
+
+def test_a_marker_that_is_a_link_to_nothing_protects_the_copy(tmp_path):
+    (tmp_path / REPLICA_MARKER).symlink_to(tmp_path / "gone")
+
+    with pytest.raises(ConflictError) as caught:
+        init_store(tmp_path)
+
+    assert caught.value.reason == "replica"
