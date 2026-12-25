@@ -5,6 +5,16 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
+  of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
+  the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
+  `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
+  `--force`. The national file (`--whole-country`) was not affected.
+
 ## [0.15.0] - 2026-12-25
 
 A minor release: the server can stand behind a front, and the soil groups change. Breaking changes:

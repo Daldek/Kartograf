@@ -2703,7 +2703,7 @@ download_landcover(product="zabaged", root=out,
                    whole_country=True, horizontal_crs="EPSG:5514", on_notice=show)
 # = landcover download --product data50 --bbox 18.566,49.757,18.572,49.761 --bbox-crs EPSG:4326
 download_landcover(product="data50", root=out,
-                   bbox=BBox(18.566, 49.757, 18.572, 49.761, "EPSG:4326"))  # 69 layers, EPSG:5514
+                   bbox=BBox(18.566, 49.757, 18.572, 49.761, "EPSG:4326"))  # 70 layers, EPSG:5514
 download_landcover(product="data50", root=out,
                    whole_country=True, horizontal_crs="EPSG:5514", on_notice=show)  # SHP, 516 MB
 # = boundaries download --product admin --country auto --level pl=gmina,cz=obec --bbox ...
