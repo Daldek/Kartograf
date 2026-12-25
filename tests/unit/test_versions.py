@@ -157,6 +157,27 @@ def test_commit_concurrent_same_content_one_version(tmp_path):
     assert len(v.list_versions(tmp_path, NAME)) == 1
 
 
+def test_a_version_published_while_it_is_looked_for_is_not_damaged(
+    tmp_path, monkeypatch
+):
+    read = v.read_version
+    other = []
+
+    def read_then_published(directory, name):
+        held = read(directory, name)
+        if not other:
+            other.append(None)  # the writer's own look for the version is not this one
+            other[0] = commit(tmp_path)
+        return held
+
+    monkeypatch.setattr(v, "read_version", read_then_published)
+    second = commit(tmp_path)
+    first = other[0]
+    assert (first.status, second.status) == ("new", "unchanged")
+    assert second.path == first.path
+    assert len(v.list_versions(tmp_path, NAME)) == 1
+
+
 def test_commit_without_hardlink_support_is_error(tmp_path, monkeypatch):
     def no_link(*a, **k):
         raise OSError(95, "Operation not supported")
