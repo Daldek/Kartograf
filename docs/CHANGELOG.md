@@ -24,9 +24,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [#5](https://github.com/Daldek/Kartograf/issues/5)).** It downloads the package of every county of PRG
   (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
   again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
-  counties and gives the bytes to download and the disk space; a run without that space stops before
-  its first transfer. `--year` does the same for a yearly archive. A public `kartograf server` does not
-  make this plan (403, `whole_country_plan`): it asks GUGiK for the size of every package.
+  counties and gives the bytes to download and the disk space; a run without that space, or without
+  room in `TMPDIR` for the merges, stops before its first transfer. `--year` does the same for a yearly
+  archive. A public `kartograf server` does not make this plan (403, `whole_country_plan`): it asks
+  GUGiK for the size of every package.
 - **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
   for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
   areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
@@ -101,12 +102,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `invalid_input`, and `details.flag` names the flag.
   - A file given to a call that does not exist is `not_found` (exit code 3), no longer `validation_error` or
     `internal_error`. In Python it is a `NotFoundError`, which `except ValidationError` does not catch.
+    `store sidecar` still reads the sidecar of a data file that is gone.
+  - `--version` after a command prints the version of the program. With a value it is `unknown_option`, but for
+    `hydro download` and `sea download`, where it is the old name of `--release`.
   - `--json` prints one line. Progress is `[3/12] <unit>` on stderr. `--check` writes no file; `--plan` reads what
     `--check --json` printed.
   - `cache clear` asks at a terminal and needs `--yes` elsewhere; `cache clear --check` says what the cache holds.
   - Polish output has its letters, in UTF-8. `kartograf` alone prints the help and ends with 0.
   - `kartograf mcp` starts the MCP server; `kartograf-mcp` stays.
-  - `config show --json` lists `credentials` as rows with a `name`.
+  - **The form of `credentials` in `config show --json` changed, without a time for the old one.** It is a list of rows
+    with a `name`; it was an object by name (`{"CLMS_CREDENTIALS": "missing"}` in 0.14). `Config.credentials` in Python
+    is a tuple. Look a credential up by its `name`.
 - `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
   `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
   it was `validation_error` (2).

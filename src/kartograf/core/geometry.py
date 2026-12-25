@@ -216,9 +216,13 @@ def _read_shp_crs(filepath: Path) -> CRS:
 
     Raises
     ------
+    NotFoundError
+        If the shapefile does not exist
     ValidationError
         If .prj file is missing or CRS cannot be parsed
     """
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
     prj_path = filepath.with_suffix(".prj")
     if not prj_path.exists():
         raise ValidationError(message("core.no_prj_file_shapefile", prj_path=prj_path))
@@ -673,10 +677,14 @@ def _geojson_info(filepath: Path) -> dict[str, Any]:
 
     Raises
     ------
+    NotFoundError
+        The file does not exist
     ValidationError
         A file GDAL does not read as GeoJSON (``core.not_geojson``): plain
         JSON, Esri JSON, TopoJSON
     """
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
     import pyogrio
     from pyogrio.errors import DataLayerError, DataSourceError
 
@@ -905,6 +913,8 @@ def read_feature_bboxes(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If file format is unsupported or file cannot be read
     """
@@ -944,6 +954,8 @@ def read_source_crs(filepath: Path, layer: str | None = None) -> CRS:
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported or the CRS cannot be determined
     """
@@ -987,6 +999,8 @@ def get_overall_bbox(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If no features found or file format unsupported
     """
@@ -1030,6 +1044,8 @@ def read_feature_areas(filepath: Path, layer: str | None = None) -> list[Polygon
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported, the file cannot be read or a feature's
         geometry cannot be read
@@ -1089,6 +1105,8 @@ def find_sheets_for_geometry(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported, the file or a feature's geometry cannot
         be read, or as ``find_sheets_for_bbox``

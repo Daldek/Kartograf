@@ -36,7 +36,6 @@ Examples
 import argparse
 import functools
 import inspect
-import itertools
 import shlex
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -67,10 +66,6 @@ from kartograf.output import resolve_target
 from kartograf.renames import new_command, old_keywords, renamed_line, renamed_options
 from kartograf.serialization import Document
 
-# Flags that print and exit: no part of a command that can be called. ``--help`` is one
-# anywhere; ``--version`` before the group.
-_HELP_FLAGS = ("-h", "--help")
-_VERSION_FLAG = "--version"
 _PROGRAM = "kartograf"
 # The effect that makes a command work on a store (never on plain files).
 _STORE_EFFECT = "store_write"
@@ -146,13 +141,6 @@ def _named(command: str) -> tuple[Command, tuple[Notice, ...]]:
     return found, notices
 
 
-def _words(tokens: Sequence[str]) -> str | None:
-    """Return the id of the command the first two words of a line name, if they do."""
-    if len(tokens) > 1 and f"{tokens[0]} {tokens[1]}" in declared_commands():
-        return f"{tokens[0]} {tokens[1]}"
-    return None
-
-
 def _call(parsed: argparse.Namespace) -> CommandCall:
     """Return the ``CommandCall`` of the namespace of a parsed line."""
     command = declared_commands()[parsed._command_id]
@@ -186,8 +174,7 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
     UsageError
         A mistake of the line: an unknown command or flag, a flag without its
         value, a value outside the choices of a flag, ``--help``, the program's
-        ``--version`` (before the group), a removed command, an empty line, a group
-        without a command
+        ``--version``, a removed command, an empty line, a group without a command
         (``command`` is the id of the command the line named, when it did).
     ValidationError
         A ``--bbox`` that is not four numbers or a ``--crs`` without ``--bbox``
@@ -207,13 +194,6 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
     if removed is not None:
         raise UsageError(removed)
     tokens, _ = renamed_line(tokens, declared_commands())
-    named = _words(tokens)
-    leading = itertools.takewhile(lambda token: token.startswith("-"), tokens)
-    if any(token in _HELP_FLAGS for token in tokens) or _VERSION_FLAG in leading:
-        raise UsageError(
-            message("commands.help_version_not_a_call"),
-            command=named,
-        )
     parsed = parse_command_line(_parser(), tokens)
     command = getattr(parsed, "_command_id", None)
     if command is None:

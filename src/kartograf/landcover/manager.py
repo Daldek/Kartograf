@@ -1219,7 +1219,9 @@ class LandCoverManager:
         )
         packages = self._packages(jobs, options, update, planned)
         if options.get("whole_country"):
-            self._announce(packages, options, update, planned, sink, run=True)
+            self._announce(
+                packages, options, update, planned, sink, run=True, workers=workers
+            )
         else:
             self._bdot_volume(packages, update, planned, workers)
 
@@ -1284,12 +1286,15 @@ class LandCoverManager:
         sink: NoticeSink,
         *,
         run: bool = False,
+        workers: int = 1,
     ) -> list[UnitJob]:
         """Announce the packages of the whole country, with the disk space they need.
 
         ``announce_country``; ``run``: the free space is checked before the first
         transfer. A package stored as published (SHP, the archive) takes its own size,
-        a GeoPackage ``_GPKG_GROWTH`` times as much, ``keep_raw`` the package too.
+        a GeoPackage ``_GPKG_GROWTH`` times as much, ``keep_raw`` the package too. The
+        merge of a GeoPackage has its layers and the merged file in the temporary
+        directory, for each of the ``workers``.
         """
         provider = self._provider
         assert isinstance(provider, Bdot10kProvider)
@@ -1307,6 +1312,8 @@ class LandCoverManager:
             growth=1.0 if packed else _GPKG_GROWTH + bool(options.get("keep_raw")),
             at_most=options.get("layers") is not None,
             target=target,
+            scratch=0.0 if packed else 2 * _GPKG_GROWTH,
+            workers=workers,
             sessions=provider.session,
         )
 
