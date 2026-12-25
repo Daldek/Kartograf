@@ -1109,6 +1109,24 @@ class TestHsgFromRasters:
         with rasterio.open(out) as src:
             assert np.all(src.read(1) == 0)
 
+    def test_grid_in_degrees_is_refused(self, tmp_path):
+        """250 "metres" of a pixel in EPSG:4326 were 250 degrees: one empty cell."""
+        from kartograf import BBox, hsg_from_rasters
+
+        rasters = [
+            self._raster(tmp_path / f"{name}.tif", value)
+            for name, value in (("clay", 450), ("sand", 200), ("silt", 350))
+        ]
+        with pytest.raises(ValidationError, match="in metres") as caught:
+            hsg_from_rasters(
+                *rasters,
+                bbox=BBox(19.0, 52.0, 19.1, 52.1, "EPSG:4326"),
+                crs="EPSG:4326",
+                pixel_m=250.0,
+                output_path=tmp_path / "h.tif",
+            )
+        assert caught.value.option == "crs"
+
     def test_untagged_inputs_outside_footprint_are_zero(self, tmp_path):
         """No nodata tag = no nodata value; cells outside the inputs are gaps."""
         import rasterio

@@ -108,8 +108,9 @@ HSG_DESCRIPTIONS = {
 # statistics can change for the same inputs; a stored raster of another version, or
 # without one, is computed again (ADR-069). 1: every release up to 0.14.1, which
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
-# texture table (loam, silt loam and silt are C).
-HSG_COMPUTATION_VERSION = 3
+# texture table (loam, silt loam and silt are C); 4: the area of a geometry file is
+# shifted between datums also where PROJ would skip the shift (S-JTSK outside Czechia).
+HSG_COMPUTATION_VERSION = 4
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -1587,9 +1588,10 @@ def hsg_from_rasters(
     TransformError
         No safe pinned operation from an input CRS to ``crs``.
     ValidationError
-        ``pixel_m`` not positive.
+        ``pixel_m`` not positive, or ``crs`` not a projected one in metres.
     """
     import rasterio
+    from pyproj import CRS
 
     from kartograf.core.bbox import transform_bbox
     from kartograf.exceptions import ValidationError
@@ -1599,6 +1601,11 @@ def hsg_from_rasters(
     if pixel_m <= 0:
         raise ValidationError(
             message("hydrology.pixel_m_not_positive", pixel_m=pixel_m), option="pixel_m"
+        )
+    axes = CRS.from_user_input(crs)
+    if not axes.is_projected or axes.axis_info[0].unit_conversion_factor != 1:
+        raise ValidationError(
+            message("hydrology.grid_crs_not_metres", crs=crs), option="crs"
         )
     grid = bbox if bbox.crs == crs else transform_bbox(bbox, crs)
     layers = {"clay": Path(clay), "sand": Path(sand), "silt": Path(silt)}
