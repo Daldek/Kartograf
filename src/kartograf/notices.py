@@ -29,6 +29,9 @@ INCOMPLETE_CAMPAIGN = "incomplete_campaign"
 SKIPPED_INCOMPLETE = "skipped_incomplete"
 FULL_SHEET_REDUNDANT = "full_sheet_redundant"
 CUTOUT_SIZE = "cutout_size"
+# Parts of a PL cutout that came before a failure: kept for its next run, or taken by
+# it.
+CUTOUT_PARTS = "cutout_parts"
 ALL_NODATA = "all_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
 CORINE_PREVIEW = "corine_preview"

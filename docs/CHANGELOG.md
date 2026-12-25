@@ -9,6 +9,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A PL cutout (`--cutout`) that fails keeps what it has.** GUGiK's WCS gives an area in many requests, one after another; when
+  one failed three times, all the parts before it were deleted, a quarter of an hour of them for 3 x 3 km. They stay for 24 hours now in
+  `<cache_dir>/kartograf/parts`, and the same command asks only for the rest; `--force` asks for everything. The notice
+  `cutout_parts` says how many there are. Heights and images alike.
+- A PL cutout prints a line for each part that is done (`[3/12] part of the cutout`), and `--check` of a cutout of heights tells the number of
+  requests and their time (`cutout_size`), which only the download did.
 - **`commands schema --form` gives each option a label**, its name for a person, in English (`label`) and in
   Polish (`i18n.pl.label`): `bbox` is "Rectangle" and „Prostokąt”. A form shows it in place of the name, which
   stays the key.

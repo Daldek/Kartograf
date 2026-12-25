@@ -481,6 +481,10 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   piece or a result >= 1 GiB (only when the cutout will be downloaded):
   WCS GUGiK returns a piece of approx. 1 Mpx in 25–40 s (measurement 2026-10-16/17,
   with retries), e.g. 16 requests = approx. 7–11 min.
+  `--check` tells it too. A line on stderr counts the pieces that are done.
+  When a piece fails for good, those before it are kept for 24 hours in
+  `<cache_dir>/kartograf/parts` (`Warning:` `cutout_parts`): the same command
+  asks only for the rest. `--force` asks for all of them.
 - An area entirely outside PL land (PRG mask: sea, abroad) ends with
   `Error: wycinek NMT: obszar w całości poza lądem PL ...` (exit code 11) before the
   first WCS request, with no version in the store — like the sheet mode
@@ -3169,6 +3173,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
+| `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |

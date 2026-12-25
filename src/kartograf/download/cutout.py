@@ -29,7 +29,8 @@ Example::
 import logging
 import os
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -62,7 +63,13 @@ from kartograf.download.storage import bbox_cutout_path, bbox_slot
 from kartograf.download.versions import ContentDigest, VersionRef, read_version
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.messages import message
-from kartograf.notices import ALL_NODATA, CUTOUT_SIZE, Notice, NoticeSink
+from kartograf.notices import (
+    ALL_NODATA,
+    CUTOUT_PARTS,
+    CUTOUT_SIZE,
+    Notice,
+    NoticeSink,
+)
 from kartograf.output import plain_of, preflight, writing
 from kartograf.sources.descriptor import TransportKind
 from kartograf.sources.registry import (
@@ -73,6 +80,7 @@ from kartograf.sources.registry import (
 )
 from kartograf.sources.variants import ProductVariant, variants
 from kartograf.transform.crs import CONTENT_POLICY, WARP_MARGIN_PX, PinnedTransform
+from kartograf.transport.parts import KeptParts
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +116,34 @@ def wcs_time_text(requests: int) -> str:
         low=low_min,
         high=max(low_min, round(high / 60)),
     )
+
+
+@contextmanager
+def kept_parts(
+    update: UpdateMode | None, sink: NoticeSink | None
+) -> Iterator[KeptParts]:
+    """Give the parts of a WCS cutout that outlive a failure, and tell of them.
+
+    ``update="force"`` fetches every part again. The notice ``CUTOUT_PARTS`` says how
+    many parts an earlier run had left, or how many this one leaves when it fails.
+    """
+    parts = KeptParts(take=update != "force")
+    try:
+        yield parts
+    except BaseException:
+        if parts.kept and sink is not None:
+            sink.emit(
+                "warning",
+                CUTOUT_PARTS,
+                message("cutouts.parts_kept", kept=parts.kept, total=parts.total),
+            )
+        raise
+    if parts.taken and sink is not None:
+        sink.emit(
+            "info",
+            CUTOUT_PARTS,
+            message("cutouts.parts_taken", taken=parts.taken, total=parts.total),
+        )
 
 
 # Layers of the PL land mask (sidecar ``extra.mask.layers``, ADR-035).
@@ -293,6 +329,27 @@ def wcs_variant(product: str, vertical_crs: str) -> ProductVariant | None:
     return None
 
 
+def _announce_size(cutout: PlCutout, chunks: int, sink: NoticeSink | None) -> None:
+    """Tell the size and the time of several requests, or of at least 1 GiB."""
+    if sink is None or (chunks <= 1 and cutout.estimated_bytes < 2**30):
+        return
+    height, width = cutout.grid_shape
+    sink.emit(
+        "info",
+        CUTOUT_SIZE,
+        message(
+            "cutouts.cutout_size_estimate",
+            width=width,
+            height=height,
+            size_mib=cutout.estimated_bytes / 2**20,
+            chunks=chunks,
+            wcs_time_text=wcs_time_text(chunks),
+            wcs_request_seconds=WCS_REQUEST_SECONDS[0],
+            wcs_request_seconds_2=WCS_REQUEST_SECONDS[1],
+        ),
+    )
+
+
 def _cutout_descriptor_key(product: str, vertical_crs: str) -> str:
     """Source descriptor of the cutout (the WCS variant: 1 m grid)."""
     variant = wcs_variant(product, vertical_crs)
@@ -472,14 +529,15 @@ def check_pl_cutout(
     """Update plan of ``download_pl_cutout`` with the same arguments, no download.
 
     The WCS channel has no remote version signal, so the plan reads only the
-    local store: no PRG, WCS or metadata cache request is made. ``cache`` and
-    ``on_notice`` are accepted for symmetry with ``download_pl_cutout``. With
+    local store: no PRG, WCS or metadata cache request is made. ``on_notice``
+    receives ``CUTOUT_SIZE`` of a cutout to download, with its time; ``cache`` is
+    accepted for symmetry with ``download_pl_cutout``. With
     ``output_dir`` the position is the target of a plain write (``action``, ``path``).
 
     Raises ``ValidationError`` for invalid choices and ``TransformError``
     when no safe pinned reprojection exists, exactly as the download does.
     """
-    del cache, on_notice  # same signature as the download (Z2); unused here
+    del cache  # same signature as the download (Z2); unused here
     with writing(output_dir=output_dir, root=root, guard=False) as store:
         cutout = _prepare_pl_cutout(
             bbox,
@@ -490,7 +548,13 @@ def check_pl_cutout(
         )
         if (refused := refusal_plan(store)) is not None:
             return refused
-        return _check_prepared(cutout)
+        checked = _check_prepared(cutout)
+        if checked.items[0].status == "missing":
+            chunks = _wcs_cutout_provider(cutout).plan_wcs_chunks(
+                cutout.bbox_source_2180
+            )
+            _announce_size(cutout, len(chunks), NoticeSink(on_notice))
+        return checked
 
 
 def _cutout_result(
@@ -539,6 +603,7 @@ def _run_pl_wcs_cutout(
     parent_request: dict[str, Any] | None = None,
     now: datetime | None = None,
     sink: NoticeSink | None = None,
+    on_part: Callable[[int, int], None] | None = None,
 ) -> PlCutoutResult:
     """Use the local cutout or download a new immutable GUGiK WCS version.
 
@@ -554,7 +619,8 @@ def _run_pl_wcs_cutout(
     or removed positions are skipped. Without a local version, a skipped
     position has ``file=None``. ``sink`` receives the ``CUTOUT_SIZE`` notice
     right before the first request of a download that needs several WCS
-    chunks or at least 1 GiB.
+    chunks or at least 1 GiB, and ``CUTOUT_PARTS`` of the chunks kept over a
+    failure (`kept_parts`); ``on_part`` hears of each chunk that is there.
     """
     validate_update(update)
     if provider is not None:
@@ -609,22 +675,7 @@ def _run_pl_wcs_cutout(
             raise NoCoverageError(
                 message("cutouts.cutout_outside_land", product=cutout.product.upper())
             )
-        if sink is not None and (chunks > 1 or cutout.estimated_bytes >= 2**30):
-            height, width = cutout.grid_shape
-            sink.emit(
-                "info",
-                CUTOUT_SIZE,
-                message(
-                    "cutouts.cutout_size_estimate",
-                    width=width,
-                    height=height,
-                    size_mib=cutout.estimated_bytes / 2**20,
-                    chunks=chunks,
-                    wcs_time_text=wcs_time_text(chunks),
-                    wcs_request_seconds=WCS_REQUEST_SECONDS[0],
-                    wcs_request_seconds_2=WCS_REQUEST_SECONDS[1],
-                ),
-            )
+        _announce_size(cutout, chunks, sink)
         description = message(
             "cutouts.cutout_description",
             product=cutout.product.upper(),
@@ -636,7 +687,16 @@ def _run_pl_wcs_cutout(
         )
         work = staged.parent / f"{staged.stem}.wcs.tif"
         try:
-            selected_provider._download_wcs(b, work, "GTiff", timeout, description)
+            with kept_parts(update, sink) as parts:
+                selected_provider._download_wcs(
+                    b,
+                    work,
+                    "GTiff",
+                    timeout,
+                    description,
+                    parts=parts,
+                    on_part=on_part,
+                )
             masked_pixels, zero_pixels = mask.apply(work, PL_NODATA)
             from kartograf.transform.raster import warp_to_grid, with_heights
 
@@ -708,6 +768,7 @@ def download_pl_cutout(
     parent_request: dict[str, Any] | None = None,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
+    on_part: Callable[[int, int], None] | None = None,
 ) -> PlCutoutResult:
     """One versioned NMT/NMPT PL GeoTIFF in ``horizontal_crs`` from GUGiK WCS.
 
@@ -732,7 +793,9 @@ def download_pl_cutout(
     resolution is 1m. ``parent_request`` goes to the version sidecar only
     when given. ``cache``: ``True`` = default metadata cache in the current
     directory, a ``MetadataCache`` = that cache, ``False`` = none.
-    ``on_notice`` receives each data notice when it is emitted.
+    ``on_notice`` receives each data notice when it is emitted, ``on_part`` the
+    number of each WCS request that is done and their count. The parts that came
+    before a failure are kept for 24 hours: the same call then asks for the rest.
 
     Returns
     -------
@@ -740,7 +803,7 @@ def download_pl_cutout(
         ``file`` — standard link and version status; ``masked_pixels`` and
         ``zero_pixels`` — land mask counts; ``all_nodata`` — no valid pixel
         (WCS without data on land); ``notices`` — ``CUTOUT_SIZE`` (before
-        the first WCS request) and ``ALL_NODATA``.
+        the first WCS request), ``CUTOUT_PARTS`` and ``ALL_NODATA``.
 
     Raises
     ------
@@ -776,6 +839,7 @@ def download_pl_cutout(
                 plan=plan,
                 parent_request=parent_request,
                 sink=sink,
+                on_part=on_part,
             )
     file = result.file
     if result.all_nodata and file is not None and file.status != "local":

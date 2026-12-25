@@ -1,6 +1,7 @@
 """PL cutout from GUGiK WCS (ADR-035): library and CLI on recorded WCS responses."""
 
 import json
+import os
 import re
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -24,10 +25,12 @@ from kartograf.download.cutout import (
 from kartograf.download.plan import UpdatePlan
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.marker import prepare_store
-from kartograf.notices import ALL_NODATA, CUTOUT_SIZE, Notice
+from kartograf.notices import ALL_NODATA, CUTOUT_PARTS, CUTOUT_SIZE, Notice
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.prg import LandMask
+from kartograf.transport.chunks import ChunkLimits
+from kartograf.transport.parts import KEPT_FOR_S, parts_dir
 from tests.conftest import (
     WCS_FIXTURES,
     multipart_asc_body,
@@ -389,7 +392,7 @@ def test_check_pl_cutout_never_downloads(tmp_path):
     assert missing.items[0].available_signal is None
     assert UpdatePlan.from_json(missing.to_json()).items == missing.items
     mask.assert_not_called()
-    factory.assert_not_called()
+    factory.return_value._download_wcs.assert_not_called()
     with patch(MASK, return_value=ALL_LAND):
         _run_pl_wcs_cutout(
             cut,
@@ -732,6 +735,68 @@ def test_cutout_size_notice_absent_for_one_small_chunk(tmp_path):
         result = download_pl_cutout(bbox=BBOX, root=tmp_path, cache=False, **ARGS)
     assert result.file.status == "new"
     assert result.notices == ()
+
+
+def _breaking_session(broken_at: int | None) -> Mock:
+    """Heights for every request, but the one numbered ``broken_at`` is refused."""
+    session = _synthetic_session(lambda xs, ys: xs - 567000 + (ys - 243000) / 1000)
+    answer, count = session.get.side_effect, 0
+
+    def respond(url, **kwargs):
+        nonlocal count
+        count += 1
+        if count == broken_at:
+            return recorded_response(WCS_FIXTURES / "exception_report.xml")
+        return answer(url, **kwargs)
+
+    session.get.side_effect = respond
+    return session
+
+
+def _in_four_parts(session, root, **kwargs):
+    """Download the 20 x 20 m cutout in four requests; its result and notices."""
+    limits = ChunkLimits(10, 10, 100)
+    with (
+        _factory(session),
+        patch.object(GugikProvider, "WCS_CHUNK_LIMITS_AAIGRID", limits),
+        patch(MASK, return_value=ALL_LAND),
+    ):
+        return download_pl_cutout(bbox=BBOX, root=root, cache=False, **ARGS, **kwargs)
+
+
+def test_a_cutout_that_failed_asks_only_for_the_rest_in_its_next_run(tmp_path):
+    notices: list[Notice] = []
+    with pytest.raises(DownloadError):
+        _in_four_parts(_breaking_session(3), tmp_path / "a", on_notice=notices.append)
+    kept = notices[-1]
+    assert (kept.level, kept.code) == ("warning", CUTOUT_PARTS)
+    assert kept.message.startswith("2 of 4 parts of the cutout came and are kept")
+
+    done: list[tuple[int, int]] = []
+    session = _breaking_session(None)
+    result = _in_four_parts(
+        session, tmp_path / "a", on_part=lambda *part: done.append(part)
+    )
+
+    assert session.get.call_count == 2
+    assert done == [(1, 4), (2, 4), (3, 4), (4, 4)]
+    assert [n.level for n in result.notices if n.code == CUTOUT_PARTS] == ["info"]
+    assert list(parts_dir().iterdir()) == []
+    whole = _in_four_parts(_breaking_session(None), tmp_path / "b")
+    assert result.file.sha256 == whole.file.sha256
+
+
+@pytest.mark.parametrize("how", ["old", "force"])
+def test_old_parts_and_a_forced_download_are_fetched_again(tmp_path, how):
+    with pytest.raises(DownloadError):
+        _in_four_parts(_breaking_session(3), tmp_path)
+    if how == "old":
+        for part in parts_dir().iterdir():
+            before = part.stat().st_mtime - KEPT_FOR_S - 60
+            os.utime(part, (before, before))
+    session = _breaking_session(None)
+    _in_four_parts(session, tmp_path, update="force" if how == "force" else None)
+    assert session.get.call_count == 4
 
 
 def test_all_nodata_notice(tmp_path):

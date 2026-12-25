@@ -59,6 +59,7 @@ from rasterio.errors import RasterioError
 from kartograf.cache.metadata import MetadataCache
 from kartograf.core.bbox import BBox, bbox_coords
 from kartograf.download.area import bbox_to_2180
+from kartograf.download.cutout import kept_parts
 from kartograf.download.fetch import (
     FileSlot,
     UpdateMode,
@@ -480,6 +481,7 @@ def _run(
     parent_request: dict[str, Any] | None,
     sink: NoticeSink,
     now: datetime | None = None,
+    on_part: Callable[[int, int], None] | None = None,
 ) -> ImageCutoutResult:
     """Use the local cutout or download a new immutable version.
 
@@ -531,21 +533,24 @@ def _run(
             )
         _check_disk_space(cutout, staged)
         grid = cutout.grid
-        provider._download_wcs(
-            grid,
-            staged,
-            "GTiff",
-            provider.WCS_CUTOUT_READ_TIMEOUT,
-            message(
-                "cutouts.orto_cutout_download_label",
-                variant=cutout.variant,
-                resolution=cutout.resolution,
-                min_x=grid.min_x,
-                min_y=grid.min_y,
-                max_x=grid.max_x,
-                max_y=grid.max_y,
-            ),
-        )
+        with kept_parts(update, sink) as parts:
+            provider._download_wcs(
+                grid,
+                staged,
+                "GTiff",
+                provider.WCS_CUTOUT_READ_TIMEOUT,
+                message(
+                    "cutouts.orto_cutout_download_label",
+                    variant=cutout.variant,
+                    resolution=cutout.resolution,
+                    min_x=grid.min_x,
+                    min_y=grid.min_y,
+                    max_x=grid.max_x,
+                    max_y=grid.max_y,
+                ),
+                parts=parts,
+                on_part=on_part,
+            )
         _check_result(staged, cutout)
         if not _has_image(staged):
             raise _no_image_error(cutout)
@@ -649,6 +654,7 @@ def download_image_cutout(
     parent_request: dict[str, Any] | None = None,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
+    on_part: Callable[[int, int], None] | None = None,
 ) -> ImageCutoutResult:
     """Download a versioned RGB GeoTIFF of an area from the WCS of a GUGiK image.
 
@@ -673,13 +679,15 @@ def download_image_cutout(
     ``plan``). ``parent_request`` goes to the sidecar only
     when given. ``cache`` is accepted for symmetry with the other tracks (the
     cutout reads no metadata); ``on_notice`` receives each data notice when
-    it is emitted.
+    it is emitted, ``on_part`` the number of each WCS request that is done and
+    their count. The parts that came before a failure are kept for 24 hours: the
+    same call then asks for the rest.
 
     Returns
     -------
     ImageCutoutResult
         ``file`` - standard link and version status; ``notices`` -
-        ``CUTOUT_SIZE`` (before the first WCS request).
+        ``CUTOUT_SIZE`` (before the first WCS request) and ``CUTOUT_PARTS``.
 
     Raises
     ------
@@ -709,6 +717,11 @@ def download_image_cutout(
         del cache  # the WCS cutout reads no metadata (symmetry, Z2)
         sink = NoticeSink(on_notice)
         result = _run(
-            cutout, update=update, plan=plan, parent_request=parent_request, sink=sink
+            cutout,
+            update=update,
+            plan=plan,
+            parent_request=parent_request,
+            sink=sink,
+            on_part=on_part,
         )
     return replace(result, notices=sink.notices)
