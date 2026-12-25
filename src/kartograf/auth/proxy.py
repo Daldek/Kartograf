@@ -35,6 +35,7 @@ import platform
 import re
 import secrets
 import signal
+import socketserver
 import stat
 import subprocess
 import threading
@@ -510,6 +511,19 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Not found"}, 404)
 
 
+class _Server(HTTPServer):
+    """An ``HTTPServer`` that does not look up the name of the machine.
+
+    The one of the standard library asks the resolver for it as it binds, which on
+    macOS can take longer than the parent waits. Nothing here uses the name.
+    """
+
+    def server_bind(self) -> None:
+        """Bind to the address and keep it as the name."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
+
 def _interrupt(number: int, frame: object) -> None:
     """End ``serve_forever`` on ``SIGTERM``, with which the parent stops the proxy."""
     raise KeyboardInterrupt
@@ -523,7 +537,7 @@ def run_server(port: int = 0) -> None:
     ProxyHandler.credentials = credentials
     ProxyHandler.key = secrets.token_urlsafe(32)
 
-    server = HTTPServer(("127.0.0.1", port), ProxyHandler)
+    server = _Server(("127.0.0.1", port), ProxyHandler)
     actual_port = server.server_address[1]
 
     in_main = threading.current_thread() is threading.main_thread()

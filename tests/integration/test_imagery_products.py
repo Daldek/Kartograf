@@ -345,7 +345,7 @@ def test_oblique_plan_upgrade_keeps_each_direction(tmp_path, images):
         product="oblique-orto",
         sheet=OBLIQUE_SHEET,
         root=out,
-        update="upgrade",
+        upgrade=True,
         plan=plan,
         **ARGS,
     )

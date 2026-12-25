@@ -12,6 +12,7 @@ from kartograf.cli import main
 from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import wrap
 from kartograf.error_report import error_report
+from tests.support.errors import json_line
 from tests.unit.test_script import CORINE, LINE, _item, _plan
 
 
@@ -43,7 +44,7 @@ def test_json_prints_the_envelope_of_the_script(capsys):
 
     script = generate_script(shell="bash", command=LINE)
     assert (code, err) == (0, "")
-    assert out == wrap("script generate", script).to_json()
+    assert out == json_line(wrap("script generate", script))
     assert json.loads(out)["result"]["schema"] == "kartograf-script/1"
 
 
@@ -72,7 +73,7 @@ def test_the_direct_script_of_a_plan_file_is_the_text_of_the_library(
     assert (code, err) == (0, "")
     assert out == script.text
     assert json_code == 0
-    assert envelope == wrap("script generate", script).to_json() == layer.to_json()
+    assert envelope == json_line(wrap("script generate", script)) == json_line(layer)
     assert [file["reason"] for file in json.loads(envelope)["result"]["left_out"]] == [
         "built"
     ]

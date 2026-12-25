@@ -3,7 +3,7 @@ A request of ``kartograf server`` as a call of the library (ADR-063 decisions 4,
 
 ``ServerState`` is what a running server keeps: its settings, its metadata cache (the
 index cache: an index answer younger than ``index_max_age`` is reused by a plan,
-ADR-056), the limits per client and the daily totals. ``prepare`` turns the options
+ADR-056) and the limits per client. ``prepare`` turns the options
 of a route into a ``Call`` without network and without writing; the refusals of the
 server come first, each ``forbidden``: an option with a ``path_role`` (``path_option``;
 the inline form of a plan is its document), the run of a data command or an option
@@ -35,7 +35,7 @@ address or an IPv6 /64 network.
 import contextlib
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 import anyio
@@ -57,11 +57,11 @@ from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import CommandResult
 from kartograf.exceptions import ForbiddenError, RateLimitedError, ValidationError
 from kartograf.messages import message
+from kartograf.renames import renamed_options
 from kartograf.script import PLANNED_LINES, ScriptResult
 from kartograf.serialization import Document
 from kartograf.server.routes import ServedCommand
 from kartograf.server.settings import ServerSettings
-from kartograf.server.stats import DailyStats
 
 __all__ = ["Call", "ServerState", "prepare"]
 
@@ -82,8 +82,9 @@ SHEETS_PER_UNIT: Final = 2
 of an area without data are no units."""
 FRESH_OPTION: Final = "force"
 """The option of a read-only command that asks the source again."""
-ANALYSES: Final = "analyses_run"
-"""The daily total of the plans answered and the scripts generated (DEV-15.11)."""
+COUNTRY_PLANS: Final = frozenset({("landcover download", "bdot10k")})
+"""The commands and products whose plan of a whole country asks the source for each of
+its files (ADR-071: 380 packages); a public server does not make it."""
 
 
 class ServerState:
@@ -93,54 +94,28 @@ class ServerState:
     ----------
     settings : ServerSettings
         The limits and the files of the server.
-    stats : DailyStats, optional
-        The daily totals (``None``: not counted).
     clock : callable, optional
         The monotonic clock of the limits [s]; tests pass their own.
+    public : bool
+        The server serves others: it has a file of its clients' keys. It makes no
+        ``COUNTRY_PLANS``.
     """
 
     def __init__(
         self,
         settings: ServerSettings,
         *,
-        stats: DailyStats | None = None,
         clock: Callable[[], float] = time.monotonic,
+        public: bool = False,
     ) -> None:
         self.settings = settings
-        self.stats = stats
+        self.public = public
         self.cache = MetadataCache(
             settings.cache_path, refresh_ttl_seconds=settings.index_max_age
-        )
-        self.requests = RateLimiter(
-            settings.request_limit, settings.request_window, clock
         )
         self.plans = RateLimiter(settings.plan_limit, settings.plan_window, clock)
         # client -> [its turns, the calls that hold or wait for one]
         self._turns: dict[Client, tuple[anyio.Semaphore, int]] = {}
-
-    def hit_request(self, client: Client) -> None:
-        """Count a request of a client of the GUI (DEV-15.9).
-
-        The server without a page leaves this to Tuga's layer.
-
-        Raises
-        ------
-        RateLimitedError
-            The client has made ``request_limit`` requests in ``request_window``
-            seconds (``request_limit``).
-        """
-        retry = self.requests.wait(client)
-        if retry:
-            limit, window = self.settings.request_limit, self.settings.request_window
-            raise RateLimitedError(
-                message(
-                    "server.request_limit", limit=limit, window=window, seconds=retry
-                ),
-                reason="request_limit",
-                retry_after_s=retry,
-                limit=limit,
-                window_s=window,
-            )
 
     def hit_plan(self, client: Client) -> None:
         """Count a plan of a client, or a script that plans.
@@ -190,16 +165,9 @@ class ServerState:
             answer_seconds=ANSWER_SECONDS,
         )
 
-    def count_analysis(self) -> None:
-        """Count a plan answered or a script generated in the daily totals."""
-        if self.stats is not None:
-            self.stats.count(ANALYSES)
-
     def close(self) -> None:
-        """Close the cache and write the daily totals."""
+        """Close the cache."""
         self.cache.close()
-        if self.stats is not None:
-            self.stats.flush()
 
 
 @dataclass(frozen=True)
@@ -213,8 +181,6 @@ class Call:
     limited : bool
         The plan limit counts the call: it plans (a data command, or a direct script of
         a line) or asks a source (``elevation availability``).
-    counted : bool
-        The call counts as ``analyses_run`` when it succeeds: a plan or a script.
     network : bool
         The call may use the network (its command's ``effects``).
     searches : bool
@@ -226,7 +192,6 @@ class Call:
 
     command: str
     limited: bool
-    counted: bool
     network: bool
     searches: bool
     run: Callable[[], CommandResult[Any]]
@@ -303,6 +268,23 @@ def _refuse_run(
         )
 
 
+def _refuse_country_plan(
+    command: str, options: Mapping[str, object], state: ServerState
+) -> None:
+    """Refuse the plan of ``COUNTRY_PLANS`` on a public server (ADR-071 erratum 1)."""
+    if (
+        state.public
+        and options.get("whole_country") is True
+        and (command, options.get("product")) in COUNTRY_PLANS
+    ):
+        raise ForbiddenError(
+            message("server.whole_country_plan", product=options["product"]),
+            option="whole_country",
+            hint=message("server.whole_country_plan_hint"),
+            reason="whole_country_plan",
+        )
+
+
 def _plan_call(
     served: ServedCommand,
     options: Mapping[str, object],
@@ -323,6 +305,7 @@ def _plan_call(
     _refuse_run(served, options, check=check, state=state)
     call_options = {k: v for k, v in options.items() if k != CHECK_OPTION}
     validate_command(command, call_options)
+    _refuse_country_plan(command, call_options, state)
     max_units = state.settings.plan_max_units
 
     def run() -> CommandResult[Any]:
@@ -332,9 +315,7 @@ def _plan_call(
             )
         return _bounded(plan, max_units)
 
-    return Call(
-        command, limited=True, counted=True, network=True, searches=False, run=run
-    )
+    return Call(command, limited=True, network=True, searches=False, run=run)
 
 
 def _planned_line(
@@ -396,6 +377,7 @@ def _query_call(
     plans = planned is not None and options.get("plan") is None
     if planned is not None and plans:
         validate_command(planned.command, planned.options)
+        _refuse_country_plan(planned.command, planned.options, state)
     # the options of a call proper and every name the check of the call refuses; the
     # rest are given by name (the ``plan`` document of ``script generate``)
     others = {
@@ -420,11 +402,9 @@ def _query_call(
             )
         return _bounded(result, max_units) if plans else result
 
-    counted = command in PLANNED_LINES
     return Call(
         command,
-        limited=plans or (network and not counted),
-        counted=counted,
+        limited=plans or (network and command not in PLANNED_LINES),
         network=network,
         searches=served.command.group == SEARCH_GROUP,
         run=run,
@@ -463,13 +443,19 @@ def prepare(
         An option with a ``path_role`` or an input file of a planned line
         (``path_option``); the run of a data command (``writes_disabled``,
         ``public_read_only``) or an option of its run (``writes_disabled``); asking a
-        source again (``force_option``).
+        source again (``force_option``); a plan that asks for every package of a
+        country on a public server (``whole_country_plan``).
     ValidationError
         The options, as ``validate_command`` checks them.
     """
     if served.plans and state.settings.clients is not None:
         _refuse_run(served, options, check=check, state=state)  # whatever it asks
+    options, notices = renamed_options(served.command, options)
     _refuse_paths(served, options)
     if served.plans:
-        return _plan_call(served, options, check=check, state=state)
-    return _query_call(served, options, state=state)
+        call = _plan_call(served, options, check=check, state=state)
+    else:
+        call = _query_call(served, options, state=state)
+    if not notices:
+        return call
+    return replace(call, run=lambda: call.run().noting(notices))

@@ -9,12 +9,16 @@ geometry meets, not every sheet of its envelope (ADR-058).
 """
 
 import logging
+import math
+import os
 import sqlite3
 import struct
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
+import numpy as np
 import shapely
 import shapely.geometry
 from pyproj import CRS
@@ -28,7 +32,7 @@ from kartograf.core.coverage import (
     rectangle,
 )
 from kartograf.core.sheet_parser import find_sheets_for_shape, shape_parts
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message, reason
 
 logger = logging.getLogger(__name__)
@@ -95,13 +99,15 @@ def _point_from_wkb(
     ------
     ValidationError
         If the WKB holds a non-point geometry (its extent cannot be derived
-        without a full WKB parser)
+        without a full WKB parser) or has no valid byte order
     """
     # WKB prefix: 1 B byte order + 4 B geometry type
     if len(blob) < offset + 5:
         return None
 
     order = blob[offset]
+    if order not in (0, 1):
+        raise ValidationError(message("core.gpkg_invalid_byte_order", order=order))
     endian = "<" if order == 1 else ">"
     wkb_type = struct.unpack(f"{endian}I", blob[offset + 1 : offset + 5])[0]
 
@@ -214,9 +220,13 @@ def _read_shp_crs(filepath: Path) -> CRS:
 
     Raises
     ------
+    NotFoundError
+        If the shapefile does not exist
     ValidationError
         If .prj file is missing or CRS cannot be parsed
     """
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
     prj_path = filepath.with_suffix(".prj")
     if not prj_path.exists():
         raise ValidationError(message("core.no_prj_file_shapefile", prj_path=prj_path))
@@ -493,6 +503,14 @@ def _resolve_gpkg_layer(
     return choice.name
 
 
+def _open_gpkg(filepath: Path) -> sqlite3.Connection:
+    """Open a GeoPackage for reading only: a missing file is an error, never created."""
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
+    uri = f"file:{quote(os.fspath(filepath.absolute()), safe='/')}?mode=ro"
+    return sqlite3.connect(uri, uri=True)
+
+
 def resolve_layer(filepath: Path, layer: str | None = None) -> LayerChoice:
     """
     Which layer of a geometry file is read, without reading features.
@@ -523,7 +541,7 @@ def resolve_layer(filepath: Path, layer: str | None = None) -> LayerChoice:
     if ext == ".shp" or ext in _GEOJSON_EXTENSIONS:
         return LayerChoice(None, (), defaulted=False)
     if ext == ".gpkg":
-        conn = sqlite3.connect(str(filepath))
+        conn = _open_gpkg(filepath)
         try:
             return _gpkg_layer_choice(conn, filepath, layer)
         finally:
@@ -549,7 +567,7 @@ def _read_gpkg_bboxes(filepath: Path, layer: str | None, target_crs: str) -> lis
     list[BBox]
         Per-feature bboxes in target CRS
     """
-    conn = sqlite3.connect(str(filepath))
+    conn = _open_gpkg(filepath)
     try:
         table_name = _resolve_gpkg_layer(conn, filepath, layer)
         source_label = _read_gpkg_crs(conn, table_name).to_wkt()
@@ -620,7 +638,7 @@ def _read_gpkg_shapes(filepath: Path, layer: str | None) -> tuple[CRS, list[Any]
         As ``_read_gpkg_bboxes``, and a blob whose WKB cannot be read
         (``core.unreadable_feature_geometry``)
     """
-    conn = sqlite3.connect(str(filepath))
+    conn = _open_gpkg(filepath)
     try:
         table_name = _resolve_gpkg_layer(conn, filepath, layer)
         crs = _read_gpkg_crs(conn, table_name)
@@ -663,10 +681,14 @@ def _geojson_info(filepath: Path) -> dict[str, Any]:
 
     Raises
     ------
+    NotFoundError
+        The file does not exist
     ValidationError
         A file GDAL does not read as GeoJSON (``core.not_geojson``): plain
         JSON, Esri JSON, TopoJSON
     """
+    if not filepath.is_file():
+        raise missing_file(filepath, "geometry")
     import pyogrio
     from pyogrio.errors import DataLayerError, DataSourceError
 
@@ -753,6 +775,18 @@ def _read_shapes(filepath: Path, layer: str | None) -> tuple[CRS, list[Any]]:
     raise _unsupported_format(ext)
 
 
+def _outside_crs(filepath: Path, layer: str | None) -> ValidationError:
+    """Build the error of coordinates that have no place in the CRS of their file."""
+    return ValidationError(
+        message(
+            "core.geometry_outside_its_crs",
+            filepath=filepath,
+            crs=read_source_crs(filepath, layer=layer).name,
+        ),
+        option="geometry",
+    )
+
+
 def _segment_length(crs: CRS) -> float:
     """Return the longest edge of a feature before it leaves ``crs`` (~100 m)."""
     if crs.is_geographic:
@@ -761,20 +795,30 @@ def _segment_length(crs: CRS) -> float:
     return _SEGMENT_M / (axes[0].unit_conversion_factor if axes else 1.0)
 
 
-def _shapes_2180(crs: CRS, shapes: list[Any]) -> list[Any]:
+def _shapes_2180(
+    crs: CRS, shapes: list[Any], filepath: Path, layer: str | None
+) -> list[Any]:
     """
     Move feature geometries to EPSG:2180, their edges densified first.
 
     Densified ONCE, in the CRS of the file (``_SEGMENT_M``; also when it is
     EPSG:2180, as the sheet frames are compared in WGS84 and the zone CRSs):
     the new vertices lie on the straight edges, so they move exactly.
+
+    Raises
+    ------
+    ValidationError
+        A vertex has no place in the CRS of the file (metres in a GeoJSON).
     """
     label = crs.to_wkt()  # the transformer cache key: one transformer per layer
     step = _segment_length(crs)
-    return [
+    moved = [
         transform_shape(shapely.segmentize(shape, step), label, "EPSG:2180")
         for shape in shapes
     ]
+    if not all(np.isfinite(shapely.get_coordinates(shape)).all() for shape in moved):
+        raise _outside_crs(filepath, layer)
+    return moved
 
 
 def _turn(o: Point, a: Point, b: Point) -> float:
@@ -895,18 +939,25 @@ def read_feature_bboxes(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
-        If file format is unsupported or file cannot be read
+        If file format is unsupported, file cannot be read or its coordinates
+        have no place in its CRS (metres in a GeoJSON, which is WGS84)
     """
     ext = filepath.suffix.lower()
 
     if ext == ".shp":
-        return _read_shp_bboxes(filepath, target_crs)
-    if ext == ".gpkg":
-        return _read_gpkg_bboxes(filepath, layer, target_crs)
-    if ext in _GEOJSON_EXTENSIONS:
-        return _read_geojson_bboxes(filepath, target_crs)
-    raise _unsupported_format(ext)
+        bboxes = _read_shp_bboxes(filepath, target_crs)
+    elif ext == ".gpkg":
+        bboxes = _read_gpkg_bboxes(filepath, layer, target_crs)
+    elif ext in _GEOJSON_EXTENSIONS:
+        bboxes = _read_geojson_bboxes(filepath, target_crs)
+    else:
+        raise _unsupported_format(ext)
+    if not all(math.isfinite(v) for bbox in bboxes for v in bbox[:4]):
+        raise _outside_crs(filepath, layer)
+    return bboxes
 
 
 def read_source_crs(filepath: Path, layer: str | None = None) -> CRS:
@@ -934,6 +985,8 @@ def read_source_crs(filepath: Path, layer: str | None = None) -> CRS:
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported or the CRS cannot be determined
     """
@@ -942,7 +995,7 @@ def read_source_crs(filepath: Path, layer: str | None = None) -> CRS:
     if ext == ".shp":
         return _read_shp_crs(filepath)
     if ext == ".gpkg":
-        conn = sqlite3.connect(str(filepath))
+        conn = _open_gpkg(filepath)
         try:
             return _read_gpkg_crs(conn, _resolve_gpkg_layer(conn, filepath, layer))
         finally:
@@ -977,6 +1030,8 @@ def get_overall_bbox(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If no features found or file format unsupported
     """
@@ -1020,6 +1075,8 @@ def read_feature_areas(filepath: Path, layer: str | None = None) -> list[Polygon
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported, the file cannot be read or a feature's
         geometry cannot be read
@@ -1027,7 +1084,8 @@ def read_feature_areas(filepath: Path, layer: str | None = None) -> list[Polygon
     crs, shapes = _read_shapes(filepath, layer)
     label = crs.to_wkt()
     areas: list[Polygon] = []
-    for source, shape in zip(shapes, _shapes_2180(crs, shapes), strict=True):
+    moved = _shapes_2180(crs, shapes, filepath, layer)
+    for source, shape in zip(shapes, moved, strict=True):
         polygons = shape_parts(shape)[2]
         if polygons is not None:
             areas.extend(_convex_pieces(polygons))
@@ -1079,12 +1137,14 @@ def find_sheets_for_geometry(
 
     Raises
     ------
+    NotFoundError
+        If the file does not exist
     ValidationError
         If the format is unsupported, the file or a feature's geometry cannot
         be read, or as ``find_sheets_for_bbox``
     """
     crs, shapes = _read_shapes(filepath, layer)
     found: set[str] = set()
-    for shape in _shapes_2180(crs, shapes):
+    for shape in _shapes_2180(crs, shapes, filepath, layer):
         found.update(find_sheets_for_shape(shape, target_scale, sheet_system))
     return sorted(found)

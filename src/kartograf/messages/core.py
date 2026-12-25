@@ -25,6 +25,11 @@ MESSAGES = {
         "Geometria GPKG bez obwiedni w nagłówku (envelope_type=0) dla typu WKB "
         "{wkb_type} - przebuduj plik z obwiedniami (np. ogr2ogr) albo użyj SHP",
     ),
+    "gpkg_invalid_byte_order": Text(
+        "GPKG point geometry with the invalid WKB byte order {order} (0 or 1)",
+        "Geometria punktu GPKG z nieprawidłową kolejnością bajtów WKB {order} "
+        "(0 albo 1)",
+    ),
     "no_prj_file_shapefile": Text(
         "No .prj file of the shapefile: {prj_path}. The coordinate system cannot be "
         "determined.",
@@ -58,6 +63,22 @@ MESSAGES = {
     "no_features_geometry": Text(
         "No features with geometry in: {filepath}",
         "Brak obiektów z geometrią w: {filepath}",
+    ),
+    "no_datum_shift": Text(
+        "No transformation of the datum of the coordinate system {crs}: the area "
+        "would lie up to hundreds of metres away. Save the file in EPSG:2180 or "
+        "EPSG:4326 in the program it comes from",
+        "Brak transformacji układu odniesienia {crs}: obszar leżałby nawet setki "
+        "metrów obok. Zapisz plik w EPSG:2180 albo EPSG:4326 w programie, z którego "
+        "pochodzi",
+    ),
+    "geometry_outside_its_crs": Text(
+        "The coordinates of {filepath} lie outside its coordinate system "
+        "({crs}). A GeoJSON without a crs member is WGS84 longitude and latitude, "
+        "not metres: check the coordinate system of the file",
+        "Współrzędne z {filepath} leżą poza układem tego pliku ({crs}). GeoJSON bez "
+        "pola crs to długość i szerokość WGS84, a nie metry: sprawdź układ "
+        "współrzędnych pliku",
     ),
     "unreadable_feature_geometry": Text(
         "Cannot read the geometry of feature {number} of {filepath}: {error}",

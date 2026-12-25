@@ -90,7 +90,6 @@ def _depth(standard_only: bool = False) -> Param:
         "depth",
         "str",
         _hsg_depth_help if standard_only else _depth_help,
-        short="-d",
         metavar=message("catalog.metavar_depth"),
         allowed=(lambda: list(SoilGridsProvider.DEPTHS))
         if standard_only
@@ -117,7 +116,6 @@ _DOWNLOAD_PARAMS = (
         "property",
         "str",
         _property_help,
-        short="-p",
         metavar=message("catalog.metavar_property"),
         allowed=_values("property"),
         required=True,
@@ -134,6 +132,7 @@ _DOWNLOAD_PARAMS = (
         section=SELECTION_TITLE,
     ),
     *shared.area(sheet=SHEET_AREA_HELP, accepts=PL_SHEETS),
+    shared.whole_country(),
     *shared.target(lambda: store_files(["soil"])),
     *_update(),
     shared.QUIET,
@@ -191,7 +190,7 @@ COMMANDS = (
                     "depth": "0-5cm",
                     "stat": "mean",
                     "bbox": [626000, 480000, 628000, 482000],
-                    "bbox_crs": "EPSG:2180",
+                    "crs": "EPSG:2180",
                 },
                 title=message("catalog_soil.example_clay_content_0_5_cm_rectangle"),
             ),
@@ -238,7 +237,7 @@ COMMANDS = (
                 {
                     "depth": "0-5cm",
                     "bbox": [626000, 480000, 628000, 482000],
-                    "bbox_crs": "EPSG:2180",
+                    "crs": "EPSG:2180",
                 },
                 title=message("catalog_soil.example_hsg_rectangle_summary"),
                 run={"summary": True},

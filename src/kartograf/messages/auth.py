@@ -3,6 +3,20 @@
 from kartograf.messages import Text
 
 MESSAGES = {
+    # ``auth.client``: why the proxy did not start. {error} is the last line of its
+    # stderr.
+    "proxy_not_started": Text(
+        "the CLMS auth proxy cannot be started: {error}",
+        "nie można uruchomić pośrednika CLMS: {error}",
+    ),
+    "proxy_stopped": Text(
+        "the CLMS auth proxy stopped as it started (exit code {code}): {error}",
+        "pośrednik CLMS zakończył się przy starcie (kod {code}): {error}",
+    ),
+    "proxy_slow": Text(
+        "the CLMS auth proxy did not answer within {seconds} s",
+        "pośrednik CLMS nie odpowiedział w ciągu {seconds} s",
+    ),
     # ``auth.proxy``.
     # {file} is the place of the key file, never its content.
     "clms_credentials_unreadable": Text(

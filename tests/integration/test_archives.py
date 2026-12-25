@@ -637,7 +637,7 @@ class TestDownloadArchive:
 # Choices rejected before the network
 # =============================================================================
 
-_BBOX_ARGV = ["--bbox", "743470,725300,743480,725310", "--bbox-crs", "EPSG:2180"]
+_BBOX_ARGV = ["--bbox", "743470,725300,743480,725310", "--crs", "EPSG:2180"]
 _BBOX = BBox(743470, 725300, 743480, 725310, "EPSG:2180")
 _SCALE_ERROR = (
     "--scale does not apply to --format TBD: archive sheets (various scales) come "

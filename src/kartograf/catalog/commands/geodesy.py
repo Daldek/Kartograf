@@ -51,7 +51,7 @@ COMMANDS = collection_commands(
                 "country": "pl",
                 "network": "vertical",
                 "bbox": [560000, 240000, 575000, 250000],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             title=message("catalog_geodesy.example_pl_vertical_control_rectangle"),
         ),

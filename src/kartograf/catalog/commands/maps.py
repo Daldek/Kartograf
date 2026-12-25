@@ -88,7 +88,7 @@ COMMANDS = collection_commands(
                 "product": "topographic",
                 "country": "cz",
                 "bbox": [-452000, -1112000, -450000, -1110000],
-                "bbox_crs": "EPSG:5514",
+                "crs": "EPSG:5514",
                 "scale": "1:10000",
                 "sheet_system": "sjtsk",
                 "format": "PDF",

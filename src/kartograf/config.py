@@ -3,8 +3,8 @@ The user environment of Kartograf: ``nogat.toml``, variables and user directorie
 
 A setting comes from the first of: the command-line option, the environment
 variable ``KARTOGRAF_<KEY>``, the shared variable ``NOGAT_<KEY>`` (only the
-shared keys ``data_dir``, ``cache_dir``, ``state_dir`` and ``lang``), the section
-``[kartograf]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared keys
+shared keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang`` and ``log_level``), the
+section ``[kartograf]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared keys
 only) and the built-in default (DEV-18.1, ECO-028). An empty variable counts as
 unset. The file is ``nogat.toml`` in ``platformdirs.user_config_path("nogat")``
 or the path in ``NOGAT_CONFIG``; it is read with ``tomllib`` and its absence is
@@ -27,6 +27,9 @@ The settings are:
   (``<state_dir>/kartograf/logs``, DEV-12.6), default the user state directory of
   ``nogat`` (DEV-18.2);
 - ``lang`` (``KARTOGRAF_LANG``, ``NOGAT_LANG``): ``pl`` or ``en``, default ``pl``;
+- ``log_level`` (``KARTOGRAF_LOG_LEVEL``, ``NOGAT_LOG_LEVEL``): the lowest level of the
+  log records on stderr (``debug``, ``info``, ``warning``, ``error``, ``critical``),
+  default ``warning``; ``--verbose`` and ``--quiet`` of a call win (DEV-12.2);
 - ``debug`` (``KARTOGRAF_DEBUG``): print tracebacks and every library log record;
 - ``port`` (``KARTOGRAF_PORT``): the TCP port of ``kartograf server``, default 8065;
 - the limits of ``kartograf server`` (ADR-063), each a whole number of at least 1:
@@ -42,8 +45,8 @@ The settings are:
   believes (AGI-6.9; ``unix``: every peer of a Unix socket), a TOML list or the
   addresses joined by ``,`` in the variable, default ``127.0.0.1``;
 - ``allowed_hosts``, the names and addresses the server answers to beside
-  ``localhost``, the loopback addresses, the address of ``--host`` and the hosts of
-  ``[nogat] gui``, a list written the same way, default none.
+  ``localhost``, the loopback addresses and the address of ``--host``, a list written
+  the same way, default none.
 
 The command-line options of a call (there are none for these keys yet) go
 before every layer here; ``get_config`` reports what the environment and the
@@ -59,13 +62,13 @@ Examples
 
 import contextlib
 import ipaddress
+import logging
 import os
 import tomllib
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
-from urllib.parse import urlsplit
 
 import platformdirs
 
@@ -94,6 +97,7 @@ __all__ = [
     "get_config",
     "human_language",
     "limit",
+    "log_level",
     "resolve",
     "resolve_root",
     "served_hosts",
@@ -109,7 +113,13 @@ PREFIX: Final = "KARTOGRAF_"
 SHARED_PREFIX: Final = "NOGAT_"
 CONFIG_ENV: Final = "NOGAT_CONFIG"
 CONFIG_FILENAME: Final = "nogat.toml"
-SHARED_KEYS: Final[tuple[str, ...]] = ("data_dir", "cache_dir", "state_dir", "lang")
+SHARED_KEYS: Final[tuple[str, ...]] = (
+    "data_dir",
+    "cache_dir",
+    "state_dir",
+    "lang",
+    "log_level",
+)
 """Keys of ``[nogat]`` and ``NOGAT_<KEY>``: the same for every tool of the ecosystem."""
 INT_KEYS: Final[Mapping[str, int]] = {
     "port": 8065,
@@ -137,6 +147,7 @@ KEYS: Final[tuple[str, ...]] = (
     "cache_dir",
     "state_dir",
     "lang",
+    "log_level",
     "debug",
     *INT_KEYS,
     *LIST_KEYS,
@@ -157,6 +168,16 @@ CREDENTIALS: Final[Mapping[str, str]] = {
 own name is never read and stops what needs it. None stands in ``nogat.toml``."""
 LANGUAGES: Final[tuple[str, ...]] = ("pl", "en")
 DEFAULT_LANG: Final = "pl"
+LOG_LEVELS: Final[tuple[str, ...]] = ("debug", "info", "warning", "error", "critical")
+_WORDS: Final[Mapping[str, tuple[str, ...]]] = {
+    "lang": LANGUAGES,
+    "log_level": LOG_LEVELS,
+}
+"""The settings that are one of a few words, in any case."""
+_NOT_A_WORD: Final[Mapping[str, str]] = {
+    "lang": "config.lang_not_allowed",
+    "log_level": "config.log_level_not_allowed",
+}
 _FALSE_WORDS: Final = frozenset({"", "0", "false", "no", "off"})
 
 SettingSource = Literal["default", "env", "file"]
@@ -220,7 +241,7 @@ class Setting:
     ----------
     value : pathlib.Path, str, bool, int or tuple of str
         The value in force: a directory (``root``, ``data_dir``, ``cache_dir``,
-        ``state_dir``; ``~`` expanded), ``pl`` or ``en`` (``lang``), a flag
+        ``state_dir``; ``~`` expanded), a word (``lang``, ``log_level``), a flag
         (``debug``), a whole number (the port and the limits of the server) or a list
         (``trusted_proxies``, ``allowed_hosts``).
     source : {"default", "env", "file"}
@@ -236,6 +257,17 @@ class Setting:
     source: SettingSource
     name: str | None
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class NamedSetting:
+    """A ``Setting`` with its key: a row of ``config show`` (DEV-18.6)."""
+
+    key: str
+    value: Path | str | bool | int | tuple[str, ...]
+    source: SettingSource
+    name: str | None
+    error: str | None
 
 
 @dataclass(frozen=True)
@@ -269,6 +301,8 @@ class Credential:
 
     Attributes
     ----------
+    name : str
+        The variable the credential is known by (``CLMS_CREDENTIALS``).
     state : {"present", "missing"}
         Whether one of its places has it.
     files : tuple of str
@@ -280,6 +314,7 @@ class Credential:
         Whether the key file takes the place of the one the variable names.
     """
 
+    name: str
     state: Literal["present", "missing"]
     files: tuple[str, ...]
     source: str | None
@@ -352,22 +387,39 @@ class Config(Document):
     keys : Mapping of str to Setting
         Every setting (``root``, ``data_dir``, ``cache_dir``, ``lang``,
         ``debug``, ...) with its value, ``source`` and ``name``.
-    credentials : Mapping of str to Credential
-        Each credential by its name with where it comes from; the value is
-        never given.
+        The JSON has them twice: ``settings``, a list whose rows have their
+        ``key``, and ``keys``, this mapping, until 0.18.0.
+    credentials : tuple of Credential
+        Each credential with where it comes from; the value is never given.
     store : StoreInfo
         The store root with its source and size.
     """
 
     SCHEMA = "kartograf-config/1"
-    JSON_KEYS = ("tool", "version", "config_file", "keys", "credentials", "store")
+    JSON_KEYS = (
+        "tool",
+        "version",
+        "config_file",
+        "settings",
+        "keys",
+        "credentials",
+        "store",
+    )
     JSON_FILL: ClassVar[Mapping[str, object]] = {"tool": TOOL}
 
     version: str
     config_file: ConfigFileInfo
     keys: Mapping[str, Setting]
-    credentials: Mapping[str, Credential]
+    credentials: tuple[Credential, ...]
     store: StoreInfo
+
+    @property
+    def settings(self) -> tuple[NamedSetting, ...]:
+        """The settings as rows, in the order of ``keys``."""
+        return tuple(
+            NamedSetting(key, found.value, found.source, found.name, found.error)
+            for key, found in self.keys.items()
+        )
 
 
 def default_data_dir() -> Path:
@@ -528,10 +580,10 @@ def _invalid(key: str, raw: object) -> Message | None:
         if key == "trusted_proxies":
             return message("config.not_addresses")
         return message("config.not_names")
-    if key == "lang":
+    if key in _WORDS:
         value = raw.strip().lower() if isinstance(raw, str) else raw
-        if value not in LANGUAGES:
-            return message("config.lang_not_allowed", languages=", ".join(LANGUAGES))
+        if value not in _WORDS[key]:
+            return message(_NOT_A_WORD[key], allowed=", ".join(_WORDS[key]))
     elif key == "debug" and not isinstance(raw, str | bool | int):
         return message("config.debug_not_flag")
     return None
@@ -558,6 +610,8 @@ def _default(key: str) -> Path | str | bool | int | tuple[str, ...]:
             return data_dir() / TOOL
         case "lang":
             return DEFAULT_LANG
+        case "log_level":
+            return "warning"
         case _:
             return False
 
@@ -599,7 +653,7 @@ def resolve(key: str) -> Setting:
         value = _number(key, found.value)
     elif key in LIST_KEYS:
         value = _list(key, found.value)
-    elif key == "lang":
+    elif key in _WORDS:
         value = found.value.strip().lower()
     else:
         value = _flag(found.value)
@@ -651,23 +705,11 @@ def trusted_proxies() -> tuple[str, ...]:
 def served_hosts() -> tuple[str, ...]:
     """Return what ``kartograf server`` answers to beside this computer's own names.
 
-    The addresses of ``[nogat] gui`` that name a host (another may be a path of the
-    same origin) and the entries of ``allowed_hosts``, as Tuga's layer takes them.
+    The entries of ``allowed_hosts``, as Tuga's layer takes them.
     """
-    table = config_file().sections.get(APP, {}).get("gui")
-    addresses = table.values() if isinstance(table, Mapping) else ()
-    named = [a for a in addresses if isinstance(a, str) and _names_a_host(a)]
     allowed = resolve("allowed_hosts").value
     assert isinstance(allowed, tuple)  # LIST_KEYS resolve to tuples
-    return (*named, *(host for host in allowed if host))
-
-
-def _names_a_host(address: str) -> bool:
-    """Say whether an address of a page has a host (``https://gamma.example/``)."""
-    try:
-        return bool(urlsplit(address.strip()).hostname)
-    except ValueError:
-        return False
+    return tuple(host for host in allowed if host)
 
 
 @contextlib.contextmanager
@@ -739,6 +781,7 @@ def _credential(name: str) -> Credential:
     """Return where a credential of ``CREDENTIALS`` comes from (DEV-18.6)."""
     found = credential_source(name)
     return Credential(
+        name,
         "missing" if found.source is None else "present",
         found.files,
         found.source,
@@ -816,6 +859,13 @@ def debug() -> bool:
     return bool(resolve("debug").value)
 
 
+def log_level() -> tuple[int, bool]:
+    """Return the level of the log records on stderr and whether the user set it."""
+    setting = resolve("log_level")
+    level: int = getattr(logging, str(setting.value).upper())
+    return level, setting.source != "default"
+
+
 def human_language(explicit: str | None = None) -> Lang:
     """Return the language of the output for people (AGI-9.2, DEV-18.1).
 
@@ -867,7 +917,7 @@ def check_config() -> None:
                 message("config.setting_invalid", error=setting.error),
                 option=found.name if found.source == "env" else f"{found.name} {key}",
                 value=str(found.value),
-                allowed=LANGUAGES if key == "lang" else None,
+                allowed=_WORDS.get(key),
                 path=file.path if found.source == "file" else None,
             )
 
@@ -915,7 +965,7 @@ def get_config() -> Config:
     Returns
     -------
     Config
-        The document ``kartograf-config/1``: ``config_file``, ``keys``,
+        The document ``kartograf-config/1``: ``config_file``, ``settings``,
         ``credentials`` (where each comes from, never the value) and
         ``store`` (the root with its source, existence and size).
 
@@ -953,7 +1003,7 @@ def get_config() -> Config:
             file.path, file.source, file.exists, file.error, ignored
         ),
         keys=keys,
-        credentials={name: _credential(name) for name in CREDENTIALS},
+        credentials=tuple(_credential(name) for name in CREDENTIALS),
         store=StoreInfo(
             root=path,
             source=root.source,

@@ -470,7 +470,7 @@ class TestProxyHandlerEndpoints:
 class TestRunServer:
     """Test run_server and main."""
 
-    @patch("kartograf.auth.proxy.HTTPServer")
+    @patch("kartograf.auth.proxy._Server")
     def test_run_server_starts(self, mock_httpserver_cls, capsys):
         """run_server creates server and prints the port and the key of this start."""
         mock_server = Mock()

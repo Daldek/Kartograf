@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from kartograf.exceptions import InvalidSidecarError, ValidationError
+from kartograf.exceptions import InvalidSidecarError, NotFoundError, ValidationError
 from kartograf.store_documents import (
     StoreOverview,
     describe_store,
@@ -59,9 +59,19 @@ def test_describe_store_lists_segments_with_info(tmp_path):
     assert body["segments"][1]["product"] is None
 
 
-def test_describe_store_missing_root_is_oserror(tmp_path):
-    with pytest.raises(OSError):
-        describe_store(tmp_path / "brak")
+@pytest.mark.parametrize(
+    "read",
+    [describe_store, lambda root: list_store_entries(root, segment=SEGMENT, limit=1)],
+    ids=["overview", "list"],
+)
+def test_a_missing_store_is_not_found_and_not_an_empty_one(tmp_path, read):
+    root = tmp_path / "brak"
+
+    with pytest.raises(NotFoundError) as caught:
+        read(root)
+
+    assert (caught.value.reason, caught.value.option) == ("path_missing", "root")
+    assert caught.value.path == root
 
 
 def test_entries_limit_and_truncated(tmp_path):
@@ -98,9 +108,15 @@ def test_entries_require_segment_and_a_positive_limit(tmp_path):
     assert (none.value.option, bad.value.option) == ("segment", "segment")
 
 
-def test_entries_of_a_missing_store_is_oserror(tmp_path):
-    with pytest.raises(OSError):
-        list_store_entries(tmp_path / "brak", segment=SEGMENT, limit=1)
+def test_entries_name_every_missing_option(tmp_path):
+    with pytest.raises(ValidationError) as one:
+        list_store_entries(tmp_path, segment=SEGMENT, limit=None)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as both:
+        list_store_entries(tmp_path, segment=None, limit=None)  # type: ignore[arg-type]
+
+    assert (one.value.reason, one.value.option) == ("missing_option", "limit")
+    assert str(both.value) == "store list requires segment and limit"
+    assert both.value.options == ("segment", "limit")
 
 
 def test_unit_of_a_sidecar_selects_the_same_unit_again(tmp_path):
@@ -188,17 +204,24 @@ def test_entries_document_omits_raw_and_sidecar_document_keeps_it(tmp_path):
     assert json.loads(read_store_sidecar(data).to_json()) == sidecar
 
 
-def test_read_store_sidecar_missing_file_is_invalid_sidecar_error(tmp_path):
+def test_read_store_sidecar_of_a_file_that_does_not_exist_is_not_found(tmp_path):
     missing = tmp_path / "brak.asc"
 
-    with pytest.raises(InvalidSidecarError) as caught:
+    with pytest.raises(NotFoundError) as caught:
         read_store_sidecar(missing)
 
-    assert (caught.value.code, caught.value.reason) == (
-        "data_error",
-        "invalid_sidecar",
-    )
-    assert caught.value.path == missing.with_name("brak.asc.meta.json")
+    assert caught.value.details() == {
+        "reason": "path_missing",
+        "option": "data_file",
+        "path": missing.as_posix(),
+    }
+    (tmp_path / "brak.asc.meta.json").write_text("{}")  # what a deleted version leaves
+    with pytest.raises(InvalidSidecarError, match="schema"):
+        read_store_sidecar(missing)
+    (tmp_path / "brak.asc.meta.json").unlink()
+    missing.write_bytes(b"data")  # a file without its sidecar is another matter
+    with pytest.raises(InvalidSidecarError):
+        read_store_sidecar(missing)
 
 
 def test_bare_sidecar_without_schema_reads_with_schema_constant(tmp_path):

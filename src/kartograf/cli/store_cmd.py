@@ -84,7 +84,7 @@ def format_overview(overview: StoreOverview) -> str:
 
 
 def format_entries(listed: StoreEntries) -> str:
-    """Return the text of ``kartograf store entries`` from the document.
+    """Return the text of ``kartograf store list`` from the document.
 
     A header (the segment, the number of entries and whether more followed) and a line
     per entry: its kind, label, the first digits of its SHA-256 and its path; a problem
@@ -130,7 +130,7 @@ def cmd_store_overview(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_store_entries(args: argparse.Namespace) -> int:
+def cmd_store_list(args: argparse.Namespace) -> int:
     """Print the first ``--limit`` entries of a segment (``--json``: the document)."""
     listed = list_store_entries(
         store_dir(args), segment=args.segment, units=args.units, limit=args.limit
@@ -162,10 +162,14 @@ def cmd_store_init(args: argparse.Namespace) -> int:
 
 
 def cmd_store_sidecar(args: argparse.Namespace) -> int:
-    """Print the sidecar of ``--path`` (``--json``: the document)."""
-    if not args.path:
-        raise ValidationError(message("cli.path_required"), option="path")
-    document = read_store_sidecar(args.path)
+    """Print the sidecar of ``--data-file`` (``--json``: the document)."""
+    if not args.data_file:
+        raise ValidationError(
+            message("cli.data_file_required"),
+            option="data_file",
+            reason="missing_option",
+        )
+    document = read_store_sidecar(args.data_file)
     if wants_json(args):
         return emit_result(command_id(args), document)
     print(format_sidecar(document))

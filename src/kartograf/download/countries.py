@@ -10,7 +10,7 @@ from kartograf.core.bbox import BBox
 from kartograf.messages import message
 
 # The remedy of numbers that do not fit the CRS label of a bbox: another CRS
-# than ``--bbox-crs`` says (metres given as EPSG:4326) or swapped axes.
+# than ``--crs`` says (metres given as EPSG:4326) or swapped axes.
 BBOX_CRS_REMEDY = message("countries.check_bbox_crs")
 
 
@@ -80,7 +80,7 @@ def outside_country(area: BBox, code: str, *, flag: str = "--bbox") -> str | Non
 
     The text applies to the area of an explicit country (``--country pl|cz``) lying
     outside the country's envelope - mostly numbers in another CRS than
-    ``--bbox-crs`` says or swapped axes; ``None``: the area reaches it.
+    ``--crs`` says or swapped axes; ``None``: the area reaches it.
 
     ``flag``: the choice of the area (``--bbox``, ``--geometry``: the
     envelope of the file). Without this check such an area reaches the

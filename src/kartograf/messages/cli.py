@@ -3,6 +3,21 @@
 from kartograf.messages import Text
 
 MESSAGES = {
+    "clear_needs_yes": Text(
+        "cache clear deletes the metadata cache: give --yes, or --check to see what it "
+        "holds",
+        "cache clear usuwa cache metadanych: podaj --yes albo --check, żeby zobaczyć, "
+        "co w nim jest",
+    ),
+    "clear_question": Text(
+        "Delete the cache {path}? [y/N]", "Usunąć cache {path}? [t/N]"
+    ),
+    "clear_check": Text(
+        "To delete: {records} {records:plural(record|records)} of {path}",
+        "Do usunięcia: {records} {records:plural(rekord|rekordy|rekordów)} z {path}",
+    ),
+    "progress_failed": Text("failed", "błąd"),
+    "progress_no_data": Text("no data at the source", "brak danych w źródle"),
     # ``cli.commands``: the entry point.
     "no_command": Text("no command given", "nie podano komendy"),
     "plan_needs_mode": Text(
@@ -92,15 +107,15 @@ MESSAGES = {
     ),
     "no_pl_land": Text(
         "The area has no PL land (sea or outside the national border) - nothing to "
-        "download, so no download hint (sheets in the area: --details)",
+        "download, so no download hint (sheets in the area: --verbose)",
         "Obszar nie ma lądu PL (morze albo poza granicą państwa) - nie ma czego "
-        "pobierać, więc bez podpowiedzi pobrania (arkusze w obszarze: --details)",
+        "pobierać, więc bez podpowiedzi pobrania (arkusze w obszarze: --verbose)",
     ),
     "no_full_combination": Text(
         "No combination covers all land of the area with full sheets (incomplete and "
-        "missing sheets: --details)",
+        "missing sheets: --verbose)",
         "Żadna kombinacja nie pokrywa całego lądu obszaru pełnymi arkuszami (arkusze "
-        "niepełne i brakujące: --details)",
+        "niepełne i brakujące: --verbose)",
     ),
     "newest_complete_combination": Text(
         "Newest complete combination: {label}",
@@ -111,22 +126,22 @@ MESSAGES = {
         "  Pobranie (dodaj --root KATALOG): kartograf {hint}",
     ),
     "remaining_commands_pl": Text(
-        "  ... remaining commands: {rest} (all: --details or --json)",
-        "  ... pozostałe polecenia: {rest} (wszystkie: --details albo --json)",
+        "  ... remaining commands: {rest} (all: --verbose or --json)",
+        "  ... pozostałe polecenia: {rest} (wszystkie: --verbose albo --json)",
     ),
     "no_complete_cz_combination": Text(
         "No CZ combination has files for all sheets of the area (sheets without a "
-        "file: --details)",
+        "file: --verbose)",
         "Żadna kombinacja CZ nie ma plików wszystkich arkuszy obszaru (arkusze bez "
-        "pliku: --details)",
+        "pliku: --verbose)",
     ),
     "complete_cz_combinations": Text(
         "Complete CZ combinations (download: add --root DIR):",
         "Kompletne kombinacje CZ (pobranie: dodaj --root KATALOG):",
     ),
     "remaining_commands_cz": Text(
-        "    ... remaining commands: {rest} (all: --details or --json)",
-        "    ... pozostałe polecenia: {rest} (wszystkie: --details albo --json)",
+        "    ... remaining commands: {rest} (all: --verbose or --json)",
+        "    ... pozostałe polecenia: {rest} (wszystkie: --verbose albo --json)",
     ),
     # ``cli.cache_cmd``.
     "stats_header": Text("Metadata cache statistics:", "Statystyki cache metadanych:"),
@@ -240,25 +255,13 @@ MESSAGES = {
         "Magazyn: {root}  [{origin}]  {size}",
     ),
     # ``cli.download_cmd``.
-    "download_sheets_progress": Text(
-        "Downloading {total} sheets from {sheet} ({message})",
-        "Pobieranie {total} arkuszy z {sheet} ({message})",
-    ),
     "download_sheet_progress": Text(
         "Downloading {sheet} ({message})...",
         "Pobieranie {sheet} ({message})...",
     ),
-    "laz_tiles_found": Text(
-        "LAZ tiles found: {total}. Downloading, threads: {workers}...",
-        "Znaleziono kafli LAZ: {total}. Pobieranie, wątki: {workers}...",
-    ),
     "campaigns_to_download": Text(
         "  Campaigns {sheet} (to download {current} of {total}): {message}",
         "  Kampanie {sheet} (do pobrania {current} z {total}): {message}",
-    ),
-    "campaign_download_progress": Text(
-        "  Downloading {sheet} {message} ({current}/{total})...",
-        "  Pobieranie {sheet} {message} ({current}/{total})...",
     ),
     "plan_read_failed": Text(
         "could not read plan {plan_file}: {error}",
@@ -284,7 +287,6 @@ MESSAGES = {
         "już wykonane)",
     ),
     "status_current": Text("up to date", "aktualne"),
-    "tiles_progress": Text("  {current}/{total} tiles", "  {current}/{total} kafli"),
     "plan_newer": Text(
         "newer: {available} (local {local_label})",
         "nowsza: {available} (lokalna {local_label})",
@@ -335,12 +337,6 @@ MESSAGES = {
         "the store root is not empty and is no store (use a new or empty directory)",
         "korzeń magazynu nie jest pusty i nie jest magazynem (podaj nowy albo pusty "
         "katalog)",
-    ),
-    "upgrade_force_exclusive": Text(
-        "--upgrade and --force exclude each other (--upgrade fetches newer content, "
-        "--force fetches everything again)",
-        "--upgrade i --force wykluczają się (--upgrade pobiera nowszą treść, "
-        "--force pobiera wszystko od nowa)",
     ),
     "relabeled_same_as": Text(
         " (file identical to {same_as})",
@@ -469,8 +465,7 @@ MESSAGES = {
     "label_components": Text("Parts:", "Człony:"),
     "commands_and": Text("{head} and {last}", "{head} i {last}"),
     "sheet_in_commands": Text("--sheet in {commands}", "--sheet w {commands}"),
-    "label_zone": Text("  Zone: {zone}", "  Strefa: {zone}"),
-    "label_native_crs": Text("  Native CRS: {crs}", "  Natywny CRS: {crs}"),
+    "label_native_crs": Text("Native CRS: {crs}", "Natywny CRS: {crs}"),
     "hierarchy_header": Text(
         "Hierarchy (from sheet to {top_scale}):",
         "Hierarchia (od arkusza do {top_scale}):",
@@ -562,8 +557,8 @@ MESSAGES = {
         "Segment {segment}: {entries_count} entries (limit {limit}{more})",
         "Segment {segment}: {entries_count} wpisów (limit {limit}{more})",
     ),
-    "path_required": Text(
-        "--path is required (store file)",
-        "--path jest wymagane (plik magazynu)",
+    "data_file_required": Text(
+        "--data-file is required (store file)",
+        "--data-file jest wymagane (plik magazynu)",
     ),
 }

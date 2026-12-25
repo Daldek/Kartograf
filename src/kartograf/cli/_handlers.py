@@ -24,7 +24,6 @@ from kartograf.cli.catalog_cmd import (
 from kartograf.cli.collection_cmd import cmd_collection_download
 from kartograf.cli.config_cmd import cmd_config_show
 from kartograf.cli.download_cmd import cmd_download
-from kartograf.cli.gui_cmd import cmd_gui_serve
 from kartograf.cli.landcover_cmd import cmd_landcover_download
 from kartograf.cli.layers_cmd import cmd_list_layers
 from kartograf.cli.parse_cmd import cmd_find_sheets, cmd_parse
@@ -33,8 +32,8 @@ from kartograf.cli.sea_cmd import cmd_sea_download
 from kartograf.cli.soil_cmd import cmd_soil_download, cmd_soil_hsg
 from kartograf.cli.sources_cmd import cmd_list_sources
 from kartograf.cli.store_cmd import (
-    cmd_store_entries,
     cmd_store_init,
+    cmd_store_list,
     cmd_store_overview,
     cmd_store_sidecar,
 )
@@ -82,11 +81,10 @@ HANDLERS: dict[str, Handler] = {
     "script generate": cmd_script_generate,
     "store init": cmd_store_init,
     "store overview": cmd_store_overview,
-    "store entries": cmd_store_entries,
+    "store list": cmd_store_list,
     "store sidecar": cmd_store_sidecar,
     "cache stats": partial(cmd_cache, action="stats"),
     "cache clear": partial(cmd_cache, action="clear"),
     "cache path": partial(cmd_cache, action="path"),
     "config show": cmd_config_show,
-    "gui serve": cmd_gui_serve,
 }

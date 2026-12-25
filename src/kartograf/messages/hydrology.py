@@ -45,8 +45,8 @@ MESSAGES = {
     ),
     "hsg_calculation": Text("HSG calculation", "obliczenie HSG"),
     "plan_requires_upgrade": Text(
-        "The update plan requires update='upgrade'",
-        "Plan aktualizacji wymaga update='upgrade'",
+        "The update plan requires --upgrade",
+        "Plan aktualizacji wymaga --upgrade",
     ),
     "hsg_all_nodata": Text(
         "{relative_to}: HSG has no data at all - clay, sand and silt are zeros "
@@ -102,6 +102,11 @@ MESSAGES = {
     "area_outside_domain": Text(
         "a part of it lies outside the domain of its projection ({crs})",
         "jego część leży poza dziedziną odwzorowania ({crs})",
+    ),
+    "grid_crs_not_metres": Text(
+        "crs must be a projected coordinate system in metres, as pixel_m is "
+        "(got {crs})",
+        "crs musi być układem płaskim w metrach, jak pixel_m (podano {crs})",
     ),
     "pixel_m_not_positive": Text(
         "pixel_m must be positive (got {pixel_m})",

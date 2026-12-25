@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import pytest
+from pyproj import Transformer
 
 from kartograf.cli.commands import main
 from kartograf.core.sheet_parser import BBox
@@ -10,6 +11,7 @@ from kartograf.download.cutout import _prepare_pl_cutout
 from kartograf.download.data import download_data
 from kartograf.exceptions import ValidationError
 from kartograf.transform.crs import TransformUnavailableError
+from tests.support.command_lines import last_of_each
 
 
 class TestPreparePlCutout:
@@ -96,15 +98,15 @@ class TestPreparePlCutout:
     @pytest.mark.parametrize("label", ["epsg:5514", " EPSG:5514 "])
     def test_czech_crs_label_leaves_krovak_by_pinned_operation(self, label):
         """The area transform stays pinned even for noncanonical CRS labels."""
-        from kartograf.core.bbox import transform_bbox
         from kartograf.download.area import bbox_to_2180
 
         coords = (-455000.0, -1117000.0, -454000.0, -1116000.0)  # Cieszyn (PL)
         pinned = bbox_to_2180(BBox(*coords, "EPSG:5514"))
-        # sanity condition: the unpinned path gives a DIFFERENT bbox here (measured
+        # sanity condition: PROJ's own choice gives a DIFFERENT bbox here (measured
         # 1.06 m on max_y) - otherwise the test would not tell the paths apart
-        unpinned = transform_bbox(BBox(*coords, "EPSG:5514"), "EPSG:2180")
-        shift = max(abs(a - b) for a, b in zip(pinned[:4], unpinned[:4], strict=True))
+        default = Transformer.from_crs("EPSG:5514", "EPSG:2180", always_xy=True)
+        unpinned = default.transform_bounds(*coords, densify_pts=21)
+        shift = max(abs(a - b) for a, b in zip(pinned[:4], unpinned, strict=True))
         assert shift > 0.01
 
         assert bbox_to_2180(BBox(*coords, label)) == pinned
@@ -201,7 +203,14 @@ class TestPreparePlCutout:
 class TestTargetCrsValidations:
     """Spec 6.3 through main() - readable errors, code 2."""
 
-    _BBOX = ["--bbox", "530010,382010,530190,382090", "--country", "pl"]
+    _BBOX = [
+        "--bbox",
+        "530010,382010,530190,382090",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
 
     def test_pl_sheet_rejected(self, tmp_path, capsys):
         rc = main(
@@ -210,8 +219,6 @@ class TestTargetCrsValidations:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -248,28 +255,28 @@ class TestTargetCrsValidations:
 
     def test_system_2000_rejected_with_remedy(self, tmp_path, capsys):
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *self._BBOX,
-                "--sheet-system",
-                "2000",
-                "--cutout",
-                "--horizontal-crs",
-                "EPSG:2180",
-                "--root",
-                str(tmp_path),
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *self._BBOX,
+                    "--sheet-system",
+                    "2000",
+                    "--cutout",
+                    "--horizontal-crs",
+                    "EPSG:2180",
+                    "--root",
+                    str(tmp_path),
+                ]
+            )
         )
         assert rc == 2
         assert "1992" in capsys.readouterr().err

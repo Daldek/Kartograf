@@ -36,7 +36,7 @@ Kind = Literal[
     "int",
     "flag",
     "bbox",
-    "bbox_crs",
+    "crs",
     "path",
     "per_country",
     "str_list",
@@ -44,7 +44,6 @@ Kind = Literal[
     "json",
 ]
 Normalize = Literal["lower", "upper", "strip"]
-Nargs = Literal["?", "*"]
 CommandKind = Literal["data", "query", "manage"]
 Effect = Literal["network", "store_write", "cache_write", "cache_delete"]
 ConstraintType = Literal[
@@ -61,7 +60,6 @@ Family = Literal["discovery", "availability", "data", "store"]
 
 KINDS: Final[tuple[str, ...]] = get_args(Kind)
 NORMALIZERS: Final[tuple[str, ...]] = get_args(Normalize)
-NARGS: Final[tuple[str, ...]] = get_args(Nargs)
 COMMAND_KINDS: Final[tuple[str, ...]] = get_args(CommandKind)
 EFFECTS: Final[tuple[str, ...]] = get_args(Effect)
 CONSTRAINT_TYPES: Final[tuple[str, ...]] = get_args(ConstraintType)
@@ -76,7 +74,7 @@ CHECK_OPTION: Final = "check"
 # options (``run_command(..., root=)``); they are no option of the call.
 TARGET_OPTIONS: Final = ("output_dir", "root")
 # The options of a run: a plan (``check``) has none of them.
-RUN_OPTIONS: Final = ("update", "plan", "workers", "summary")
+RUN_OPTIONS: Final = ("upgrade", "force", "plan", "workers", "summary")
 # At most this many tools make the ``core`` family (AGI-5.12).
 CORE_MAX: Final = 10
 # Sheet systems a ``sheet`` parameter may accept (``SheetInfo.system``): the ids
@@ -135,9 +133,8 @@ class Param:
     ``name``, ``kind``, ``description`` and the fields from ``required`` to
     ``default`` and from ``unit`` on describe the option in every
     interface (the catalog document, the MCP tool); ``flag``, ``short``,
-    ``positional``, ``cli_default``, ``section``, ``dest``, ``metavar``,
-    ``normalize``, ``exclusive``, ``choices`` and ``nargs`` are used by the CLI
-    parser only (spec 8.3).
+    ``section``, ``dest``, ``metavar``, ``normalize``, ``exclusive`` and ``choices``
+    are used by the CLI parser only (spec 8.3).
 
     Parameters
     ----------
@@ -151,23 +148,18 @@ class Param:
         values are not listed in it: ``allowed`` and the meanings of
         ``kartograf.catalog.meanings`` say them.
     flag : str, None or AUTO
-        CLI flag; AUTO derives ``--<name with dashes>`` (none for a positional
-        parameter), ``None`` = API only.
+        CLI flag; AUTO derives ``--<name with dashes>``, ``None`` = API only.
     argument : str, None or AUTO
         Name of the argument of the library function; AUTO = ``name``,
         ``None`` = CLI only.
     short : str, optional
         Short flag (``-o``).
-    positional : bool
-        A positional CLI argument.
     required : bool
         The library rejects the call without it (needs an API argument).
     allowed : sequence of str or callable, optional
         Allowed values (a provider reads them from the registry).
     default : object
         The value the library function uses when the argument is omitted.
-    cli_default : object
-        Default of the CLI flag when it differs from the library's.
     accepts : tuple of str, optional
         ``sheet`` only: the sheet systems the command accepts.
     section : str, optional
@@ -182,10 +174,8 @@ class Param:
         Id of the mutually exclusive group of flags the flag belongs to.
     choices : bool
         ``allowed`` are also the ``choices`` of the parser.
-    nargs : {"?", "*"}, optional
-        Number of values of a positional argument.
     unit : str, optional
-        Unit of a physical value (``points/m2``).
+        Unit of a physical value (``1/m2``), a text of Nogat's units table.
     minimum, maximum : int, optional
         Bounds of an ``int`` parameter (inclusive).
     path_role : {"input", "output", "root"}, optional
@@ -205,11 +195,9 @@ class Param:
     flag: str | _Auto | None = AUTO
     argument: str | _Auto | None = AUTO
     short: str | None = None
-    positional: bool = False
     required: bool = False
     allowed: Values | None = None
     default: object = None
-    cli_default: object = None
     accepts: tuple[str, ...] | None = None
     section: str | None = None
     dest: str | None = None
@@ -217,7 +205,6 @@ class Param:
     normalize: Normalize | None = None
     exclusive: str | None = None
     choices: bool = False
-    nargs: Nargs | None = None
     unit: str | None = None
     minimum: int | None = None
     maximum: int | None = None
@@ -236,8 +223,6 @@ class Param:
             raise ValueError(f"Param {name}: flag {self.flag!r} is not a long flag")
         if self.short is not None and not _SHORT.fullmatch(self.short):
             raise ValueError(f"Param {name}: short {self.short!r} is not a short flag")
-        if self.positional and isinstance(self.flag, str):
-            raise ValueError(f"Param {name}: a positional parameter has no flag")
         flagged = self.cli_flag is not None
         if self.short is not None and not flagged:
             raise ValueError(f"Param {name}: short without a flag")
@@ -245,8 +230,6 @@ class Param:
             raise ValueError(f"Param {name}: dest without a flag")
         if self.exclusive is not None and not flagged:
             raise ValueError(f"Param {name}: exclusive without a flag")
-        if self.nargs is not None and (not self.positional or self.nargs not in NARGS):
-            raise ValueError(f"Param {name}: nargs only for a positional parameter")
         if self.normalize is not None and self.normalize not in NORMALIZERS:
             raise ValueError(f"Param {name}: unknown normalize {self.normalize!r}")
         if isinstance(self.allowed, str):
@@ -277,12 +260,7 @@ class Param:
 
     @property
     def cli_flag(self) -> str | None:
-        """Return the CLI flag (``--vertical-crs``).
-
-        ``None`` for an API-only or a positional parameter.
-        """
-        if self.positional:
-            return None
+        """The CLI flag (``--vertical-crs``); ``None`` for an API-only parameter."""
         if isinstance(self.flag, _Auto):
             return "--" + self.name.replace("_", "-")
         return self.flag
@@ -337,7 +315,7 @@ class Example:
     """An example call.
 
     ``options`` are the options of the call in their JSON form (``bbox``
-    as 4 numbers with ``bbox_crs``, a per-country value as a text or ``{"pl": ..., "cz":
+    as 4 numbers with ``crs``, a per-country value as a text or ``{"pl": ..., "cz":
     ...}``), ``run`` the other flags shown in the command line (the store directory is
     added by the catalog). ``title`` says what the call does; ``result`` is the excerpt
     of the result document this call gives, when it differs from the excerpt of the
@@ -484,11 +462,23 @@ class Command:
         return self.check_function is not None
 
     @property
+    def run_options(self) -> tuple[str, ...]:
+        """Return the names of the options of a run the command has (``RUN_OPTIONS``).
+
+        ``force`` is one only beside ``upgrade``; of a command that reads it is an
+        option of the call (ask the source again).
+        """
+        names = {param.name for param in self.params}
+        if "upgrade" not in names:
+            names.discard("force")
+        return tuple(name for name in RUN_OPTIONS if name in names)
+
+    @property
     def call_options(self) -> tuple[Param, ...]:
         """Return the parameters a call gives as its options (AGI-2.1).
 
         The arguments of the library function that are neither a write target
-        (``TARGET_OPTIONS``), nor an option of a run (``RUN_OPTIONS``), nor the constant
+        (``TARGET_OPTIONS``), nor an option of a run (``run_options``), nor the constant
         of the command (``fixed``); in the order of the declaration.
         """
         return tuple(
@@ -496,7 +486,7 @@ class Command:
             for param in self.params
             if param.api_argument is not None
             and param.fixed is None
-            and param.name not in (*TARGET_OPTIONS, *RUN_OPTIONS)
+            and param.name not in (*TARGET_OPTIONS, *self.run_options)
         )
 
 

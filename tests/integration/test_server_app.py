@@ -4,7 +4,7 @@ A ``TestClient`` of ``create_app`` with its files in ``tmp_path``: what the serv
 refuses (a run, a path, a local command), its problem documents in the language of
 ``Accept-Language``, the options of a query and of a body, the detached plan of a data
 command (``check_command`` replaced by a fake that returns a real plan), the limits
-per client and the daily totals, the uptime path ``/health`` (Nogat AGI-6.11), the
+per client, the uptime path ``/health`` (Nogat AGI-6.11), the
 kit's API page at ``/api/v1/docs/`` (Nogat AGI-6.12), ``script generate``, a failure
 of the server and the access log. No request leaves the machine.
 """
@@ -95,7 +95,7 @@ GEOMETRY_LINE = (
 )
 BBOX_QUERY = {
     "bbox": "565000,242000,566000,243000",
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "scale": "1:10000",
     "sheet_system": "1992",
 }
@@ -185,7 +185,6 @@ def settings(tmp_path) -> ServerSettings:
         hosts=("testserver",),
         cache_path=tmp_path / "cache" / "metadata.db",
         log_dir=tmp_path / "logs",
-        stats_path=tmp_path / "data" / "stats.jsonl",
     )
 
 
@@ -265,7 +264,12 @@ def test_data_command_without_check_is_forbidden_writes_disabled(
 
 @pytest.mark.parametrize(
     ("name", "value"),
-    [("update", "newer"), ("workers", 4), ("plan", {"schema": "kartograf-plan/1"})],
+    [
+        ("upgrade", True),
+        ("force", True),
+        ("workers", 4),
+        ("plan", {"schema": "kartograf-plan/1"}),
+    ],
 )
 def test_data_command_with_a_run_option_is_forbidden_writes_disabled(
     client, fake_check, name, value
@@ -505,7 +509,7 @@ def test_validation_error_points_into_the_query(client):
     assert response.status_code == 400
     errors = response.json()["errors"]
     assert [(e["pointer"], e["type"]) for e in errors] == [
-        ("/query/sheet", "invalid_input")
+        ("/query/sheet", "missing_option")
     ]
 
 
@@ -530,6 +534,28 @@ def test_query_bbox_joined_by_commas_is_four_numbers(client):
     result = response.json()["result"]
     assert result["request"]["bbox"] == [565000.0, 242000.0, 566000.0, 243000.0]
     assert result["count"] > 0
+
+
+def test_an_old_option_of_a_query_works_and_warns(client):
+    query = {**BBOX_QUERY, "bbox_crs": BBOX_QUERY["crs"]}
+    del query["crs"]
+
+    new = client.get("/api/v1/sheet/find", params=BBOX_QUERY).json()
+    old = client.get("/api/v1/sheet/find", params=query).json()
+
+    (notice,) = old["notices"]
+    assert notice["code"] == "deprecated" and new["notices"] == []
+    assert "bbox_crs is now crs;" in notice["message"]
+    assert old["result"] == new["result"]
+
+
+def test_a_line_that_asks_for_the_version_is_a_validation_error(client):
+    """It was a bare 500: the parser ended the process, as in a terminal."""
+    line = {"line": "elevation download --version"}
+    response = client.get("/api/v1/commands/parse", params=line)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "validation_error"
 
 
 def test_query_name_given_twice_is_validation_error(client):
@@ -793,16 +819,14 @@ def test_health_answers_get_and_head_ok_never_stored(settings, prefix):
     assert head.content == b""
 
 
-def test_health_is_neither_limited_nor_counted(open_server):
+def test_health_is_not_limited(open_server):
     client = open_server({"request_limit": 1})
 
     answers = [client.get("/health") for _ in range(50)]
     answers += [client.head("/health") for _ in range(50)]
-    totals = _state(client).stats.snapshot()  # type: ignore[union-attr]
     admitted = client.get("/api/v1/server")
 
     assert {answer.status_code for answer in answers} == {200}
-    assert totals["visitors"] == 0
     assert admitted.status_code == 200
 
 
@@ -882,31 +906,6 @@ def test_api_page_file_is_revalidated_by_its_etag(client):
     assert kept.headers["etag"] == first.headers["etag"]
     assert kept.headers["cache-control"] == "no-cache"
     assert (changed.status_code, changed.content) == (200, first.content)
-
-
-# --- the daily totals ------------------------------------------------------------
-
-
-def test_stats_count_visitors_and_analyses(client, fake_check, released):
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "Firefox/130.0"})
-    client.get("/api/v1/openapi.json", headers={"User-Agent": "curl/8.5.0"})
-    client.post(CHECK, json=OPTIONS)
-    client.post(SCRIPT, json={"shell": "bash", "command": LINE})
-    client.post(DOWNLOAD, json=OPTIONS)  # refused: no analysis
-    client.get("/api/v1/sheet/parse", params={"sheet": SHEET})  # no analysis
-
-    snapshot = _state(client).stats.snapshot()  # type: ignore[union-attr]
-
-    assert (snapshot["visitors"], snapshot["analyses_run"]) == (3, 2)
-
-
-def test_stats_are_written_at_shutdown(settings, fake_check):
-    with TestClient(create_app(settings), client=(PROXY, 50000)) as client:
-        client.post(CHECK, json=OPTIONS)
-
-    line = json.loads(settings.stats_path.read_text(encoding="utf-8"))
-    assert (line["visitors"], line["analyses_run"]) == (1, 1)
 
 
 # --- script generate ---------------------------------------------------------------
@@ -1020,7 +1019,7 @@ SEARCH = "/api/v1/sheet/find"
 )
 def test_sheet_search_ends_past_search_max_sheets(open_server, scale, system, side):
     client = open_server({"search_max_sheets": 60})
-    area = {"bbox_crs": "EPSG:2180", "scale": scale, "sheet_system": system}
+    area = {"crs": "EPSG:2180", "scale": scale, "sheet_system": system}
 
     large = client.get(
         SEARCH,
@@ -1057,7 +1056,7 @@ def test_the_whole_poland_at_1_25000_is_within_the_default_bound(client):
         SEARCH,
         params={
             "bbox": "171000,133000,862000,775000",
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "scale": "1:25000",
             "sheet_system": "1992",
         },
@@ -1080,7 +1079,7 @@ def test_a_plan_of_too_many_sheets_is_refused_before_a_request(
             "product": "orto",
             "country": "pl",
             "bbox": [600000, 460000, 640000, 500000],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "sheet_system": "1992",
         },
     )
@@ -1144,6 +1143,53 @@ def test_availability_does_not_ask_the_source_again_for_a_client(client, asked):
     details = forced.json()["details"]
     assert (details["reason"], details["option"]) == ("force_option", "force")
     assert len(asked) == 1
+
+
+COUNTRY = {"product": "bdot10k", "whole_country": True}
+
+
+@pytest.mark.parametrize(
+    ("url", "body"),
+    [
+        pytest.param("/api/v1/landcover/download?check=true", COUNTRY, id="plan"),
+        pytest.param(
+            SCRIPT,
+            {
+                "shell": "bash",
+                "command": "landcover download --product bdot10k --whole-country"
+                " --format SHP -o ./out",
+                "direct": True,
+            },
+            id="direct_script",
+        ),
+    ],
+)
+def test_only_a_public_server_refuses_the_plan_of_every_package_of_a_country(
+    client, fake_check, url, body
+):
+    own = client.post(url, json=body)
+    _state(client).public = True
+    public = client.post(url, json=body)
+
+    assert own.status_code == 200 and len(fake_check.calls) == 1
+    problem = public.json()
+    assert (public.status_code, problem["code"]) == (403, "forbidden")
+    assert problem["details"]["reason"] == "whole_country_plan"
+    assert "own machine" in problem["hint"]
+
+
+def test_a_public_server_plans_an_area_and_a_national_file(client, fake_check):
+    _state(client).public = True
+    url = "/api/v1/landcover/download?check=true"
+    area = {"product": "bdot10k", "teryt": "1465"}
+    national = {
+        "product": "zabaged",
+        "whole_country": True,
+        "horizontal_crs": "EPSG:5514",
+    }
+
+    assert client.post(url, json=area).status_code == 200
+    assert client.post(url, json=national).status_code == 200
 
 
 @pytest.mark.parametrize("turns", [2, 3])

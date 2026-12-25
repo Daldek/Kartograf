@@ -9,9 +9,9 @@ MESSAGES = {
         "auto (części PL i CZ wg prostokątnych obwiedni krajów w jednym raporcie)",
     ),
     "cz_no_years": Text(
-        "CZ (CUZK) does not publish survey years - --year/--min-year/--max-year apply "
+        "CZ (CUZK) does not publish survey years - --year/--years apply "
         "only to PL (the CZ report gives the file publication date)",
-        "CZ (CUZK) nie publikuje lat nalotu - --year/--min-year/--max-year dotyczą "
+        "CZ (CUZK) nie publikuje lat nalotu - --year/--years dotyczą "
         "tylko PL (raport CZ podaje datę publikacji plików)",
     ),
     "no_land": Text(

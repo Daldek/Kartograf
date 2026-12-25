@@ -49,7 +49,7 @@ _PARAMS = (
     Param(
         "country",
         "str",
-        "Kraj zrodla",
+        "Kraj źródła",
         allowed=("pl", "cz", "auto"),
         choices=True,
         normalize="lower",
@@ -58,34 +58,33 @@ _PARAMS = (
     Param(
         "sheet",
         "str",
-        "Godlo arkusza",
-        metavar="GODLO",
+        "Godło arkusza",
+        metavar="GODŁO",
         normalize="strip",
         section=SELECTION_TITLE,
     ),
     Param(
         "bbox",
         "bbox",
-        "Prostokat",
+        "Prostokąt",
         metavar="BBOX",
         section=SELECTION_TITLE,
     ),
     Param(
-        "bbox_crs",
-        "bbox_crs",
-        "Uklad --bbox (domyslnie EPSG:2180)",
+        "crs",
+        "crs",
+        "Układ --bbox",
         allowed=("EPSG:2180", "EPSG:4326", "EPSG:5514"),
         choices=True,
         normalize="upper",
-        cli_default="EPSG:2180",
         section=SELECTION_TITLE,
     ),
     Param(
         "resolution",
         "per_country",
-        "Rozdzielczosc 100% siatki",
+        "Rozdzielczość 100% siatki",
         short="-r",
-        metavar="ROZDZIELCZOSC",
+        metavar="ROZDZIELCZOŚĆ",
         section="Parametry produktu",
     ),
     Param(
@@ -122,7 +121,7 @@ _PARAMS = (
     Param(
         "check",
         "flag",
-        "Sprawdz",
+        "Sprawdź",
         argument=None,
         exclusive="update",
         section=OUTPUT_TITLE,
@@ -131,7 +130,6 @@ _PARAMS = (
         "upgrade",
         "flag",
         "Pobierz nowsze",
-        argument=None,
         exclusive="update",
         section=OUTPUT_TITLE,
     ),
@@ -139,16 +137,8 @@ _PARAMS = (
         "force",
         "flag",
         "Pobierz ponownie",
-        argument=None,
         exclusive="update",
         section=OUTPUT_TITLE,
-    ),
-    Param(
-        "update",
-        "str",
-        "Tryb",
-        flag=None,
-        allowed=("upgrade", "force"),
     ),
     Param(
         "plan",
@@ -160,7 +150,7 @@ _PARAMS = (
     Param(
         "workers",
         "int",
-        "Liczba pobran",
+        "Liczba pobrań",
         short="-w",
         metavar="N",
         default=4,
@@ -196,26 +186,25 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
             kind="query",
             function="list_sources",
             result_schema="kartograf-sources/1",
-            description="Wypisz zrodla",
+            description="Wypisz źródła",
         ),
         _data(
             "sheet parse",
             Param(
                 "sheet",
                 "str",
-                "Godlo",
-                metavar="GODLO",
-                positional=True,
+                "Godło",
+                metavar="GODŁO",
             ),
             Param(
                 "hierarchy",
                 "flag",
-                "Pokaz hierarchie",
+                "Pokaż hierarchię",
             ),
             kind="query",
             function="describe_sheet",
             result_schema="kartograf-sheet/1",
-            description="Rozpoznaj godlo",
+            description="Rozpoznaj godło",
         ),
         _data(
             "cache stats",
@@ -225,14 +214,12 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
             description="Statystyki",
         ),
         _data(
-            "store entries",
+            "store list",
             Param(
                 "paths",
                 "str_list",
-                "Sciezki",
+                "Ścieżki",
                 metavar="SCIEZKA",
-                positional=True,
-                nargs="*",
             ),
             kind="query",
             function="list_store_entries",
@@ -246,8 +233,6 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
                 "str",
                 "Grupa",
                 metavar="GRUPA",
-                positional=True,
-                nargs="?",
             ),
             kind="query",
             function="list_commands",
@@ -258,8 +243,8 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
     groups = (
         Group(
             "elevation",
-            "Wysokosci",
-            "Dane wysokosciowe",
+            "Wysokości",
+            "Dane wysokościowe",
         ),
         Group(
             "store",
@@ -268,8 +253,8 @@ def _declarations() -> tuple[tuple[Command, ...], tuple[Group, ...]]:
         ),
         Group(
             "sheet",
-            "Godla",
-            "Godla arkuszy",
+            "Godła",
+            "Godła arkuszy",
         ),
         Group(
             "cache",
@@ -328,13 +313,12 @@ def test_actions_follow_params():
     assert layers.type.__name__ == "layer_codes"  # type: ignore[union-attr]
     assert _action(leaf, "year").type is int
     cutout = _action(leaf, "cutout")
-    assert isinstance(cutout, argparse._StoreTrueAction)
+    assert cutout.option_strings == ["--cutout", "--no-cutout"]
     assert (cutout.default, cutout.nargs) == (False, 0)
     # a flag only of the API has no action; a bbox is read as text
-    assert not [a for a in leaf._actions if a.dest == "update"]
     assert _action(leaf, "bbox").type is None
-    crs = _action(leaf, "bbox_crs")
-    assert crs.default == "EPSG:2180"  # the default of the flag, not of the API
+    crs = _action(leaf, "crs")
+    assert crs.default is None
     assert list(crs.choices or ()) == ["EPSG:2180", "EPSG:4326", "EPSG:5514"]
 
 
@@ -351,21 +335,8 @@ def test_flags_are_never_required():
     assert parsed.product is None
     assert parsed.output is None
     assert parsed.workers == 4
-    assert parsed.bbox_crs == "EPSG:2180"
+    assert parsed.crs is None
     assert (parsed.cutout, parsed.quiet) == (False, False)
-
-
-def test_positional_arguments_and_their_counts():
-    parser = _parser()
-
-    parse = parser.parse_args(["sheet", "parse", "N-34-130-D", "--hierarchy"])
-    entries = parser.parse_args(["store", "entries", "a", "b"])
-    nothing = parser.parse_args(["store", "entries"])
-    catalog = parser.parse_args(["commands", "list"])
-
-    assert (parse.sheet, parse.hierarchy) == ("N-34-130-D", True)
-    assert (entries.paths, nothing.paths) == (["a", "b"], [])
-    assert catalog.group is None
 
 
 def test_normalize_lower_upper_strip():
@@ -375,14 +346,14 @@ def test_normalize_lower_upper_strip():
             "download",
             "--country",
             "PL",
-            "--bbox-crs",
+            "--crs",
             "epsg:5514",
             "--sheet",
             "  N-34-130-D ",
         ]
     )
 
-    assert (parsed.country, parsed.bbox_crs, parsed.sheet) == (
+    assert (parsed.country, parsed.crs, parsed.sheet) == (
         "pl",
         "EPSG:5514",
         "N-34-130-D",
@@ -399,7 +370,7 @@ def test_exclusive_group(capsys, monkeypatch):
 
     assert (parsed.upgrade, parsed.check, parsed.force) == (True, False, False)
     assert exit_info.value.code == 2
-    assert "not allowed with argument" in capsys.readouterr().err
+    assert "--upgrade i --check wykluczają się" in capsys.readouterr().err
     usage = _leaf(parser, "elevation", "download").format_usage()
     assert "[--check | --upgrade | --force]" in usage
 
@@ -414,7 +385,7 @@ def test_sections_and_epilog_in_help():
     ]
     positions = [help_text.index(f"\n{title}:\n") for title in titles]
     assert positions == sorted(positions)
-    assert "\nPrzyklady:\n" in help_text
+    assert "\nPrzykłady:\n" in help_text
     assert help_text.rstrip().endswith(
         "  kartograf elevation download --product nmpt --layers A,B -o ./data"
     )
@@ -423,32 +394,31 @@ def test_sections_and_epilog_in_help():
         "--year 2020 -o ./data\n"
     ) in help_text
     assert "Fetch the data into the versioned store" in help_text
-    # a command without examples has no epilog
-    assert (
-        "Przyklady" not in _leaf(_parser(), "elevation", "list-sources").format_help()
-    )
+    # a command without examples shows its plain call
+    listing = _leaf(_parser(), "elevation", "list-sources").format_help()
+    assert listing.endswith("Przykłady:\n  kartograf elevation list-sources\n")
 
 
 def test_percent_signs_of_a_description_are_escaped():
     leaf = _leaf(_parser(), "elevation", "download")
 
-    assert "Rozdzielczosc 100% siatki" in leaf.format_help()
+    assert "Rozdzielczość 100% siatki" in leaf.format_help()
 
 
 def test_usage_error_mode():
     parser = _parser(usage_errors=True)
-    for argv, text in (
-        (["elevation", "download", "--nope"], "--nope"),
-        (["sheet", "parse"], "required: GODLO"),
-        (["elevation", "download", "--product", "dem"], "invalid choice"),
-        (["elevation", "download", "--workers", "x"], "invalid int value"),
-        (["elevation", "download", "--check", "--upgrade"], "not allowed"),
-        (["nope"], "invalid choice"),
+    for argv, text, reason in (
+        (["elevation", "download", "--nope"], "--nope", "unknown_option"),
+        (["elevation", "download", "--product", "dem"], "'dem'", "not_allowed"),
+        (["elevation", "download", "--product"], "--product", "usage"),
+        (["elevation", "download", "--workers", "x"], "'x'", "wrong_type"),
+        (["elevation", "download", "--check", "--upgrade"], "--c", "exclusive_options"),
+        (["nope"], "'nope'", "unknown_command"),
     ):
         with pytest.raises(UsageError) as error:
             parse_command_line(parser, argv)
         assert text in str(error.value)
-        assert (error.value.code, error.value.reason) == ("validation_error", "usage")
+        assert (error.value.code, error.value.reason) == ("validation_error", reason)
         assert isinstance(error.value, ValidationError)
 
 
@@ -460,15 +430,15 @@ def test_default_mode_prints_usage_and_exits_with_2(capsys):
 
     assert exit_info.value.code == 2
     error = capsys.readouterr().err
-    assert error.startswith("usage: kartograf elevation download")
-    assert "invalid choice: 'dem'" in error
+    assert error.startswith("użycie: kartograf elevation download")
+    assert "--product: wartość 'dem' jest niedozwolona" in error
 
 
 def test_usage_error_mode_reaches_every_command_parser():
     parser = _parser(usage_errors=True)
 
     for words in (
-        ("store", "entries"),
+        ("store", "list"),
         ("cache", "stats"),
         ("elevation", "list-sources"),
     ):
@@ -490,7 +460,7 @@ def test_a_sheet_given_twice_is_a_usage_error_naming_its_parameter(given_only, f
     with pytest.raises(UsageError) as error:
         parse_command_line(parser, ["elevation", "download", *flags])
 
-    assert (error.value.reason, error.value.option) == ("usage", "sheet")
+    assert (error.value.reason, error.value.option) == ("repeated_option", "sheet")
     assert error.value.command == "elevation download"
     assert error.value.hint is not None and "--sheet" in error.value.hint
 
@@ -512,11 +482,11 @@ def test_default_mode_refuses_a_flag_given_twice_with_its_usage_and_exit_2(capsy
 
     assert exit_info.value.code == 2
     error = capsys.readouterr().err
-    assert error.startswith("usage: kartograf elevation download")
+    assert error.startswith("użycie: kartograf elevation download")
     document = error_document(error)
     assert (document["code"], document["details"]) == (
         "validation_error",
-        {"reason": "usage", "option": "sheet"},
+        {"reason": "repeated_option", "option": "sheet", "flag": "--sheet"},
     )
 
 
@@ -530,7 +500,7 @@ def test_negative_bbox_values_are_joined():
             "download",
             "--bbox",
             "-447000,-1100000,-437000.5,-1090000",
-            "--bbox-crs",
+            "--crs",
             "EPSG:5514",
         ],
     )
@@ -551,7 +521,7 @@ def test_leaf_parsers_carry_command_id_and_groups_carry_group_parser():
     parser = _parser()
 
     leaf = parser.parse_args(["elevation", "download"])
-    root_leaf = parser.parse_args(["sheet", "parse", "N-34"])
+    root_leaf = parser.parse_args(["sheet", "parse", "--sheet", "N-34"])
     group = parser.parse_args(["elevation"])
 
     assert leaf._command_id == "elevation download"
@@ -633,7 +603,7 @@ def test_removed_commands_name_their_replacement():
         ["elevation", "download", "--nope"],
         ["elevation", "download", "--teryt", "12"],
         ["elevation", "download", "extra"],
-        ["store", "entries", "--nope=1"],
+        ["store", "list", "--nope=1"],
     ],
 )
 def test_unknown_argument_text_names_the_commands_that_have_it(argv, capsys):
@@ -652,16 +622,16 @@ def test_unknown_flag_owners_are_listed():
     parser = _parser(usage_errors=True)
 
     with pytest.raises(UsageError) as error:
-        parse_command_line(parser, ["store", "entries", "--hierarchy"])
+        parse_command_line(parser, ["store", "list", "--hierarchy"])
 
     text = error.value.args[0]
     assert text == (
         "unknown option --hierarchy (these have it: sheet parse). "
-        "Options: kartograf store entries --help"
+        "Options: kartograf store list --help"
     )
     assert text.localized("pl") == (
         "nieznana opcja --hierarchy (mają ją: sheet parse). "
-        "Opcje: kartograf store entries --help"
+        "Opcje: kartograf store list --help"
     )
 
 
@@ -711,12 +681,12 @@ def _options_of(command: Command, parsed: argparse.Namespace) -> dict:
             continue
         if param.kind == "bbox":
             options["bbox"] = [float(v) for v in value.split(",")]
-            options["bbox_crs"] = parsed.bbox_crs
+            options["crs"] = parsed.crs
         elif param.kind == "per_country":
             options[param.name] = parse_per_country(value, param.cli_flag or "")
         elif param.kind == "str_list":
             options[param.name] = list(value)
-        elif param.kind != "bbox_crs":
+        elif param.kind != "crs":
             options[param.name] = value
     return options
 

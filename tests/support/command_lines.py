@@ -36,3 +36,19 @@ def check_command_line(line: str) -> None:
             call.options,
             root=None if root is None else str(root),
         )
+
+
+def last_of_each(argv: list[str]) -> list[str]:
+    """Drop a ``--flag value`` that a later one of the same flag replaces.
+
+    A test changes a flag of a shared line this way: the CLI refuses a flag of one
+    value given twice (AGI-3.12).
+    """
+    kept: list[str] = []
+    for index, word in enumerate(argv):
+        flag = word if word.startswith("--") else argv[index - 1] if index else ""
+        takes = flag != word or (index + 1 < len(argv) and argv[index + 1][:2] != "--")
+        if flag.startswith("--") and takes and flag in argv[index + (flag == word) :]:
+            continue
+        kept.append(word)
+    return kept

@@ -169,7 +169,8 @@ class ValidationError(KartografError):
         Allowed values of ``option``.
     reason : str
         ``invalid_input`` unless the raising code names another one for the
-        instance (``exclusive_options``, ``store_only_option``; ADR-054).
+        instance (``exclusive_options``, ``store_only_option``; ADR-054);
+        ``not_allowed`` for an ``option`` with its ``allowed`` values.
 
     Examples
     --------
@@ -193,6 +194,9 @@ class ValidationError(KartografError):
         hint: str | None = None,
         reason: str | None = None,
     ) -> None:
+        if reason is None and option is not None and allowed is not None:
+            # a class with a reason of its own keeps it
+            reason = "not_allowed" if self.reason == "invalid_input" else None
         super().__init__(message, hint=hint, reason=reason)
         self.option = option
         self.options = _names(options, "options")
@@ -202,8 +206,10 @@ class ValidationError(KartografError):
 class UsageError(ValidationError):
     """Wrong use of a command.
 
-    An unknown command or flag, a missing positional argument, a value outside the
-    allowed choices.
+    An unknown command or flag, a flag given twice, a value outside the allowed
+    choices: ``reason`` says which (``unknown_command``, ``unknown_option``,
+    ``repeated_option``, ``wrong_type``, ``out_of_range``, ``not_allowed``,
+    ``exclusive_options``, else ``usage``).
 
     Raised by the parser of the command catalog (``parse_command``, the CLI in
     the ``--json`` mode). A subclass of ``ValidationError``: wrong use is
@@ -215,10 +221,13 @@ class UsageError(ValidationError):
         Catalog id of the command whose line was wrong (``elevation download``),
         when the line named one that the parser knows: ``error_report`` takes
         the example of the hint from it.
+    flag : str, optional
+        The flag as it is typed (``--vertical-crs``).
     """
 
     code = "validation_error"
     reason = "usage"
+    DETAIL_FIELDS = (*ValidationError.DETAIL_FIELDS, "flag")
     DEFAULT_HINT = message("errors.usage_default_hint")
 
     def __init__(
@@ -230,11 +239,19 @@ class UsageError(ValidationError):
         options: Sequence[str] | None = None,
         allowed: Sequence[str] | None = None,
         hint: str | None = None,
+        flag: str | None = None,
+        reason: str | None = None,
     ) -> None:
         super().__init__(
-            message, option=option, options=options, allowed=allowed, hint=hint
+            message,
+            option=option,
+            options=options,
+            allowed=allowed,
+            hint=hint,
+            reason=reason,
         )
         self.command = command
+        self.flag = flag
 
 
 class ParseError(ValidationError):
@@ -390,7 +407,8 @@ class YearRangeError(DownloadError):
     ----------
     sheets : dict[str, tuple[int, ...]]
         Sheet code (LAZ: tile sheet code) -> every year the source has for it
-        (ascending); only the conflicting sheets.
+        (ascending); only the conflicting sheets. Empty when the whole LAZ service
+        has no such year: the message lists the years it has.
     min_year, max_year : int or None
         The requested range (closed; ``None`` = open side).
     hints : tuple[str, ...]
@@ -649,14 +667,19 @@ class UnsupportedError(KartografError):
 
     The request is well formed, but this combination is outside what Kartograf
     supports; ``reason`` says which (``details.reason``): ``script generate`` cannot pin
-    a development version in a script that installs Kartograf
-    (``development_version``), or no file of the plan has a URL a direct script can
-    download (``no_direct_files``; ADR-063 decision 5).
+    a development version whose commit is not known (``development_version``), no file
+    of the plan has a URL a direct script can download (``no_direct_files``; ADR-063
+    decision 5), or the product of ``whole_country`` is not offered for a whole country
+    (``no_whole_country``;
+    ADR-071).
 
     Attributes
     ----------
     option : str, optional
-        The argument of the call that asked for it (``direct``).
+        The argument of the call that asked for it (``direct``, ``whole_country``).
+    options : tuple[str, ...], optional
+        The arguments that select what is supported instead (``no_whole_country``: the
+        areas and units the product takes).
     version : str, optional
         The version that cannot be pinned (``development_version``).
     files : tuple, optional
@@ -673,7 +696,7 @@ class UnsupportedError(KartografError):
     """
 
     code = "unsupported"
-    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "version", "files")
+    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "options", "version", "files")
 
     def __init__(
         self,
@@ -681,12 +704,14 @@ class UnsupportedError(KartografError):
         *,
         reason: str,
         option: str | None = None,
+        options: Sequence[str] | None = None,
         version: str | None = None,
         files: Sequence[object] = (),
         hint: str | None = None,
     ) -> None:
         super().__init__(message, hint=hint, reason=reason)
         self.option = option
+        self.options = _names(options, "options")
         self.version = version
         self.files = tuple(files)
 
@@ -701,7 +726,8 @@ class ForbiddenError(KartografError):
     read (ADR-063 decision 7): the run of a data command (``writes_disabled``, or
     ``public_read_only`` on a server with a file of its clients' keys), an option with
     a ``path_role`` (``path_option``), a command the server does not serve
-    (``not_served``) or an option that asks a source again (``force_option``). The
+    (``not_served``), an option that asks a source again (``force_option``) or, on a
+    public server, the plan of every package of a country (``whole_country_plan``). The
     library functions never raise it.
 
     Attributes
@@ -746,15 +772,19 @@ class NotFoundError(KartografError):
     """
     What a request names does not exist (ERR registry ``not_found``).
 
-    Raised by ``kartograf server`` for a route it does not have (``unknown_route``:
-    ``details.route`` is the path asked for). The library functions never raise it.
+    A file given to a call, or the store it reads (``path_missing``: a geometry, a plan)
+    or, of ``kartograf server``, a route (``unknown_route``).
 
     Attributes
     ----------
     reason : str
-        ``unknown_route`` (``details.reason``).
+        ``path_missing`` or ``unknown_route`` (``details.reason``).
     route : str, optional
         The path of the request, without its query.
+    path : pathlib.Path, optional
+        The file that does not exist.
+    option : str, optional
+        The API argument that named the file (``geometry``).
 
     Examples
     --------
@@ -765,7 +795,7 @@ class NotFoundError(KartografError):
     """
 
     code = "not_found"
-    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("route",)
+    DETAIL_FIELDS: ClassVar[tuple[str, ...]] = ("option", "path", "route")
 
     def __init__(
         self,
@@ -773,10 +803,24 @@ class NotFoundError(KartografError):
         *,
         reason: str,
         route: str | None = None,
+        path: Path | None = None,
+        option: str | None = None,
         hint: str | None = None,
     ) -> None:
         super().__init__(message, hint=hint, reason=reason)
         self.route = route
+        self.path = path
+        self.option = option
+
+
+def missing_file(path: Path, option: str | None = None) -> NotFoundError:
+    """Return the error of a file given to a call that does not exist."""
+    return NotFoundError(
+        message("errors.path_missing", path=path),
+        reason="path_missing",
+        path=path,
+        option=option,
+    )
 
 
 class MethodNotAllowedError(KartografError):

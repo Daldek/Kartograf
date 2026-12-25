@@ -28,11 +28,11 @@ def _content(products: Products) -> tuple[Param, ...]:
         # the releases of CAMELS-PL the registry reads (ADR-062): the library names a
         # refused or unknown one and why, so the CLI offers no ``choices``
         Param(
-            "version",
+            "release",
             "str",
-            message("catalog_hydro.version_description"),
-            metavar=message("catalog.metavar_version"),
-            allowed=lambda: choice_values(products(), "version"),
+            message("catalog_hydro.release_description"),
+            metavar=message("catalog.metavar_release"),
+            allowed=lambda: choice_values(products(), "release"),
         ),
     )
 
@@ -48,7 +48,7 @@ COMMANDS = collection_commands(
                 "product": "network",
                 "country": "cz",
                 "bbox": [-470000, -1130000, -440000, -1100000],
-                "bbox_crs": "EPSG:5514",
+                "crs": "EPSG:5514",
             },
             title=message("catalog_hydro.example_water_network_rectangle_s_jtsk"),
         ),
@@ -61,7 +61,7 @@ COMMANDS = collection_commands(
                 "product": "pgw",
                 "country": "pl",
                 "bbox": [380000, 540000, 390000, 550000],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
                 "layers": ["PGW_WP"],
             },
             title=message("catalog_hydro.example_pgw_area_surface_waters"),
@@ -79,7 +79,7 @@ COMMANDS = collection_commands(
                 "product": "camels",
                 "country": "pl",
                 "whole_country": True,
-                "version": "2.0.0",
+                "release": "2.0.0",
             },
             title=message("catalog_hydro.example_camels_release"),
         ),
@@ -112,8 +112,8 @@ COMMANDS = collection_commands(
         Constraint(
             "applies_to",
             (),
-            message("catalog_hydro.rule_version_applies_only_camels"),
-            "version",
+            message("catalog_hydro.rule_release_applies_only_camels"),
+            "release",
             {"product": ["camels"]},
         ),
     ),

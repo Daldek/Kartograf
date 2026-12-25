@@ -385,7 +385,7 @@ def _sea_segments(key: str) -> Iterator[str]:
                     tile=dtm.tiles[0],
                     vertical_crs=file.vertical_crs,
                     format=file.format,
-                    version=dtm.version,
+                    release=dtm.version,
                 ).slot.segment
         area = BBox(12.55, 55.45, 12.85, 55.65, "EPSG:4326")
         cutout = validate_sea_request(
@@ -399,7 +399,7 @@ def _sea_segments(key: str) -> Iterator[str]:
                 product="coastline",
                 region=coast.regions[0],
                 vertical_crs=member.vertical_crs,
-                version=coast.version,
+                release=coast.version,
             ).slot.segment
 
 

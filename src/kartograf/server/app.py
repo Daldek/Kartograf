@@ -31,34 +31,21 @@ a ``308`` to it. The OpenAPI document leaves them out.
 
 A client is the one the layer counts: a key of the clients' file, or without one the
 address of the connection or of ``X-Forwarded-For`` from a trusted proxy (AGI-6.9).
-Every request under ``/api/`` that the layer passes on counts its visitor in the daily
-totals. A plan, a script that plans and a query that asks a source also
-count by the plan limit; a plan answered and a script generated count as
-``analyses_run``. The library calls run in worker threads, at most ``NETWORK_CALLS`` of
-them with the network and ``SEARCH_CALLS`` searches of sheets at once, and of one client
+A plan, a script that plans and a query that asks a source also count by the plan
+limit. The library calls run in worker threads, at most ``NETWORK_CALLS`` of them with
+the network and ``SEARCH_CALLS`` searches of sheets at once, and of one client
 ``client_calls`` of both, its further ones waiting (``kartograf.server.calls``).
 
-With a ``ServerLog`` the outermost middleware is Nogat's ``AccessLog`` (DEV-12.8).
-The daily totals are written every ``FLUSH_S`` and at shutdown, when the metadata
-cache is closed too.
-
-With a ``Page`` (``kartograf gui serve``, ADR-063 decision 9) the application also
-serves a GUI: its routes after the API's, its headers on every answer that does not
-carry its own (the API page keeps its Content-Security-Policy), its HTML pages
-counted like the requests of the API, by its own limit in place of the layer's, and,
-when served, as page views (DEV-15.9, DEV-15.11; a page over the limit gets the page's
-own ``429``), and its address and
-regulamin in ``nogat-server/1``.
+With a ``ServerLog`` the outermost middleware is Nogat's ``AccessLog`` (DEV-12.8). The
+metadata cache is closed at shutdown.
 """
 
 import contextlib
 import functools
 import hashlib
 import json
-import sys
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from importlib import resources
 from typing import Any, Final
 
@@ -69,8 +56,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
-from starlette.routing import BaseRoute, Route
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.routing import Route
 from tuga import Layer, caller
 
 from kartograf._version import build_version
@@ -113,22 +99,18 @@ from kartograf.server.routes import (
     served_commands,
 )
 from kartograf.server.settings import ServerSettings
-from kartograf.server.stats import FLUSH_S, DailyStats
 
-__all__ = ["BODY_MAX_BYTES", "Page", "create_app"]
+__all__ = ["BODY_MAX_BYTES", "create_app"]
 
 BODY_MAX_BYTES: Final = 4 * 1024 * 1024
 """The largest body of a request (a saved plan of ``script generate`` among them)."""
 BODY_SECONDS: Final = 60.0
 """The longest the body of a request may take to arrive [s]."""
-_COUNTED_PREFIX: Final = "/api/"
 _HEALTH_PATH: Final = "/health"
 _JSON: Final = "application/json"
 _ALL_METHODS: Final = ("GET", "POST", "PUT", "PATCH", "DELETE")
 _TRUE: Final = frozenset({"true", "1"})
 _FALSE: Final = frozenset({"false", "0"})
-_PAGE_VIEWS: Final = "page_views"
-_OK: Final = 200
 _NOT_MODIFIED: Final = 304
 _API_DOCS_PATH: Final = f"{API_BASE}/docs/"
 _API_DOCS_CSP: Final = (
@@ -142,39 +124,6 @@ _API_DOCS_FILES: Final = (
 )
 
 Endpoint = Callable[[Request], Awaitable[Response]]
-
-
-@dataclass(frozen=True)
-class Page:
-    """A GUI the application serves beside the API (``kartograf gui serve``).
-
-    Attributes
-    ----------
-    routes : sequence of BaseRoute
-        Its routes, after those of the API: its settings, its regulamin, its files
-        (a mount of ``/``, last).
-    paths : frozenset of str
-        The paths of its HTML pages: a request of one counts like a request of the
-        API (the visitors and the request limit) and, answered ``200``, as a page view
-        (DEV-15.9, DEV-15.11). Its other files are not counted.
-    refusal : callable
-        ``(request, error) -> Response``: the answer of a page over the request
-        limit, ``429`` with ``Retry-After`` (DEV-15.9).
-    headers : Mapping of str to str
-        Headers of every answer: the Content-Security-Policy and the other security
-        headers of the GUI.
-    gui : str
-        Its address, ``gui`` of the entry of ``nogat-server/1``.
-    terms : Mapping of str to str, optional
-        ``{url, version}`` of its regulamin, ``terms`` of that entry; ``None``: none.
-    """
-
-    routes: Sequence[BaseRoute]
-    paths: frozenset[str]
-    refusal: Callable[[Request, RateLimitedError], Response]
-    headers: Mapping[str, str]
-    gui: str
-    terms: Mapping[str, str] | None = None
 
 
 def _problem_response(
@@ -333,8 +282,6 @@ def _command_endpoint(
                 given=options,
                 location=where,
             )
-        if call.counted:
-            state.count_analysis()
         return _document_response(body)
 
     return endpoint
@@ -387,96 +334,6 @@ async def _http_error(request: Request, error: Exception) -> Response:
 async def _defect(request: Request, error: Exception) -> Response:
     """Answer a failure of the server: ``internal_error``, the cause in the log."""
     return _problem_response(error, request)
-
-
-class _Visits:
-    """ASGI middleware: the visitors of the daily totals and the limit of a GUI.
-
-    Every HTTP request under ``/api/`` that Tuga's layer passed on, and of an HTML page
-    of a ``Page``, counts its visitor (DEV-15.11). With a ``Page`` the layer limits no
-    request, since one opening of the page asks for its many files: this middleware
-    counts those requests for the request limit, over which one is answered ``429``
-    with ``Retry-After`` (the problem of ``rate_limited``, or the page's refusal). A
-    page answered ``200`` is a page view.
-    """
-
-    def __init__(self, app: ASGIApp, state: ServerState, page: Page | None) -> None:
-        self.app = app
-        self.state = state
-        self.page = page
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Count a request of the API or of a page; refuse a GUI's over the limit."""
-        path = str(scope.get("path", "")) if scope["type"] == "http" else ""
-        page = self.page if self.page is not None and path in self.page.paths else None
-        if not path.startswith(_COUNTED_PREFIX) and page is None:
-            await self.app(scope, receive, send)
-            return
-        request = Request(scope)
-        stats = self.state.stats
-        if stats is not None:
-            address = request.client.host if request.client is not None else ""
-            stats.visit(address, request.headers.get("user-agent", ""))
-        if self.page is not None:
-            try:
-                self.state.hit_request(caller(scope).client)
-            except RateLimitedError as error:
-                if page is not None:
-                    response = page.refusal(request, error)
-                else:
-                    response = _problem_response(error, request)
-                await response(scope, receive, send)
-                return
-        if page is None or stats is None:
-            await self.app(scope, receive, send)
-            return
-
-        async def counted(message: Message) -> None:
-            if message["type"] == "http.response.start" and message["status"] == _OK:
-                stats.count(_PAGE_VIEWS)
-            await send(message)
-
-        await self.app(scope, receive, counted)
-
-
-class _Headers:
-    """ASGI middleware: the headers of a ``Page`` on every answer (CSP and others).
-
-    An answer that carries one of them itself keeps its own: the API page's
-    Content-Security-Policy names no origin of the base maps (Nogat AGI-6.12).
-    """
-
-    def __init__(self, app: ASGIApp, headers: Mapping[str, str]) -> None:
-        self.app = app
-        self.headers = [
-            (name.lower().encode("latin-1"), value.encode("latin-1"))
-            for name, value in headers.items()
-        ]
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Add the headers the answer does not carry to the start of every answer."""
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-
-        async def headed(message: Message) -> None:
-            if message["type"] == "http.response.start":
-                own = list(message.get("headers", []))
-                carried = {name.lower() for name, _ in own}
-                message["headers"] = [
-                    *own,
-                    *((n, v) for n, v in self.headers if n not in carried),
-                ]
-            await send(message)
-
-        await self.app(scope, receive, headed)
-
-
-async def _flush_every(stats: DailyStats) -> None:
-    """Write the daily totals every ``FLUSH_S`` (DEV-15.11)."""
-    while True:
-        await anyio.sleep(FLUSH_S)
-        await anyio.to_thread.run_sync(stats.flush)
 
 
 def _encoded(document: Mapping[str, Any]) -> bytes:
@@ -533,7 +390,6 @@ def create_app(
     *,
     log: ServerLog | None = None,
     clock: Callable[[], float] = time.monotonic,
-    page: Page | None = None,
 ) -> Starlette:
     """Return the application of ``kartograf server``.
 
@@ -546,8 +402,6 @@ def create_app(
         starts and stops it.
     clock : callable, optional
         The monotonic clock of the limits [s]; tests pass their own.
-    page : Page, optional
-        A GUI to serve beside the API (``kartograf gui serve``).
 
     Returns
     -------
@@ -560,21 +414,16 @@ def create_app(
         A host or a trusted proxy of the settings is none.
     """
     settings = ServerSettings.from_config() if settings is None else settings
-    state = ServerState(settings, stats=DailyStats(settings.stats_path), clock=clock)
+    state = ServerState(settings, clock=clock, public=settings.clients is not None)
     network = anyio.CapacityLimiter(NETWORK_CALLS)
     searches = anyio.CapacityLimiter(SEARCH_CALLS)
     version = build_version()
     openapi = _encoded(openapi_document(version))
-    service = (
-        service_of(version)
-        if page is None
-        else service_of(version, gui=page.gui, terms=page.terms)
-    )
 
     async def describe_api(request: Request) -> Response:
         return _document_response(openapi)
 
-    routes: list[BaseRoute] = [
+    routes = [
         Route(_HEALTH_PATH, _by_the_layer, methods=["GET"]),
         Route(SERVER_PATH, _by_the_layer, methods=["GET"]),
         Route(OPENAPI_PATH, describe_api, methods=["GET"]),
@@ -597,17 +446,12 @@ def create_app(
             Route(local.path, _not_served_endpoint(local), methods=list(_ALL_METHODS))
             for local in local_commands()
         ),
-        *(page.routes if page is not None else ()),
     ]
 
     @contextlib.asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         try:
-            async with anyio.create_task_group() as group:
-                if state.stats is not None:
-                    group.start_soon(_flush_every, state.stats)
-                yield
-                group.cancel_scope.cancel()
+            yield
         finally:
             await anyio.to_thread.run_sync(state.close)
 
@@ -618,17 +462,14 @@ def create_app(
     middleware = [
         Middleware(
             Layer,
-            service=service,
+            service=service_of(version),
             clients=settings.clients,
-            request_limit=settings.request_limit if page is None else sys.maxsize,
+            request_limit=settings.request_limit,
             request_window=settings.request_window,
             trusted_proxies=settings.trusted_proxies,
             hosts=settings.hosts,
         ),
-        Middleware(_Visits, state=state, page=page),
     ]
-    if page is not None:
-        middleware.insert(0, Middleware(_Headers, headers=page.headers))
     if log is not None:
         middleware.insert(0, Middleware(AccessLog, log=log))
     app = Starlette(

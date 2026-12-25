@@ -14,7 +14,7 @@ import pytest
 
 from kartograf.download import collections as col
 from kartograf.download.collections import download_collection
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.notices import DOWNLOAD_SIZE
 from kartograf.transport import unit_package
 from tests.support.fake_packages import FakePackageSession
@@ -151,7 +151,7 @@ def test_rcn_voivodeship_export_and_size_notice(tmp_path, monkeypatch):
 
 def test_rcn_has_no_national_file(tmp_path):
     """``--whole-country`` names the selections RCN has instead (K7)."""
-    with pytest.raises(ValidationError, match="has no national file.*--teryt"):
+    with pytest.raises(UnsupportedError, match="not offered for a whole.*--teryt"):
         download_collection(
             product="prices", country="pl", whole_country=True, root=tmp_path
         )

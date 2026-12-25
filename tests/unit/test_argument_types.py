@@ -32,7 +32,7 @@ SHEET_REQUEST = {
     ("argument", "flag"),
     [
         ({"year": "2018"}, "--year"),
-        ({"min_year": 2018.0}, "--min-year"),
+        ({"years": 2018}, "--years"),
         ({"all_campaigns": "yes"}, "--all-campaigns"),
         ({"full_sheet": 1}, "--full-sheet"),
         ({"cutout": "false"}, "--cutout"),
@@ -47,8 +47,8 @@ def test_download_data_rejects_wrong_types(tmp_path, call, argument, flag):
 
 def test_download_data_rejects_text_density_and_workers(tmp_path):
     laz = {"product": "laz", "sheet": SHEET, "vertical_crs": "EVRF2007"}
-    with pytest.raises(ValidationError, match="--min-density .*'10'"):
-        download_data(**laz, root=tmp_path, min_density="10")
+    with pytest.raises(ValidationError, match="--min-points-per-m2 .*'10'"):
+        download_data(**laz, root=tmp_path, min_points_per_m2="10")
     with pytest.raises(ValidationError, match="--workers .*'4'"):
         download_data(**SHEET_REQUEST, root=tmp_path, workers="4")
 

@@ -878,7 +878,7 @@ def test_existing_tm33_warp_upgrade_reported_once(tmp_path):
             sheet=_RAW_TM33,
             resolution="5m",
             vertical_crs="EVRF2007",
-            update="upgrade",
+            upgrade=True,
             cache=False,
         )
     assert report.ok

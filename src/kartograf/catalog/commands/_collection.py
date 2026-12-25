@@ -6,8 +6,8 @@ The groups are ``boundaries``, ``cadastre``, ``models3d``, ``hydro``, ``names``,
 Every collection group has the same command shape: ``--product`` and
 ``--country`` like ``elevation``/``imagery`` (the countries of the group's
 products plus ``auto``), one selection (``--teryt``, in ``cadastre``
-``--ku``, ``--sheet``/``--bbox``/``--geometry``, in some groups
-``--whole-country``), the content flags of the group only (``--level``,
+``--ku``, ``--sheet``/``--bbox``/``--geometry``, ``--whole-country``, refused
+by a product without a national file), the content flags of the group only (``--level``,
 ``--lod``/``--year``, ``--format``, ``--network``, ...), the store flags
 and ``--workers`` (default 1; not in a group whose request is always one
 file - ``hydro``). ``--teryt`` and ``--sheet`` select PL units and sheet
@@ -40,6 +40,7 @@ from kartograf.download.collections import (
     collection_product_choices,
     collection_product_sources,
     collection_products,
+    whole_country_products,
 )
 from kartograf.download.options import FILE_COUNTRY_KEYS, country_choices, store_files
 from kartograf.messages import message
@@ -129,10 +130,11 @@ def collection_commands(
     ``--teryt`` with this help; ``ku``: the group has ``--ku`` (CZ cadastral
     area); ``sheet``: the group has ``--sheet`` (``False``: no PL sheet area);
     ``sheet_help`` and ``sheet_systems`` describe the sheet codes of a group with
-    CZ map sheets; ``whole_country``: the group has ``--whole-country`` with this
-    help; ``check``: the source signals in ``--check``; ``workers``: the
-    help of ``--workers`` (``None`` for a group whose request is one file; no
-    flag); ``content``: the content parameters of the group, from its products;
+    CZ map sheets; ``whole_country``: the group has products with a national file,
+    ``--whole-country`` with this help (``None``: every product refuses it);
+    ``check``: the source signals in ``--check``; ``workers``: the help of
+    ``--workers`` (``None`` for a group whose request is one file; no flag);
+    ``content``: the content parameters of the group, from its products;
     ``constraints``: the rules besides the area choice; ``errors``: the registry
     codes the download can raise (``hydro`` adds ``data_error``: a CAMELS-PL
     release whose ZIP differs from the registry, ADR-062).
@@ -195,16 +197,7 @@ def collection_commands(
         bbox=area_text(BBOX_HELP),
         geometry=area_text(GEOMETRY_HELP),
     )
-    if whole_country is not None:
-        params.append(
-            Param(
-                "whole_country",
-                "flag",
-                whole_country,
-                default=False,
-                section=SELECTION_TITLE,
-            )
-        )
+    params.append(shared.whole_country(whole_country))
     if content is not None:
         params += [replace(p, section=PRODUCT_TITLE) for p in content(products)]
     params += shared.target(lambda: store_files([group]))
@@ -248,6 +241,20 @@ def collection_commands(
                 "whole_country",
             )
         )
+        offered = whole_country_products(products())
+        if offered != products():
+            declared.append(
+                Constraint(
+                    "applies_to",
+                    (),
+                    message(
+                        "catalog.rule_collection_whole_country_products",
+                        products=offered,
+                    ),
+                    "whole_country",
+                    {"product": list(offered)},
+                )
+            )
     download = Command(
         f"{group} download",
         summary,

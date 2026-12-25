@@ -4,17 +4,17 @@ from kartograf.messages import Text
 
 MESSAGES = {
     "unknown_version": Text(
-        "--version {version}: {dataset} has no release Kartograf knows under this "
+        "--release {version}: {dataset} has no release Kartograf knows under this "
         "version (--product {product}); it reads {versions}. A newer release is read "
         "by the Kartograf release that adds it after checking its layout",
-        "--version {version}: {dataset} nie ma wydania o tej wersji znanego "
+        "--release {version}: {dataset} nie ma wydania o tej wersji znanego "
         "Kartografowi (--product {product}); czytane są {versions}. Nowsze wydanie "
         "czyta wydanie Kartografa, które je dodaje po sprawdzeniu jego układu",
     ),
     "refused_version": Text(
-        "--version {version}: {dataset} {version} (Zenodo record {record}) is not "
+        "--release {version}: {dataset} {version} (Zenodo record {record}) is not "
         "read: {refusal}; Kartograf reads {versions}",
-        "--version {version}: {dataset} {version} (rekord Zenodo {record}) nie jest "
+        "--release {version}: {dataset} {version} (rekord Zenodo {record}) nie jest "
         "czytane: {refusal}; Kartograf czyta {versions}",
     ),
     "layout_hint": Text(

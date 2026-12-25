@@ -46,10 +46,11 @@ import io
 import json
 import logging
 import re
+import threading
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -169,6 +170,7 @@ def check_atom_crs(params: AtomFilesParams, crs: str | None) -> None:
             message("transport.crs_required_multi", crs=", ".join(params.crs)),
             option="horizontal_crs",
             allowed=tuple(params.crs),
+            reason="missing_option",
         )
     if crs not in params.crs:
         raise ValidationError(
@@ -448,6 +450,35 @@ def _index(
     return index, True
 
 
+class FeedIndexes:
+    """The service feeds confirmed in one run, asked once for all its datasets.
+
+    For a caller that resolves many datasets one right after another: in refresh mode
+    each of them would ask for the whole service feed again (ORTOFOTO: 23.7 MB). A
+    failure is remembered too.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._known: dict[str, dict[str, AtomEntry] | DownloadError] = {}
+
+    def index(
+        self, params: AtomFilesParams, ask: Callable[[], dict[str, AtomEntry]]
+    ) -> dict[str, AtomEntry]:
+        """Return the index of a service feed, from ``ask`` the first time."""
+        key = _cache_key(params)
+        with self._lock:
+            if key not in self._known:
+                try:
+                    self._known[key] = ask()
+                except DownloadError as e:
+                    self._known[key] = e
+            known = self._known[key]
+        if isinstance(known, DownloadError):
+            raise known
+        return known
+
+
 def _dataset_entries(
     session: requests.Session, url: str, timeout: float
 ) -> list[ET.Element]:
@@ -527,13 +558,15 @@ def resolve_atom_file(
     cache: MetadataCache | None,
     refresh: bool = False,
     timeout: float = DATASET_FEED_TIMEOUT,
+    indexes: FeedIndexes | None = None,
 ) -> AtomFile:
     """Return the file of dataset ``key`` in ``crs`` (``""``: the only dataset).
 
     The index of the service feed is read through the cache (``refresh``); the dataset
     feed is always read. A key missing from a cached index or a dataset
     feed answering 404 refreshes the index once. ``force_https``: the
-    dataset feed and the file are asked over ``https``.
+    dataset feed and the file are asked over ``https``. ``indexes``: the service feed
+    is confirmed once for every call that is given the same object.
 
     Raises
     ------
@@ -548,13 +581,20 @@ def resolve_atom_file(
         exactly one file link.
     """
     check_atom_crs(params, crs)
-    index, confirmed = _index(
-        session, params, cache=cache, refresh=refresh, timeout=SERVICE_FEED_TIMEOUT
-    )
-    if key not in index and not confirmed:
-        index, confirmed = _index(
+
+    def renew() -> dict[str, AtomEntry]:
+        return _index(
             session, params, cache=cache, refresh=True, timeout=SERVICE_FEED_TIMEOUT
+        )[0]
+
+    if indexes is not None:
+        index, confirmed = indexes.index(params, renew), True
+    else:
+        index, confirmed = _index(
+            session, params, cache=cache, refresh=refresh, timeout=SERVICE_FEED_TIMEOUT
         )
+    if key not in index and not confirmed:
+        index, confirmed = renew(), True
     entry = index.get(key)
     if entry is None:
         raise NoCoverageError(
@@ -570,10 +610,7 @@ def resolve_atom_file(
     except DownloadError as e:
         if e.status_code != 404 or confirmed:
             raise
-        index, _ = _index(
-            session, params, cache=cache, refresh=True, timeout=SERVICE_FEED_TIMEOUT
-        )
-        renewed = index.get(key)
+        renewed = renew().get(key)
         if renewed is None:
             raise NoCoverageError(
                 message(

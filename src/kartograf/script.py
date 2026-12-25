@@ -14,7 +14,10 @@ machine reads (a leading ``~`` is the home directory there).
   otherwise with ``kartograf``. Before that it stops, naming them, when a keyed source
   of the command's product has no key file, no variable that names one and, on macOS,
   no key in the Keychain (the Auth Proxy of Kartograf reads them). A development version
-  pins no tag: ``unsupported``, ``development_version``.
+  has no tag: its script pins the commit it was installed from and always runs the line
+  with ``uvx --from``, for the number an installed Kartograf prints does not tell its
+  commit; without a known commit (a checkout) it is ``unsupported``,
+  ``development_version``.
 - The *direct script* (``kind`` ``direct``) downloads every file of a plan that is the
   bytes of a URL (``fetch``) with ``curl`` or ``Invoke-WebRequest`` into the target
   under its plain name, checks the size the plan knows and the SHA-256 the registry
@@ -45,7 +48,7 @@ from dataclasses import dataclass
 from typing import Final, Literal, Protocol, get_args
 from urllib.parse import urlsplit
 
-from kartograf._install import requirement
+from kartograf._install import installed_reference, requirement
 from kartograf._version import build_version
 from kartograf.attribution import ATTRIBUTION_FILE, date_parts
 from kartograf.cache.metadata import MetadataCache
@@ -139,7 +142,6 @@ _POWERSHELL_KEYS: Final = (
     '$keys = "$config/nogat/keys"',
 )
 # A released version: the tag ``v<version>`` exists (a development one has no tag).
-_RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
 # Not in a plain file name on any system the scripts run on.
 _NOT_IN_NAMES = frozenset('/\\:*?"<>|')
@@ -263,7 +265,7 @@ def generate_script(
         SHA-256 that is not 64 hexadecimal digits (``option`` ``plan``); and the
         errors of ``check_command`` of the line.
     UnsupportedError
-        A Kartograf script of a development version, which no released tag pins
+        A Kartograf script of a development version whose commit is not known
         (``development_version``), or a direct script of a plan none of whose files a
         URL serves (``no_direct_files``, ``files`` the files with their reason).
 
@@ -351,7 +353,10 @@ def _writer(shell: object) -> "_Writer":
     """
     if shell is None:
         raise ValidationError(
-            message("script.give_shell"), option="shell", allowed=SHELLS
+            message("script.give_shell"),
+            option="shell",
+            allowed=SHELLS,
+            reason="missing_option",
         )
     if shell not in SHELLS:
         raise ValidationError(
@@ -460,25 +465,26 @@ def _check_plan(plan: UpdatePlan) -> None:
 # --- the Kartograf script -------------------------------------------------------------
 
 
-def _release() -> str:
-    """Return the version of the running Kartograf, a release whose tag a script pins.
+def _pinned() -> tuple[str, str]:
+    """Return the version of the running Kartograf and its tag or commit.
 
     Raises
     ------
     UnsupportedError
-        A development version (``development_version``).
+        A development version whose commit is not known (``development_version``).
     """
     import kartograf  # the package imports this module
 
     version = kartograf.__version__
-    if not _RELEASE.fullmatch(version):
+    reference = installed_reference()
+    if reference is None:
         raise UnsupportedError(
             message("script.development_version", version=version),
             reason="development_version",
             version=version,
             hint=message("script.development_version_hint"),
         )
-    return version
+    return version, reference
 
 
 def _keys(call: CommandCall) -> tuple[_Key, ...]:
@@ -504,14 +510,19 @@ def _keys(call: CommandCall) -> tuple[_Key, ...]:
 
 def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
     """Return the Kartograf script of a call (decision 5 (b))."""
-    version = _release()
+    version, reference = _pinned()
+    released = reference == f"v{version}"
     line = format_command(call.command, call.options, run=call.run)
     keys = _keys(call)
     header = [
         *_wrapped(message("script.generated", version=build_version())),
         *_wrapped(message("script.kartograf_runs", version=version)),
         f"  {line}",
-        *_wrapped(message("script.kartograf_steps", version=version)),
+        *_wrapped(
+            message("script.kartograf_steps", version=version)
+            if released
+            else message("script.kartograf_steps_commit", commit=reference)
+        ),
     ]
     if keys:
         header += _wrapped(
@@ -523,8 +534,8 @@ def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
         )
     text = writer.kartograf(
         header,
-        version=version,
-        pin=requirement(version),
+        version=version if released else None,
+        pin=requirement(reference),
         keys=keys,
         arguments=_arguments(call, line),
     )
@@ -720,12 +731,16 @@ class _Writer(Protocol):
         self,
         header: Sequence[str],
         *,
-        version: str,
+        version: str | None,
         pin: str,
         keys: Sequence[_Key],
         arguments: Sequence[tuple[str, bool]],
     ) -> str:
-        """Return the text of the Kartograf script."""
+        """Return the text of the Kartograf script.
+
+        ``version`` is the release an installed ``kartograf`` must print to run the
+        line; None for a pinned commit, which only ``uvx`` runs.
+        """
         ...
 
     def direct(
@@ -797,7 +812,7 @@ class _Bash:
         self,
         header: Sequence[str],
         *,
-        version: str,
+        version: str | None,
         pin: str,
         keys: Sequence[_Key],
         arguments: Sequence[tuple[str, bool]],
@@ -810,7 +825,7 @@ class _Bash:
             *(_comment(row) for row in header),
             "set -euo pipefail",
             "",
-            f"version={_bash_quoted(version)}",
+            *([] if version is None else [f"version={_bash_quoted(version)}"]),
             f"pin={_bash_quoted(pin)}",
             f"arguments=({words})",
             "",
@@ -835,16 +850,17 @@ class _Bash:
                 "  exit 1",
                 "fi",
             ]
-        lines += [
-            "if ! command -v kartograf >/dev/null 2>&1; then",
-            '  uv tool install "$pin"',
-            "fi",
-            "installed=$(kartograf --version 2>/dev/null || true)",
-            'if [ "$installed" = "kartograf $version" ]; then',
-            '  exec kartograf "${arguments[@]}"',
-            "fi",
-            'exec uvx --from "$pin" kartograf "${arguments[@]}"',
-        ]
+        if version is not None:
+            lines += [
+                "if ! command -v kartograf >/dev/null 2>&1; then",
+                '  uv tool install "$pin"',
+                "fi",
+                "installed=$(kartograf --version 2>/dev/null || true)",
+                'if [ "$installed" = "kartograf $version" ]; then',
+                '  exec kartograf "${arguments[@]}"',
+                "fi",
+            ]
+        lines.append('exec uvx --from "$pin" kartograf "${arguments[@]}"')
         return "\n".join(lines) + "\n"
 
     def direct(
@@ -1023,7 +1039,7 @@ class _PowerShell:
         self,
         header: Sequence[str],
         *,
-        version: str,
+        version: str | None,
         pin: str,
         keys: Sequence[_Key],
         arguments: Sequence[tuple[str, bool]],
@@ -1035,7 +1051,7 @@ class _PowerShell:
             *(_ps_comment(row) for row in header),
             "$ErrorActionPreference = 'Stop'",
             "",
-            f"$version = {_ps_quoted(version)}",
+            *([] if version is None else [f"$version = {_ps_quoted(version)}"]),
             f"$pin = {_ps_quoted(pin)}",
             f"$arguments = @({words})",
             "",
@@ -1073,22 +1089,25 @@ class _PowerShell:
                 "    exit 1",
                 "}",
             ]
-        lines += [
-            "if (-not (Get-Command kartograf -ErrorAction SilentlyContinue)) {",
-            "    & uv tool install $pin",
-            "    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }",
-            "}",
-            "$installed = ''",
-            "if (Get-Command kartograf -ErrorAction SilentlyContinue) {",
-            "    $installed = (& kartograf --version | Out-String).Trim()",
-            "}",
-            'if ($installed -eq "kartograf ${version}") {',
-            "    & kartograf @arguments",
-            "} else {",
-            "    & uvx --from $pin kartograf @arguments",
-            "}",
-            "exit $LASTEXITCODE",
-        ]
+        if version is None:
+            lines.append("& uvx --from $pin kartograf @arguments")
+        else:
+            lines += [
+                "if (-not (Get-Command kartograf -ErrorAction SilentlyContinue)) {",
+                "    & uv tool install $pin",
+                "    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }",
+                "}",
+                "$installed = ''",
+                "if (Get-Command kartograf -ErrorAction SilentlyContinue) {",
+                "    $installed = (& kartograf --version | Out-String).Trim()",
+                "}",
+                'if ($installed -eq "kartograf ${version}") {',
+                "    & kartograf @arguments",
+                "} else {",
+                "    & uvx --from $pin kartograf @arguments",
+                "}",
+            ]
+        lines.append("exit $LASTEXITCODE")
         return "\n".join(lines) + "\n"
 
     def direct(

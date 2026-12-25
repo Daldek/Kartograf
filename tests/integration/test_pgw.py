@@ -313,7 +313,7 @@ def test_same_area_reuses_the_geopackage_of_the_same_archive(
     first = download_collection(**AREA, root=store.root)
 
     again = download_collection(**AREA, root=store.root)
-    forced = download_collection(**AREA, root=store.root, update="force")
+    forced = download_collection(**AREA, root=store.root, force=True)
 
     (written,) = first.files
     assert written.file.status == "new"
@@ -345,9 +345,7 @@ def test_area_check_judges_the_geopackage_by_the_local_archive(
 
     before = statuses(empty)
     plan = check_collection(**choice, root=store.root)
-    upgraded = download_collection(
-        **choice, root=store.root, update="upgrade", plan=plan
-    )
+    upgraded = download_collection(**choice, root=store.root, upgrade=True, plan=plan)
     after = statuses(store.root)
 
     assert before == [

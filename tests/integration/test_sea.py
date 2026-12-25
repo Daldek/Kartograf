@@ -266,7 +266,7 @@ def test_repeated_cutout_is_the_stored_version_without_a_request(tmp_path, monke
 
     again = download_sea(**CUTOUT, root=tmp_path)
     asked = list(server.asked)
-    forced = download_sea(**CUTOUT, root=tmp_path, update="force")
+    forced = download_sea(**CUTOUT, root=tmp_path, force=True)
 
     stored = first.files[0].file.version_path
     assert [(i.file.status, i.file.version_path) for i in again.files] == [
@@ -289,7 +289,7 @@ def test_a_damaged_cutout_is_an_error_until_it_is_forced(tmp_path, monkeypatch):
     with pytest.raises(BrokenVersionError):
         download_sea(**CUTOUT, root=tmp_path)
     assert server.asked == []
-    (again,) = download_sea(**CUTOUT, root=tmp_path, update="force").files
+    (again,) = download_sea(**CUTOUT, root=tmp_path, force=True).files
 
     assert (again.file.status, again.file.version_path) == ("new", stored)
     assert stored.read_bytes() == good == again.file.path.read_bytes()
@@ -360,7 +360,7 @@ def test_newer_release_is_a_version_beside_the_older_one(tmp_path, monkeypatch):
     )
 
     newest = download_sea(**CUTOUT, root=tmp_path)
-    older = download_sea(**CUTOUT, root=tmp_path, version="2024")
+    older = download_sea(**CUTOUT, root=tmp_path, release="2024")
 
     (new,) = [item.file for item in newest.files]
     (old,) = [item.file for item in older.files]
@@ -727,7 +727,7 @@ def test_refused_release_asks_nothing_and_writes_nothing(tmp_path, monkeypatch):
     for call in (download_sea, check_sea):
         with pytest.raises(ValidationError) as raised:
             call(**COAST, root=root, version="2024")
-        assert raised.value.option == "version"
+        assert raised.value.option == "release"
 
     assert server.asked == []
     assert not root.exists()
@@ -748,7 +748,7 @@ def test_check_tells_missing_current_and_newer_without_a_request(tmp_path, monke
     after = check_sea(**CUTOUT, root=tmp_path)
     use_releases(monkeypatch, dtm=(*DTM_RELEASES, DTM_2026))
     newer = check_sea(**CUTOUT, root=tmp_path)
-    pinned = check_sea(**CUTOUT, root=tmp_path, version="2024")
+    pinned = check_sea(**CUTOUT, root=tmp_path, release="2024")
 
     plans = (before, after, newer, pinned)
     items = [plan.items[0] for plan in plans]
@@ -871,22 +871,22 @@ def _served(
             "cutout",
             (
                 "kartograf sea download --product bathymetry "
-                "--bbox 12.7,55.55,12.704166666666667,55.553125 --bbox-crs EPSG:4326 "
-                "--vertical-crs LAT --format NETCDF --version 2024"
+                "--bbox 12.7,55.55,12.704166666666667,55.553125 --crs EPSG:4326 "
+                "--vertical-crs LAT --format NETCDF --release 2024"
             ),
         ),
         (
             "tile",
             (
                 "kartograf sea download --product bathymetry --tile D5 "
-                "--vertical-crs LAT --format NETCDF --version 2024"
+                "--vertical-crs LAT --format NETCDF --release 2024"
             ),
         ),
         (
             "coastline",
             (
                 "kartograf sea download --product coastline --region europe "
-                "--vertical-crs MSL --version 2022"
+                "--vertical-crs MSL --release 2022"
             ),
         ),
     ],

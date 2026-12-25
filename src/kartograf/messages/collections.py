@@ -33,7 +33,7 @@ MESSAGES = {
     "what_area_features": Text("area features", "obiekty obszaru"),
     "what_country_file": Text("country file", "plik krajowy"),
     "what_release_files": Text(
-        "the files of a release, --version", "pliki wydania, --version"
+        "the files of a release, --release", "pliki wydania, --release"
     ),
     "what_ku_package": Text("cadastral area package", "paczka katastralniho uzemi"),
     "what_powiat_package": Text("county package", "paczka powiatu"),
@@ -71,8 +71,8 @@ MESSAGES = {
         "--ku: {product} ({country}) nie ma {unit_text_ku}",
     ),
     "no_country_file": Text(
-        "--whole-country: {product} ({country}) has no national file",
-        "--whole-country: {product} ({country}) nie ma pliku krajowego",
+        "--whole-country: {product} ({country}) is not offered for a whole country",
+        "--whole-country: {product} ({country}) nie jest dostępne dla całego kraju",
     ),
     "no_area_data": Text(
         "{product} ({country}) has no data for an area",
@@ -136,14 +136,14 @@ MESSAGES = {
     ),
     "flag_not_for_release_files": Text(
         "{cli_flag} does not apply to {product} ({country}: the files of a release as "
-        "published, chosen by --version)",
+        "published, chosen by --release)",
         "{cli_flag} nie dotyczy {product} ({country}: pliki wydania zapisywane 1:1, "
-        "wybierane przez --version)",
+        "wybierane przez --release)",
     ),
     "version_not_applicable": Text(
-        "--version does not apply to {product} ({country}): it chooses the release "
+        "--release does not apply to {product} ({country}): it chooses the release "
         "of the files of a published data set (--product camels)",
-        "--version nie dotyczy {product} ({country}): wybiera wydanie plików "
+        "--release nie dotyczy {product} ({country}): wybiera wydanie plików "
         "opublikowanego zbioru danych (--product camels)",
     ),
     "flag_not_for_national_file": Text(
@@ -452,14 +452,50 @@ MESSAGES = {
         ", choose a unit ({units:join})",
         ", wybierz jednostkę ({units:join})",
     ),
+    "country_packages": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}",
+    ),
+    "country_packages_disk": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}; the files need {disk} of disk space",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}; pliki zajmą {disk} na dysku",
+    ),
+    "country_packages_disk_at_most": Text(
+        "{product}: whole country: {count} {count:plural(package|packages)} to "
+        "download, {size}; the files of the chosen layers need less than {disk} of "
+        "disk space",
+        "{product}: cały kraj: {count} {count:plural(paczka|paczki|paczek)} do "
+        "pobrania, {size}; pliki wybranych warstw zajmą mniej niż {disk} na dysku",
+    ),
+    "country_disk_space_low": Text(
+        "{product}: not enough disk space for the whole country: {disk} needed, "
+        "{free} free in {probe}. Nothing was downloaded: free the space or write to "
+        "another disk",
+        "{product}: za mało miejsca na dysku dla całego kraju: potrzeba {disk}, wolne "
+        "{free} w {probe}. Niczego nie pobrano: zwolnij miejsce albo zapisz na innym "
+        "dysku",
+    ),
+    "country_scratch_space_low": Text(
+        "{product}: not enough space for the temporary files of the merges: {disk} "
+        "needed, {free} free in {probe}. Nothing was downloaded: set TMPDIR to a "
+        "larger directory or lower --workers",
+        "{product}: za mało miejsca na pliki tymczasowe scalania: potrzeba {disk}, "
+        "wolne {free} w {probe}. Niczego nie pobrano: wskaż w TMPDIR większy katalog "
+        "albo zmniejsz --workers",
+    ),
     "volume_limit_exceeded": Text(
         "{product}: the area yields {count} {count:plural(file|files)} to download, "
         "{size} - the limit of one task is {max_files} files and {max_gb} GB. Narrow "
         "the area (--bbox, --sheet, --geometry){unit} or run the plan with part of "
-        "the items (--check --plan FILE, then --upgrade --plan FILE)",
+        "the items (--check --json > plan.json, then --upgrade --plan plan.json)",
         "{product}: obszar daje {count} {count:plural(plik|pliki|plików)} do "
         "pobrania, {size} - limit jednego zadania to {max_files} plików i {max_gb} "
         "GB. Zawęź obszar (--bbox, --sheet, --geometry){unit} albo wykonaj plan z "
-        "częścią pozycji (--check --plan PLIK, potem --upgrade --plan PLIK)",
+        "częścią pozycji (--check --json > plan.json, potem --upgrade --plan "
+        "plan.json)",
     ),
 }

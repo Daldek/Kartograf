@@ -127,7 +127,7 @@ def test_an_interrupted_forced_write_leaves_no_staging_and_the_old_file(
     assert sorted(path.name for path in out.iterdir()) == [target.name]
     assert command.error_document()["code"] == name
     printed = command.stdout.read_text(encoding="utf-8")
-    assert "zapisano" not in printed and "zastapiono" not in printed
+    assert "zapisano" not in printed and "zastąpiono" not in printed
     assert "Traceback" not in command.errors()
 
 

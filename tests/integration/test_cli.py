@@ -41,6 +41,7 @@ from kartograf.sheet_info import describe_sheet
 from kartograf.sources.registry import sources_for
 from kartograf.sources.variants import UNKNOWN_VERTICAL, ProductVariant, variants
 from tests.conftest import WCS_FIXTURES, recorded_response, write_gpkg_layers
+from tests.support.command_lines import last_of_each
 from tests.support.cz_fakes import cz_factory, route_of
 from tests.support.errors import error_line, without_error_document
 
@@ -80,7 +81,7 @@ def _sheet_list_manager(*paths, failed=(), no_coverage=(), skipped=()):
         failed=[*failed, *no_coverage],
         skipped=list(skipped),
         no_coverage=list(no_coverage),
-        errors={sheet: f"siec {sheet}" for sheet in failed},
+        errors={sheet: f"sieć {sheet}" for sheet in failed},
         files={
             Path(p).stem: (
                 _version(p, status="local" if Path(p).stem in skipped else "new"),
@@ -148,27 +149,31 @@ class TestCreateParser:
     def test_has_parse_subcommand(self):
         """Test that parse subcommand exists."""
         parser = create_parser()
-        args = parser.parse_args(["sheet", "parse", "N-34-130-D"])
+        args = parser.parse_args(["sheet", "parse", "--sheet", "N-34-130-D"])
         assert (args.command, args.sheet_command) == ("sheet", "parse")
         assert args.sheet == "N-34-130-D"
 
     def test_parse_hierarchy_flag(self):
         """Test --hierarchy flag."""
         parser = create_parser()
-        args = parser.parse_args(["sheet", "parse", "N-34-130-D", "--hierarchy"])
+        args = parser.parse_args(
+            ["sheet", "parse", "--sheet", "N-34-130-D", "--hierarchy"]
+        )
         assert args.hierarchy is True
 
     def test_parse_children_flag(self):
         """Test --children flag."""
         parser = create_parser()
-        args = parser.parse_args(["sheet", "parse", "N-34-130-D", "--children"])
+        args = parser.parse_args(
+            ["sheet", "parse", "--sheet", "N-34-130-D", "--children"]
+        )
         assert args.children is True
 
     def test_parse_descendants_option(self):
         """Test --descendants option."""
         parser = create_parser()
         args = parser.parse_args(
-            ["sheet", "parse", "N-34-130-D", "--descendants", "1:10000"]
+            ["sheet", "parse", "--sheet", "N-34-130-D", "--descendants", "1:10000"]
         )
         assert args.descendants == "1:10000"
 
@@ -198,7 +203,7 @@ class TestParseBboxArg:
         with pytest.raises(ValidationError) as exc:
             parse_bbox_arg("626000,480000,628000,482000", "EPSG:4326")
         assert "Invalid bbox: coordinates" in str(exc.value)
-        assert exc.value.option == "bbox" and "--bbox-crs" in (exc.value.hint or "")
+        assert exc.value.option == "bbox" and "--crs" in (exc.value.hint or "")
 
     @pytest.mark.parametrize(
         ("text", "reason"),
@@ -237,11 +242,14 @@ class TestCreateParserSheetStrip:
         )
 
     def test_parse_sheet_stripped(self):
-        assert create_parser().parse_args(["sheet", "parse", " N-34 "]).sheet == "N-34"
+        assert (
+            create_parser().parse_args(["sheet", "parse", "--sheet", " N-34 "]).sheet
+            == "N-34"
+        )
 
     def test_download_without_sheet_still_none(self):
         args = create_parser().parse_args(
-            ["elevation", "download", "--bbox", "1,2,3,4"]
+            ["elevation", "download", "--bbox", "1,2,3,4", "--crs", "EPSG:2180"]
         )
         assert args.sheet is None
 
@@ -256,7 +264,7 @@ class TestFormatSheet:
         assert "N-34" in output
         assert "1:1000000" in output
         assert "1992" in output
-        assert "Czlony:" in output
+        assert "Człony:" in output
 
     def test_format_10k_sheet(self):
         """Test formatting 1:10000 sheet."""
@@ -339,7 +347,7 @@ class TestCmdParse:
 
     def test_parse_valid_sheet(self, capsys):
         """Test parsing valid sheet."""
-        result = main(["sheet", "parse", "N-34-130-D"])
+        result = main(["sheet", "parse", "--sheet", "N-34-130-D"])
 
         assert result == 0
         captured = capsys.readouterr()
@@ -348,7 +356,7 @@ class TestCmdParse:
 
     def test_parse_invalid_sheet(self, capsys):
         """Test parsing invalid sheet."""
-        result = main(["sheet", "parse", "INVALID"])
+        result = main(["sheet", "parse", "--sheet", "INVALID"])
 
         assert result == 2
         captured = capsys.readouterr()
@@ -356,7 +364,7 @@ class TestCmdParse:
 
     def test_parse_with_hierarchy(self, capsys):
         """Test parsing with --hierarchy flag."""
-        result = main(["sheet", "parse", "N-34-130-D", "--hierarchy"])
+        result = main(["sheet", "parse", "--sheet", "N-34-130-D", "--hierarchy"])
 
         assert result == 0
         captured = capsys.readouterr()
@@ -365,7 +373,7 @@ class TestCmdParse:
 
     def test_parse_with_children(self, capsys):
         """Test parsing with --children flag."""
-        result = main(["sheet", "parse", "N-34-130-D", "--children"])
+        result = main(["sheet", "parse", "--sheet", "N-34-130-D", "--children"])
 
         assert result == 0
         captured = capsys.readouterr()
@@ -374,7 +382,9 @@ class TestCmdParse:
 
     def test_parse_with_descendants(self, capsys):
         """Test parsing with --descendants option."""
-        result = main(["sheet", "parse", "N-34-130-D-d-2", "--descendants", "1:10000"])
+        result = main(
+            ["sheet", "parse", "--sheet", "N-34-130-D-d-2", "--descendants", "1:10000"]
+        )
 
         assert result == 0
         captured = capsys.readouterr()
@@ -383,7 +393,9 @@ class TestCmdParse:
 
     def test_parse_with_invalid_descendants_scale(self, capsys):
         """Test parsing with invalid descendants scale."""
-        result = main(["sheet", "parse", "N-34-130-D", "--descendants", "invalid"])
+        result = main(
+            ["sheet", "parse", "--sheet", "N-34-130-D", "--descendants", "invalid"]
+        )
 
         assert result == 2
         captured = capsys.readouterr()
@@ -399,19 +411,15 @@ def _parse_fails(error):
 class TestMain:
     """Tests for main() function."""
 
-    def test_no_command_shows_help_and_fails(self, capsys):
-        """No command: the help on stderr and exit 2 (a script with a typo
-        must not pass)."""
-        result = main([])
-
-        assert result == 2
+    def test_the_program_alone_shows_its_help(self, capsys):
+        assert main([]) == 0
         captured = capsys.readouterr()
-        assert captured.err.startswith("usage: kartograf") and captured.out == ""
+        assert captured.out.startswith("użycie: kartograf") and captured.err == ""
 
     def test_ctrl_c_is_an_error_line_and_exit_130(self, capsys):
         """Ctrl-C mid-command: one Error line, exit 130 - no traceback."""
         with _parse_fails(KeyboardInterrupt):
-            result = main(["sheet", "parse", "N-34-130-D"])
+            result = main(["sheet", "parse", "--sheet", "N-34-130-D"])
         assert result == 130
         assert (
             without_error_document(capsys.readouterr().err)
@@ -438,7 +446,7 @@ class TestMain:
 
     def test_parse_subcommand(self, capsys):
         """Test parse subcommand."""
-        result = main(["sheet", "parse", "N-34"])
+        result = main(["sheet", "parse", "--sheet", "N-34"])
 
         assert result == 0
         captured = capsys.readouterr()
@@ -447,7 +455,7 @@ class TestMain:
     def test_unexpected_exception_is_reported_not_raised(self, capsys):
         """A non-KartografError exception gives a message and code 1, no traceback."""
         with _parse_fails(RuntimeError("boom")):
-            result = main(["sheet", "parse", "N-34"])
+            result = main(["sheet", "parse", "--sheet", "N-34"])
 
         assert result == 1
         captured = capsys.readouterr()
@@ -457,7 +465,7 @@ class TestMain:
     def test_kartograf_error_is_reported_with_message(self, capsys):
         """KartografError gives a message without the class name."""
         with _parse_fails(ValidationError("zly godlo")):
-            result = main(["sheet", "parse", "N-34"])
+            result = main(["sheet", "parse", "--sheet", "N-34"])
 
         assert result == 2
         captured = capsys.readouterr()
@@ -469,7 +477,7 @@ class TestMain:
         monkeypatch.setenv("KARTOGRAF_DEBUG", "1")
 
         with _parse_fails(RuntimeError("boom")), pytest.raises(RuntimeError):
-            main(["sheet", "parse", "N-34"])
+            main(["sheet", "parse", "--sheet", "N-34"])
 
     def test_debug_env_reraises_kartograf_error(self, capsys, monkeypatch):
         """N17: KARTOGRAF_DEBUG=1 gives a traceback also for a KartografError
@@ -480,7 +488,7 @@ class TestMain:
             _parse_fails(ValidationError("zly godlo")),
             pytest.raises(ValidationError, match="zly godlo"),
         ):
-            main(["sheet", "parse", "N-34"])
+            main(["sheet", "parse", "--sheet", "N-34"])
 
 
 class TestCommandGroups:
@@ -522,7 +530,7 @@ class TestCommandGroups:
     def test_group_without_command_prints_its_commands(self, group, capsys):
         assert main([group]) == 2
         err = capsys.readouterr().err
-        assert err.startswith(f"usage: kartograf {group}")
+        assert err.startswith(f"użycie: kartograf {group}")
         assert "download" in err and "list-sources" in err
 
     @pytest.mark.parametrize(
@@ -629,7 +637,7 @@ class TestCommandGroups:
         """``hydro download`` has only the flags of the group (ADR-039): no
         ``--teryt`` or ``--sheet`` (its areas are study areas, ADR-059); the area,
         the national file, the layer groups of a PGW area, the release of CAMELS-PL
-        (``--version``, ADR-062) and the write target."""
+        (``--release``, ADR-062) and the write target."""
         parser = create_parser()
         group = next(
             action
@@ -645,24 +653,30 @@ class TestCommandGroups:
         assert flags == {
             "-h",
             "--help",
+            "-V",
+            "--version",
             "--product",
             "--country",
             "--bbox",
-            "--bbox-crs",
+            "--crs",
             "--geometry",
             "--layer",
             "--whole-country",
+            "--no-whole-country",
             "--layers",
-            "--version",
+            "--release",
             "--output-dir",
             "-o",
             "--root",
             "--check",
             "--upgrade",
+            "--no-upgrade",
             "--force",
             "--plan",
             "--quiet",
             "-q",
+            "--verbose",
+            "-v",
             "--json",
             "--lang",
         }
@@ -674,7 +688,14 @@ class TestCLIIntegration:
     def test_full_workflow_parse(self, capsys):
         """Test full parse workflow."""
         result = main(
-            ["sheet", "parse", "N-34-130-D-d-2-4", "--hierarchy", "--children"]
+            [
+                "sheet",
+                "parse",
+                "--sheet",
+                "N-34-130-D-d-2-4",
+                "--hierarchy",
+                "--children",
+            ]
         )
 
         assert result == 0
@@ -700,7 +721,7 @@ class TestCLIIntegration:
         ]
 
         for sheet, expected_scale in test_cases:
-            result = main(["sheet", "parse", sheet])
+            result = main(["sheet", "parse", "--sheet", sheet])
             assert result == 0, f"Failed for {sheet}"
             captured = capsys.readouterr()
             assert expected_scale in captured.out, f"Scale not found for {sheet}"
@@ -833,9 +854,9 @@ class TestCreateParserCountry:
     def test_bbox_crs_extended_with_cz(self):
         for value in ("EPSG:5514", "EPSG:3045"):
             args = create_parser().parse_args(
-                ["elevation", "download", "--bbox", "1,2,3,4", "--bbox-crs", value]
+                ["elevation", "download", "--bbox", "1,2,3,4", "--crs", value]
             )
-            assert args.bbox_crs == value
+            assert args.crs == value
 
 
 class TestProgressCallback:
@@ -851,47 +872,27 @@ class TestProgressCallback:
         callback = create_progress_callback(quiet=False)
         assert callable(callback)
 
-    def test_callback_handles_downloading_status(self, capsys):
-        """Test callback for downloading status."""
+    def test_a_finished_unit_is_a_line_on_stderr(self, capsys):
+        """``[3/12] <unit>``, with why a unit has no new file; stdout stays empty and
+        the start of a transfer of a batch has no line of its own."""
         callback = create_progress_callback(quiet=False)
-        progress = DownloadProgress(
-            current=1, total=4, sheet="N-34-130-D", status="downloading"
-        )
-        callback(progress)
-        captured = capsys.readouterr()
-        assert "N-34-130-D" in captured.out
-        assert "1/4" in captured.out
+        assert callback is not None
+        for current, status in enumerate(
+            ("downloading", "completed", "skipped", "failed", "no_coverage"), start=1
+        ):
+            callback(DownloadProgress(current, 5, f"N-{current}", status, "sea"))
+        for current in (0, 1):
+            callback(DownloadProgress(current, 9, "kafel", "tiles"))
 
-    def test_callback_handles_completed_status(self, capsys):
-        """Test callback for completed status."""
-        callback = create_progress_callback(quiet=False)
-        progress = DownloadProgress(
-            current=4, total=4, sheet="N-34-130-D", status="completed"
-        )
-        callback(progress)
-        captured = capsys.readouterr()
-        assert "N-34-130-D" in captured.out
-        assert "4/4 + N-34-130-D" in captured.out
-
-    def test_callback_handles_skipped_status(self, capsys):
-        """Test callback for skipped status."""
-        callback = create_progress_callback(quiet=False)
-        progress = DownloadProgress(
-            current=2, total=4, sheet="N-34-130-D", status="skipped"
-        )
-        callback(progress)
-        captured = capsys.readouterr()
-        assert "2/4 o N-34-130-D" in captured.out
-
-    def test_callback_handles_failed_status(self, capsys):
-        """Test callback for failed status."""
-        callback = create_progress_callback(quiet=False)
-        progress = DownloadProgress(
-            current=3, total=4, sheet="N-34-130-D", status="failed"
-        )
-        callback(progress)
-        captured = capsys.readouterr()
-        assert "3/4 x N-34-130-D" in captured.out
+        out, err = capsys.readouterr()
+        assert out == ""
+        assert err.splitlines() == [
+            "[2/5] N-2",
+            "[3/5] N-3: aktualne",
+            "[4/5] N-4: błąd",
+            "[5/5] N-5: brak danych w źródle",
+            "[1/9] kafel",
+        ]
 
 
 class TestCmdDownload:
@@ -938,8 +939,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -974,8 +973,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1010,11 +1007,8 @@ class TestCmdDownload:
             + ["--sheet", "7.171.21", "--scale", "1:2000", "--root", str(tmp_path)]
         )
 
-        out = capsys.readouterr().out
-        assert (
-            "Pobieranie 25 arkuszy z 7.171.21 w skali 1:2000 (rozdzielczosc: 1m)\n"
-            in out
-        )
+        out = capsys.readouterr().err
+        assert "Pobieranie 7.171.21 w skali 1:2000 (rozdzielczość: 1m)...\n" in out
 
     @patch("kartograf.download.data.DownloadManager")
     def test_download_with_force(self, mock_manager_class, tmp_path):
@@ -1031,8 +1025,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1068,8 +1060,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1104,8 +1094,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1141,8 +1129,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1158,7 +1144,7 @@ class TestCmdDownload:
 
         assert result == 0
         captured = capsys.readouterr()
-        assert "Pobieranie" in captured.out
+        assert "Pobieranie" in captured.err
 
     # --- hierarchy exit code (A2-3) ---
 
@@ -1180,7 +1166,7 @@ class TestCmdDownload:
                 succeeded=[],
                 failed=["A", "B", "C", "D"],
                 skipped=[],
-                errors=dict.fromkeys(("A", "B", "C", "D"), "zrodlo 503"),
+                errors=dict.fromkeys(("A", "B", "C", "D"), "źródło 503"),
             )
         )
 
@@ -1190,8 +1176,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1208,8 +1192,8 @@ class TestCmdDownload:
         assert result == 11
         err = capsys.readouterr().err
         assert "Error: 4 z 4 arkuszy nie pobrano" in err
-        assert all(f"{sheet}: zrodlo 503" in err for sheet in ("A", "B", "C", "D"))
-        assert "ponow pobranie" in err
+        assert all(f"{sheet}: źródło 503" in err for sheet in ("A", "B", "C", "D"))
+        assert "ponów pobranie" in err
 
     @patch("kartograf.download.data.DownloadManager")
     def test_hierarchy_partial_failure_returns_exit_1(
@@ -1219,7 +1203,7 @@ class TestCmdDownload:
         paths = [tmp_path / f"test{i}.asc" for i in range(3)]
         mock_manager_class.return_value = self._hierarchy_manager(
             DownloadResult(
-                succeeded=paths, failed=["A"], skipped=[], errors={"A": "siec"}
+                succeeded=paths, failed=["A"], skipped=[], errors={"A": "sieć"}
             )
         )
 
@@ -1229,8 +1213,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1268,8 +1250,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1287,7 +1267,7 @@ class TestCmdDownload:
         captured = capsys.readouterr()
         assert "Warning: GUGiK nie ma danych dla 1 z 4 arkuszy (A)" in captured.err
         assert "Error:" not in captured.err
-        assert "Nowe: 3, nowa etykieta: 0, bez zmian: 0, lokalne: 0, bledy: 0" in (
+        assert "Nowe: 3, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0" in (
             captured.out
         )
 
@@ -1306,8 +1286,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1323,8 +1301,8 @@ class TestCmdDownload:
 
         assert result == 11
         err = capsys.readouterr().err
-        assert "Error: GUGiK nie ma danych dla zadnego z 2 arkuszy" in err
-        assert "ponow pobranie" not in err
+        assert "Error: GUGiK nie ma danych dla żadnego z 2 arkuszy" in err
+        assert "ponów pobranie" not in err
 
     @patch("kartograf.download.data.DownloadManager")
     def test_hierarchy_all_skipped_returns_exit_0(
@@ -1351,8 +1329,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1368,9 +1344,9 @@ class TestCmdDownload:
 
         assert result == 0
         captured = capsys.readouterr()
-        assert captured.err == ""
+        assert captured.err.startswith("Pobieranie N")
         assert "A.asc: lokalna wersja 2025-01-01_1" in captured.out
-        assert "Nowe: 0, nowa etykieta: 0, bez zmian: 0, lokalne: 4, bledy: 0" in (
+        assert "Nowe: 0, nowa etykieta: 0, bez zmian: 0, lokalne: 4, błędy: 0" in (
             captured.out
         )
 
@@ -1383,7 +1359,7 @@ class TestCmdDownload:
         mock_manager.count_sheets.return_value = 4
         mock_manager.download_hierarchy.return_value = DownloadResult(
             failed=["A", "B", "C", "D"],
-            errors=dict.fromkeys(("A", "B", "C", "D"), "siec"),
+            errors=dict.fromkeys(("A", "B", "C", "D"), "sieć"),
         )
         mock_manager_class.return_value = mock_manager
 
@@ -1393,8 +1369,6 @@ class TestCmdDownload:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1446,8 +1420,8 @@ class TestDownloadCLIIntegration:
 
     def test_main_lists_data_groups(self, capsys):
         """Top-level help directs people to the grouped commands."""
-        assert main([]) == 2
-        text = capsys.readouterr().err
+        assert main([]) == 0
+        text = capsys.readouterr().out
         assert all(
             group in text for group in ("elevation", "imagery", "landcover", "soil")
         )
@@ -1486,10 +1460,6 @@ class TestCmdDownloadProduct:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1570,8 +1540,6 @@ class TestCmdDownloadProduct:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1611,10 +1579,6 @@ class TestCmdDownloadProduct:
                 "download",
                 "--sheet-system",
                 "1992",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1623,6 +1587,8 @@ class TestCmdDownloadProduct:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--product",
                 "nmpt",
                 "--root",
@@ -1656,6 +1622,8 @@ class TestCmdDownloadProduct:
                 "download",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "1992",
                 "--country",
@@ -1691,9 +1659,10 @@ class TestCmdDownloadProduct:
         )
 
         assert result == 0
-        out = capsys.readouterr().out
+        printed = capsys.readouterr()
+        out = printed.err + printed.out
         assert "Pobieranie N-34-130-D-d-2-4 (produkt: orto)" in out
-        assert "rozdzielczosc" not in out and "resolution" not in out
+        assert "rozdzielczość" not in out and "resolution" not in out
 
     # --- N6/E14: PL-path MetadataCache — --force/--upgrade = refresh mode ---
 
@@ -1732,8 +1701,6 @@ class TestCmdDownloadProduct:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -1781,8 +1748,6 @@ class TestCmdDownloadProduct:
                 "nmt",
                 "--root",
                 "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -1791,6 +1756,8 @@ class TestCmdDownloadProduct:
                 "1992",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
             ],
@@ -1826,7 +1793,7 @@ class TestCmdDownloadProduct:
             succeeded=[tmp_path / "t.asc"]
         )
 
-        rc = main([*argv, "--root", str(tmp_path), "-q"])
+        rc = main(last_of_each([*argv, "--root", str(tmp_path), "-q"]))
 
         assert rc == 0
         assert seen == [old]
@@ -1846,14 +1813,8 @@ class TestCmdDownloadProduct:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
@@ -1871,7 +1832,7 @@ class TestCmdDownloadProduct:
         assert result == 2
         err = capsys.readouterr().err
         assert err.startswith(
-            "Error: PL nie ma rozdzielczosci 5m dla NMPT - dostepne: "
+            "Error: PL nie ma rozdzielczości 5m dla NMPT - dostępne: "
         )
         mock_create.assert_not_called()
         mock_manager_cls.assert_not_called()
@@ -1886,7 +1847,9 @@ class TestCmdDownloadProduct:
                 id="--vertical-crs",
             ),
             pytest.param(
-                ["--min-density", "4"], "elevation download", id="--min-density"
+                ["--min-points-per-m2", "4"],
+                "elevation download",
+                id="--min-points-per-m2",
             ),
         ],
     )
@@ -1903,7 +1866,7 @@ class TestCmdDownloadProduct:
             main(argv)
 
         assert exc.value.code == 2
-        assert f"nieznana opcja {flag[0]} (maja ja: {owners})" in (
+        assert f"nieznana opcja {flag[0]} (mają ją: {owners})" in (
             capsys.readouterr().err
         )
         mock_create.assert_not_called()
@@ -1924,18 +1887,12 @@ class TestCmdDownloadProduct:
                 "download",
                 "--sheet-system",
                 "1992",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "530000,382000,533000,386000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
                 "--product",
@@ -1951,7 +1908,7 @@ class TestCmdDownloadProduct:
         assert result == 2
         err = capsys.readouterr().err
         assert err.startswith(
-            "Error: PL nie ma rozdzielczosci 5m dla NMPT - dostepne: "
+            "Error: PL nie ma rozdzielczości 5m dla NMPT - dostępne: "
         )
         mock_create.assert_not_called()
         mock_manager_cls.assert_not_called()
@@ -2068,7 +2025,7 @@ def _registry_grids(product: str, lang: Lang = "en") -> set[tuple[str, str]]:
     height system (NMT 100 m, listed under ``UNKNOWN_VERTICAL`` as the terminal
     shows it)."""
     return {
-        (v.vertical_crs or localize(UNKNOWN_VERTICAL, lang, folded=True), v.label)
+        (v.vertical_crs or localize(UNKNOWN_VERTICAL, lang), v.label)
         for v in variants(product=product, country="PL")
         if v.label is not None and not v.source_file
     }
@@ -2085,8 +2042,8 @@ def _labels_by_system(text: str) -> set[tuple[str, str]]:
 
 # NMT 5m exists only in EVRF2007; the text names the KRON86 grids of the registry
 _5M_KRON86_ERROR = (
-    "Error: NMT 5m (PL) jest dostepny tylko w EVRF2007 - podano --vertical-crs "
-    f"KRON86; dostepne w KRON86: {', '.join(_grid_labels('nmt', 'KRON86'))}"
+    "Error: NMT 5m (PL) jest dostępny tylko w EVRF2007 - podano --vertical-crs "
+    f"KRON86; dostępne w KRON86: {', '.join(_grid_labels('nmt', 'KRON86'))}"
 )
 
 
@@ -2124,10 +2081,17 @@ class TestNmt5mKron86Rejected:
         [
             ["--sheet", "N-34-130-D-d-2-4"],
             ["--sheet", "N-34-130-D"],
-            ["--bbox", "630000,480000,637000,487000", "--country", "pl"],
-            ["--bbox", "630000,480000,637000,487000"],
+            [
+                "--bbox",
+                "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
+                "--country",
+                "pl",
+            ],
+            ["--bbox", "630000,480000,637000,487000", "--crs", "EPSG:2180"],
             # PL+CZ border area: under auto KRON86 decides PL, CZ never runs
-            ["--bbox", "18.5,49.7,18.9,49.95", "--bbox-crs", "EPSG:4326"],
+            ["--bbox", "18.5,49.7,18.9,49.95", "--crs", "EPSG:4326"],
         ],
         ids=[
             "sheet",
@@ -2154,28 +2118,24 @@ class TestNmt5mKron86Rejected:
         task,
     ):
         result = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=5m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *task,
-                "--resolution",
-                "5m",
-                "--vertical-crs",
-                "KRON86",
-                "--root",
-                str(tmp_path / "out"),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    *task,
+                    "--resolution",
+                    "5m",
+                    "--vertical-crs",
+                    "KRON86",
+                    "--root",
+                    str(tmp_path / "out"),
+                    "-q",
+                ]
+            )
         )
 
         assert result == 2
@@ -2216,14 +2176,8 @@ class TestNmt5mKron86Rejected:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--resolution",
-                "pl=1m,cz=5m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
                 "--geometry",
                 str(shp),
                 *extra,
@@ -2363,7 +2317,7 @@ class TestRegistryVariantsCli:
 
         assert rc == 2
         err = without_error_document(capsys.readouterr().err)
-        prefix = f"Error: PL nie ma rozdzielczosci {label} dla NMT - dostepne: "
+        prefix = f"Error: PL nie ma rozdzielczości {label} dla NMT - dostępne: "
         assert err.startswith(prefix)
         listed = _labels_by_system(err.removeprefix(prefix).rstrip("\n"))
         assert listed == _registry_grids("nmt", "pl")
@@ -2408,7 +2362,7 @@ class TestRegistryVariantsCli:
         # The option header is "--resolution X, -r X" in Python 3.12 and
         # "--resolution, -r X" in 3.13.
         match = re.search(
-            r"^  --resolution[^\n]*\n(.*?)^  --vertical-crs UKLAD", out, re.S | re.M
+            r"^  --resolution[^\n]*\n(.*?)^  --vertical-crs UKŁAD", out, re.S | re.M
         )
         assert match is not None
         text = " ".join(match.group(1).split())
@@ -2432,7 +2386,7 @@ class TestRegistryVariantsCli:
         lines = capsys.readouterr().out.splitlines()
         header = lines[1]
         choice, country, key, name = (
-            header.index(column) for column in ("WYBOR", "KRAJ", "KLUCZ", "NAZWA")
+            header.index(column) for column in ("WYBÓR", "KRAJ", "KLUCZ", "NAZWA")
         )
         rows = {}
         for line in lines[2:]:
@@ -2474,7 +2428,7 @@ class TestRegistryVariantsCli:
         lines = capsys.readouterr().out.splitlines()
         header = lines[1]
         choice, country, key, name = (
-            header.index(column) for column in ("WYBOR", "KRAJ", "KLUCZ", "NAZWA")
+            header.index(column) for column in ("WYBÓR", "KRAJ", "KLUCZ", "NAZWA")
         )
         rows = {
             line[key:name].strip(): line[choice:country].strip()
@@ -2505,7 +2459,7 @@ class TestRegistryVariantsCli:
         text = " ".join(capsys.readouterr().out.split())
         assert f"NMT: {cz_resolution_text('nmt')}" in text
         assert f"NMPT: {cz_resolution_text('nmpt')}" in text
-        assert localize(cz_model_text(), "pl", folded=True) in text
+        assert localize(cz_model_text(), "pl") in text
 
 
 class TestPlCutoutOnly1m:
@@ -2517,7 +2471,14 @@ class TestPlCutoutOnly1m:
     real_2026_10_11/`` (the bbox lies inside them); PRG mask: all land.
     """
 
-    BBOX = ["--bbox", "567580.6,243664.7,567600.4,243684.3", "--country", "pl"]
+    BBOX = [
+        "--bbox",
+        "567580.6,243664.7,567600.4,243684.3",
+        "--crs",
+        "EPSG:2180",
+        "--country",
+        "pl",
+    ]
     RECORDINGS = {
         "nmt": "nmt_evrf2007_20x20.mime",
         "nmpt": "nmpt_evrf2007_20x20_sf05.mime",
@@ -2557,7 +2518,7 @@ class TestPlCutoutOnly1m:
 
         assert rc == 2
         err = capsys.readouterr().err
-        assert err.startswith("Error: wycinki PL (--cutout) sa tylko 1 m")
+        assert err.startswith("Error: wycinki PL (--cutout) są tylko 1 m")
         assert "arkusze bez --cutout" in err
         session.get.assert_not_called()
         mask.assert_not_called()
@@ -2590,8 +2551,6 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -2600,6 +2559,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -2625,8 +2586,6 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -2635,6 +2594,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
             ]
@@ -2642,14 +2603,14 @@ class TestCmdDownloadBBox:
         assert result == 0
         out = capsys.readouterr().out
         assert (
-            "Znaleziono arkuszy w skali 1:10000: 12 dla bbox (rozdzielczosc: 1m)\n"
+            "Znaleziono arkuszy w skali 1:10000: 12 dla bbox (rozdzielczość: 1m)\n"
             in out
         )
         assert "  Arkusze: N-1, N-2, N-3, ..., N-11, N-12\n" in out
 
     @patch("kartograf.download.data.DownloadManager")
     def test_download_bbox_epsg4326(self, mock_manager_class, capsys, tmp_path):
-        """Test --bbox z --bbox-crs EPSG:4326."""
+        """Test --bbox z --crs EPSG:4326."""
         mock_manager = _sheet_list_manager(tmp_path / "test.asc")
         mock_manager_class.return_value = mock_manager
 
@@ -2661,8 +2622,6 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -2671,7 +2630,7 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "19.93,50.05,19.95,50.07",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -2704,13 +2663,15 @@ class TestCmdDownloadBBox:
                 "N-34-130-D-d-2-4",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Podaj dokladnie jeden wybor obszaru" in captured.err
+        assert "Podaj dokładnie jeden wybór obszaru" in captured.err
 
     def test_download_no_input_error(self, capsys):
         """Test no sheet code and no --bbox → exit 2."""
@@ -2734,7 +2695,7 @@ class TestCmdDownloadBBox:
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Podaj wybor obszaru" in captured.err
+        assert "Podaj wybór obszaru" in captured.err
 
     def test_download_bbox_invalid_format(self, capsys):
         """Test of a bad bbox format → exit 2."""
@@ -2756,13 +2717,15 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "not,a,valid,bbox",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Nieprawidlowy bbox" in captured.err
+        assert "Nieprawidłowy bbox" in captured.err
 
     @pytest.mark.parametrize(
         "bbox", ["invalid", "10,10,5,5", "nan,1,2,3", "1,2,-inf,4", "1,2,3"]
@@ -2785,29 +2748,31 @@ class TestCmdDownloadBBox:
             patch("kartograf.providers.pl.gugik_laz.GugikLazProvider") as laz,
         ):
             result = main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    f"--bbox={bbox}",
-                    "--root",
-                    str(tmp_path),
-                    "-q",
-                    *extra,
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        f"--bbox={bbox}",
+                        "--crs",
+                        "EPSG:2180",
+                        "--root",
+                        str(tmp_path),
+                        "-q",
+                        *extra,
+                    ]
+                )
             )
         assert result == 2
         captured = capsys.readouterr()
-        assert "Error: Nieprawidlowy bbox" in captured.err
+        assert "Error: Nieprawidłowy bbox" in captured.err
         assert "ValueError" not in captured.err
         assert "Oczekiwano" not in captured.out
         manager.assert_not_called()
@@ -2834,13 +2799,15 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "419000,230000,426000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Nieprawidlowy bbox" in captured.err
+        assert "Nieprawidłowy bbox" in captured.err
 
     @patch("kartograf.download.data.DownloadManager")
     def test_download_bbox_with_scale(self, mock_manager_class, capsys, tmp_path):
@@ -2856,8 +2823,6 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -2866,6 +2831,8 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--scale",
                 "1:100000",
                 "--root",
@@ -2892,8 +2859,6 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -2902,7 +2867,7 @@ class TestCmdDownloadBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "19.93,50.05,19.95,50.07",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -2915,7 +2880,7 @@ class TestCmdDownloadBBox:
         assert "Arkusze:" in captured.out
 
     def test_download_parser_has_bbox_options(self):
-        """Test that download parser has --bbox and --bbox-crs options."""
+        """Test that download parser has --bbox and --crs options."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -2923,25 +2888,12 @@ class TestCmdDownloadBBox:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
             ]
         )
         assert args.bbox == "419000,230000,426000,237000"
-        assert args.bbox_crs == "EPSG:4326"
-
-    def test_download_parser_bbox_crs_default(self):
-        """Test that --bbox-crs defaults to EPSG:2180."""
-        parser = create_parser()
-        args = parser.parse_args(
-            [
-                "elevation",
-                "download",
-                "--bbox",
-                "419000,230000,426000,237000",
-            ]
-        )
-        assert args.bbox_crs == "EPSG:2180"
+        assert args.crs == "EPSG:4326"
 
     def test_download_parser_sheet_optional(self):
         """Test that sheet is now optional."""
@@ -2952,6 +2904,8 @@ class TestCmdDownloadBBox:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
             ]
         )
         assert args.sheet is None
@@ -2977,16 +2931,14 @@ class TestCmdDownloadBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--country",
                 "pl",
                 "--workers",
@@ -3075,8 +3027,6 @@ class TestSheetListExitCode:
                     "1992",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -3085,6 +3035,8 @@ class TestSheetListExitCode:
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox",
                     "630000,480000,637000,487000",
+                    "--crs",
+                    "EPSG:2180",
                     "--root",
                     str(tmp_path),
                     *extra,
@@ -3116,9 +3068,11 @@ class TestSheetListExitCode:
         err = capsys.readouterr().err
         error_line = next(line for line in err.splitlines() if "Error:" in line)
         warning_line = next(line for line in err.splitlines() if "Warning:" in line)
-        assert "N-34-130-D-d-2-3" in error_line and "ponow pobranie" in error_line
+        assert "N-34-130-D-d-2-3" in error_line and "ponów pobranie" in error_line
         assert "N-34-130-D-d-2-3: timeout N-34-130-D-d-2-3" in error_line
-        assert all(line.startswith(("Warning:", "Error:")) for line in err.splitlines())
+        assert all(
+            line.startswith(("Warning:", "Error:", "[")) for line in err.splitlines()
+        )
         assert "1 z 4 arkuszy nie pobrano" in error_line
         assert "N-34-130-D-d-2-1" in warning_line
         assert "GUGiK nie ma danych dla 1 z 4 arkuszy" in warning_line
@@ -3144,8 +3098,8 @@ class TestSheetListExitCode:
         assert files == []
         assert len(provider.calls) == 4
         err = capsys.readouterr().err
-        assert "Error: GUGiK nie ma danych dla zadnego z 4 arkuszy" in err
-        assert "ponow pobranie" not in err
+        assert "Error: GUGiK nie ma danych dla żadnego z 4 arkuszy" in err
+        assert "ponów pobranie" not in err
 
     def test_quiet_keeps_warning_and_error_on_stderr(self, tmp_path, capsys):
         """-q silences stdout, but Warning:/Error: go to stderr."""
@@ -3204,8 +3158,6 @@ class TestSheetListExitCode:
                     "1992",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -3226,21 +3178,6 @@ class TestSheetListExitCode:
         assert "Nowe: 3," in captured.out
 
 
-class TestProgressNoCoverage:
-    """D11: a sheet without data has its own progress bar icon."""
-
-    def test_no_coverage_prints_empty_set_icon(self, capsys):
-        on_progress = create_progress_callback(quiet=False)
-        on_progress(
-            DownloadProgress(
-                current=1, total=2, sheet="N-1", status="no_coverage", message="sea"
-            )
-        )
-        on_progress(DownloadProgress(current=2, total=2, sheet="N-2", status="failed"))
-        out = capsys.readouterr().out
-        assert "1/2 0 N-1" in out and "2/2 x N-2" in out
-
-
 # ===========================================================================
 # Landcover CLI tests
 # ===========================================================================
@@ -3259,7 +3196,7 @@ class TestCmdLandcoverDownload:
                 + ["--depth", "0-5cm", "--stat", "mean", "--root", str(out)]
             )
         assert exc.value.code == 2
-        assert "nieznana opcja --teryt (maja ja: boundaries, cadastre" in (
+        assert "nieznana opcja --teryt (mają ją: boundaries, cadastre" in (
             capsys.readouterr().err
         )
         assert not out.exists()
@@ -3283,7 +3220,7 @@ class TestCmdLandcoverDownload:
         assert result == 2
         captured = capsys.readouterr()
         err = captured.err
-        assert "Error: Podaj dokladnie jeden wybor" in err
+        assert "Error: Podaj dokładnie jeden wybór" in err
 
     @pytest.mark.parametrize(
         ("flags", "missing", "choices"),
@@ -3355,6 +3292,8 @@ class TestCmdSoil:
                 "soil",
                 "hsg",
                 f"--bbox={bbox}",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "--depth",
@@ -3363,7 +3302,7 @@ class TestCmdSoil:
         )
         assert result == 2
         captured = capsys.readouterr()
-        assert "Error: Nieprawidlowy bbox" in captured.err
+        assert "Error: Nieprawidłowy bbox" in captured.err
         assert "ValueError" not in captured.err
         assert "Oczekiwano" not in captured.out
 
@@ -3383,7 +3322,7 @@ class TestCmdSoil:
         result = main(["soil", "hsg", "--root", "unused", "--depth", "0-5cm"])
         assert result == 2
         captured = capsys.readouterr()
-        assert "Error: Podaj dokladnie jeden wybor" in captured.err
+        assert "Error: Podaj dokładnie jeden wybór" in captured.err
 
 
 def test_landcover_download_no_selection(capsys):
@@ -3391,7 +3330,7 @@ def test_landcover_download_no_selection(capsys):
     result = main(["landcover", "download", "--product", "bdot10k", "--root", "unused"])
     assert result == 2
     captured = capsys.readouterr()
-    assert "Error: Podaj dokladnie jeden wybor" in captured.err
+    assert "Error: Podaj dokładnie jeden wybór" in captured.err
 
 
 # ===========================================================================
@@ -3429,8 +3368,6 @@ class TestCmdDownloadGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -3474,8 +3411,6 @@ class TestCmdDownloadGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -3521,8 +3456,6 @@ class TestCmdDownloadGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -3583,8 +3516,6 @@ class TestCmdDownloadGeometry:
                     "1992",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -3611,8 +3542,6 @@ class TestCmdDownloadGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -3662,7 +3591,7 @@ class TestCmdDownloadGeometry:
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Podaj dokladnie jeden wybor obszaru" in captured.err
+        assert "Podaj dokładnie jeden wybór obszaru" in captured.err
 
     def test_download_geometry_and_bbox_error(self, capsys, tmp_path):
         """--geometry + --bbox -> mutual exclusivity error."""
@@ -3689,13 +3618,15 @@ class TestCmdDownloadGeometry:
                 str(shp_file),
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "-q",
             ]
         )
 
         assert result == 2
         captured = capsys.readouterr()
-        assert "Podaj dokladnie jeden wybor obszaru" in captured.err
+        assert "Podaj dokładnie jeden wybór obszaru" in captured.err
 
     def test_download_geometry_file_not_found(self, capsys, tmp_path):
         """--geometry with nonexistent file -> error."""
@@ -3721,7 +3652,7 @@ class TestCmdDownloadGeometry:
             ]
         )
 
-        assert result == 2
+        assert result == 3
         captured = capsys.readouterr()
         assert "Brak pliku" in captured.err
 
@@ -3777,10 +3708,6 @@ class TestCmdDownloadGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -3834,7 +3761,7 @@ class TestCmdLandcoverDownloadGeometry:
         assert result == 2
         captured = capsys.readouterr()
         err = captured.err
-        assert "Error: Podaj dokladnie jeden wybor" in err
+        assert "Error: Podaj dokładnie jeden wybór" in err
 
     def test_landcover_geometry_file_not_found(self, capsys, tmp_path):
         """--geometry with nonexistent file -> error."""
@@ -3851,7 +3778,7 @@ class TestCmdLandcoverDownloadGeometry:
             ]
         )
 
-        assert result == 2
+        assert result == 3
         captured = capsys.readouterr()
         assert "Brak pliku" in captured.err
 
@@ -3887,7 +3814,7 @@ class TestCmdSoilgridsHsgGeometry:
         assert result == 2
         captured = capsys.readouterr()
         err = captured.err
-        assert "Error: Podaj dokladnie jeden wybor" in err
+        assert "Error: Podaj dokładnie jeden wybór" in err
 
 
 # ===========================================================================
@@ -3905,42 +3832,37 @@ class TestFormatSheetPL2000:
         assert "6.179.12" in output
         assert "1:10000" in output
         assert "2000" in output
-        assert "Czlony:" in output
+        assert "Człony:" in output
         assert "strefa: 6" in output
         assert "pas: 179" in output
         assert "slup: 12" in output
 
-    def test_format_pl2000_shows_strefa(self):
-        """PL-2000 output should include Strefa line."""
-        output = format_sheet(describe_sheet("6.179.12"))
+    def test_format_pl2000_names_the_zone_once_and_the_crs_above_the_parts(self):
+        """The native CRS is no part of the code; the zone is the first part."""
+        lines = format_sheet(describe_sheet("6.179.12")).splitlines()
 
-        assert "Strefa: 6" in output
-
-    def test_format_pl2000_shows_native_crs(self):
-        """PL-2000 output should include native CRS."""
-        output = format_sheet(describe_sheet("6.179.12"))
-
-        assert "Natywny CRS: EPSG:2177" in output
+        assert [line for line in lines if "strefa" in line.lower()] == ["  strefa: 6"]
+        assert lines.index("Natywny CRS: EPSG:2177") < lines.index("Człony:")
 
     def test_format_pl2000_zone5(self):
         """Zone 5 shows EPSG:2176."""
         output = format_sheet(describe_sheet("5.100.10"))
 
-        assert "Strefa: 5" in output
+        assert "strefa: 5" in output
         assert "Natywny CRS: EPSG:2176" in output
 
     def test_format_pl2000_zone8(self):
         """Zone 8 shows EPSG:2179."""
         output = format_sheet(describe_sheet("8.100.10"))
 
-        assert "Strefa: 8" in output
+        assert "strefa: 8" in output
         assert "Natywny CRS: EPSG:2179" in output
 
     def test_format_pl1992_no_strefa(self):
         """PL-1992 sheet should NOT show Strefa or Natywny CRS."""
         output = format_sheet(describe_sheet("N-34-130-D"))
 
-        assert "Strefa:" not in output
+        assert "strefa:" not in output
         assert "Natywny CRS:" not in output
 
 
@@ -3949,7 +3871,7 @@ class TestParsePL2000Command:
 
     def test_parse_pl2000_sheet(self, capsys):
         """kartograf sheet parse 6.179.12 should work."""
-        result = main(["sheet", "parse", "6.179.12"])
+        result = main(["sheet", "parse", "--sheet", "6.179.12"])
 
         assert result == 0
         captured = capsys.readouterr()
@@ -3959,25 +3881,25 @@ class TestParsePL2000Command:
 
     def test_parse_pl2000_shows_strefa_in_output(self, capsys):
         """Parse command output includes zone info for PL-2000."""
-        result = main(["sheet", "parse", "6.179.12"])
+        result = main(["sheet", "parse", "--sheet", "6.179.12"])
 
         assert result == 0
         captured = capsys.readouterr()
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
         assert "Natywny CRS: EPSG:2177" in captured.out
 
     def test_parse_pl2000_finer_scale(self, capsys):
         """kartograf sheet parse 6.179.12.15 should show 1:2000."""
-        result = main(["sheet", "parse", "6.179.12.15"])
+        result = main(["sheet", "parse", "--sheet", "6.179.12.15"])
 
         assert result == 0
         captured = capsys.readouterr()
         assert "1:2000" in captured.out
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
 
     def test_parse_pl2000_invalid(self, capsys):
         """Invalid PL-2000 sheet returns error."""
-        result = main(["sheet", "parse", "9.179.12"])
+        result = main(["sheet", "parse", "--sheet", "9.179.12"])
 
         assert result == 2
 
@@ -3989,7 +3911,14 @@ class TestCreateParserDownloadSystem:
         """--sheet-system defaults to None (sentinel; resolved per country later)."""
         parser = create_parser()
         args = parser.parse_args(
-            ["elevation", "download", "--bbox", "419000,230000,426000,237000"]
+            [
+                "elevation",
+                "download",
+                "--bbox",
+                "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
+            ]
         )
         assert args.sheet_system is None
 
@@ -4002,6 +3931,8 @@ class TestCreateParserDownloadSystem:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "2000",
             ]
@@ -4017,6 +3948,8 @@ class TestCreateParserDownloadSystem:
                 "download",
                 "--bbox",
                 "419000,230000,426000,237000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "1992",
             ]
@@ -4033,6 +3966,8 @@ class TestCreateParserDownloadSystem:
                     "download",
                     "--bbox",
                     "419000,230000,426000,237000",
+                    "--crs",
+                    "EPSG:2180",
                     "--sheet-system",
                     "xyz",
                 ]
@@ -4040,10 +3975,10 @@ class TestCreateParserDownloadSystem:
 
 
 class TestCreateParserBBoxCrsExtended:
-    """Tests for extended --bbox-crs choices with PL-2000 CRS."""
+    """Tests for extended --crs choices with PL-2000 CRS."""
 
     def test_bbox_crs_epsg2177(self):
-        """--bbox-crs EPSG:2177 is accepted."""
+        """--crs EPSG:2177 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4051,14 +3986,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "6500000,5800000,6510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2177",
             ]
         )
-        assert args.bbox_crs == "EPSG:2177"
+        assert args.crs == "EPSG:2177"
 
     def test_bbox_crs_epsg2176(self):
-        """--bbox-crs EPSG:2176 is accepted."""
+        """--crs EPSG:2176 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4066,14 +4001,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "5500000,5800000,5510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2176",
             ]
         )
-        assert args.bbox_crs == "EPSG:2176"
+        assert args.crs == "EPSG:2176"
 
     def test_bbox_crs_epsg2178(self):
-        """--bbox-crs EPSG:2178 is accepted."""
+        """--crs EPSG:2178 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4081,14 +4016,14 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "7500000,5800000,7510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2178",
             ]
         )
-        assert args.bbox_crs == "EPSG:2178"
+        assert args.crs == "EPSG:2178"
 
     def test_bbox_crs_epsg2179(self):
-        """--bbox-crs EPSG:2179 is accepted."""
+        """--crs EPSG:2179 is accepted."""
         parser = create_parser()
         args = parser.parse_args(
             [
@@ -4096,11 +4031,11 @@ class TestCreateParserBBoxCrsExtended:
                 "download",
                 "--bbox",
                 "8500000,5800000,8510000,5810000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2179",
             ]
         )
-        assert args.bbox_crs == "EPSG:2179"
+        assert args.crs == "EPSG:2179"
 
 
 class TestDownloadBBoxSystem:
@@ -4122,8 +4057,6 @@ class TestDownloadBBoxSystem:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -4132,6 +4065,8 @@ class TestDownloadBBoxSystem:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--sheet-system",
                 "2000",
                 "--scale",
@@ -4167,8 +4102,6 @@ class TestDownloadBBoxSystem:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -4177,6 +4110,8 @@ class TestDownloadBBoxSystem:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -4218,8 +4153,6 @@ class TestDownloadGeometrySystem:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -4269,8 +4202,6 @@ class TestDownloadGeometrySystem:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -4347,13 +4278,13 @@ class TestCmdDownloadLaz:
                 "laz",
                 "--year",
                 "2024",
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
             ]
         )
         assert args.product == "laz"
         assert args.year == 2024
-        assert args.min_density == 12
+        assert args.min_points_per_m2 == 12
 
     def test_laz_invalid_product_choice_rejected(self):
         parser = create_parser()
@@ -4375,10 +4306,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4413,16 +4340,14 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "530000,382000,533000,386000",
+                "--crs",
+                "EPSG:2180",
                 "--product",
                 "laz",
                 "--root",
@@ -4469,10 +4394,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4507,10 +4428,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4521,7 +4438,7 @@ class TestCmdDownloadLaz:
                 "laz",
                 "--year",
                 "2023",
-                "--min-density",
+                "--min-points-per-m2",
                 "12",
                 "--root",
                 str(tmp_path),
@@ -4559,10 +4476,6 @@ class TestCmdDownloadLaz:
                 [
                     "elevation",
                     "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--vertical-crs",
@@ -4580,7 +4493,7 @@ class TestCmdDownloadLaz:
         err = capsys.readouterr().err
         assert "Brak kafli LAZ" in err
         # N7: discovery is all-or-nothing, so an empty list = extent/filters
-        assert "--year" in err and "wszystkie roczniki WFS odpowiedzialy" in err
+        assert "--year" in err and "wszystkie roczniki WFS odpowiedziały" in err
         assert get.call_count == 3  # Capabilities and both available years completed.
 
     @pytest.mark.parametrize("year_args", [[], ["--year", "2024"]])
@@ -4596,10 +4509,6 @@ class TestCmdDownloadLaz:
                 [
                     "elevation",
                     "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--vertical-crs",
@@ -4618,7 +4527,7 @@ class TestCmdDownloadLaz:
         assert result == 5
         err = capsys.readouterr().err
         assert "Error: WFS" in err
-        assert "(zerwane albo odrzucone polaczenie)" in err
+        assert "(zerwane albo odrzucone połączenie)" in err
         assert "Brak kafli LAZ" not in err
         assert get.call_count == 3
 
@@ -4646,10 +4555,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4727,14 +4632,8 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "M-34-27-B-b-2-1",
                 "--product",
@@ -4784,10 +4683,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4814,10 +4709,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4838,10 +4729,6 @@ class TestCmdDownloadLaz:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -4855,7 +4742,7 @@ class TestCmdDownloadLaz:
                 "-q",
             ]
         )
-        assert result == 2
+        assert result == 3
         assert "brak pliku" in capsys.readouterr().err.lower()
 
 
@@ -4889,7 +4776,7 @@ def _cz_args(tmp_path, **overrides):
 
 def _cmd_download_cz(args, bbox=None):
     """The CZ request described by ``_cz_args`` run through ``main`` (a sheet
-    code, or ``bbox`` with its CRS as ``--bbox-crs``; an area is a cutout,
+    code, or ``bbox`` with its CRS as ``--crs``; an area is a cutout,
     by default in the native EPSG:5514)."""
     argv = [
         "elevation",
@@ -4904,7 +4791,7 @@ def _cmd_download_cz(args, bbox=None):
         argv += ["--resolution", args.resolution]
     if bbox is not None:
         coords = f"{bbox.min_x},{bbox.min_y},{bbox.max_x},{bbox.max_y}"
-        argv += [f"--bbox={coords}", "--bbox-crs", bbox.crs]
+        argv += [f"--bbox={coords}", "--crs", bbox.crs]
         argv += ["--cutout", "--horizontal-crs", args.horizontal_crs or "EPSG:5514"]
     else:
         argv += ["--sheet", args.sheet]
@@ -5041,10 +4928,6 @@ class TestCzDownloadingAfterValidation:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=5m",
                     "--vertical-crs",
@@ -5074,10 +4957,6 @@ class TestCzDownloadingAfterValidation:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -5228,7 +5107,7 @@ class TestCmdDownloadCz:
         """Index error at PODIL: warning, the file and sidecar without podil stay."""
 
         provider = _cz_provider_mock(resolution="5m")
-        provider.sheet_index.sm5_sheet.side_effect = DownloadError("siec padla")
+        provider.sheet_index.sm5_sheet.side_effect = DownloadError("sieć padla")
         with patch(_CZ_FACTORY_PATCH, return_value=provider):
             result = _cmd_download_cz(
                 _cz_args(tmp_path, sheet="CTES96", resolution="5m")
@@ -5266,10 +5145,6 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=5m",
                     "--vertical-crs",
@@ -5287,8 +5162,8 @@ class TestCmdDownloadCz:
         assert factory.call_args.kwargs["resolution"] == "5m"
         provider.download.assert_called_once()
         captured = capsys.readouterr()
-        assert "Pobieranie CTES96 (CZ, rozdzielczosc: 5m)..." in captured.out
-        assert captured.err == ""
+        assert "Pobieranie CTES96 (CZ, rozdzielczość: 5m)..." in captured.err
+        assert captured.err.count("\n") == 1
 
     def test_sm5_sheet_with_explicit_2m_is_error_without_network(
         self, tmp_path, capsys
@@ -5303,12 +5178,8 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
-                    "--resolution",
-                    "pl=1m,cz=5m",
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--sheet",
@@ -5337,8 +5208,6 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -5366,16 +5235,12 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox=-447000,-1114000,-446000,-1113000",
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:5514",
                     "--country",
                     "cz",
@@ -5443,16 +5308,14 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox",
                     "472887.5,208337.5,473808.0,209409.8",
+                    "--crs",
+                    "EPSG:2180",
                     "--country",
                     "cz",
                     "--root",
@@ -5521,7 +5384,7 @@ class TestCmdDownloadCz:
         def _boom(src_crs, dst_crs, policy):
             raise TransformUnavailableError(
                 f"Brak bezpiecznej operacji transformacji {src_crs} -> {dst_crs}",
-                remedy="zainstaluj siatki recznie do PROJ_DATA",
+                remedy="zainstaluj siatki ręcznie do PROJ_DATA",
             )
 
         with patch(
@@ -5533,10 +5396,6 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -5553,7 +5412,7 @@ class TestCmdDownloadCz:
         assert result == 15
         captured = capsys.readouterr()
         assert "EPSG:5514 -> EPSG:3045" in captured.err
-        assert "Remedium: zainstaluj siatki recznie" in captured.err
+        assert "Remedium: zainstaluj siatki ręcznie" in captured.err
         assert "Traceback" not in captured.err
         assert not list(tmp_path.rglob("*.tif"))
 
@@ -5565,7 +5424,7 @@ class TestCmdDownloadCz:
 
         boom = TransformUnavailableError(
             "Brak bezpiecznej operacji transformacji EPSG:5514 -> EPSG:3045",
-            remedy="zainstaluj siatki recznie do PROJ_DATA",
+            remedy="zainstaluj siatki ręcznie do PROJ_DATA",
         )
         with patch(_CZ_FACTORY_PATCH, side_effect=boom):
             result = main(
@@ -5574,16 +5433,12 @@ class TestCmdDownloadCz:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
                     "pl=EVRF2007,cz=Bpv",
                     "--bbox=-447000,-1114000,-446000,-1113000",
-                    "--bbox-crs",
+                    "--crs",
                     "EPSG:5514",
                     "--country",
                     "cz",
@@ -5599,14 +5454,14 @@ class TestCmdDownloadCz:
         err = capsys.readouterr().err
         assert (
             "Error: Brak bezpiecznej operacji transformacji EPSG:5514 -> EPSG:3045 "
-            "Remedium: zainstaluj siatki recznie do PROJ_DATA"
+            "Remedium: zainstaluj siatki ręcznie do PROJ_DATA"
         ) in err
         assert "Traceback" not in err
 
     def test_cutout_with_sheet_rejected(self, tmp_path, capsys):
 
         assert _cmd_download_cz(_cz_args(tmp_path, horizontal_crs="EPSG:2180")) == 2
-        assert "Error: --cutout dziala tylko z --bbox/--geometry" in (
+        assert "Error: --cutout działa tylko z --bbox/--geometry" in (
             capsys.readouterr().err
         )
 
@@ -5713,12 +5568,12 @@ class TestCmdDownloadCz:
 
         with patch(
             _CZ_FACTORY_PATCH,
-            side_effect=ValidationError("Nieobslugiwany uklad pionowy dla CZ"),
+            side_effect=ValidationError("Nieobsługiwany układ pionowy dla CZ"),
         ):
             result = _cmd_download_cz(_cz_args(tmp_path))
 
         assert result == 2
-        assert "Error: Nieobslugiwany uklad pionowy" in capsys.readouterr().err
+        assert "Error: Nieobsługiwany układ pionowy" in capsys.readouterr().err
 
     def test_verbose_sheet_reports_progress_and_skip(self, tmp_path, capsys):
         """Per-file messages in the LAZ/PL flow convention."""
@@ -5726,11 +5581,12 @@ class TestCmdDownloadCz:
         provider = _cz_provider_mock()
         with patch(_CZ_FACTORY_PATCH, return_value=provider):
             assert _cmd_download_cz(_cz_args(tmp_path, quiet=False)) == 0
-            first = capsys.readouterr().out
+            printed = capsys.readouterr()
+            first = printed.err + printed.out
             assert _cmd_download_cz(_cz_args(tmp_path, quiet=False)) == 0
             second = capsys.readouterr().out
 
-        assert "Pobieranie 302_5550 (CZ, rozdzielczosc: 2m)" in first
+        assert "Pobieranie 302_5550 (CZ, rozdzielczość: 2m)" in first
         assert "nmt/cz_dmr5g_bpv/302/5550/302_5550.tif: nowa wersja " in first
         assert "nmt/cz_dmr5g_bpv/302/5550/302_5550.tif: lokalna wersja " in second
         assert "(bez sprawdzania; --check)" in second  # TM33: signal none
@@ -5743,11 +5599,12 @@ class TestCmdDownloadCz:
         args = _cz_args(tmp_path, sheet=None, quiet=False)
         with patch(_CZ_FACTORY_PATCH, return_value=provider):
             assert _cmd_download_cz(args, bbox=bbox) == 0
-            first = capsys.readouterr().out
+            printed = capsys.readouterr()
+            first = printed.err + printed.out
             assert _cmd_download_cz(args, bbox=bbox) == 0
             second = capsys.readouterr().out
 
-        assert "Pobieranie wycinka CZ (rozdzielczosc: 2m, EPSG:5514)" in first
+        assert "Pobieranie wycinka CZ (rozdzielczość: 2m, EPSG:5514)" in first
         unit = "nmt/cz_dmr5g_bpv/bbox/-447000_-1114000_-446000_-1113000.tif"
         assert f"{unit}: nowa wersja " in first
         assert f"{unit}: lokalna wersja " in second
@@ -5845,8 +5702,8 @@ class TestCmdDownloadCz:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert "Warning:" in err and "w calosci nodata" in err
-        assert "poza granica CZ?" in err
+        assert "Warning:" in err and "w całości nodata" in err
+        assert "poza granicą CZ?" in err
         assert list((tmp_path / "nmt").rglob("*.tif.meta.json"))
 
     def test_bbox_all_nodata_message_printed_once(self, tmp_path, capsys, monkeypatch):
@@ -5864,7 +5721,7 @@ class TestCmdDownloadCz:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert err.count("w calosci nodata") == 1
+        assert err.count("w całości nodata") == 1
         assert "Warning:" in err
 
     def test_library_log_unmuted_after_cli_call(self, tmp_path):
@@ -5905,7 +5762,7 @@ class TestCmdDownloadCz:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert "302_5550.tif jest w calosci nodata" in err
+        assert "302_5550.tif jest w całości nodata" in err
 
     def test_bbox_with_data_has_no_nodata_warning(self, tmp_path, capsys):
         """Control: a raster with data (even one pixel) — no message."""
@@ -6031,8 +5888,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6058,12 +5913,8 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--resolution",
-                "pl=1m,cz=5m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
@@ -6088,10 +5939,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -6118,8 +5965,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6145,10 +5990,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=5m",
                 "--vertical-crs",
@@ -6171,10 +6012,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -6208,8 +6045,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6241,14 +6076,10 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
                 "pl=1m,cz=5m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
                 "--vertical-crs",
@@ -6287,12 +6118,8 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
@@ -6313,14 +6140,10 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
                 "--vertical-crs",
@@ -6339,8 +6162,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6372,8 +6193,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6400,8 +6219,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6418,7 +6235,7 @@ class TestCountryDispatch:
             ]
         )
         assert result == 2
-        assert "--cutout dziala tylko z --bbox/--geometry" in capsys.readouterr().err
+        assert "--cutout działa tylko z --bbox/--geometry" in capsys.readouterr().err
 
     @patch("kartograf.download.data._download_cz")
     def test_cz_validation_error_from_area_mode_returns_2(
@@ -6431,16 +6248,12 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6484,7 +6297,7 @@ class TestCountryDispatch:
                 "--product",
                 "laz",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6582,16 +6395,12 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:5514",
                 "--country",
                 "cz",
@@ -6624,10 +6433,6 @@ class TestCountryDispatch:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -6666,10 +6471,6 @@ class TestCountryDispatch:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -6716,10 +6517,6 @@ class TestCountryDispatch:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -6752,10 +6549,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -6786,10 +6579,6 @@ class TestCountryDispatch:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -6806,7 +6595,7 @@ class TestCountryDispatch:
                 "-q",
             ]
         )
-        assert result == 2
+        assert result == 3
         assert "brak pliku" in capsys.readouterr().err.lower()
 
     @patch("kartograf.download.data._download_cz")
@@ -6826,8 +6615,6 @@ class TestCountryDispatch:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -6836,6 +6623,8 @@ class TestCountryDispatch:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -6876,10 +6665,6 @@ class TestCountryDispatch:
                     "1992",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
                     "--resolution",
                     "pl=1m,cz=2m",
                     "--vertical-crs",
@@ -6942,7 +6727,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "18.4,49.55,18.8,49.75",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -6964,7 +6749,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "21.0,52.0,21.2,52.2",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -6984,7 +6769,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "13.3,49.7,13.5,49.8",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "-q",
     ]
@@ -6997,7 +6782,9 @@ class TestAutoSplitBBox:
         mock_pl.return_value = 0
         mock_cz.return_value = 0
 
-        result = main(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        )
 
         assert result == 0
         expected_parent = {
@@ -7020,10 +6807,10 @@ class TestAutoSplitBBox:
             patch("kartograf.download.data._download_cz") as mock_cz,
             patch("kartograf.download.data.DownloadManager") as mock_manager,
         ):
-            result = main(self._BORDER + ["--root", str(tmp_path)])
+            result = main(last_of_each(self._BORDER + ["--root", str(tmp_path)]))
         assert result == 2
         err = capsys.readouterr().err
-        assert err.startswith("Error: obszar siega CZ") and "--country pl" in err
+        assert err.startswith("Error: obszar sięga CZ") and "--country pl" in err
         mock_cz.assert_not_called()
         mock_manager.assert_not_called()
         assert not (tmp_path / "nmt").exists()
@@ -7035,7 +6822,7 @@ class TestAutoSplitBBox:
         mock_pl.return_value = 0
         mock_cz.return_value = 0
 
-        main(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        main(last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)]))
 
         parent = mock_cz.call_args.kwargs["parent_request"]
         assert parent["countries"] == sorted(parent["countries"])
@@ -7047,7 +6834,7 @@ class TestAutoSplitBBox:
         mock_pl.return_value = 0
         mock_cz.return_value = 0
 
-        main(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        main(last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)]))
 
         # the mock holds a REFERENCE to the Namespace — had the PL branch (run
         # after CZ) mutated a shared object, the CZ values would be narrowed
@@ -7068,7 +6855,7 @@ class TestAutoSplitBBox:
         mock_manager = _sheet_list_manager(tmp_path / "x.asc")
         mock_manager_class.return_value = mock_manager
 
-        result = main(self._PL_ONLY + ["--root", str(tmp_path)])
+        result = main(last_of_each(self._PL_ONLY + ["--root", str(tmp_path)]))
 
         assert result == 0
         mock_cz.assert_not_called()
@@ -7080,7 +6867,9 @@ class TestAutoSplitBBox:
     def test_cz_only_bbox_skips_pl_flow(self, mock_manager_class, mock_cz, tmp_path):
         """A bbox entirely in CZ (13.3-13.5E, west of 14.07E): CUZK only."""
         mock_cz.return_value = 0
-        result = main(self._CZ_ONLY + self._CUTOUT + ["--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._CZ_ONLY + self._CUTOUT + ["--root", str(tmp_path)])
+        )
 
         assert result == 0
         mock_manager_class.assert_not_called()
@@ -7089,42 +6878,42 @@ class TestAutoSplitBBox:
     def test_single_country_error_has_no_country_hint(self, tmp_path, capsys):
         """With a single country the --country hint would be empty."""
         result = main(
-            self._CZ_ONLY
-            + self._CUTOUT
-            + ["--resolution", "1m", "--root", str(tmp_path)]
+            last_of_each(
+                self._CZ_ONLY
+                + self._CUTOUT
+                + ["--resolution", "1m", "--root", str(tmp_path)]
+            )
         )
         assert result == 2
         err = capsys.readouterr().err
-        assert "CZ nie ma rozdzielczosci 1m" in err
-        assert "uzyj jawnie" not in err and "pl=" not in err
+        assert "CZ nie ma rozdzielczości 1m" in err
+        assert "użyj jawnie" not in err and "pl=" not in err
 
     @patch("kartograf.download.data._download_cz")
     def test_explicit_cz_bbox_gets_parent_request(self, mock_cz, tmp_path):
         mock_cz.return_value = 0
         result = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--bbox=-447000,-1114000,-446000,-1113000",
-                "--bbox-crs",
-                "EPSG:5514",
-                "--country",
-                "cz",
-                "--root",
-                str(tmp_path),
-                "-q",
-                *self._CUTOUT,
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--bbox=-447000,-1114000,-446000,-1113000",
+                    "--crs",
+                    "EPSG:5514",
+                    "--country",
+                    "cz",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                    *self._CUTOUT,
+                ]
+            )
         )
         assert result == 0
         parent = mock_cz.call_args.kwargs["parent_request"]
@@ -7146,7 +6935,9 @@ class TestAutoSplitBBox:
         mock_manager = _sheet_list_manager(tmp_path / "x.asc")
         mock_manager_class.return_value = mock_manager
 
-        result = main(self._BORDER + ["--country", "pl", "--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._BORDER + ["--country", "pl", "--root", str(tmp_path)])
+        )
 
         assert result == 0
         mock_cz.assert_not_called()
@@ -7170,30 +6961,30 @@ class TestAutoSplitBBox:
         mock_cz.return_value = 0
 
         result = main(
-            [
-                "elevation",
-                "download",
-                "--sheet-system",
-                "1992",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--bbox",
-                "18.4,49.55,19.5,49.75",
-                "--bbox-crs",
-                "EPSG:4326",
-                "--root",
-                str(tmp_path),
-                "-q",
-                *self._CUTOUT,
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--sheet-system",
+                    "1992",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--bbox",
+                    "18.4,49.55,19.5,49.75",
+                    "--crs",
+                    "EPSG:4326",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                    *self._CUTOUT,
+                ]
+            )
         )
 
         assert result == 0
@@ -7211,30 +7002,30 @@ class TestAutoSplitBBox:
         mock_find.return_value = ["M-34-86-D-d-4-3"]
         mock_manager_class.return_value = _sheet_list_manager(tmp_path / "x.asc")
         return main(
-            [
-                "elevation",
-                "download",
-                "--sheet-system",
-                "1992",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--bbox",
-                bbox,
-                "--bbox-crs",
-                crs,
-                "--root",
-                str(tmp_path),
-                "-q",
-                *extra,
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--sheet-system",
+                    "1992",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--bbox",
+                    bbox,
+                    "--crs",
+                    crs,
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                    *extra,
+                ]
+            )
         )
 
     @patch("kartograf.download.data._download_cz")
@@ -7263,10 +7054,10 @@ class TestAutoSplitBBox:
         assert used.max_y < 784000
         assert used.crs == "EPSG:2180"
         err = capsys.readouterr().err
-        assert "Info: --country auto: czesc PL przycieta" in err
+        assert "Info: --country auto: część PL przycięta" in err
         assert "N: 54,90 st.N" in err
         assert "request.sheet" in err and "plik i request.bbox" not in err
-        assert "poza zasiegiem PL/CZ" in err
+        assert "poza zasięgiem PL/CZ" in err
         assert "--country pl" in err
 
     @patch("kartograf.download.data._download_cz")
@@ -7295,7 +7086,7 @@ class TestAutoSplitBBox:
         assert parent["bbox"] == [14.03, 52.835, 14.16, 52.85]
         err = capsys.readouterr().err
         assert "W: 14,07 st.E" in err
-        assert "poza zasiegiem PL/CZ" in err
+        assert "poza zasięgiem PL/CZ" in err
 
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.data.find_sheets_for_bbox")
@@ -7324,9 +7115,9 @@ class TestAutoSplitBBox:
             if line.startswith("Info:") and "Bpv" not in line
         ]
         assert len(info_lines) == 1
-        assert "czesc CZ przycieta" in info_lines[0]
+        assert "część CZ przycięta" in info_lines[0]
         assert "N: 51,06 st.N" in info_lines[0]
-        assert "poza zasiegiem" not in err
+        assert "poza zasięgiem" not in err
 
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.data.find_sheets_for_bbox")
@@ -7348,7 +7139,7 @@ class TestAutoSplitBBox:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert "przycieta" not in err and "poza zasiegiem" not in err
+        assert "przycięta" not in err and "poza zasięgiem" not in err
 
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.data.find_sheets_for_bbox")
@@ -7423,29 +7214,29 @@ class TestAutoSplitBBox:
             ) as plain,
         ):
             result = main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    "--bbox=-788231,-1052442,-741087,-1013379",
-                    "--bbox-crs",
-                    "EPSG:5514",
-                    "--sheet-system",
-                    "1992",
-                    "--root",
-                    str(tmp_path),
-                    "-q",
-                    *self._CUTOUT,
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        "--bbox=-788231,-1052442,-741087,-1013379",
+                        "--crs",
+                        "EPSG:5514",
+                        "--sheet-system",
+                        "1992",
+                        "--root",
+                        str(tmp_path),
+                        "-q",
+                        *self._CUTOUT,
+                    ]
+                )
             )
 
         assert result == 0
@@ -7468,14 +7259,16 @@ class TestAutoSplitBBox:
         mock_pl.return_value = 0
         mock_cz.return_value = 1  # CZ goes first (sorting) and fails
 
-        result = main(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        )
 
         assert result == 0
         assert mock_cz.called
         mock_pl.assert_called_once()
         err = capsys.readouterr().err
         assert "Warning:" in err
-        assert "czesc CZ zadania zakonczyla sie bledem" in err
+        assert "część CZ zadania zakończyła się błędem" in err
         assert "pobrano PL" in err
 
     @patch("kartograf.download.data._download_cz")
@@ -7488,13 +7281,15 @@ class TestAutoSplitBBox:
         )
         mock_cz.return_value = 0
 
-        result = main(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
+        )
 
         assert result == 0
         assert mock_cz.called
         err = capsys.readouterr().err
         assert "Error: WCS GUGiK 503" in err
-        assert "Warning: czesc PL zadania zakonczyla sie bledem" in err
+        assert "Warning: część PL zadania zakończyła się błędem" in err
 
     # --- A3-2: rectangular country envelopes vs exit code ---
 
@@ -7515,7 +7310,7 @@ class TestAutoSplitBBox:
         "pl=EVRF2007,cz=Bpv",
         "--bbox",
         "14.40,50.05,14.45,50.10",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "--sheet-system",
         "1992",
@@ -7536,12 +7331,12 @@ class TestAutoSplitBBox:
         )
         mock_cz.return_value = 0
 
-        result = main(self._PRAGUE + ["--root", str(tmp_path)])
+        result = main(last_of_each(self._PRAGUE + ["--root", str(tmp_path)]))
 
         assert result == 0
         err = capsys.readouterr().err
         assert "Error: WCS GUGiK: obszar bez danych" in err
-        assert "Warning: czesc PL zadania zakonczyla sie bledem" in err
+        assert "Warning: część PL zadania zakończyła się błędem" in err
         assert "pobrano CZ" in err
 
     @patch("kartograf.download.data._download_cz")
@@ -7553,7 +7348,7 @@ class TestAutoSplitBBox:
         mock_pl.return_value = 1
         mock_cz.return_value = 1
 
-        result = main(self._PRAGUE + ["--root", str(tmp_path)])
+        result = main(last_of_each(self._PRAGUE + ["--root", str(tmp_path)]))
 
         assert result == 11
         assert "Warning:" not in capsys.readouterr().err
@@ -7566,7 +7361,9 @@ class TestAutoSplitBBox:
         """Explicit --country: the user knows the extent, so a failure is a failure."""
         mock_pl.return_value = 1
 
-        result = main(self._PRAGUE + ["--country", "pl", "--root", str(tmp_path)])
+        result = main(
+            last_of_each(self._PRAGUE + ["--country", "pl", "--root", str(tmp_path)])
+        )
 
         assert result == 11
         mock_pl.assert_called_once()
@@ -7586,8 +7383,6 @@ class TestAutoSplitBBox:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -7627,8 +7422,10 @@ class TestAutoSplitBBox:
         self._pl_mocks(mock_manager_class, mock_find, tmp_path, "M-34-86-D-d-4-3")
 
         result = main(
-            self._BORDER
-            + ["--product", product, "--resolution", label, "--root", str(tmp_path)]
+            last_of_each(
+                self._BORDER
+                + ["--product", product, "--resolution", label, "--root", str(tmp_path)]
+            )
         )
 
         assert result == 0
@@ -7651,7 +7448,9 @@ class TestAutoSplitBBox:
         self._pl_mocks(mock_manager_class, mock_find, tmp_path, "M-34-86-D-d-4-3")
 
         result = main(
-            self._BORDER + ["--vertical-crs", "KRON86", "--root", str(tmp_path)]
+            last_of_each(
+                self._BORDER + ["--vertical-crs", "KRON86", "--root", str(tmp_path)]
+            )
         )
 
         assert result == 0
@@ -7663,13 +7462,15 @@ class TestAutoSplitBBox:
     def test_border_bbox_with_bpv_unresolvable_for_pl(self, tmp_path, capsys):
         """A plain value inadmissible for one country: the per-country hint."""
         result = main(
-            self._BORDER
-            + self._CUTOUT
-            + ["--vertical-crs", "Bpv", "--root", str(tmp_path)]
+            last_of_each(
+                self._BORDER
+                + self._CUTOUT
+                + ["--vertical-crs", "Bpv", "--root", str(tmp_path)]
+            )
         )
         assert result == 2
         err = capsys.readouterr().err
-        assert "Bpv nie jest ukladem wysokosci PL" in err
+        assert "Bpv nie jest układem wysokości PL" in err
         assert "--vertical-crs pl=...,cz=..." in err
 
     @patch("kartograf.download.data._download_cz")
@@ -7692,17 +7493,13 @@ class TestAutoSplitBBox:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "13.5,50.0,14.5,50.4",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--sheet-system",
                 "1992",
@@ -7722,9 +7519,11 @@ class TestAutoSplitBBox:
     def test_explicit_cz_with_sheet_system_still_rejected(self, tmp_path, capsys):
         """Explicit --country cz: validation unchanged (nothing to resolve)."""
         result = main(
-            self._BORDER
-            + self._CUTOUT
-            + ["--country", "cz", "--sheet-system", "2000", "--root", str(tmp_path)]
+            last_of_each(
+                self._BORDER
+                + self._CUTOUT
+                + ["--country", "cz", "--sheet-system", "2000", "--root", str(tmp_path)]
+            )
         )
         assert result == 2
         assert "--sheet-system dotyczy tylko PL" in capsys.readouterr().err
@@ -7738,16 +7537,18 @@ class TestAutoSplitBBox:
             "kartograf.download.data._download_pl_bbox", return_value=0
         ) as mock_pl:
             result = main(
-                self._BORDER
-                + [
-                    "--cutout",
-                    "--horizontal-crs",
-                    "EPSG:2180",
-                    "--vertical-crs",
-                    "EVRF2007",
-                    "--root",
-                    str(tmp_path),
-                ]
+                last_of_each(
+                    self._BORDER
+                    + [
+                        "--cutout",
+                        "--horizontal-crs",
+                        "EPSG:2180",
+                        "--vertical-crs",
+                        "EVRF2007",
+                        "--root",
+                        str(tmp_path),
+                    ]
+                )
             )
 
         assert result == 0
@@ -7763,12 +7564,14 @@ class TestAutoSplitBBox:
         and the PL cutout is 1 m only: an error before any download."""
         with patch("kartograf.download.data._download_cz") as mock_cz:
             result = main(
-                self._BORDER
-                + self._CUTOUT
-                + ["--resolution", "5m", "--root", str(tmp_path)]
+                last_of_each(
+                    self._BORDER
+                    + self._CUTOUT
+                    + ["--resolution", "5m", "--root", str(tmp_path)]
+                )
             )
         assert result == 2
-        assert "wycinki PL (--cutout) sa tylko 1 m" in capsys.readouterr().err
+        assert "wycinki PL (--cutout) są tylko 1 m" in capsys.readouterr().err
         mock_cz.assert_not_called()
 
     def test_bbox_outside_known_countries(self, tmp_path, capsys):
@@ -7780,8 +7583,6 @@ class TestAutoSplitBBox:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -7790,7 +7591,7 @@ class TestAutoSplitBBox:
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "2.0,40.0,2.5,40.5",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--root",
                 str(tmp_path),
@@ -7811,7 +7612,7 @@ class TestAutoSplitBBox:
                 "auto",
                 "--bbox",
                 "18.4,49.55,18.8,49.75",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--vertical-crs",
                 "EVRF2007",
@@ -7822,7 +7623,7 @@ class TestAutoSplitBBox:
         )
         assert result == 2
         err = capsys.readouterr().err
-        assert "obszar siega CZ: podaj --model" in err
+        assert "obszar sięga CZ: podaj --model" in err
         assert "--country pl" in err
         assert not (tmp_path / "laz").exists()
 
@@ -7841,10 +7642,6 @@ class TestAutoSplitBBox:
                 [
                     "elevation",
                     "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--vertical-crs",
@@ -7874,28 +7671,28 @@ class TestAutoSplitBBox:
             "brak bezpiecznej operacji", remedy="podaj --horizontal-crs EPSG:5514"
         )
         result = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--bbox",
-                "419000,230000,426000,237000",
-                "--country",
-                "cz",
-                "--root",
-                str(tmp_path),
-                "-q",
-                *self._CUTOUT,
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--bbox",
+                    "419000,230000,426000,237000",
+                    "--crs",
+                    "EPSG:2180",
+                    "--country",
+                    "cz",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                    *self._CUTOUT,
+                ]
+            )
         )
         assert result == 15
         err = capsys.readouterr().err
@@ -7911,38 +7708,38 @@ class TestAutoSplitBBox:
         from kartograf.transform.crs import TransformUnavailableError
 
         mock_country_bbox.side_effect = TransformUnavailableError(
-            "brak operacji dla obwiedni kraju", remedy="podaj --bbox-crs EPSG:2180"
+            "brak operacji dla obwiedni kraju", remedy="podaj --crs EPSG:2180"
         )
         result = main(
-            [
-                "elevation",
-                "download",
-                "--sheet-system",
-                "1992",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--bbox",
-                "18.60,49.752,18.65,49.768",
-                "--bbox-crs",
-                "EPSG:4326",
-                "--root",
-                str(tmp_path / "out"),
-                "-q",
-                *self._CUTOUT,
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--sheet-system",
+                    "1992",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--bbox",
+                    "18.60,49.752,18.65,49.768",
+                    "--crs",
+                    "EPSG:4326",
+                    "--root",
+                    str(tmp_path / "out"),
+                    "-q",
+                    *self._CUTOUT,
+                ]
+            )
         )
         assert result == 15
         err = capsys.readouterr().err
         assert "Error: brak operacji dla obwiedni kraju" in err
-        assert "Remedium: podaj --bbox-crs EPSG:2180" in err
+        assert "Remedium: podaj --crs EPSG:2180" in err
         mock_cz.assert_not_called()
         assert not (tmp_path / "out").exists()
 
@@ -7978,8 +7775,6 @@ class TestAutoSplitGeometry:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -8036,8 +7831,6 @@ class TestAutoSplitGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -8089,8 +7882,6 @@ class TestAutoSplitGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -8109,7 +7900,7 @@ class TestAutoSplitGeometry:
         mock_cz.assert_not_called()
         err = capsys.readouterr().err
         assert "Info: --country auto:" not in err
-        assert "poza zasiegiem PL/CZ" not in err
+        assert "poza zasięgiem PL/CZ" not in err
 
     @patch("kartograf.core.geometry.read_source_crs", return_value=CRS.from_epsg(2180))
     @patch("kartograf.download.data._download_cz", return_value=0)
@@ -8132,8 +7923,6 @@ class TestAutoSplitGeometry:
                     "EPSG:5514",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -8151,9 +7940,9 @@ class TestAutoSplitGeometry:
         )
         cz.assert_called_once()
         err = capsys.readouterr().err
-        assert "Info: --country auto: czesc CZ przycieta" in err
-        assert "Info: --country auto: czesc PL" not in err
-        assert "poza zasiegiem PL/CZ" not in err
+        assert "Info: --country auto: część CZ przycięta" in err
+        assert "Info: --country auto: część PL" not in err
+        assert "poza zasięgiem PL/CZ" not in err
 
     @patch("kartograf.download.data._download_cz")
     def test_geometry_explicit_cz_gets_parent_request(self, mock_cz, tmp_path):
@@ -8167,10 +7956,6 @@ class TestAutoSplitGeometry:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -8211,10 +7996,6 @@ class TestAutoSplitGeometry:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -8260,10 +8041,6 @@ class TestAutoSplitGeometry:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -8302,8 +8079,6 @@ class TestAutoSplitGeometry:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -8376,7 +8151,7 @@ class TestPartialSheetWarning:
                 return_value=list(TestSheetListExitCode._SHEETS),
             ),
         ):
-            return main([*argv, "--root", str(tmp_path)])
+            return main(last_of_each([*argv, "--root", str(tmp_path)]))
 
     def test_single_sheet_partial_sheet_warns(self, tmp_path, capsys):
         rc = self._run(
@@ -8402,7 +8177,7 @@ class TestPartialSheetWarning:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert "Warning:" in err and "niepelna" in err and "N-34-130-D-d-2-1" in err
+        assert "Warning:" in err and "niepełna" in err and "N-34-130-D-d-2-1" in err
         (sidecar,) = (
             p
             for p in tmp_path.rglob("*.meta.json")
@@ -8434,7 +8209,7 @@ class TestPartialSheetWarning:
         )
 
         assert rc == 0
-        assert "niepelna" not in capsys.readouterr().err
+        assert "niepełna" not in capsys.readouterr().err
 
     def test_sheet_list_names_only_partial_sheets(self, tmp_path, capsys):
         rc = self._run(
@@ -8457,12 +8232,14 @@ class TestPartialSheetWarning:
                 "1992",
                 "--bbox",
                 "630000,480000,637000,487000",
+                "--crs",
+                "EPSG:2180",
             ],
         )
 
         assert rc == 0
         warning = next(
-            line for line in capsys.readouterr().err.splitlines() if "niepelna" in line
+            line for line in capsys.readouterr().err.splitlines() if "niepełna" in line
         )
         assert "Warning:" in warning and "2 arkuszy" in warning
         assert "N-34-130-D-d-2-2" in warning and "N-34-130-D-d-2-4" in warning
@@ -8492,7 +8269,7 @@ class TestPartialSheetWarning:
 
         assert rc == 0
         err = capsys.readouterr().err
-        assert "niepelna" in err and "N-34-130-D-d-2-3" in err
+        assert "niepełna" in err and "N-34-130-D-d-2-3" in err
 
 
 class TestSingleSheetSkipMessage:
@@ -8513,8 +8290,6 @@ class TestSingleSheetSkipMessage:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -8610,7 +8385,7 @@ class TestUnreadableMetadataCache:
                 return_value=list(sheets),
             ),
         ):
-            rc = main([*argv, "--root", str(out)])
+            rc = main(last_of_each([*argv, "--root", str(out)]))
         files = sorted(
             p.name
             for p in out.rglob("*.asc")
@@ -8645,6 +8420,8 @@ class TestUnreadableMetadataCache:
             "pl=EVRF2007,cz=Bpv",
             "--bbox",
             "630000,480000,637000,487000",
+            "--crs",
+            "EPSG:2180",
         ]
         argv += ["--country", "pl", "--workers", workers]
         if quiet:
@@ -8697,7 +8474,7 @@ class TestUnreadableMetadataCache:
         ) in captured.out
         assert "Error:" not in captured.err
         assert len(self._cache_warnings(captured.err)) == 1
-        assert captured.err.startswith("Warning: metadata cache unreadable (")
+        assert "\nWarning: metadata cache unreadable (" in captured.err
 
     def test_warning_once_per_command_not_per_process(self, tmp_path, capsys):
         """Every command reports the broken cache again (dedup reset)."""
@@ -8727,7 +8504,7 @@ class TestUnreadableMetadataCache:
 
 
 class TestLazSidecarRequestFilters:
-    """E16 (E2E-B C13-f): LAZ sidecar ``request`` records --year/--min-density."""
+    """E16 (E2E-B C13-f): LAZ sidecar ``request`` records --year/--min-points-per-m2."""
 
     @staticmethod
     def _run(tmp_path, *extra):
@@ -8765,7 +8542,7 @@ class TestLazSidecarRequestFilters:
         return rc, json.loads(sidecar.read_text(encoding="utf-8"))["request"]
 
     def test_filters_recorded(self, tmp_path):
-        rc, request = self._run(tmp_path, "--year", "2023", "--min-density", "13")
+        rc, request = self._run(tmp_path, "--year", "2023", "--min-points-per-m2", "13")
 
         assert rc == 0
         assert request["year"] == 2023
@@ -8835,7 +8612,7 @@ class TestSheetCrsMismatchWarning:
                 return_value=[self.SHEET],
             ),
         ):
-            return main([*argv, "--root", str(tmp_path / "out"), "-q"])
+            return main(last_of_each([*argv, "--root", str(tmp_path / "out"), "-q"]))
 
     @staticmethod
     def _warnings(err):
@@ -8931,15 +8708,13 @@ class TestSheetCrsMismatchWarning:
                 "nmt",
                 "--root",
                 "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "7564000,5530000,7566000,5532000",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:2178",
                 "--sheet-system",
                 "2000",
@@ -8985,29 +8760,31 @@ class TestSheetCrsMismatchWarning:
         )
 
         assert rc == 0
-        assert "innym ukladzie" not in capsys.readouterr().err
+        assert "innym układzie" not in capsys.readouterr().err
 
 
 # --- Campaign and year selection in the CLI -------------------------------
 
 _CZ_CAMPAIGN_ERROR = (
     "CZ (CUZK) nie ma kampanii - "
-    "--all-campaigns/--min-year/--max-year/--year/--full-sheet dotycza tylko PL"
+    "--all-campaigns/--years/--year/--full-sheet dotyczą tylko PL"
 )
 # PL/CZ border strip (both rectangular envelopes, ADR-023)
 _BORDER_BBOX = [
     "--bbox",
     "18.4,49.55,18.8,49.75",
-    "--bbox-crs",
+    "--crs",
     "EPSG:4326",
     "--sheet-system",
     "1992",
 ]
 # Ceske Budejovice: _countries_for_bbox == ("CZ",)
-_CZ_ONLY_BBOX = ["--bbox", "14.45,48.95,14.50,49.00", "--bbox-crs", "EPSG:4326"]
+_CZ_ONLY_BBOX = ["--bbox", "14.45,48.95,14.50,49.00", "--crs", "EPSG:4326"]
 _PL_BBOX_2180 = [
     "--bbox",
     "530000,382000,533000,386000",
+    "--crs",
+    "EPSG:2180",
     "--country",
     "pl",
     "--sheet-system",
@@ -9024,8 +8801,7 @@ class TestCampaignOptions:
             ["elevation", "download", "--sheet", "N-34-130-D-d-2-4"]
         )
         assert args.all_campaigns is False
-        assert args.min_year is None
-        assert args.max_year is None
+        assert args.years is None
         assert args.year is None
 
         args = parser.parse_args(
@@ -9036,12 +8812,12 @@ class TestCampaignOptions:
                 "N-34-130-D-d-2-4",
                 "--year",
                 "2024",
-                "--max-year",
-                "2025",
+                "--years",
+                "-2025",
                 "--all-campaigns",
             ]
         )
-        assert (args.year, args.max_year, args.all_campaigns) == (2024, 2025, True)
+        assert (args.year, args.years, args.all_campaigns) == (2024, "-2025", True)
 
         args = parser.parse_args(
             [
@@ -9050,12 +8826,12 @@ class TestCampaignOptions:
                 "--sheet",
                 "N-34-130-D-d-2-4",
                 "--all-campaigns",
-                "--min-year",
-                "2024",
+                "--years",
+                "2024-",
             ]
         )
         assert args.all_campaigns is True
-        assert args.min_year == 2024
+        assert args.years == "2024-"
 
     @patch("kartograf.download.data.find_sheets_for_bbox")
     @patch("kartograf.download.data.DownloadManager")
@@ -9063,27 +8839,29 @@ class TestCampaignOptions:
         self, mock_manager_class, mock_find, tmp_path
     ):
         mock_manager_class.return_value = _mock_manager(tmp_path / "a.asc")
-        opts = ["--all-campaigns", "--min-year", "2024", "--root", str(tmp_path), "-q"]
+        opts = ["--all-campaigns", "--years", "2024-", "--root", str(tmp_path), "-q"]
 
         assert (
             main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    "--sheet",
-                    "N-34-130-D-d-2-4",
-                    *opts,
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--root",
+                        "./data",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        "--sheet",
+                        "N-34-130-D-d-2-4",
+                        *opts,
+                    ]
+                )
             )
             == 0
         )
@@ -9096,22 +8874,22 @@ class TestCampaignOptions:
         mock_manager_class.return_value = _sheet_list_manager(tmp_path / "a.asc")
         assert (
             main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    *_PL_BBOX_2180,
-                    *opts,
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--root",
+                        "./data",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        *_PL_BBOX_2180,
+                        *opts,
+                    ]
+                )
             )
             == 0
         )
@@ -9129,8 +8907,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9139,8 +8915,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "1800",
+                "--years",
+                "1800-",
                 "--root",
                 str(tmp_path),
             ]
@@ -9150,20 +8926,16 @@ class TestCampaignOptions:
         mock_manager_class.assert_not_called()
 
     @pytest.mark.parametrize("product", ["laz", "nmt"])
-    @pytest.mark.parametrize("bound", ["--min-year", "--max-year"])
+    @pytest.mark.parametrize("bound", ["2024-", "-2024"])
     @patch("kartograf.download.data.DownloadManager")
     @patch("kartograf.providers.pl.gugik_laz.GugikLazProvider")
-    def test_cli_year_conflicts_with_min_max(
+    def test_cli_year_conflicts_with_years(
         self, mock_provider_cls, mock_manager_class, product, bound, capsys, tmp_path
     ):
         rc = main(
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9176,23 +8948,23 @@ class TestCampaignOptions:
                 product,
                 "--year",
                 "2024",
+                "--years",
                 bound,
-                "2020",
                 "--root",
                 str(tmp_path),
                 "-q",
             ]
         )
         assert rc == 2
-        assert "--year wyklucza sie z --min-year/--max-year" in capsys.readouterr().err
+        assert "--year wyklucza się z --years" in capsys.readouterr().err
         mock_provider_cls.assert_not_called()
         mock_manager_class.assert_not_called()
 
     @pytest.mark.parametrize(
         ("flags", "expected"),
         [
-            (["--min-year", "2025", "--max-year", "2023"], "--min-year (2025)"),
-            (["--max-year", "2200"], "--max-year must be"),
+            (["--years", "2025-2023"], "--years przyjmuje rok"),
+            (["--years", "-2200"], "--years przyjmuje rok"),
             (["--year", "2200"], "--year must be"),
         ],
     )
@@ -9206,8 +8978,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9250,8 +9020,10 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
             ]
         rc = main(
-            [*group, *location, "--product", product, "--year", "2025"]
-            + ["--root", str(tmp_path), "-q"]
+            last_of_each(
+                [*group, *location, "--product", product, "--year", "2025"]
+                + ["--root", str(tmp_path), "-q"]
+            )
         )
         assert rc == 0
         kwargs = mock_manager_class.call_args.kwargs
@@ -9264,9 +9036,9 @@ class TestCampaignOptions:
     @pytest.mark.parametrize(
         ("flags", "all_campaigns", "bounds"),
         [
-            (["--min-year", "2024"], False, (2024, None)),
-            (["--max-year", "2024"], False, (None, 2024)),
-            (["--all-campaigns", "--max-year", "2024"], True, (None, 2024)),
+            (["--years", "2024-"], False, (2024, None)),
+            (["--years", "-2024"], False, (None, 2024)),
+            (["--all-campaigns", "--years", "-2024"], True, (None, 2024)),
             (["--all-campaigns", "--year", "2025"], True, (2025, 2025)),
         ],
     )
@@ -9282,8 +9054,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9322,17 +9092,13 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 *_PL_BBOX_2180,
-                "--max-year",
-                "2022",
+                "--years",
+                "-2022",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -9341,7 +9107,7 @@ class TestCampaignOptions:
         assert rc == 0
         err = capsys.readouterr().err
         (line,) = [ln for ln in err.splitlines() if ln.startswith(f"  {sheet}:")]
-        assert "sciezka standardowa" in line and "2025-10-21_84183" in line
+        assert "ścieżka standardowa" in line and "2025-10-21_84183" in line
         assert "Info:" in err
 
     @patch("kartograf.download.data._create_provider_and_storage")
@@ -9370,10 +9136,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -9389,10 +9151,10 @@ class TestCampaignOptions:
         assert rc == 11
         lines = capsys.readouterr().err.splitlines()
         assert lines[0].startswith("Error: brak danych z roku 2024 dla 2 z 4 arkuszy")
-        assert lines[1] == ("  N-34-139-C-a-3-1: dostepne roczniki 2019, 2023, 2025")
-        assert lines[2] == "  N-34-139-C-a-3-3: dostepne roczniki 2019, 2025"
-        assert lines[3].startswith("Podpowiedz: ")
-        assert "--min-year 2024" in lines[3] and "--max-year 2024" in lines[3]
+        assert lines[1] == ("  N-34-139-C-a-3-1: dostępne roczniki 2019, 2023, 2025")
+        assert lines[2] == "  N-34-139-C-a-3-3: dostępne roczniki 2019, 2025"
+        assert lines[3].startswith("Podpowiedź: ")
+        assert "--years 2024-" in lines[3] and "--years -2024" in lines[3]
         assert len(lines) == 4
         cache = mock_factory.call_args.kwargs["cache"]
         assert isinstance(cache, MetadataCache)
@@ -9440,33 +9202,33 @@ class TestCampaignOptions:
         mock_manager_class.return_value = manager
 
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *location,
-                "--year",
-                "2025",
-                "--root",
-                str(tmp_path / "store"),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *location,
+                    "--year",
+                    "2025",
+                    "--root",
+                    str(tmp_path / "store"),
+                    "-q",
+                ]
+            )
         )
         assert rc == 0
         err = capsys.readouterr().err
-        assert "Info: dla 1 arkusza starszy lot z przedzialu" in err
-        assert f"{sheet}: dowiazanie 2025-10-21_84183" in err
-        assert "niepelny, pokrycie 0,9 %" in err
-        assert "wieksze pokrycie: 2025-04-27_83233 (pelny, pokrycie 99,8 %)" in err
+        assert "Info: dla 1 arkusza starszy lot z przedziału" in err
+        assert f"{sheet}: dowiązanie 2025-10-21_84183" in err
+        assert "niepełny, pokrycie 0,9 %" in err
+        assert "większe pokrycie: 2025-04-27_83233 (pełny, pokrycie 99,8 %)" in err
 
     def test_cli_better_coverage_caps_details_at_ten(self, tmp_path):
         from kartograf.download.data import _better_coverage, _Run
@@ -9501,10 +9263,6 @@ class TestCampaignOptions:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -9519,7 +9277,7 @@ class TestCampaignOptions:
             ]
         )
         assert rc == 14
-        assert "inny rocznik: --year/--min-year/--max-year" in capsys.readouterr().err
+        assert "inny rocznik: --year/--years" in capsys.readouterr().err
 
     @patch("kartograf.download.laz._run_laz_download")
     @patch("kartograf.providers.pl.gugik_laz.GugikLazProvider")
@@ -9533,10 +9291,6 @@ class TestCampaignOptions:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -9546,8 +9300,8 @@ class TestCampaignOptions:
                 "--product",
                 "laz",
                 "--all-campaigns",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -9569,10 +9323,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -9588,7 +9338,7 @@ class TestCampaignOptions:
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --all-campaigns nie dziala z --cutout" in err
+        assert "Error: --all-campaigns nie działa z --cutout" in err
         # no promise of a campaign-composing tool in a given release (ADR-030
         # errata 6): the message ends with the reason
         assert "0.7.1" not in err
@@ -9596,40 +9346,40 @@ class TestCampaignOptions:
         mock_prepare.assert_not_called()
 
     @pytest.mark.parametrize("location", [_PL_BBOX_2180, _BORDER_BBOX])
-    @pytest.mark.parametrize("flag", ["--year", "--min-year", "--max-year"])
+    @pytest.mark.parametrize("flag", ["--year", "--years"])
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.cutout.download_pl_cutout")
     def test_cli_year_flags_rejected_with_cutout(
         self, mock_prepare, mock_run_cz, flag, location, capsys, tmp_path
     ):
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *location,
-                "--cutout",
-                "--horizontal-crs",
-                "EPSG:2180",
-                flag,
-                "2020",
-                "--root",
-                str(tmp_path),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *location,
+                    "--cutout",
+                    "--horizontal-crs",
+                    "EPSG:2180",
+                    flag,
+                    "2020",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                ]
+            )
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert f"Error: {flag} nie dziala z --cutout" in err
+        assert f"Error: {flag} nie działa z --cutout" in err
         assert "pobierz arkusze bez --cutout" in err
         mock_prepare.assert_not_called()
         mock_run_cz.assert_not_called()
@@ -9647,8 +9397,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9665,7 +9413,7 @@ class TestCampaignOptions:
             ]
         )
         assert rc == 2
-        assert "Error: --all-campaigns nie dziala z --cutout" in capsys.readouterr().err
+        assert "Error: --all-campaigns nie działa z --cutout" in capsys.readouterr().err
         mock_run_cz.assert_not_called()
         mock_prepare.assert_not_called()
 
@@ -9679,10 +9427,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -9710,8 +9454,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9737,8 +9479,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9747,8 +9487,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "302_5550",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
             ]
@@ -9765,8 +9505,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9793,8 +9531,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9823,17 +9559,13 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 "--bbox",
                 "18.4,49.55,18.8,49.75",
-                "--bbox-crs",
+                "--crs",
                 "EPSG:4326",
                 "--country",
                 "cz",
@@ -9863,10 +9595,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -9875,8 +9603,8 @@ class TestCampaignOptions:
                 str(gpkg),
                 "--country",
                 "cz",
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path / "out"),
             ]
@@ -9896,8 +9624,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9927,8 +9653,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -9936,8 +9660,8 @@ class TestCampaignOptions:
                 "--vertical-crs",
                 "pl=EVRF2007,cz=Bpv",
                 *_CZ_ONLY_BBOX,
-                "--min-year",
-                "2020",
+                "--years",
+                "2020-",
                 "--root",
                 str(tmp_path),
             ]
@@ -9983,7 +9707,7 @@ class TestCampaignOptions:
 
         assert rc == 2
         err = capsys.readouterr().err
-        assert err.startswith("Error: obszar siega CZ") and "--country pl" in err
+        assert err.startswith("Error: obszar sięga CZ") and "--country pl" in err
         assert "Info:" not in err
         mock_manager_class.assert_not_called()
         mock_cz.assert_not_called()
@@ -10048,7 +9772,7 @@ class TestCampaignOptions:
         assert self._single(tmp_path) == 0
         captured = capsys.readouterr()
         assert (
-            "a.asc: lokalna wersja 2025-04-27_83233; dostepna nowsza "
+            "a.asc: lokalna wersja 2025-04-27_83233; dostępna nowsza "
             "2025-10-21_84183 (--upgrade)"
         ) in captured.out
         assert "Info: dostepna nowsza kampania dla 1 arkusza" in captured.err
@@ -10103,8 +9827,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -10126,7 +9848,7 @@ class TestCampaignOptions:
         )
         assert "c.asc: bez zmian 2025-10-21_84191" in out
         assert (
-            "Nowe: 1, nowa etykieta: 1, bez zmian: 1, lokalne: 2, bledy: 0 "
+            "Nowe: 1, nowa etykieta: 1, bez zmian: 1, lokalne: 2, błędy: 0 "
             f"({tmp_path})"
         ) in out
 
@@ -10142,8 +9864,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10161,7 +9881,7 @@ class TestCampaignOptions:
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --all-campaigns nie dziala z --cutout" in err
+        assert "Error: --all-campaigns nie działa z --cutout" in err
         assert "Info:" not in err
 
     @patch("kartograf.download.data.DownloadManager")
@@ -10175,8 +9895,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10195,21 +9913,19 @@ class TestCampaignOptions:
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --cutout dziala tylko z --bbox/--geometry" in err
-        assert "--all-campaigns nie dziala" not in err
+        assert "Error: --cutout działa tylko z --bbox/--geometry" in err
+        assert "--all-campaigns nie działa" not in err
         mock_manager_class.assert_not_called()
 
     @patch("kartograf.download.data.DownloadManager")
     def test_min_year_error_names_cli_flag(self, mock_manager_class, capsys, tmp_path):
-        """Fix 4: the CLI says --min-year, not min_year (a library parameter)."""
+        """Fix 4: the CLI says --years, not min_year (the bound of the library)."""
         rc = main(
             [
                 "elevation",
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10218,15 +9934,15 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "1800",
+                "--years",
+                "1800-",
                 "--root",
                 str(tmp_path),
             ]
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --min-year musi byc" in err and "1800" in err
+        assert "Error: --years przyjmuje rok" in err and "1800" in err
         assert " min_year" not in err
 
     @patch("kartograf.download.data.DownloadManager")
@@ -10245,8 +9961,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10258,8 +9972,8 @@ class TestCampaignOptions:
                 "--scale",
                 "1:2000",
                 "--all-campaigns",
-                "--min-year",
-                "2021",
+                "--years",
+                "2021-",
                 "--root",
                 str(tmp_path),
                 "-q",
@@ -10294,10 +10008,6 @@ class TestCampaignOptions:
                 "1992",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
                 "--resolution",
                 "pl=1m,cz=2m",
                 "--vertical-crs",
@@ -10307,8 +10017,8 @@ class TestCampaignOptions:
                 "--country",
                 "pl",
                 "--all-campaigns",
-                "--min-year",
-                "2022",
+                "--years",
+                "2022-",
                 "--root",
                 str(tmp_path / "out"),
                 "-q",
@@ -10327,8 +10037,7 @@ class TestCampaignOptions:
 
         manager = _mock_manager(None)
         manager.download_sheet.side_effect = NoCoverageError(
-            "N-34-130-D-d-2-4: najnowsza kampania 2019-05-21 starsza niz "
-            "--min-year 2024",
+            "N-34-130-D-d-2-4: najnowsza kampania 2019-05-21 starsza niż --years 2024-",
             sheet="N-34-130-D-d-2-4",
         )
         mock_manager_class.return_value = manager
@@ -10339,8 +10048,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10349,8 +10056,8 @@ class TestCampaignOptions:
                 "pl=EVRF2007,cz=Bpv",
                 "--sheet",
                 "N-34-130-D-d-2-4",
-                "--min-year",
-                "2024",
+                "--years",
+                "2024-",
                 "--root",
                 str(tmp_path),
             ]
@@ -10366,7 +10073,7 @@ class TestCampaignOptions:
         manager = _mock_manager(None)
         manager.download_sheet.side_effect = DownloadError(
             "N-34-130-D-d-2-4: nie pobrano 1 z 1 kampanii (2020-01-01_123: "
-            "format 'X' nieobslugiwany)"
+            "format 'X' nieobsługiwany)"
         )
         mock_manager_class.return_value = manager
 
@@ -10376,8 +10083,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10392,7 +10097,7 @@ class TestCampaignOptions:
         )
         assert rc == 11
         err = capsys.readouterr().err
-        assert "Error:" in err and "format 'X' nieobslugiwany" in err
+        assert "Error:" in err and "format 'X' nieobsługiwany" in err
 
     @patch("kartograf.download.data.DownloadManager")
     def test_namespace_without_new_attrs_defaults(self, mock_manager_class, tmp_path):
@@ -10404,6 +10109,7 @@ class TestCampaignOptions:
             sheet="N-34-130-D-d-2-4",
             bbox=None,
             root=str(tmp_path),
+            upgrade=False,
             force=False,
             quiet=True,
             scale=None,
@@ -10438,7 +10144,7 @@ class TestCampaignOptions:
                         path,
                         status="local",
                         unverified=(
-                            "check_failed: pobranie nieudane po 3 probach: HTTP 503"
+                            "check_failed: pobranie nieudane po 3 próbach: HTTP 503"
                         ),
                     ),
                 )
@@ -10465,8 +10171,6 @@ class TestCampaignOptions:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10509,8 +10213,6 @@ class TestCampaignOptions:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",
@@ -10526,7 +10228,7 @@ class TestCampaignOptions:
             )
             == 0
         )
-        assert "skorowidz GUGiK niedostepny" not in capsys.readouterr().err
+        assert "skorowidz GUGiK niedostępny" not in capsys.readouterr().err
 
     @patch("kartograf.download.data.find_sheets_for_bbox")
     @patch("kartograf.download.data.DownloadManager")
@@ -10565,24 +10267,22 @@ class TestCampaignOptions:
         mock_manager_class.return_value = manager
 
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *_PL_BBOX_2180,
-                "--root",
-                str(tmp_path),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *_PL_BBOX_2180,
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                ]
+            )
         )
 
         assert rc == 0
@@ -10607,8 +10307,6 @@ class TestCampaignOptions:
             "download",
             "--product",
             "nmt",
-            "--root",
-            "./data",
             "--country",
             "auto",
             "--resolution",
@@ -10627,17 +10325,17 @@ class TestCampaignOptions:
         ):
             assert main(argv) == 0
             fake.resolve_error = DownloadError(
-                "WFS GetFeature 9 typow SkorowidzNMT (strona 1): pobranie "
-                "nieudane po 3 probach - wynik bylby niepelny",
+                "WFS GetFeature 9 typów SkorowidzNMT (strona 1): pobranie "
+                "nieudane po 3 próbach - wynik byłby niepełny",
                 status_code=503,
             )
             capsys.readouterr()
             assert main(argv) == 0
             err = capsys.readouterr().err
-            assert f"Warning: {sheet}: skorowidz GUGiK niedostepny" in err
-            assert err.count(f"Warning: {sheet}: skorowidz GUGiK niedostepny") == 1
+            assert f"Warning: {sheet}: GUGiK sheet index not available" in err
+            assert err.count(f"Warning: {sheet}: GUGiK sheet index not available") == 1
 
-            fake.resolve_error = DownloadError("raport wyjatku OGC")
+            fake.resolve_error = DownloadError("raport wyjątku OGC")
             assert main(argv) == 11
             assert "Error:" in capsys.readouterr().err
 
@@ -10672,8 +10370,6 @@ class TestListMessagesUx:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10707,8 +10403,6 @@ class TestListMessagesUx:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10771,6 +10465,8 @@ class TestListMessagesUx:
         "EVRF2007",
         "--bbox",
         "419000,230000,426000,237000",
+        "--crs",
+        "EPSG:2180",
         "--sheet-system",
         "2000",
         "--scale",
@@ -10783,7 +10479,7 @@ class TestListMessagesUx:
     def test_all_no_coverage_list_prints_real_hints(
         self, mock_manager_class, capsys, tmp_path
     ):
-        """O-6/O-7: real `hints` -> `Info:` per sheet code; no 'Downloaded 0'."""
+        """O-6/O-7: real `hints` -> one `Info:` of its kind; no 'Downloaded 0'."""
         errors = {g: self._real_error(g) for g in ("7.173.21", "7.173.22")}
         result = DownloadResult(
             failed=list(errors),
@@ -10792,15 +10488,14 @@ class TestListMessagesUx:
         )
         mock_manager_class.return_value = self._list_manager(result)
 
-        rc = main([*self._BBOX_ARGS, "--root", str(tmp_path)])
+        rc = main(last_of_each([*self._BBOX_ARGS, "--root", str(tmp_path)]))
 
         assert rc == 11
         captured = capsys.readouterr()
-        assert "nie ma danych dla zadnego z 2 arkuszy" in captured.err
+        assert "nie ma danych dla żadnego z 2 arkuszy" in captured.err
         info = [x for x in captured.err.splitlines() if x.startswith("Info:")]
         assert info == [
-            "Info: Dostepny potomek 7.173.21.01 - uzyj --scale 1:2000",
-            "Info: Dostepny potomek 7.173.22.01 - uzyj --scale 1:2000",
+            "Info: Dostępny potomek 7.173.21.01 - użyj --scale 1:2000 (arkuszy: 2)",
         ]
         assert "Downloaded 0" not in captured.out
 
@@ -10813,31 +10508,33 @@ class TestListMessagesUx:
         )
         with patch("kartograf.download.data.DownloadManager") as cls:
             cls.return_value = TestListMessagesUx._list_manager(result)
-            main([*TestListMessagesUx._BBOX_ARGS, "--root", str(tmp_path)])
+            main(
+                last_of_each([*TestListMessagesUx._BBOX_ARGS, "--root", str(tmp_path)])
+            )
         err = capsys.readouterr().err
         return [x for x in err.splitlines() if x.startswith("Info:")]
 
-    def test_pl1992_hints_with_different_sheet_are_all_kept(self, capsys, tmp_path):
-        """Different sheet codes in hints (PL-1992) are not merged into one."""
+    def test_hints_that_differ_by_a_sheet_code_are_one_line(self, capsys, tmp_path):
+        """A hint of every sheet of an area is one line with their number."""
         h = "Skorowidz ma ten obszar w PL-1992: {g} (1:10000) - uzyj tego godla"
         lines = self._info_lines(
             {
-                "S1": (h.format(g="M-34-63-A-c-2-1"),),
-                "S2": (h.format(g="M-34-63-A-c-2-2"),),
+                "S1": (h.format(g="M-34-63-A-c-2-1"), "rada A"),
+                "S2": (h.format(g="M-34-63-A-c-2-2"), h.format(g="M-34-63-A-c-2-3")),
             },
             capsys,
             tmp_path,
         )
-        assert lines == [
-            "Info: " + h.format(g="M-34-63-A-c-2-1"),
-            "Info: " + h.format(g="M-34-63-A-c-2-2"),
+        assert sorted(lines) == [
+            f"Info: {h.format(g='M-34-63-A-c-2-1')} (arkuszy: 2)",
+            "Info: rada A",
         ]
 
     def test_literal_duplicate_hint_printed_once(self, capsys, tmp_path):
         lines = self._info_lines(
             {"S1": ("rada A",), "S2": ("rada A",)}, capsys, tmp_path
         )
-        assert lines == ["Info: rada A"]
+        assert lines == ["Info: rada A (arkuszy: 2)"]
 
     def test_seven_hints_capped_at_five_plus_summary(self, capsys, tmp_path):
         hints = {f"S{i}": (f"rada {i}",) for i in range(7)}
@@ -10855,7 +10552,7 @@ class TestListMessagesUx:
         result = DownloadResult(failed=["A"], no_coverage=["A"])
         mock_manager_class.return_value = self._list_manager(result)
 
-        rc = main([*self._BBOX_ARGS, "--root", str(tmp_path)])
+        rc = main(last_of_each([*self._BBOX_ARGS, "--root", str(tmp_path)]))
 
         assert rc == 11
         assert "Info:" not in capsys.readouterr().err
@@ -10875,12 +10572,14 @@ class TestListMessagesUx:
         mock_manager_class.return_value = self._list_manager(result)
 
         flags = ["--all-campaigns"] if all_campaigns else []
-        rc = main([*self._BBOX_ARGS, *flags, "-q", "--root", str(tmp_path)])
+        rc = main(
+            last_of_each([*self._BBOX_ARGS, *flags, "-q", "--root", str(tmp_path)])
+        )
 
         assert rc == 11
         captured = capsys.readouterr()
-        assert "nie ma danych dla zadnego z 1 arkusza" in captured.err
-        assert "Info: Dostepny potomek 7.173.21.01" in captured.err
+        assert "nie ma danych dla żadnego z 1 arkusza" in captured.err
+        assert "Info: Dostępny potomek 7.173.21.01" in captured.err
         assert "Downloaded" not in captured.out
 
     @pytest.mark.parametrize("all_campaigns", [False, True])
@@ -10892,7 +10591,7 @@ class TestListMessagesUx:
         mock_manager_class.return_value = self._list_manager(result)
 
         flags = ["--all-campaigns"] if all_campaigns else []
-        rc = main([*self._BBOX_ARGS, *flags, "--root", str(tmp_path)])
+        rc = main(last_of_each([*self._BBOX_ARGS, *flags, "--root", str(tmp_path)]))
 
         assert rc == 11
         assert "Downloaded" not in capsys.readouterr().out
@@ -10915,8 +10614,6 @@ class TestListMessagesUx:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10932,7 +10629,7 @@ class TestListMessagesUx:
 
         assert rc == 11
         captured = capsys.readouterr()
-        assert "uzyj --scale 1:2000" in captured.err
+        assert "użyj --scale 1:2000" in captured.err
         assert "Downloaded 0" not in captured.out
 
 
@@ -10953,8 +10650,6 @@ class TestErrorWithoutBlankLine:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -10971,20 +10666,6 @@ class TestErrorWithoutBlankLine:
         assert rc == 11
         err = capsys.readouterr().err
         assert err.startswith("Error: brak kampanii od 2024")
-
-    def test_unfinished_progress_line_ends_before_status_lines(self, capsys):
-        """A bar line left open (last unit ``skipped``: live 2026-10-15 the
-        first status line was glued to it) gets its line end exactly once."""
-        from kartograf.cli.download_cmd import _end_progress, create_progress_callback
-
-        cb = create_progress_callback(False)
-        cb(DownloadProgress(1, 2, "N-1", "completed", ""))
-        cb(DownloadProgress(2, 2, "N-2", "skipped", ""))
-        _end_progress(cb)
-        _end_progress(cb)
-        _end_progress(None)
-        last = capsys.readouterr().out.split("\r")[-1]
-        assert "o N-2" in last and last.endswith("\n") and last.count("\n") == 1
 
 
 class TestSoilgridsHsgNoEarlyMkdir:
@@ -11004,14 +10685,14 @@ class TestSoilgridsHsgNoEarlyMkdir:
                 str(tmp_path / "out"),
             ]
         )
-        assert result == 2
+        assert result == 3
         assert "Error:" in capsys.readouterr().err
         assert not (tmp_path / "out").exists()
 
 
 _LAZ_ONLY_DENSITY_ERROR = (
-    "Error: --min-density dziala tylko z --product laz (podano {product}); pomin "
-    "--min-density"
+    "Error: --min-points-per-m2 działa tylko z --product laz (podano {product}); pomiń "
+    "--min-points-per-m2"
 )
 # Every download path rejects point density for non-LAZ products.
 _LAZ_ONLY_PATHS = {
@@ -11026,13 +10707,13 @@ _LAZ_ONLY_PATHS = {
     "cz_sheet": ["--sheet", "302_5550"],
     "cz_forced": [*_CZ_ONLY_BBOX, "--country", "cz"],
 }
-# elevation products other than LAZ (imagery has no --min-density at all:
+# elevation products other than LAZ (imagery has no --min-points-per-m2 at all:
 # TestCmdDownloadProduct.test_imagery_rejects_elevation_only_flags)
 _LAZ_ONLY_PRODUCTS = ["nmt", "nmpt"]
 
 
 class TestLazOnlyOptions:
-    """``--min-density`` is only available for ``--product laz``."""
+    """``--min-points-per-m2`` is only available for ``--product laz``."""
 
     @pytest.fixture
     def guards(self):
@@ -11054,27 +10735,25 @@ class TestLazOnlyOptions:
     ):
         out = tmp_path / "out"
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *_LAZ_ONLY_PATHS[path],
-                "--product",
-                product,
-                "--min-density",
-                "12",
-                "--root",
-                str(out),
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *_LAZ_ONLY_PATHS[path],
+                    "--product",
+                    product,
+                    "--min-points-per-m2",
+                    "12",
+                    "--root",
+                    str(out),
+                ]
+            )
         )
         assert rc == 2
         assert without_error_document(capsys.readouterr().err) == (
@@ -11088,7 +10767,7 @@ class TestLazOnlyOptions:
         ("flags", "bounds"),
         [
             (["--year", "2022"], (2022, 2022)),
-            (["--max-year", "2022"], (None, 2022)),
+            (["--years", "-2022"], (None, 2022)),
             (["--year", "2022", "--all-campaigns"], (2022, 2022)),
         ],
     )
@@ -11103,28 +10782,26 @@ class TestLazOnlyOptions:
         mock_run.return_value = LazDownloadResult(tiles=())
 
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                "--sheet",
-                "N-34-130-D-d-2-4",
-                "--product",
-                "laz",
-                *flags,
-                "--min-density",
-                "12",
-                "--root",
-                str(tmp_path),
-                "-q",
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--country",
+                    "auto",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    "--sheet",
+                    "N-34-130-D-d-2-4",
+                    "--product",
+                    "laz",
+                    *flags,
+                    "--min-points-per-m2",
+                    "12",
+                    "--root",
+                    str(tmp_path),
+                    "-q",
+                ]
+            )
         )
         assert rc == 0
         for kwargs in (
@@ -11150,26 +10827,28 @@ class TestFullSheetOption:
             return_value=(fake, None),
         ):
             return main(
-                [
-                    "elevation",
-                    "download",
-                    "--product",
-                    "nmt",
-                    "--root",
-                    "./data",
-                    "--country",
-                    "auto",
-                    "--resolution",
-                    "pl=1m,cz=2m",
-                    "--vertical-crs",
-                    "pl=EVRF2007,cz=Bpv",
-                    *argv,
-                ]
+                last_of_each(
+                    [
+                        "elevation",
+                        "download",
+                        "--product",
+                        "nmt",
+                        "--root",
+                        "./data",
+                        "--country",
+                        "auto",
+                        "--resolution",
+                        "pl=1m,cz=2m",
+                        "--vertical-crs",
+                        "pl=EVRF2007,cz=Bpv",
+                        *argv,
+                    ]
+                )
             )
 
     @staticmethod
     def _partial_warning(err: str) -> str:
-        (line,) = [ln for ln in err.splitlines() if "niepelna" in ln]
+        (line,) = [ln for ln in err.splitlines() if "niepełna" in ln]
         assert line.startswith("Warning:")
         return line
 
@@ -11193,10 +10872,6 @@ class TestFullSheetOption:
             [
                 "elevation",
                 "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--vertical-crs",
@@ -11224,31 +10899,31 @@ class TestFullSheetOption:
         self, prepare, run_cz, location, capsys, tmp_path
     ):
         rc = main(
-            [
-                "elevation",
-                "download",
-                "--product",
-                "nmt",
-                "--root",
-                "./data",
-                "--country",
-                "auto",
-                "--resolution",
-                "pl=1m,cz=2m",
-                "--vertical-crs",
-                "pl=EVRF2007,cz=Bpv",
-                *location,
-                "--cutout",
-                "--horizontal-crs",
-                "EPSG:2180",
-                "--full-sheet",
-                "--root",
-                str(tmp_path),
-            ]
+            last_of_each(
+                [
+                    "elevation",
+                    "download",
+                    "--product",
+                    "nmt",
+                    "--country",
+                    "auto",
+                    "--resolution",
+                    "pl=1m,cz=2m",
+                    "--vertical-crs",
+                    "pl=EVRF2007,cz=Bpv",
+                    *location,
+                    "--cutout",
+                    "--horizontal-crs",
+                    "EPSG:2180",
+                    "--full-sheet",
+                    "--root",
+                    str(tmp_path),
+                ]
+            )
         )
         assert rc == 2
         err = capsys.readouterr().err
-        assert "Error: --full-sheet nie dziala z --cutout" in err
+        assert "Error: --full-sheet nie działa z --cutout" in err
         prepare.assert_not_called()
         run_cz.assert_not_called()
 
@@ -11260,8 +10935,6 @@ class TestFullSheetOption:
                 "download",
                 "--product",
                 "nmt",
-                "--root",
-                "./data",
                 "--country",
                 "auto",
                 "--resolution",
@@ -11293,7 +10966,7 @@ class TestFullSheetOption:
         assert captured.out.count(f"/{self.G}.asc: nowa wersja ") == 2
         first = self._partial_warning(captured.err)
         assert self.G in first and "full_sheet/" in first
-        assert "uzyj --full-sheet" not in first
+        assert "użyj --full-sheet" not in first
 
         assert self._run(fake, "--sheet", self.G, "--full-sheet", "--root", out) == 0
         captured = capsys.readouterr()
@@ -11330,8 +11003,8 @@ class TestFullSheetOption:
             self._run(fake, "--sheet", self.G, "--full-sheet", "--root", out, "-q") == 0
         )
         line = self._partial_warning(capsys.readouterr().err)
-        assert "brak pelnego lotu w skorowidzu" in line and self.G in line
-        assert "uzyj --full-sheet" not in line
+        assert "brak pełnego lotu w skorowidzu" in line and self.G in line
+        assert "użyj --full-sheet" not in line
 
     def test_full_link_outside_range_info(self, capsys, tmp_path):
         """F8: the full_sheet/ link stays on a newer full flight -> Info line."""
@@ -11348,8 +11021,8 @@ class TestFullSheetOption:
             "--sheet",
             self.G,
             "--all-campaigns",
-            "--max-year",
-            "2024",
+            "--years",
+            "-2024",
             "--root",
             out,
             "-q",
@@ -11383,8 +11056,8 @@ class TestFullSheetOption:
         argv = ["--sheet", "N-34-139-C-a-3", "--all-campaigns", "--root", out, "-q"]
         assert self._run(fake, *argv) == 0
         line = self._partial_warning(capsys.readouterr().err)
-        linked, absent = line.split("pelny lot w <segment>/full_sheet/: ")[1].split(
-            "; brak pelnego lotu w skorowidzu: "
+        linked, absent = line.split("pełny lot w <segment>/full_sheet/: ")[1].split(
+            "; brak pełnego lotu w skorowidzu: "
         )
         assert linked == self.G and absent == g3
 
@@ -11407,8 +11080,8 @@ class TestFullSheetOption:
             "--sheet",
             self.G,
             "--full-sheet",
-            "--max-year",
-            "2024",
+            "--years",
+            "-2024",
             "--root",
             out,
             "-q",
@@ -11416,5 +11089,5 @@ class TestFullSheetOption:
         assert self._run(fake, *argv) == 0
         line = self._partial_warning(capsys.readouterr().err)
         assert (
-            f"brak pelnego lotu w skorowidzu w zakresie lat zadania: {self.G}" in line
+            f"brak pełnego lotu w skorowidzu w zakresie lat zadania: {self.G}" in line
         )

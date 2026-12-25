@@ -579,14 +579,6 @@ class TestCLIWorkersFlag:
         )
         assert args.workers == 8
 
-    def test_download_parser_workers_short_flag(self):
-        """Test that download parser accepts -w shorthand."""
-        parser = create_parser()
-        args = parser.parse_args(
-            ["elevation", "download", "--sheet", "N-34-130-D-d-2-4", "-w", "2"]
-        )
-        assert args.workers == 2
-
     def test_download_parser_workers_default(self):
         """Test that --workers defaults to 4."""
         parser = create_parser()
@@ -620,8 +612,6 @@ class TestCLIWorkersFlag:
                     "download",
                     "--product",
                     "nmt",
-                    "--root",
-                    "./data",
                     "--country",
                     "auto",
                     "--resolution",

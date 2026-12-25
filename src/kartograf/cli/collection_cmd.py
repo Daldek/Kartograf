@@ -19,7 +19,6 @@ import sys
 from kartograf.cli._args import library_arguments, target_arguments
 from kartograf.cli._language import localized
 from kartograf.cli.download_cmd import (
-    _end_progress,
     _plan_context,
     _present,
     _print_version_summary,
@@ -67,31 +66,27 @@ def _collection_download(args: argparse.Namespace) -> int:
     # hydro has no --workers: one file, or the PGW archive and the GeoPackage read
     # from it, one after the other
     workers = getattr(args, "workers", 1)
-    on_progress = progress_printer(args, workers)
     report = download_collection(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         workers=workers,
-        on_progress=on_progress,
+        on_progress=progress_printer(args),
         on_notice=on_notice,
     )
-    return _present(
-        args, report, lambda: _print_collection(args, report, on_progress, update)
-    )
+    return _present(args, report, lambda: _print_collection(args, report, update))
 
 
 def _print_collection(
     args: argparse.Namespace,
     report: CollectionReport,
-    on_progress: object,
     update: UpdateMode | None,
 ) -> int:
     """Print status lines, summary, failures and stale positions of a report.
 
     It returns the exit code.
     """
-    _end_progress(on_progress)
     output = _written_to(args, report)
     if not args.quiet:
         for item in (*report.inputs, *report.files):

@@ -9,7 +9,7 @@ from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.download.collections import validate_collection_request
 from kartograf.download.data import download_data, validate_data_request
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
 
 SHEET = "N-34-130-D-d-2-4"
@@ -63,7 +63,7 @@ def test_layer_without_geometry_is_an_error_in_cli_and_api(tmp_path, capsys):
         (["--sheet-system", "2000"], "--sheet-system nie dotyczy LAZ PL"),
         (
             ["--sheet-system", "2000", "--scale", "1:500"],
-            "--sheet-system i --scale nie dotycza LAZ PL",
+            "--sheet-system i --scale nie dotyczą LAZ PL",
         ),
     ],
 )
@@ -101,7 +101,7 @@ def test_missing_selection_names_only_the_selections_of_the_product(tmp_path):
 
 def test_survey_control_hint_names_the_network_of_each_selection(tmp_path):
     # UX-14: the hint listed --bbox/--sheet/--geometry twice, without --network
-    with pytest.raises(ValidationError) as error:
+    with pytest.raises(UnsupportedError) as error:
         validate_collection_request(
             product="control", root=tmp_path, country="pl",
             whole_country=True, network="horizontal",
@@ -132,7 +132,7 @@ def test_area_outside_the_explicit_country_fails_before_network(tmp_path):
             bbox=BBox(-600000, -1100000, -590000, -1090000, "EPSG:2180"),
         )  # fmt: skip
     assert str(error.value).startswith("--bbox (EPSG:2180) lies outside CZ")
-    assert "--bbox-crs EPSG:5514" in str(error.value)
+    assert "--crs EPSG:5514" in str(error.value)
     with pytest.raises(ValidationError) as error:
         validate_data_request(
             product="nmt", root=tmp_path, country="pl", sheet_system="1992",
@@ -150,9 +150,9 @@ def test_unknown_flag_is_reported_by_the_command_with_its_owners(capsys):
         main(["elevation", "download", "--product", "nmt", "--teryt", "1465"])
     assert exit_.value.code == 2
     err = capsys.readouterr().err
-    assert err.startswith("usage: kartograf elevation download")
+    assert err.startswith("użycie: kartograf elevation download")
     assert (
-        "kartograf elevation download: error: nieznana opcja --teryt (maja ja: "
+        "kartograf elevation download: error: nieznana opcja --teryt (mają ją: "
         "boundaries, cadastre, geodesy, landcover, models3d download). Opcje: "
         "kartograf elevation download --help"
     ) in err
@@ -170,7 +170,7 @@ def test_flag_prefixes_are_not_abbreviations(capsys):
     # UX-09: --stat of soil hsg was read as its --stats (now --summary)
     with pytest.raises(SystemExit):
         main(["soil", "hsg", "--depth", "0-5cm", "--stat", "mean", "--sheet", "X"])
-    assert "nieznana opcja --stat (maja ja: soil download)" in capsys.readouterr().err
+    assert "nieznana opcja --stat (mają ją: soil download)" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         main(["soil", "hsg", "--depth", "0-5cm", "--stats", "--sheet", "X"])
     assert (
@@ -184,9 +184,10 @@ def test_negative_bbox_after_a_space_is_the_bbox_value(tmp_path, capsys):
     err = _cli_error(
         capsys,
         "hydro", "download", "--product", "network", "--country", "cz",
-        "--bbox", "-600000,-1100000,-590000,-1090000", "--root", str(tmp_path),
+        "--bbox", "-600000,-1100000,-590000,-1090000", "--crs", "EPSG:2180",
+        "--root", str(tmp_path),
     )  # fmt: skip
-    assert "lezy poza CZ" in err  # parsed as a bbox, checked by the library
+    assert "leży poza CZ" in err  # parsed as a bbox, checked by the library
 
 
 def test_bdot10k_voivodeship_teryt_names_the_powiat_choice(tmp_path):
@@ -202,7 +203,7 @@ def test_bdot10k_voivodeship_teryt_names_the_powiat_choice(tmp_path):
 BORDER = BBox(18.60, 49.73, 18.66, 49.76, "EPSG:4326")
 
 
-def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys):
+def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys, monkeypatch):
     # UX-11: --country PL, --vertical-crs evrf2007, --format shp and
     # epsg:2180 were errors; each flag had its own spelling
     def addresses(**case):
@@ -237,6 +238,8 @@ def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys):
         tmp_path / "a", vertical_crs="evrf2007", country="PL"
     ) == nmt_sheet(tmp_path / "b", vertical_crs="EVRF2007")
 
+    # --check asks once whether the county's package exists
+    monkeypatch.setattr("kartograf.landcover.manager.head_signal", lambda *a, **k: None)
     out = tmp_path / "store"
     assert main([
         "landcover", "download", "--product", "bdot10k", "--teryt", "1465",
@@ -251,8 +254,8 @@ def test_pl_sheet_code_with_another_sheet_system_fails_before_network(tmp_path, 
     # the sheet system of a PL sheet code comes from the code; another
     # --sheet-system was dropped silently
     text = (
-        f"--sheet-system 2000 nie zgadza sie z godlem {SHEET} (PL-1992): uklad "
-        "arkuszy wynika z godla - pomin --sheet-system"
+        f"--sheet-system 2000 nie zgadza się z godłem {SHEET} (PL-1992): układ "
+        "arkuszy wynika z godła - pomiń --sheet-system"
     )
     err = _cli_error(
         capsys,

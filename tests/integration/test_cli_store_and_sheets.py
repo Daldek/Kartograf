@@ -11,7 +11,7 @@ from kartograf.core.bbox import BBox
 from kartograf.testing import PL_SEGMENT, build_fixture_store
 from tests.support.errors import error_document
 
-AREA = ["--bbox", "565000,242000,566000,243000"]
+AREA = ["--bbox", "565000,242000,566000,243000", "--crs", "EPSG:2180"]
 SCALE = ["--scale", "1:10000", "--sheet-system", "1992"]
 
 
@@ -53,7 +53,7 @@ def test_sheet_find_json_is_the_envelope_of_the_library_document(capsys):
 
 def test_sheet_find_takes_the_bbox_in_another_crs(capsys):
     code, out, _ = run(
-        capsys, "sheet", "find", "--bbox", "19.9,50.0,19.91,50.01", "--bbox-crs",
+        capsys, "sheet", "find", "--bbox", "19.9,50.0,19.91,50.01", "--crs",
         "epsg:4326", *SCALE, "--json",
     )  # fmt: skip
 
@@ -83,7 +83,7 @@ def test_store_overview_lists_the_segments(capsys, store):
     code, out, err = run(capsys, "store", "overview", "--root", str(store))
 
     assert (code, err) == (0, "")
-    assert out.splitlines()[0].endswith("(2 segmentow):")
+    assert out.splitlines()[0].endswith("(2 segmentów):")
     assert PL_SEGMENT in out and "nmt/cz_dmr4g_bpv" in out
 
 
@@ -108,19 +108,19 @@ def test_store_overview_json_is_the_envelope_of_the_library_document(capsys, sto
 
 def test_store_entries_lists_the_first_entries_and_says_when_more_follow(capsys, store):
     code, out, err = run(
-        capsys, "store", "entries", "--root", str(store), "--segment", PL_SEGMENT,
+        capsys, "store", "list", "--root", str(store), "--segment", PL_SEGMENT,
         "--limit", "2",
     )  # fmt: skip
 
     lines = out.splitlines()
     assert (code, err) == (0, "")
-    assert lines[0] == f"Segment {PL_SEGMENT}: 2 wpisow (limit 2, sa dalsze)"
+    assert lines[0] == f"Segment {PL_SEGMENT}: 2 wpisów (limit 2, są dalsze)"
     assert [line.split()[0] for line in lines[2:]] == ["link", "full_sheet"]
 
 
 def test_store_entries_takes_the_units_as_a_comma_separated_list(capsys, store):
     code, out, _ = run(
-        capsys, "store", "entries", "--root", str(store), "--segment", PL_SEGMENT,
+        capsys, "store", "list", "--root", str(store), "--segment", PL_SEGMENT,
         "--limit", "50", "--units", "N-34-130-D-d-2-4,N-34-130-D-d-2-3", "--json",
     )  # fmt: skip
 
@@ -142,7 +142,9 @@ def test_store_entries_takes_the_units_as_a_comma_separated_list(capsys, store):
 def test_store_entries_requires_its_segment_and_a_positive_limit(
     capsys, store, extra, option
 ):
-    code, out, err = run(capsys, "store", "entries", "--root", str(store), *extra)
+    code, out, err = run(
+        capsys, "store", "list", "--root", str(store), *extra, "--json"
+    )
 
     document = error_document(err)
     assert (code, out) == (2, "")
@@ -151,20 +153,22 @@ def test_store_entries_requires_its_segment_and_a_positive_limit(
 
 def test_the_sidecar_command_requires_the_path(capsys):
     code, _, err = run(capsys, "store", "sidecar")
-    assert (code, error_document(err)["details"]["option"]) == (2, "path")
+    assert (code, error_document(err)["details"]["option"]) == (2, "data_file")
 
 
-def test_a_missing_store_is_an_io_error(capsys, tmp_path):
+def test_a_missing_store_is_not_found(capsys, tmp_path):
     code, out, err = run(capsys, "store", "overview", "--root", str(tmp_path / "none"))
 
-    assert (code, out) == (9, "")
-    assert error_document(err)["code"] == "io_error"
+    assert (code, out) == (3, "")
+    report = error_document(err)
+    assert report["code"] == "not_found"
+    assert report["details"]["reason"] == "path_missing"
 
 
 def test_store_sidecar_prints_the_sidecar_of_a_file(capsys, store):
     data = fixture_file(store)
 
-    code, out, err = run(capsys, "store", "sidecar", "--path", str(data))
+    code, out, err = run(capsys, "store", "sidecar", "--data-file", str(data))
 
     assert (code, err) == (0, "")
     assert out.startswith(f"Sidecar: {data}\n")
@@ -175,13 +179,13 @@ def test_store_sidecar_json_has_the_raw_sidecar_and_a_bad_sidecar_is_data_error(
     capsys, store, tmp_path
 ):
     data = fixture_file(store)
-    code, out, _ = run(capsys, "store", "sidecar", "--path", str(data), "--json")
+    code, out, _ = run(capsys, "store", "sidecar", "--data-file", str(data), "--json")
     assert code == 0
     assert json.loads(out)["result"]["sidecar"]["raw"]["dataset"] == "pl.gugik.nmt_1m"
 
     orphan = tmp_path / "orphan.asc"
     orphan.write_text("x")
-    code, out, err = run(capsys, "store", "sidecar", "--path", str(orphan))
+    code, out, err = run(capsys, "store", "sidecar", "--data-file", str(orphan))
     assert (code, out) == (7, "")
     assert error_document(err)["details"]["reason"] == "invalid_sidecar"
 

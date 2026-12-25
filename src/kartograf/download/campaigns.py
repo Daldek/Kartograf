@@ -31,6 +31,7 @@ from kartograf.exceptions import (
     YearRangeError,
 )
 from kartograf.messages import message, reason
+from kartograf.notices import years_text
 from kartograf.sources.sidecar import read_asc_header
 from kartograf.sources.variants import FORMATS
 
@@ -105,42 +106,82 @@ def campaign_id_from_url(url: str) -> str:
     return "u" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:8]
 
 
+YEAR_MIN, YEAR_MAX = 1900, 2100
+"""The years a request may name."""
+
+
 def validate_year_bounds(
     min_year: int | None,
     max_year: int | None,
-    *,
-    names: tuple[str, str] = ("min_year", "max_year"),
 ) -> None:
-    """Validate inclusive acquisition-year bounds.
-
-    ``names`` are the names of the two bounds in the message: the parameters, or the
-    flags of a command (``("--min-year", "--max-year")``); ``option`` and ``options``
-    of the error are the parameters.
-    """
-    for name, shown, year in (
-        ("min_year", names[0], min_year),
-        ("max_year", names[1], max_year),
-    ):
+    """Validate inclusive acquisition-year bounds of a library call."""
+    for name, year in (("min_year", min_year), ("max_year", max_year)):
         if year is not None and (
             not isinstance(year, int)
             or isinstance(year, bool)
-            or not 1900 <= year <= 2100
+            or not YEAR_MIN <= year <= YEAR_MAX
         ):
             raise ValidationError(
-                message("campaigns.year_not_integer", name=shown, year=year),
+                message("campaigns.year_not_integer", name=name, year=year),
                 option=name,
             )
     if min_year is not None and max_year is not None and min_year > max_year:
         raise ValidationError(
             message(
                 "campaigns.min_year_exceeds_max",
-                min_name=names[0],
+                min_name="min_year",
                 min_year=min_year,
-                max_name=names[1],
+                max_name="max_year",
                 max_year=max_year,
             ),
             options=("min_year", "max_year"),
         )
+
+
+_SPAN = re.compile(r"(?P<year>[0-9]{4})|(?P<low>[0-9]{4})?-(?P<high>[0-9]{4})?")
+
+
+def _span(text: str) -> tuple[int, int] | None:
+    """Return the years of one entry of ``--years`` (open: the whole range)."""
+    match = _SPAN.fullmatch(text)
+    if match is None or text == "-":
+        return None
+    low = int(match["year"] or match["low"] or YEAR_MIN)
+    high = int(match["year"] or match["high"] or YEAR_MAX)
+    return (low, high) if YEAR_MIN <= low <= high <= YEAR_MAX else None
+
+
+def parse_years(years: object) -> tuple[int | None, int | None]:
+    """Return the bounds of ``--years`` (AGI-3.13); ``None`` is an open end.
+
+    ``years`` is a year (``2022``), a range (``2018-2022``), a range open at one end
+    (``2018-``, ``-2022``) or a list of them that leaves no year out between them: the
+    index is asked for one range.
+
+    Raises
+    ------
+    ValidationError
+        Any other value (``option`` ``years``).
+    """
+    if years is None:
+        return None, None
+    entries = years.split(",") if isinstance(years, str) else ()
+    spans = [span for text in entries if (span := _span(text.strip())) is not None]
+    spans.sort()
+    if not spans or len(spans) != len(entries):
+        raise _years_error(years)
+    low, high = spans[0]
+    for start, end in spans[1:]:
+        if start > high + 1:
+            raise _years_error(years)
+        high = max(high, end)
+    return None if low == YEAR_MIN else low, None if high == YEAR_MAX else high
+
+
+def _years_error(years: object) -> ValidationError:
+    return ValidationError(
+        message("campaigns.years_invalid", years=years), option="years"
+    )
 
 
 def record_year(record: "IndexRecord") -> int | None:
@@ -180,15 +221,10 @@ def year_range_hints(
 ) -> tuple[str, ...]:
     """Suggest a bound that admits every conflicting sheet (6.2).
 
-    A hint always changes what the call gave, never repeats a flag it
-    already has. A range (``--min-year L --max-year U``, ``L < U``) moves
-    the bound that is in the way to the nearest year all conflicting sheets
-    have: ``--min-year`` down when every sheet has an older year,
-    ``--max-year`` up when every sheet has a newer one; the text names the
-    resulting range. One bound moves the same way (``--min-year`` only down,
-    ``--max-year`` only up). One year (``--year Y``, ``L == U``) is
-    widened to a one-sided bound: ``--min-year Y`` (newer data) or
-    ``--max-year Y`` (older data), as the spec of U4 words it.
+    A hint always changes what the call gave. A range moves the bound that is in the
+    way to the nearest year all conflicting sheets have: the lower one down when every
+    sheet has an older year, the upper one up when every sheet has a newer one. One
+    year is opened at one end: from it on (newer data) or up to it (older data).
     """
     if not conflicts:
         return ()
@@ -202,36 +238,22 @@ def year_range_hints(
         if min_year is not None
         else []
     )
-    hints: list[str] = []
+    one_year = min_year is not None and min_year == max_year
+    ranges: list[tuple[int | None, int | None]] = []
     if newer and all(newer):
         upper = max(min(years) for years in newer)
-        if min_year is None:
-            hints.append(message("campaigns.hint_max_year_older", upper=upper))
-        elif min_year == max_year:
-            hints.append(message("campaigns.hint_min_year_newer", min_year=min_year))
-        else:
-            hints.append(
-                message(
-                    "campaigns.max_year_hint",
-                    upper=upper,
-                    year_range=year_range_label(min_year, upper),
-                )
-            )
+        ranges.append((min_year, None if one_year else upper))
     if older and all(older):
         lower = min(max(years) for years in older)
-        if max_year is None:
-            hints.append(message("campaigns.hint_min_year_lower", lower=lower))
-        elif min_year == max_year:
-            hints.append(message("campaigns.hint_max_year_single", max_year=max_year))
-        else:
-            hints.append(
-                message(
-                    "campaigns.min_year_hint",
-                    lower=lower,
-                    year_range=year_range_label(lower, max_year),
-                )
-            )
-    return tuple(hints)
+        ranges.append((None if one_year else lower, max_year))
+    return tuple(
+        message(
+            "campaigns.years_hint",
+            years=years_text(low, high),
+            year_range=year_range_label(low, high),
+        )
+        for low, high in ranges
+    )
 
 
 def year_range_error(

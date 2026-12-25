@@ -259,12 +259,16 @@ MESSAGES = {
         "--resolution nie dotyczy LAZ CZ - pomiń --resolution",
     ),
     "min_density_only_pl_laz": Text(
-        "--min-density applies only to LAZ PL - omit --min-density",
-        "--min-density dotyczy tylko LAZ PL - pomiń --min-density",
+        "--min-points-per-m2 applies only to LAZ PL - omit --min-points-per-m2",
+        "--min-points-per-m2 dotyczy tylko LAZ PL - pomiń --min-points-per-m2",
     ),
     "sheet_system_only_pl": Text(
         "--sheet-system applies only to PL (CZ sheet codes are detected by pattern)",
         "--sheet-system dotyczy tylko PL (godła CZ wykrywane wzorcem)",
+    ),
+    "scale_only_pl": Text(
+        "--scale applies only to PL-2000 sheets (a CZ sheet code has one size)",
+        "--scale dotyczy tylko arkuszy PL-2000 (godło CZ ma jeden rozmiar)",
     ),
     "vcrs_required_cz_laz": Text(
         "--vertical-crs is required for LAZ CZ: {cz_laz_vertical_text}{vcrs_hint}",
@@ -397,10 +401,10 @@ MESSAGES = {
         "--model dotyczy tylko --product laz w CZ - pomiń --model dla PL",
     ),
     "min_density_only_laz": Text(
-        "--min-density works only with --product laz (got {product}); omit "
-        "--min-density",
-        "--min-density działa tylko z --product laz (podano {product}); pomiń "
-        "--min-density",
+        "--min-points-per-m2 works only with --product laz (got {product}); omit "
+        "--min-points-per-m2",
+        "--min-points-per-m2 działa tylko z --product laz (podano {product}); pomiń "
+        "--min-points-per-m2",
     ),
     "full_sheet_not_laz": Text(
         "--full-sheet works only with NMT/NMPT and images (got laz) - LAZ has no "
@@ -479,6 +483,12 @@ MESSAGES = {
         "south, west)",
         "--direction {value!r}: nieznana wartość - dostępne: {codes} (północ, wschód, "
         "południe, zachód)",
+    ),
+    "no_whole_country": Text(
+        "--whole-country: {product} is not offered for a whole country; give one of "
+        "{areas:join}",
+        "--whole-country: {product} nie jest dostępne dla całego kraju; podaj jedno z "
+        "{areas:join}",
     ),
     "campaign_opt_with_cutout": Text(
         "{flag} does not work with --cutout - a cutout from GUGiK WCS uses the "

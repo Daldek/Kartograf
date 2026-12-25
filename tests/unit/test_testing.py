@@ -519,7 +519,7 @@ def test_camels_fixtures_refuse_a_release_the_registry_refuses(tmp_path):
     with pytest.raises(ValidationError) as store:
         build_camels_store(tmp_path / "data", version="9.9.9")
 
-    assert archive.value.option == store.value.option == "version"
+    assert archive.value.option == store.value.option == "release"
     assert not (tmp_path / "old.zip").exists()
 
 
@@ -563,7 +563,7 @@ def test_camels_store_holds_both_files_as_the_whole_country_command_stores_them(
             "product": "camels",
             "country": "pl",
             "whole_country": True,
-            "version": "2.1.0",
+            "release": "2.1.0",
         }
     assert [file.unit for file in files] == ["pl_catchments", "pl_gauging-stations"]
 

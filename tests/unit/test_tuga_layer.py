@@ -102,11 +102,12 @@ def test_the_clients_keys_come_from_the_fixed_file_first(
         key: client.get(SERVER, headers=_bearer(key)).status_code
         for key in (FRONT, OTHER)
     }
-    credential = get_config().credentials[NAME]
+    credential = get_config().credentials[0]
 
     known = FRONT if "fixed" in places else OTHER
     assert statuses == {key: 200 if key == known else 401 for key in (FRONT, OTHER)}
-    assert (credential.state, credential.files) == ("present", FILES)
+    assert (credential.name, credential.state) == (NAME, "present")
+    assert credential.files == FILES
     assert credential.source == FILES[0 if "fixed" in places else 1]
     assert credential.hidden is (len(places) == 2)
     assert FRONT not in get_config().to_json()
@@ -203,11 +204,17 @@ def test_a_client_with_a_key_plans_and_never_runs(front_file, make_client, plann
 
     runs = [client.post(DOWNLOAD, json=b, headers=_bearer(FRONT)) for b in bodies]
     plan = client.post(CHECK, json=OPTIONS, headers=_bearer(FRONT))
+    country = client.post(
+        "/api/v1/landcover/download?check=true",
+        json={"product": "bdot10k", "whole_country": True},
+        headers=_bearer(FRONT),
+    )
 
     for answer in runs:
         assert (answer.status_code, answer.json()["code"]) == (403, "forbidden")
         assert answer.json()["details"]["reason"] == "public_read_only"
     assert plan.status_code == 200
+    assert country.json()["details"]["reason"] == "whole_country_plan"
 
 
 def test_the_plans_of_each_client_key_are_limited_apart(
@@ -231,14 +238,15 @@ def test_the_plans_of_each_client_key_are_limited_apart(
 def test_the_server_answers_to_the_address_it_listens_on(monkeypatch):
     built = []
 
-    def build(settings: ServerSettings, log: ServerLog) -> None:
+    def build(settings: ServerSettings, *, log: ServerLog) -> None:
         built.append(settings.hosts)
         raise InterruptedError
 
+    monkeypatch.setattr("kartograf.server.app.create_app", build)
     monkeypatch.setenv("KARTOGRAF_ALLOWED_HOSTS", "kartograf.lan")
     for host in ("127.0.0.1", "0.0.0.0"):
         with pytest.raises(InterruptedError):
-            serving.run_app(build, host=host, port=0)  # type: ignore[arg-type]
+            serving.serve(host=host, port=0)
 
     named, every = built
     assert named[0] == every[0] == "kartograf.lan"

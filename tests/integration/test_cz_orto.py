@@ -356,7 +356,7 @@ def test_cz_orto_metadata_signal(tmp_path, cuzk, cache):
     ] == [("local", None, "unchecked")] * 4
     assert len(cuzk.zip_requests()) == 1
 
-    upgraded = download_data(**selection, update="upgrade", plan=plan)
+    upgraded = download_data(**selection, upgrade=True, plan=plan)
     assert upgraded.ok and upgraded.stale == ()
     assert [(f.file.status, f.file.label) for f in upgraded.files] == [
         ("relabeled", "2025_2026-03-02"),
@@ -428,6 +428,26 @@ def test_cz_orto_area_uses_sm5_index(tmp_path, cuzk, area):
     assert _members("CTES86")[".jpg"] == report.files[3].file.path.read_bytes()
 
 
+@pytest.mark.parametrize("cached", [False, True])
+def test_cz_orto_area_check_asks_the_service_feed_once(tmp_path, cuzk, cache, cached):
+    """The feed of all sheets is 23.7 MB; each sheet has a small feed of its own."""
+    plan = check_data(
+        product="orto",
+        country="cz",
+        bbox=AREA,
+        root=tmp_path / "store",
+        cache=cache if cached else False,
+    )
+
+    assert [(i.unit, i.status) for i in plan.items] == [
+        (sheet, "missing") for sheet in ("CTES86", "CTES96") for _ in SUFFIXES
+    ]
+    assert cuzk.calls.count(SERVICE) == 1
+    assert sorted(url for url in cuzk.calls if url.startswith(FEEDS)) == [
+        f"{FEEDS}WRTO24.2024.{sheet}.xml" for sheet in ("CTES86", "CTES96")
+    ]
+
+
 def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
     """A plan of an area executes its missing sheet only."""
     selection = {
@@ -443,7 +463,7 @@ def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
         ("CTES96", "current")
     ] * 4
 
-    report = download_data(**selection, update="upgrade", plan=plan)
+    report = download_data(**selection, upgrade=True, plan=plan)
 
     assert report.ok and report.stale == ()
     assert [(f.unit, f.file.status) for f in report.files] == [
@@ -462,8 +482,7 @@ def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
     ("choice", "message"),
     [
         ({"year": 2024}, "--year applies to PL only"),
-        ({"min_year": 2020}, "--min-year applies to PL only"),
-        ({"max_year": 2025}, "--max-year applies to PL only"),
+        ({"years": "2020-"}, "--years applies to PL only"),
         ({"all_campaigns": True}, "--all-campaigns applies to PL only"),
         ({"full_sheet": True}, "--full-sheet applies to PL only"),
         ({"sheet_system": "1992"}, "--sheet-system applies to PL only"),

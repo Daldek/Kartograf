@@ -164,7 +164,7 @@ def choose_release(
     Raises
     ------
     ValidationError
-        ``option="version"`` with the supported versions in ``allowed``: a release
+        ``option="release"`` with the supported versions in ``allowed``: a release
         the registry refuses (the text names it and why) or a version it does not
         know (a newer release is read by the Kartograf release that adds it).
     """
@@ -182,7 +182,7 @@ def choose_release(
                 product=product,
                 versions=", ".join(versions),
             ),
-            option="version",
+            option="release",
             allowed=versions,
         )
     if found.refusal is not None:
@@ -195,7 +195,7 @@ def choose_release(
                 refusal=found.refusal,
                 versions=", ".join(versions),
             ),
-            option="version",
+            option="release",
             allowed=versions,
         )
     return found

@@ -23,7 +23,7 @@ def library_arguments(args: argparse.Namespace) -> dict[str, Any]:
 
     They are the arguments of its library function.
 
-    ``--bbox`` becomes a ``BBox`` (with the CRS of ``--bbox-crs``), a path a
+    ``--bbox`` becomes a ``BBox`` (with the CRS of ``--crs``), a path a
     ``Path``, ``--layers`` and ``--direction`` tuples, ``pl=..,cz=..`` a mapping; a
     flag the line did not give is left out, so the library applies its own default.
     The store (``root``), ``workers`` and the update mode are not data

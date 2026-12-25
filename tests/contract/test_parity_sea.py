@@ -39,7 +39,7 @@ CUTOUT_ARGV = [
     "bathymetry",
     "--bbox",
     "12.7001,55.5501,12.7039,55.5529",
-    "--bbox-crs",
+    "--crs",
     "EPSG:4326",
     "--vertical-crs",
     "LAT",
@@ -130,7 +130,7 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
     api_plan = checked.api_result
     upgraded = run_both(
         [*CUTOUT_ARGV, "--upgrade", "--plan", str(plan_file)],
-        lambda out: download_sea(root=out, **CUTOUT, update="upgrade", plan=api_plan),
+        lambda out: download_sea(root=out, **CUTOUT, upgrade=True, plan=api_plan),
         tmp_path,
     )
 
@@ -159,14 +159,14 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
                 "europe",
                 "--vertical-crs",
                 "MSL",
-                "--version",
+                "--release",
                 "2024",
             ],
             {
                 "product": "coastline",
                 "region": "europe",
                 "vertical_crs": "MSL",
-                "version": "2024",
+                "release": "2024",
             },
         ),
     ],

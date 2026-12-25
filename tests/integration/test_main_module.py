@@ -17,7 +17,7 @@ def test_python_dash_m_kartograf_runs_the_cli():
         [sys.executable, "-m", "kartograf", "--version"],
         cwd=root,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=60,
     )
 
@@ -29,10 +29,10 @@ def test_python_dash_m_kartograf_reports_errors_like_the_script():
     root = Path(kartograf.__file__).resolve().parents[1]
 
     done = subprocess.run(
-        [sys.executable, "-m", "kartograf", "sheet", "parse", "ABC"],
+        [sys.executable, "-m", "kartograf", "sheet", "parse", "--sheet", "ABC"],
         cwd=root,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=60,
     )
 

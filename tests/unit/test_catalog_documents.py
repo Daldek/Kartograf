@@ -66,11 +66,10 @@ def _params() -> tuple[Param, ...]:
             metavar="BBOX",
         ),
         Param(
-            "bbox_crs",
-            "bbox_crs",
+            "crs",
+            "crs",
             "CRS of the rectangle.",
             allowed=("EPSG:2180", "EPSG:4326"),
-            cli_default="EPSG:2180",
         ),
         Param(
             "resolution",
@@ -151,12 +150,12 @@ def _commands() -> tuple[Command, ...]:
                     ("sheet", "bbox"),
                     "Podaj dokladnie jeden obszar: --sheet albo --bbox",
                 ),
-                Constraint("requires", ("bbox_crs",), "bbox_crs z bbox", "bbox"),
+                Constraint("requires", ("crs",), "bbox_crs z bbox", "bbox"),
             ),
             examples=(
                 Example({"product": "nmt", "sheet": "N-34-130-D-d-2-4"}, title="Sheet"),
                 Example(
-                    {"product": "nmpt", "bbox": [1, 2, 3, 4], "bbox_crs": "EPSG:2180"},
+                    {"product": "nmpt", "bbox": [1, 2, 3, 4], "crs": "EPSG:2180"},
                     title="Area",
                     result={"schema": "kartograf-download/1", "ok": True},
                 ),
@@ -201,7 +200,6 @@ def _commands() -> tuple[Command, ...]:
                     "sheet",
                     "str",
                     "Sheet code.",
-                    positional=True,
                     required=True,
                 ),
             ),
@@ -379,7 +377,7 @@ def test_an_option_has_an_argument_of_the_function_or_is_the_plan_option(synthet
         "product",
         "sheet",
         "bbox",
-        "bbox_crs",
+        "crs",
         "resolution",
         "format",
         "limit",
@@ -404,7 +402,7 @@ def test_the_options_of_a_command_are_typed_and_bounded(synthetic):
         "product",
         "sheet",
         "bbox",
-        "bbox_crs",
+        "crs",
         "resolution",
         "format",
         "limit",
@@ -414,8 +412,8 @@ def test_the_options_of_a_command_are_typed_and_bounded(synthetic):
     ]
     assert (options["product"].type, options["product"].required) == ("string", True)
     assert options["bbox"].type == "array" and options["bbox"].items == "number"
-    assert options["bbox"].unit == "m, or degrees for EPSG:4326"
-    assert options["bbox_crs"].type == "string"
+    assert options["bbox"].unit is None  # that of its crs
+    assert options["crs"].type == "string"
     assert options["resolution"].type == "string"  # or {"pl": ..., "cz": ...}
     assert (options["format"].type, options["format"].items) == ("array", "string")
     assert (options["limit"].type, options["limit"].unit) == ("integer", "entries")
@@ -439,7 +437,7 @@ def test_the_choice_of_the_area_is_the_one_of_group(synthetic):
         == "Sheet code. Give exactly one of `sheet`, `bbox`."
     )
     assert options["bbox"].description.endswith(" Give exactly one of `sheet`, `bbox`.")
-    assert options["bbox_crs"].description == "CRS of the rectangle."  # not a member
+    assert options["crs"].description == "CRS of the rectangle."  # not a member
 
 
 def test_two_choices_of_an_area_in_one_command_are_refused():
@@ -464,7 +462,7 @@ def test_the_rules_on_an_option_name_what_it_requires_and_excludes():
     command = dataclasses.replace(
         _commands()[0],
         constraints=(
-            Constraint("requires", ("bbox_crs",), "x", "bbox"),
+            Constraint("requires", ("crs",), "x", "bbox"),
             Constraint("excludes", ("sheet", "quiet"), "y", "bbox"),
             Constraint("excludes", ("resolution", "sheet"), "z", "bbox"),
         ),
@@ -472,7 +470,7 @@ def test_the_rules_on_an_option_name_what_it_requires_and_excludes():
 
     options = _options(command)
 
-    assert options["bbox"].requires == ("bbox_crs",)
+    assert options["bbox"].requires == ("crs",)
     # two rules of a kind merge in the order of the declaration; ``quiet`` is a flag
     # only the CLI has, so a form has no field of it to disable
     assert options["bbox"].excludes == ("sheet", "resolution")
@@ -577,7 +575,7 @@ def test_the_allowed_values_come_from_the_provider_with_their_meanings(synthetic
             "Digital surface model (with the objects on the ground); PL and CZ.",
         ),
     ]
-    assert [v.value for v in options["bbox_crs"].enum or ()] == [
+    assert [v.value for v in options["crs"].enum or ()] == [
         "EPSG:2180",
         "EPSG:4326",
     ]
@@ -697,7 +695,6 @@ def test_a_read_only_command_is_a_get_unless_an_option_is_an_object(params, meth
         ("store overview", ()),
         ("cache stats", ()),
         ("config show", ()),
-        ("gui serve", ()),
         ("sheet keep", ("cache_write",)),
     ],
 )
@@ -717,7 +714,9 @@ def test_the_examples_have_the_call_a_result_excerpt_and_the_title(synthetic):
     )
     assert first.title == "Sheet"
     assert first.result["schema"] == "kartograf-download/1"  # the excerpt of the schema
-    assert second.call.endswith("--product nmpt --bbox 1,2,3,4 -o ./data")
+    assert second.call.endswith(
+        "--product nmpt --bbox 1,2,3,4 --crs EPSG:2180 -o ./data"
+    )
     assert second.result == {"schema": "kartograf-download/1", "ok": True}
 
 

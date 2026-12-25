@@ -3,7 +3,7 @@
 ``DATA_COMMANDS`` has one entry per data command of the CLI (``kartograf <group>
 download``, ``soil hsg``; the commands of kind ``data`` in ``kartograf.catalog``): the
 options of a call with their JSON kinds (``Command.call_options``; ``bbox`` as 4
-numbers plus ``bbox_crs``), the validation without network that the download function
+numbers plus ``crs``), the validation without network that the download function
 itself runs first, and the download and ``check_*`` calls limited to the products of
 the group. ``validate_command``, ``run_command`` and ``check_command`` call a data
 command through its entry. A new product of an existing command changes nothing here;
@@ -27,7 +27,6 @@ from kartograf.download.collections import (
     validate_collection_request,
 )
 from kartograf.download.data import check_data, download_data, validate_data_request
-from kartograf.download.fetch import UpdateMode
 from kartograf.download.manager import DownloadProgress
 from kartograf.download.options import (
     ELEVATION_PRODUCTS,
@@ -59,7 +58,7 @@ class DataDownload(Protocol):
     ``root`` (the store, ``None``: the default store) and ``output_dir`` (plain files)
     are the two targets: the library function takes at most one. ``workers``: parallel
     transfers (``None`` = the default of the library function; HSG computes one raster
-    from three inputs and has no workers). ``plan``: the plan of ``update="upgrade"``.
+    from three inputs and has no workers). ``plan``: the plan to run with ``upgrade``.
     ``summary``: HSG statistics in the report (``soil hsg`` only; the other commands
     ignore it).
     """
@@ -71,7 +70,8 @@ class DataDownload(Protocol):
         /,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -154,7 +154,8 @@ def _data_command(name: str, products: tuple[str, ...]) -> DataCommand:
         opts: Options,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -166,7 +167,8 @@ def _data_command(name: str, products: tuple[str, ...]) -> DataCommand:
         return download_data(
             root=root,
             output_dir=output_dir,
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             cache=cache,
             on_progress=on_progress,
@@ -216,7 +218,8 @@ def _landcover_command(name: str, product: str | None) -> DataCommand:
         opts: Options,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -231,7 +234,8 @@ def _landcover_command(name: str, product: str | None) -> DataCommand:
                 **request(opts),
                 **_run_options(workers),
                 cache=cache,
-                update=update,
+                upgrade=upgrade,
+                force=force,
                 plan=plan,
                 on_notice=on_notice,
                 on_progress=on_progress,
@@ -241,7 +245,8 @@ def _landcover_command(name: str, product: str | None) -> DataCommand:
             output_dir=output_dir,
             **request(opts),
             cache=cache,
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             on_notice=on_notice,
         )
@@ -287,7 +292,8 @@ def _hsg_command(name: str) -> DataCommand:
         opts: Options,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -300,7 +306,8 @@ def _hsg_command(name: str) -> DataCommand:
             output_dir=output_dir,
             **opts,
             cache=cache,
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             summary=summary,
             on_notice=on_notice,
@@ -343,7 +350,8 @@ def _collection_command(name: str, group: str) -> DataCommand:
         opts: Options,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -355,7 +363,8 @@ def _collection_command(name: str, group: str) -> DataCommand:
         return download_collection(
             root=root,
             output_dir=output_dir,
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             cache=cache,
             on_progress=on_progress,
@@ -400,7 +409,8 @@ def _sea_command(name: str) -> DataCommand:
         opts: Options,
         *,
         output_dir: Path | None = None,
-        update: UpdateMode | None,
+        upgrade: bool,
+        force: bool,
         plan: UpdatePlan | None,
         workers: int | None,
         summary: bool,
@@ -411,7 +421,8 @@ def _sea_command(name: str) -> DataCommand:
         return download_sea(
             root=root,
             output_dir=output_dir,
-            update=update,
+            upgrade=upgrade,
+            force=force,
             plan=plan,
             on_notice=on_notice,
             **opts,

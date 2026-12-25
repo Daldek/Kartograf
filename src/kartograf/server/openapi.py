@@ -188,22 +188,6 @@ _SERVER_SCHEMA: Final = {
                         "additionalProperties": {"type": "string"},
                     },
                     "capabilities": {"type": "array", "items": {"type": "string"}},
-                    "gui": {
-                        "type": "string",
-                        "description": "The address of the GUI served with the API "
-                        "(`kartograf gui serve`), from `[nogat.gui]` of `nogat.toml`, "
-                        "else the root of the server, relative to this document.",
-                    },
-                    "terms": {
-                        "type": "object",
-                        "description": "The regulamin of a public GUI and its version "
-                        "(DEV-15.7).",
-                        "required": ["url", "version"],
-                        "properties": {
-                            "url": {"type": "string"},
-                            "version": {"type": "string"},
-                        },
-                    },
                 },
             },
         },
@@ -392,8 +376,8 @@ def _operation(served: ServedCommand) -> dict[str, Any]:
         needed_names = [name for name, _, needed in offered if needed]
         if needed_names:
             body["required"] = needed_names
-        if "bbox" in body["properties"] and "bbox_crs" in body["properties"]:
-            body["dependentRequired"] = {"bbox": ["bbox_crs"]}
+        if "bbox" in body["properties"] and "crs" in body["properties"]:
+            body["dependentRequired"] = {"bbox": ["crs"]}
         content: dict[str, Any] = {"schema": body}
         if examples:
             content["examples"] = {
@@ -466,30 +450,19 @@ def _own_paths(version: str) -> dict[str, Any]:
     }
 
 
-def service_of(
-    version: str,
-    *,
-    gui: str | None = None,
-    terms: Mapping[str, str] | None = None,
-) -> Service:
+def service_of(version: str) -> Service:
     """Return what ``nogat-server/1`` says of this server (AGI-6.7, ADR-063).
 
     Parameters
     ----------
     version : str
         The version of Kartograf.
-    gui : str, optional
-        The address of the GUI served with the API (``kartograf gui serve``).
-    terms : Mapping, optional
-        ``{url, version}`` of the regulamin of a public GUI (DEV-15.7).
     """
     return Service(
         tool="kartograf",
         version=version,
         api={"1": _SERVERS_URL},
         capabilities=CAPABILITIES,
-        gui=gui,
-        terms=terms,
     )
 
 

@@ -222,7 +222,7 @@ def test_new_data_date_alone_is_not_a_new_version(tmp_path, monkeypatch, frozen_
         ),
     )
 
-    forced = download_collection(**choice, update="force").files[0].file
+    forced = download_collection(**choice, force=True).files[0].file
 
     assert forced.status == "unchanged"
     assert forced.version_path == first.version_path
@@ -381,8 +381,8 @@ def test_bdot10k_identical_years_stored_once(tmp_path, frozen_clock):
 
 
 def test_bdot10k_archive_check_and_plan(tmp_path, frozen_clock):
-    """``check`` with a year: a position on the ``landcover`` track without
-    any request; the plan is executed with ``upgrade``."""
+    """``check`` with a year: a position on the ``landcover`` track, asking only
+    whether the package exists; the plan is executed with ``upgrade``."""
     url, response = package_route("bdot10k_2024_gml_1261")
     manager, session = _bdot(tmp_path, (url, response))
     choice = {"teryt": "1261", "year": 2024, "format": "GML"}
@@ -396,7 +396,7 @@ def test_bdot10k_archive_check_and_plan(tmp_path, frozen_clock):
         "teryt",
         "1261.zip",
     )
-    assert session.calls == []
+    assert (session.gets(), len(session.calls)) == (0, 1)
     done = manager.download(**choice, update="upgrade", plan=plan)
     assert done.ok and done.files[0].file is not None
     assert done.files[0].file.status == "new"
