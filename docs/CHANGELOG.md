@@ -195,6 +195,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The error of an area over 100 files or 10 GB names `--check --json > plan.json`; it advised `--check --plan FILE`,
+  which is deprecated. The help of `--lang` says what stays English (the JSON documents), and that of
+  `gui serve --browser, --no-browser` which of the two opens the page.
+- [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
+  code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
+  option names of the documents, the MCP server and `kartograf server` are those of today.
 - **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
   good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
   the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in

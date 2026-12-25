@@ -221,7 +221,7 @@ ASC grids (without `--format`; the product format):
 
 - `--resolution` accepts only the exact labels from the registry: `0,5m`
   or `50cm` gives `Error: PL nie ma rozdzielczości 0,5m dla NMT - dostępne:
-  EVRF2007: 0.15m, 0.5m, 0.6m, 1m, 5m, 10m; KRON86: 0.5m, 1m; uklad
+  EVRF2007: 0.15m, 0.5m, 0.6m, 1m, 5m, 10m; KRON86: 0.5m, 1m; układ
   wysokości nieznany: 100m`. The label is a segment component:
   `nmt/pl_1992_0.5m_evrf2007/`.
 - `--product nmpt` requires `--resolution` (up to 0.7.x NMPT was only
@@ -791,7 +791,7 @@ kartograf landcover download --product bdot10k --teryt 1465 --format SHP --root 
 kartograf landcover download --product bdot10k --bbox 626000,480000,628000,482000 --crs EPSG:2180 --root ./data
 #   landcover/pl_bdot10k_gpkg/teryt/1421.gpkg: nowa wersja 2026-10-12_38da4056
 #   landcover/pl_bdot10k_gpkg/teryt/1465.gpkg: lokalna wersja 2026-10-12 (bez sprawdzania; --check)
-#   Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 1, błędy: 0 (./data)
+#   Nowe: 1, nowa etykieta: 0, bez zmian: 0, lokalne: 1, błędy: 0 (data)
 #   (the path is always teryt/<TERYT> — the package is the whole county; the request area
 #    is in the sidecar extra.parent_request; the same for --sheet and --geometry)
 kartograf landcover download --product corine --year 2018 --sheet N-34-130-D --root ./data
@@ -814,7 +814,7 @@ kartograf soil download --bbox 626000,480000,628000,482000 --crs EPSG:2180 --pro
 
 # Only selected BDOT10k layers (GPKG) + original ZIP, bbox in WGS84,
 # 4 counties in parallel, without status lines (Info:/Warning:/Error: remain)
-kartograf landcover download --product bdot10k --bbox 16.70,50.45,16.80,50.55 --crs EPSG:2180 \
+kartograf landcover download --product bdot10k --bbox 16.70,50.45,16.80,50.55 \
     --crs EPSG:4326 --layers SWRS,PTWP --keep-raw --workers 4 -q --root ./data
 #   -> landcover/pl_bdot10k_gpkg_ptwp-swrs/teryt/<T>.gpkg
 #      and landcover/pl_bdot10k_gpkg_zip/teryt/<T>.zip
@@ -830,7 +830,7 @@ kartograf landcover download --product bdoo --bbox 523000,253000,528000,258000 -
 #   Info: bdoo PL 24: paczka nie ma plików klas KUIK (brak takich obiektów); zapisano klasy PTWP
 #   landcover/pl_bdoo_2023_kuik-ptwp/teryt/12.zip: nowa wersja 2023_830c40f8
 #   landcover/pl_bdoo_2023_kuik-ptwp/teryt/24.zip: nowa wersja 2023_79659873
-#   Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 (./data)
+#   Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 (data)
 
 # Hydrologic Soil Groups for the SCS-CN method (clay/sand/silt inputs in the same store)
 kartograf soil hsg --bbox 626000,480000,628000,482000 --crs EPSG:2180 --depth 0-5cm --summary --root ./data
@@ -1243,7 +1243,7 @@ when the area extends beyond the index sheets — and
       "complete": true,
       "sheets_full": ["M-34-64-D-d-1-2", "M-34-64-D-d-1-4", "M-34-64-D-d-2-1", "..."],
       "sheets_partial": [], "uncovered": false, "uncovered_m2": 0.0,
-      "download_hint": ["elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --year 2025"],
+      "download_hint": ["elevation download --product nmt --country pl --bbox 565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --year 2025"],
       "full_m2": 16000000.0,
       "sheet_records": [
         {"sheet": "M-34-64-D-d-1-2", "campaign": "GK-FOTO.6201.5.2025", "acquisition_date": "2025-04-28",
@@ -1313,7 +1313,7 @@ the index sheets in the CZ part of the area (SM5 with a part in CZ, TM33 tiles) 
 the same ones that LAZ downloads for the area; each file is checked by one `HEAD`:
 `200` = file (`PUBLIKACJA` from `Last-Modified`, `ROZMIAR` — the sum of
 `Content-Length`; `-` when no sheet of the combination has a file), `404`
-= sheet without a file (`ARKUSZE SA/BRAK` = with a file/without a file,
+= sheet without a file (`ARKUSZE SĄ/BRAK` = with a file/without a file,
 `sheets_missing`, incomplete combination, `uncovered_m2` — the part of the
 area rectangle within such sheets, never more than `area_m2`),
 any other response (`503`, network) is `Error:`, never no data. The field
@@ -1337,7 +1337,7 @@ Czechia (NMPT, 400 x 400 m bbox at Český Těšín; live output
 Dostępność NMPT CZ wg indeksu arkuszy i plików CUZK: obszar 16,00 ha
 CUZK nie publikuje lat nalotu; daty = publikacja pliku
 
-  MODEL   UKŁAD        ROZDZ.  WYSOKOŚCI  FORMAT  ARKUSZE SA/BRAK  PUBLIKACJA  ROZMIAR  KOMPLET
+  MODEL   UKŁAD        ROZDZ.  WYSOKOŚCI  FORMAT  ARKUSZE SĄ/BRAK  PUBLIKACJA  ROZMIAR  KOMPLET
   DMP OK  S-JTSK       0.5m    Bpv        TIFF    1/0              2025-10-10  16,7 MB  tak
   DMP OK  ETRS89-TM33  0.5m    EVRF2007   TIFF    1/0              2026-08-20  29,6 MB  tak
 
@@ -1421,7 +1421,7 @@ kartograf landcover download --product bdot10k --teryt 1261 --year 2023 --format
 kartograf landcover download --product bdot10k --year 2018 --format GML --bbox 557000,244000,559000,246000 --crs EPSG:2180 --workers 2 --root ./data
 #   landcover/pl_bdot10k_gml_2018/teryt/1206.zip: nowa wersja 2018_b8b23714
 #   landcover/pl_bdot10k_gml_2018/teryt/1261.zip: nowa wersja 2018_f8f5ead1
-#   Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 (./data)
+#   Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 (data)
 
 # 3D building models (CityGML): the release is selected by --lod and --year
 kartograf models3d download --product buildings --lod 1 --year 2024 --teryt 1261 --root ./data
@@ -1587,7 +1587,7 @@ NMT 100 m (voivodeship files of the area).
 ```bash
 kartograf models3d download --product trees --country pl --bbox 560000,240000,575000,250000 --crs EPSG:2180 --root ~/kartograf-data
 #   Info: trees: powiaty obszaru wg PRG (2): 1206, 1261
-#   Error: trees: obszar daje 2 pliki do pobrania, razem ok. 13,7 GB wg HEAD - limit jednego zadania to 100 plików i 10 GB. Zawęź obszar (--bbox, --sheet, --geometry), wybierz jednostkę (--teryt <4 digits>) albo wykonaj plan z częścią pozycji (--check --plan PLIK, potem --upgrade --plan PLIK)
+#   Error: trees: obszar daje 2 pliki do pobrania, razem ok. 13,7 GB wg HEAD - limit jednego zadania to 100 plików i 10 GB. Zawęź obszar (--bbox, --sheet, --geometry), wybierz jednostkę (--teryt <4 cyfry>) albo wykonaj plan z częścią pozycji (--check --json > plan.json, potem --upgrade --plan plan.json)
 ```
 
 ### 1.9 CZ data: ZABAGED, Data50, Data250, RUIAN and HY-NET
@@ -1613,7 +1613,7 @@ kartograf landcover download --product zabaged --whole-country --horizontal-crs 
 #   -> landcover/cz_zabaged_gpkg_5514/country/cz.zip (wersja 2026-10-04_<sha8>)
 
 # Data50 and Data250 (landcover): all feature layers of the area model
-# (69 / 116 layers), EPSG:5514; bbox in EPSG:4326 -> its envelope in EPSG:5514
+# (70 / 116 layers), EPSG:5514; bbox in EPSG:4326 -> its envelope in EPSG:5514
 kartograf landcover download --product data50 --bbox 18.566,49.757,18.572,49.761 --crs EPSG:4326 --root ./data
 #   landcover/cz_data50/bbox/-450998.7179_-1112011.026_-450531.4728_-1111532.273.gpkg: nowa wersja 2026-10-16_7000764f
 kartograf landcover list-layers --product data250
@@ -1682,7 +1682,7 @@ downloads the new release.
 **Data50 and Data250.** `--product data50` and `--product data250` are the CUZK digital
 geographic models at scales 1:50,000 and 1:250,000. An area yields one
 GeoPackage with **all feature layers** of the REST service
-`DATA50`/`DATA250` (69 and 116 layers; list: `landcover list-layers
+`DATA50`/`DATA250` (70 and 116 layers; list: `landcover list-layers
 --product data50`; the Data250 relief rasters are not area data), layer names
 as in ZABAGED (CUZK name without diacritics, e.g. `vodni_tok`, `les`,
 `louka_pastvina`), without conversion to BDOT10k codes; an empty layer stays
@@ -1927,7 +1927,7 @@ content with `--force`).
 ### 1.12 Plain files or the store (`--output-dir`, `--root`)
 
 Every data command (`elevation`, `imagery`, `landcover`, `soil`, `soil hsg`, `boundaries`,
-`cadastre`, `models3d`, `hydro`, `names`, `maps`, `geodesy` `download`) writes in one of two
+`cadastre`, `models3d`, `hydro`, `names`, `maps`, `geodesy`, `sea` `download`) writes in one of two
 ways ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md), Nogat DEV §19):
 
 | Flag | Library | Writes |
@@ -2547,7 +2547,7 @@ is a `ValidationError` with the message of the `Error:` line of the CLI (English
 ```python
 from kartograf import BBox, check_data, download_data
 
-# = kartograf elevation download --product nmt --bbox 18.60,49.73,18.66,49.76 --crs EPSG:2180
+# = kartograf elevation download --product nmt --bbox 18.60,49.73,18.66,49.76
 #   --crs EPSG:4326 --country auto --resolution pl=1m,cz=2m
 #   --vertical-crs pl=EVRF2007,cz=Bpv --cutout --horizontal-crs EPSG:3045 --root ./data
 selection = dict(
@@ -2699,7 +2699,7 @@ download_collection(product="geoid", root=out, country="cz",
 
 Validation without the network (e.g. before saving a task):
 `kartograf.download.collections.validate_collection_request(...)` with the same
-choices (without `output_dir`, `update`, `plan`, `workers`, `cache`, `on_progress`, `on_notice`).
+choices (without `output_dir`, `upgrade`, `force`, `plan`, `workers`, `cache`, `on_progress`, `on_notice`).
 
 CZ orthophoto, PL orthophoto cutout and CZ data (sections 1.3, 1.4 and 1.9):
 
@@ -3326,8 +3326,8 @@ open at one end (`2018-`, `-2022`) and a list of them that leaves no year out
   spoza tego zadania ...` with a line `<sheet_code>: ścieżka standardowa -> dowiązanie
   <date>_<id>` (the same for `full_sheet/`, section 4.2).
 - **Check first, then download.** When some sheet has data only
-  from other years, the task ends with `Error:` and exit code 14 before downloading
-  anything (also from the other sheets):
+  from other years, the task ends with `Error:` and exit code 11 (`--check`: 14) before
+  downloading anything (also from the other sheets):
 
   ```
   Error: brak danych z roku 2024 dla 2 z 4 arkuszy - nic nie pobrano:
@@ -3419,7 +3419,7 @@ Applies to every track of `kartograf elevation download` and `kartograf imagery 
 LAZ tiles (PL and CZ), CZ sheets (TM33, SM5; CZ orthophoto), CZ cutouts and PL cutouts
 `--cutout` (including orthophotos), as well as `landcover download`, `soil download`, `soil hsg`
 and `boundaries download`, `cadastre download`, `models3d download`,
-`hydro download`, `names download`, `maps download` and `geodesy download`. The flags
+`hydro download`, `names download`, `maps download`, `geodesy download` and `sea download`. The flags
 are mutually exclusive. The table below describes PL sheets (signal:
 sheet index); the other tracks differ in the signal. Without `--check`
 and `--upgrade` a file with a local version is used **without querying
@@ -3938,12 +3938,12 @@ the catalog, a script) is `ok` with no items, and the envelope carries the `noti
 | Document (`schema`) | CLI command (MCP tool) | Library function | Status `partial` or `failed` when |
 |---|---|---|---|
 | `kartograf-result/1` | every command with `--json` (MCP: every tool), around the document of its own row | `run_command`, `check_command` (`CommandResult`) | never: `status` is the verdict |
-| `kartograf-download/1` | `elevation download`, `imagery download`, `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, `landcover download`, `soil download`, `soil hsg` (MCP: `kartograf_<group>_download`, `kartograf_soil_hsg`) | `download_data`, `download_collection`, `download_landcover`, `download_soil`, `calculate_hsg` | `ok: false` |
-| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed` (`ok: false`) |
+| `kartograf-download/1` | `elevation download`, `imagery download`, `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, `sea download`, `landcover download`, `soil download`, `soil hsg` (MCP: `kartograf_<group>_download`, `kartograf_soil_hsg`) | `download_data`, `download_collection`, `download_sea`, `download_landcover`, `download_soil`, `calculate_hsg` | `ok: false` |
+| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed` (`ok: false`) |
 | `kartograf-availability/1` | `elevation availability` (MCP: `kartograf_elevation_availability`) | `check_availability` | `ok: false` |
 | `kartograf-sheet/1` | `sheet parse` (MCP: `kartograf_sheet_parse`) | `describe_sheet` | - |
 | `kartograf-sheets/1` | `sheet find` (MCP: `kartograf_sheet_find`) | `find_sheets` | - |
-| `kartograf-sources/1` | `<group> list-sources` (11 groups; MCP: `kartograf_<group>_list_sources`) | `list_sources` | - |
+| `kartograf-sources/1` | `<group> list-sources` (12 groups; MCP: `kartograf_<group>_list_sources`) | `list_sources` | - |
 | `kartograf-layers/1` | `landcover list-layers`, `soil list-layers` (MCP: `kartograf_landcover_list_layers`, `kartograf_soil_list_layers`) | `list_layers` | - |
 | `kartograf-cache/1` | `cache stats`, `cache path`, `cache clear` | `get_cache_info`, `get_cache_path`, `clear_cache` | - |
 | `kartograf-config/1` | `config show` | `get_config` | - |
@@ -4087,7 +4087,7 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   "message": "--vertical-crs required for --product nmt (PL): EVRF2007 (PL-EVRF2007-NH, current system), KRON86 (PL-KRON86-NH, historical system)",
   "hint": "Allowed values of --vertical-crs: EVRF2007, KRON86. Example: kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root ./data",
   "details": {
-    "reason": "invalid_input",
+    "reason": "missing_option",
     "option": "vertical_crs",
     "allowed": ["EVRF2007", "KRON86"]
   },
@@ -4275,15 +4275,15 @@ call = write_command_line("sheet parse", options={"sheet": "N-34-130-D"})  # = c
 **The line of a call** (`kartograf-command-line/1`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 6): `commands parse --line LINE` reads a
 command line of any command (with or without the leading `kartograf`, quoted as in a shell) and `commands format
 --command ID --options JSON` writes the line of a call; both answer `command`, `options` (the options of the call
-proper, in the JSON form of `commands schema`), `run` (the targets `output_dir`/`root` as typed, `check`, `update`
-`upgrade` or `force` for `--upgrade`/`--force`, `plan` as a file, `workers`, `summary`) and `line`, the canonical
+proper, in the JSON form of `commands schema`), `run` (the targets `output_dir`/`root` as typed, `check`,
+`upgrade` or `force`, `plan` as a file, `workers`, `summary`) and `line`, the canonical
 line. The flags only the CLI has (`--json`, `--quiet`, `--inject`, ...) are no part of a call and are left out;
 `commands format` refuses an option the command does not have, an `update` other than `upgrade` or `force` and a
 `plan` given as a document (`validation_error` with `details.option`). Neither checks the values against the rules
 of the command (that is `validate_command`, 8.5, or the command with `--check`); both work offline and write nothing.
 
 **The list** (`kartograf-command-list/1`, the Nogat schema `schemas/nogat/command-list-1.schema.json`; about
-16 thousand characters of compact JSON): `tool`, `version`,
+19 thousand characters of compact JSON): `tool`, `version`,
 `groups` (`name`, `summary`, `products`: the product names) and `commands` (`name` =
 `<group> <command>`, `operation_id` = `kartograf_<group>_<command>`, `summary`, `families`,
 `read_only`, `check`: the command that plans this command without effects, that is, itself with the option
@@ -4475,7 +4475,7 @@ failure to start prints `Error: ...` and the `kartograf-error/1` document as the
 | Option | Meaning |
 |---|---|
 | `--tools FAMILIES` | tool families, comma separated: `discovery`, `availability`, `data`, `store` and `core` (default: every tool). `core` is the ten tools of the main tasks (AGI-5.12) for clients that limit the number of tools or have no tool search; an unknown family stops the start (exit code 2) |
-| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `path`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it a call may read any absolute path |
+| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `data_file`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it a call may read any absolute path |
 | `--allow-writes` | the tools that write do write, inside `--allow-dir` (required with it: without a directory the start fails with a usage error, exit code 2). Without it the server reads and plans (see below) |
 | `--cache-file FILE` | file of the metadata cache; default `<cache_dir>/kartograf/metadata.db`, the same file as the CLI and the library (section 9); it does not depend on the working directory the client chose |
 | `--no-cache` | no metadata cache (exclusive with `--cache-file`; `--cache` is the default) |
@@ -4618,10 +4618,10 @@ them with the meaning of every allowed value. The same task, run and then planne
   client cancels does not stop a running download (versions are committed atomically, the
   result is dropped); closing stdio ends the server process.
 - Cost for the context of the agent: `tools/list` is long, because every property has its
-  catalog description and every tool the 3,000-character `outputSchema`: about 226,000
-  characters of compact JSON for the 39 tools of a server that writes (103,000 without the
-  `outputSchema`), 220,000 (96,000) for the same 39 tools of a server that does not, and 67,000
-  (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 17,000
+  catalog description and every tool the 3,700-character `outputSchema`: about 244,000
+  characters of compact JSON for the 39 tools of a server that writes (101,000 without the
+  `outputSchema`), 239,000 (96,000) for the same 39 tools of a server that does not, and 72,000
+  (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 19,000
   characters, and `structuredContent` repeats `content`. Claude Code defers the definitions
   and loads only the names and the `alwaysLoad` tools; for a client that loads all of them,
   start with `--tools core` or fewer families. The limit of 30,000 characters of [ADR-046](DECISIONS.md#adr-046-interface-for-ai-agents-json-documents-error-codes-command-catalog-and-mcp-server) (D22)
@@ -4772,7 +4772,7 @@ Without the file the server asks for no key.
 
 | Reason | When |
 |---|---|
-| `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`update`, `plan`, `workers`, `summary`) |
+| `writes_disabled` | a data command without `check=true` (in the query or the body), or with an option of its run (`upgrade`, `force`, `plan`, `workers`, `summary`) |
 | `public_read_only` | a data command without `check=true` asked by a client with a key |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
@@ -4808,12 +4808,12 @@ Accept-Language`, and the machine fields are the same in both:
   "instance": "/api/v1/elevation/download",
   "code": "validation_error",
   "hint": "Allowed values of --product: nmt, nmpt, laz, contours.",
-  "details": {"reason": "invalid_input", "option": "product", "allowed": ["nmt", "nmpt", "laz", "contours"]},
-  "errors": [{"pointer": "/body/product", "type": "invalid_input", "message": "--product 'xx': ..."}]
+  "details": {"reason": "not_allowed", "option": "product", "allowed": ["nmt", "nmpt", "laz", "contours"]},
+  "errors": [{"pointer": "/body/product", "type": "not_allowed", "message": "--product 'xx': ..."}]
 }
 ```
 
-`not_found`, `method_not_allowed`, `rate_limited` and `unauthorized` are codes of the REST
+`method_not_allowed`, `rate_limited` and `unauthorized` are codes of the REST
 interface: no command line ends with them, so the exit code table leaves them out, and
 `error_report` of `method_not_allowed` or `rate_limited` has `exit_code` `null`, the registry
 giving them none (8.3). `unauthorized` (`401`, no exit code) has no exception of Kartograf, so
@@ -4928,8 +4928,8 @@ Kartograf keeps its settings where every Nogat tool does (Nogat DEV-18, [ADR-050
 1. the command-line option (`--lang` for `lang`, `--root` for `root`, `--port` of `kartograf server`
    for `port`; the other keys have none);
 2. the variable `KARTOGRAF_<KEY>`;
-3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir`, `state_dir` and `lang`
-   only;
+3. the shared variable `NOGAT_<KEY>`, for the shared keys `data_dir`, `cache_dir`, `state_dir`, `lang`
+   and `log_level` only;
 4. the table `[kartograf]` of `nogat.toml`;
 5. the table `[nogat]` of `nogat.toml`, for the shared keys only;
 6. the built-in default.

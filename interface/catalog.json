@@ -3519,7 +3519,7 @@
         },
         {
           "default": false,
-          "description": "Do not open the page in a web browser.",
+          "description": "With `no_browser` the page does not open in a web browser.",
           "name": "no_browser",
           "required": false,
           "type": "boolean"
