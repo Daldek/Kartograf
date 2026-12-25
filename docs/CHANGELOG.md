@@ -37,6 +37,9 @@ before 2024 where many of them overlap, and took an older one, or none, without 
   ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
   erratum 6).** GUGiK's WMS index gives at most 20 records of a point and leaves out the newest years before 2024. The sheets
   now come from its WFS index, as those of NMT and NMPT, in one request instead of four.
+- Two downloads that repair the same damaged file at one moment (two processes on one store, with `--upgrade` or `--force`)
+  no longer stop each other: with 0.15.1 and 0.15.2 one of them could end with "failed to save the version". The file is now
+  replaced in one step.
 
 ## [0.15.2] - 2026-12-25
 
