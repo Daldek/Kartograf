@@ -1,8 +1,8 @@
 # SCOPE.md - Scope of the Kartograf project
 **Tool for Downloading Spatial Data**
 
-**Version:** 3.36
-**Date:** 2026-12-13
+**Version:** 3.38
+**Date:** 2026-12-25
 **Status:** v0.12.0 released (2026-12-11), also the member of Nogat v0.9.0 (2026-12-13); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]
 
 ---
@@ -450,7 +450,6 @@ kartograf script generate --shell bash|powershell --command "<line>" [--direct [
 kartograf elevation availability --product nmt --sheet <sheet_code> --json # --json in every command: one kartograf-result/1 envelope, error kartograf-error/1 on stderr, exit codes of the Nogat registry (USAGE 8.3)
 kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 42 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
 kartograf server [--host 127.0.0.1] [--port 8065] # read-only HTTP server (extra `kartograf[server]`): the catalog, the queries without paths, the plans and `script generate` at /api/v1, OpenAPI, problem documents, limits per client; never runs or writes (USAGE 8.8, ADR-063)
-kartograf gui serve [--host 127.0.0.1] [--port 8065] [--no-browser] # the page of plans and scripts with the read-only server on this computer (extra `kartograf[gui]`): map, form, plan, then the line, the Kartograf script or the direct script; downloads and stores nothing (USAGE 1.16, ADR-063)
 # Full list of options: kartograf <group> <command> --help
 ```
 
@@ -962,13 +961,13 @@ from kartograf import (
 ```text
 # The same result in three ways (ADR-046; guide: USAGE 8):
 # - CLI: `--json` in every command (43 leaf commands) — stdout is a single `kartograf-result/1`
-#   envelope around a `kartograf-<kind>/1` document (21 documents), an error is `kartograf-error/1`
+#   envelope around a `kartograf-<kind>/1` document (20 documents), an error is `kartograf-error/1`
 #   on the last line of stderr with a stable `code`, `hint` and the exit code of the Nogat
 #   registry (0; 10 and 11 for a partial or failed batch; input error = 2);
 # - library: `to_dict()`/`to_json()` of every report, exceptions with a stable `code`,
 #   `exit_code` and `hint` (`ValidationError.option`/`allowed`), `error_report`;
 # - MCP server `kartograf-mcp` (stdio; optional extra `kartograf[mcp]`, `mcp>=2.3.0,<3`):
-#   42 tools, one per command except `commands guide`, `cache stats|clear|path`, `config show` and `gui serve`
+#   42 tools, one per command except `commands guide`, `cache stats|clear|path` and `config show`
 #   (`kartograf_<group>_<command>`), result = the `kartograf-result/1` envelope
 #   with `outputSchema`, `is_error` only for an error, progress via MCP notifications, absolute paths,
 #   `--tools`, `--allow-dir`, `--allow-writes` (without it only plans), no default values
@@ -1039,9 +1038,8 @@ from kartograf import (
 
 # Version 1.0+:
 - GUI: QGIS plugin (roadmap in section 3.3); the data manager over a store is the separate
-  Archiwista project; Kartograf's own page of plans and scripts (`kartograf gui serve`) and the
-  read-only REST server (`kartograf server`) are no longer 1.0+: they ship in the minor after
-  0.9.0 (ADR-063)
+  Archiwista project, and the page of plans and scripts is Latarnik's, over the read-only REST
+  server (`kartograf server`, since 0.10.0; ADR-063, ADR-070)
 - PostGIS integration
 - REST API server that downloads and writes (not planned: the REST server stays read only, ADR-063)
 ```
@@ -1252,9 +1250,9 @@ Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md)); the detai
    take data instead of downloading it again; Kartograf keeps the versioned store
    and its read API.
 4. **QGIS plugin** as an overlay on the library; the data manager over a store is the
-   separate Archiwista project (decided 2026-10-17), while Kartograf's own page
-   of plans and scripts for the user's machine (`kartograf gui serve`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)) downloads
-   and stores nothing.
+   separate Archiwista project (decided 2026-10-17), and the page of plans and scripts
+   for the user's machine, which downloads and stores nothing, is Latarnik's
+   ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).
 5. **English-only identifiers** in the API, CLI and sidecar ([ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100)).
 
 **Audience of the QGIS plugin:** first the user and their team (local
@@ -1263,8 +1261,8 @@ installation), after testing — publication (QGIS plugin repository).
 **Principles:**
 
 - The overlays (QGIS, web) call only the public API of the library
-  (`src/kartograf/__init__.py`), Kartograf's page through the command layer of
-  `kartograf server`; they have no download or processing logic of their own.
+  (`src/kartograf/__init__.py`) or the routes of `kartograf server`; they have no download or
+  processing logic of their own.
 - The store never overwrites data silently: each product has immutable
   versions ([ADR-036](DECISIONS.md#adr-036-versioned-store), since 0.8.0); the standard path points to the newest
   local version.
@@ -1283,7 +1281,7 @@ installation), after testing — publication (QGIS plugin repository).
 | 2 | Project manifest | moved to Archiwista ([ADR-057](decisions/0057-projects-move-to-archiwista.md), supersedes [ADR-040](DECISIONS.md#adr-040-project-manifest-and-pinned-versions)): Archiwista keeps the projects and pins the stored versions of any producer; Kartograf keeps download, check, the versioned store and its read API | 1 |
 | 3 | GUGiK catalogue and ready-to-use data | done (0.8.0, plans A-E, decided 2026-10-15): GUGiK and ČÚZK products from the catalogue, each versioned and with a sidecar, with a cutout where the service provides one (sections 2.1-2.16). A: `elevation` PL — variant registry, NMT/NMPT grids in all GUGiK resolutions, GUGiK archives as source files, WFS sheet index, availability report ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)); B: `elevation` CZ — DMP OK/1G, TM33 ETRS89 tiles, ČÚZK LAZ, CZ report; C: BDOT10k archive, PRG, EGiB, 3D building models ([ADR-042](DECISIONS.md#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data)); D: CZ orthophoto, PL orthophoto cutout, ZABAGED, RUIAN, HY-NET (ADR-042 D12-D17); E: GUGiK images, CZ contours, NMT 100 m, names, maps, addresses and special PRG boundaries, RCN, BDOO, Data50/250, geomorphology, CZ cadastral map, 3D mesh, trees, control networks, quasi-geoids ([ADR-043](DECISIONS.md#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd)). Outside 0.8.0: VKM, archival CUZK orthophoto (section 3.1). | 1; CLI command groups (0.8.0) |
 | 4 | QGIS plugin | download from within QGIS for an area from the map or a layer; repository: this one or a separate one, to be decided | 2, partly 3 |
-| 5 | Web GUI | the data manager over a store: replaced by the separate Archiwista project (decided 2026-10-17; Archiwista requires Kartograf, Obserwator is optional there); the page of plans and scripts for the user's own machine: `kartograf gui serve` with the read-only `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)), on `develop`, shipping in the minor after 0.9.0 | — |
+| 5 | Web GUI | the data manager over a store: replaced by the separate Archiwista project (decided 2026-10-17; Archiwista requires Kartograf, Obserwator is optional there); the page of plans and scripts for the user's own machine is Latarnik's, over the read-only `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), [ADR-070](decisions/0070-the-gui-leaves-kartograf.md)); Kartograf served it from 0.10.0 (`gui serve`) | — |
 | — | [ADR-031](DECISIONS.md#adr-031-identifier-language--english-sidecar-from-070-apicli-until-v100) (English identifiers) | API and CLI in English in 0.8.0 without aliases (erratum 1) | done (0.8.0) |
 | — | Publishing the QGIS plugin | after testing 4 locally | 4 |
 
@@ -1330,7 +1328,6 @@ kartograf/
 ├── mcp_server.py         # kartograf-mcp MCP server (stdio; optional `mcp` extra)
 ├── script.py             # generate_script, ScriptResult — the bash/PowerShell script of a data command for another machine (kartograf-script/1, ADR-063)
 ├── server/               # kartograf server: the read-only REST API /api/v1 of the catalog (optional `server` extra, ADR-063)
-├── gui/                  # kartograf gui serve, serve_gui: the page of plans and scripts with the server (optional `gui` extra, ADR-063)
 ├── catalog/              # Command catalog: declarations (commands/), list_commands, command_schema, CLI parser, MCP tools (tools.py)
 ├── notices.py            # Notice, NoticeSink, data notice codes (ADR-037)
 ├── exceptions.py         # KartografError (code, exit_code, hint), ValidationError (option, allowed) -> UsageError/ParseError/ConfigError, DownloadError -> NoCoverageError/YearRangeError/ResolutionMismatchError/ReleaseLayoutError, CacheError, InvalidSidecarError, InvalidLayoutError, StoreUnavailableError, ConflictError, ForbiddenError, MissingDependencyError (MCP server), CommandNotRebuildableError
@@ -1464,8 +1461,8 @@ platformdirs >= 4      # user data, cache and config directories (config.py)
 tuga                   # the layer of kartograf server: clients' keys, hosts, limits, /health (ADR-063, amendment 2)
 shapely >= 2.1         # geometry: geometry files, sheet outlines, PL-2000 zone areas
 mcp >= 2.3.0, < 3      # optional extra `kartograf[mcp]`: MCP server (ADR-046)
-starlette >= 1.9, < 2  # optional extras `kartograf[server]` and `kartograf[gui]`: kartograf server, gui serve (ADR-063)
-uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
+starlette >= 1.9, < 2  # optional extra `kartograf[server]`: kartograf server (ADR-063)
+uvicorn >= 0.54, < 1   # the same extra: its ASGI server
 ```
 
 ---
@@ -1594,10 +1591,11 @@ uvicorn >= 0.54, < 1   # the same two extras: the ASGI server of both
 | 2026-11-30 | 3.34 | CAMELS-PL's line L is the citation that the data description of its release asks for (Nogat standard 1.6, ECO-100; [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) erratum 2): `attribution.py` in the module tree (4.1) |
 | 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
 | 2026-12-13 | 3.36 | Docs refresh after Nogat v0.9.0: the state territories of the national registers of EE, FI, LT, LV and SK (2.13, CLI 2.9, sources 5; [ADR-066](decisions/0066-state-territories-of-national-registers.md)); CLC 2024 not read (2.6) |
-| 2026-12-25 | 3.37 | CAMELS-CZ's catchments (2.14.2, sources 5; [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)); CAMELS-PL 2.2.0 |
+| 2026-12-24 | 3.37 | The GUI leaves Kartograf ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)): `gui serve`, the module `gui` and the extra `gui` out of the CLI (2.9), the roadmap (3.1, 3.3), the modules (4.1) and the dependencies; the page is Latarnik's |
+| 2026-12-25 | 3.38 | CAMELS-CZ's catchments (2.14.2, sources 5; [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)); CAMELS-PL 2.2.0 |
 
 ---
 
-**Document version:** 3.37
+**Document version:** 3.38
 **Last updated:** 2026-12-25
 **Status:** v0.12.0 released (2026-12-11); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]

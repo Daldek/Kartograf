@@ -952,14 +952,18 @@ def test_input_error_hint_example_is_of_the_product_and_country_of_the_call(tmp_
 
 @needs_mcp
 def test_oserror_is_io_error(tmp_path):
-    missing = tmp_path / "missing"
+    no_directory = tmp_path / "file"
+    no_directory.write_text("x")
 
     report = error_of(
-        call("kartograf_store_overview", {"root": str(missing)}), code="io_error"
+        call("kartograf_store_overview", {"root": str(no_directory)}), code="io_error"
     )
 
     assert report["exit_code"] == 9 and report["command"] == "store overview"
-    assert report["details"] == {"errno": "ENOENT", "path": missing.as_posix()}
+    assert report["details"] == {
+        "errno": "ENOTDIR",
+        "path": no_directory.as_posix(),
+    }
 
 
 @needs_mcp

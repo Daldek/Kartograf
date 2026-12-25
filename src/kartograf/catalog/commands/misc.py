@@ -552,6 +552,7 @@ COMMANDS = (
         rules=(),
         errors=(
             "validation_error",
+            "not_found",
             "io_error",
             "forbidden",
         ),
@@ -584,6 +585,7 @@ COMMANDS = (
         rules=(message("catalog_misc.store_list_rule"),),
         errors=(
             "validation_error",
+            "not_found",
             "io_error",
             "forbidden",
         ),

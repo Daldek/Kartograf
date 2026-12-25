@@ -386,7 +386,10 @@ def test_a_plain_land_cover_package_is_one_file_and_the_plan_says_write(
     out = tmp_path / "out"
     request = ["landcover", "download", "--product", "bdot10k", "--teryt", "1465"]
 
-    with patch.object(Bdot10kProvider, "download_package", side_effect=package) as get:
+    with (
+        patch.object(Bdot10kProvider, "download_package", side_effect=package) as get,
+        patch("kartograf.landcover.manager.head_signal"),
+    ):
         planned = run(capsys, *request, "-o", out, "--check")
         written = run(capsys, *request, "-o", out)
         refused = run(capsys, *request, "-o", out)

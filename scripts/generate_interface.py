@@ -12,7 +12,7 @@ DEV-15.6):
 * ``mcp.json``: the tools an in-memory MCP client lists of the server with its
   defaults (no metadata cache);
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of ``kartograf server``
-  and the routes of its app (``api``) and of ``kartograf gui serve`` (``gui``);
+  and the routes of its app (``api``);
 * ``library.json``: the signatures of ``kartograf.__all__`` and of the modules named
   public (`PUBLIC_MODULES`, AGI-7.1);
 * ``config.json``: ``kartograf config show --json`` at its defaults, the default
@@ -134,18 +134,10 @@ def _mcp(reference: ModuleType) -> dict[str, Any]:
 
 
 def _routes(reference: ModuleType) -> dict[str, Any]:
-    """Read the routes of ``kartograf server`` and ``kartograf gui serve``."""
-    from kartograf.gui.app import create_gui_app
-    from kartograf.gui.site import GuiSite
+    """Read the routes of ``kartograf server``."""
     from kartograf.server.app import create_app
-    from kartograf.server.settings import ServerSettings
 
-    settings = ServerSettings.from_config()
-    apps = {
-        "api": create_app(settings),
-        "gui": create_gui_app(settings, GuiSite.from_config()),
-    }
-    snapshot: dict[str, Any] = reference.read_routes(apps, "kartograf")
+    snapshot: dict[str, Any] = reference.read_routes({"api": create_app()}, "kartograf")
     return snapshot
 
 
