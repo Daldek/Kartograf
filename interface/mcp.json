@@ -7230,7 +7230,7 @@
             "type": "string"
           },
           "year": {
-            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
             "type": "integer"
           },
           "years": {
@@ -9536,7 +9536,7 @@
             "type": "string"
           },
           "year": {
-            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
             "type": "integer"
           },
           "years": {

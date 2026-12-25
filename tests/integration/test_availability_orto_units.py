@@ -239,6 +239,16 @@ def test_the_current_bdot10k_has_no_year_and_a_year_leaves_it_out(packages):
         product="bdot10k", teryt="0201", year=2024, cache=False
     )
 
+    recent = check_unit_availability(
+        product="bdot10k", teryt="0201", years="2025-", cache=False
+    )
+
+    assert [(c.year, c.format) for c in recent.combinations] == [
+        (None, "GPKG"),
+        (None, "SHP"),
+        (2025, "GML"),
+        (2025, "SHP"),
+    ]
     assert [(c.year, c.format) for c in every.combinations[:3]] == [
         (None, "GPKG"),
         (None, "SHP"),
@@ -302,9 +312,9 @@ def test_the_unit_table(packages, capsys, tmp_path, monkeypatch):
 
     assert main([*argv, "--years", "2023-", "--lang", "en", "--verbose"]) == 0
     out = capsys.readouterr().out
-    assert "2023  -    -        GML     0/1" in out
+    assert "2023 - - GML 0/1" in " ".join(out.split())
     assert "no: 1 without a package (100,00 km2)" in out
-    assert "Newest complete combination: 2025 PL-1992 GML" in out
+    assert "Newest complete combination: current PL-1992 SHP" in out
 
     assert main([*argv, "--json"]) == 0
     document = json.loads(capsys.readouterr().out)["result"]
