@@ -97,14 +97,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- **`imagery download --product orto` finds every flight of a sheet of the Polish orthophoto
-  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
-  erratum 6).** Kartograf asked GUGiK's WMS index, which gives at most 20 records of a point and leaves out the
-  newest years before 2024, without a word. Where many flights overlap, mostly in cities, a year that exists was
-  "no data" (`--year 2023`), a PL-2000 sheet got an older flight (Poznań, `6.177.11.10`: 2017 instead of 2023)
-  or was said to have no orthophoto. The sheets now come from the WFS index, as those of NMT and NMPT, in one
-  request instead of four. For sheets of the orthophoto downloaded before, run the same command with `--check`:
-  `newer` marks a sheet that has a newer flight.
 - A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
   reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
   `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
@@ -154,8 +146,43 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A hint about sheets without data that holds for several of them is one line with their number
   (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
   lines. `DownloadResult.no_coverage_hints` keeps all.
+
+## [0.15.3] - 2026-12-25
+
+A patch for two faults. Every earlier release with the Polish orthophoto did not see the newest flights before 2024 where many
+of them overlap, and took an older one, or none, without saying so. In 0.15.1 and 0.15.2 two downloads repairing one damaged
+file at the same moment could stop each other; the next download names a version that stayed damaged (`broken_version`).
+
+**Who should download again:** those who downloaded **sheets of the Polish orthophoto** (`imagery download --product orto`,
+`--sheet`, or an area without `--cutout`), above all PL-2000 sheets of cities.
+
+- **What came out wrong:** an older flight as the newest one (`6.177.11.10` in Poznań: 2017, GUGiK has 2023), "no orthophoto" for a
+  sheet that has one, or "no data" for a year that exists (`--year 2023`). `--check` called such a file current, and
+  `--all-campaigns` left the missing flights out.
+- **Where:** in a check of 2026-12-25 the PL-1992 sheets had lost an RGB flight in 26 of 88 places in 22 cities and in 6 of 226
+  places over the country, all of them of 2021 to 2023. Each of these had a flight since 2024 as well, so a download without a year
+  took the right one. The older file came for PL-2000 sheets without a flight since 2024.
+- **Not touched:** cutouts (`--cutout`), the Czech orthophoto, true and oblique orthophotos, intensity images, NMT, NMPT and LAZ.
+  A stored file is what its name and sidecar say; only a newer one may exist.
+- **How to find the files:** this command (Linux, macOS, with this version) asks GUGiK about each stored sheet that came from the
+  layer of older years. `newer` (`nowsza`) names a sheet to download again; a file you chose with `--year` is listed too.
+
+  ```bash
+  grep -rl --include='*.meta.json' SkorowidzeOrtofotomapyStarsze DIR/orto | xargs -n 1 basename -s .tif.meta.json | sort -u | xargs -I {} kartograf imagery download --product orto --sheet {} --root DIR --check
+  ```
+
+- **What to do:** run the same download again with `--upgrade`; the old version stays in the store. Plain files (`--output-dir`)
+  have no sidecar: download them again. After "no orthophoto" or "no data" run the same command again.
+
+### Fixed
+
+- **`imagery download --product orto` finds every flight of a sheet of the Polish orthophoto
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
+  erratum 6).** GUGiK's WMS index gives at most 20 records of a point and leaves out the newest years before 2024. The sheets
+  now come from its WFS index, as those of NMT and NMPT, in one request instead of four.
 - Two downloads that repair the same damaged file at one moment (two processes on one store, with `--upgrade` or `--force`)
-  no longer stop each other: one of them could end with "failed to save the version". The file is now replaced in one step.
+  no longer stop each other: with 0.15.1 and 0.15.2 one of them could end with "failed to save the version". The file is now
+  replaced in one step.
 
 ## [0.15.2] - 2026-12-25
 
@@ -6163,7 +6190,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
