@@ -22,13 +22,17 @@ and a provider that asked for an hour's pause was asked again after a minute.
 2. **A broken version** (no data file, no sidecar, a sidecar that cannot be read or is that of other bytes, a file of another
    size) is the current one when the date of its label is not older than that of the newest valid version. Its order within a
    day cannot be known. Then the file is `data_error`, reason `broken_version`, with the directory and what is wrong; a sheet
-   or a file of a list fails alone. An older broken version is skipped with a warning, as before.
+   or a file of a list fails alone, a dataset read out of one release (CAMELS-PL, EMODnet) as a whole. A broken version of a campaign the command asks for counts too, whatever its date. An
+   older one is skipped with a warning, as before.
 3. **Data without a sidecar for less than a minute** are a version being written by another process, not a broken one.
-4. **Kartograf repairs nothing on its own.** The operator restores the directory or deletes it; the next run fetches the file.
-   `--force` and `--upgrade` ask the provider and do not look at the broken one first.
+4. **Kartograf repairs nothing on its own.** The operator restores the directory, or deletes it and runs the command again, or
+   asks for the file with `--force` or `--upgrade`. Those fetch it: bytes of the sum in the name of the directory take the
+   place of the damaged ones, with a new sidecar, and the version is `new`. Until the sidecar stands the version stays
+   broken. Data without any sidecar are never replaced by other bytes, since another program may have put them there. A file
+   that Kartograf computes from the store (HSG, the layers of an archive) is computed again.
 5. **`store list` says which entry is current** and whether the link holds it; `current_version` is the same answer in the
    library. `iter_store` reads one directory at a time and leaves it open.
-6. **`kartograf-replica.json` in a root** makes it a read-only copy, whatever the file holds. Every write and `store init`
+6. **`kartograf-replica.json` in a root** makes it a read-only copy, whatever the file holds, a link to nothing too. Every write and `store init`
    refuse it before any request (`conflict`, `replica`), a plan lists the conflict, reads do not mind. No command writes the file.
 7. **Every request to a provider** goes out as `kartograf/<version> (+https://github.com/Daldek/Kartograf)`. Nogat's
    `nogat_http.py` decides what is sent again: 408 too, and nothing after a `Retry-After` of more than a minute.

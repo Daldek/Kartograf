@@ -370,7 +370,7 @@
     },
     {
       "name": "StoreEntry",
-      "signature": "class (kind: Literal['version', 'link', 'full_sheet', 'problem'], segment: str, hierarchy: str, name: str, path: pathlib.Path, version_path: pathlib.Path | None, label: str | None, sha8: str | None, sidecar: kartograf.store.Sidecar | None, problem: Literal['missing_sidecar', 'invalid_sidecar', 'unknown_segment', 'legacy_campaigns', 'stale_incoming'] | None, skipped: bool = False, current: bool | None = None)"
+      "signature": "class (kind: Literal['version', 'link', 'full_sheet', 'problem'], segment: str, hierarchy: str, name: str, path: pathlib.Path, version_path: pathlib.Path | None, label: str | None, sha8: str | None, sidecar: kartograf.store.Sidecar | None, problem: Literal['missing_sidecar', 'invalid_sidecar', 'unknown_segment', 'legacy_campaigns', 'stale_incoming', 'size_mismatch'] | None, skipped: bool = False, current: bool | None = None)"
     },
     {
       "name": "StoreInit",

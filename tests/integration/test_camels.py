@@ -29,7 +29,12 @@ from kartograf.download import collections as col
 from kartograf.download.collections import check_collection, download_collection
 from kartograf.download.plan import ArchiveMember
 from kartograf.download.releases import release_params
-from kartograf.exceptions import ConflictError, ReleaseLayoutError, ValidationError
+from kartograf.exceptions import (
+    BrokenVersionError,
+    ConflictError,
+    ReleaseLayoutError,
+    ValidationError,
+)
 from kartograf.messages import message
 from kartograf.notices import (
     CHECK_FAILED,
@@ -198,6 +203,24 @@ def test_newest_release_is_read_by_ranges_into_the_store(
     (size,) = report.notices
     assert size.level == "warning"
     assert f"of {fixture.releases[-1].size} B" in size.message
+
+
+def test_a_damaged_file_of_a_release_is_an_error_until_it_is_forced(
+    tmp_path, monkeypatch, fixture
+):
+    server = _serve(monkeypatch, zenodo(fixture))
+    stored = download_collection(**CHOICE, root=tmp_path).files[1].file.version_path
+    good = stored.read_bytes()
+    stored.write_bytes(good[:-1])
+    server.asked.clear()
+
+    with pytest.raises(BrokenVersionError):
+        download_collection(**CHOICE, root=tmp_path)
+    assert server.asked == []
+    report = download_collection(**CHOICE, root=tmp_path, force=True)
+
+    assert [item.file.status for item in report.files] == ["unchanged", "new"]
+    assert stored.read_bytes() == good == report.files[1].file.path.read_bytes()
 
 
 @pytest.mark.parametrize(

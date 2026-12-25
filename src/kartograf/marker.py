@@ -333,7 +333,8 @@ def _unmarked(path: Path) -> StoreUnavailableError:
 
 def is_replica(root: Path) -> bool:
     """Say whether ``root`` is a read-only copy of a store (``REPLICA_MARKER``)."""
-    return (root / REPLICA_MARKER).is_file()
+    # a damaged marker or a link to nothing protects the copy too
+    return os.path.lexists(root / REPLICA_MARKER)
 
 
 def _refuse_replica(path: Path) -> None:

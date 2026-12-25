@@ -3252,9 +3252,9 @@ The actual NMT/NMPT/orthophoto files lie as **versions** in
 hard link to the current local version, the newest one
 ([ADR-036](DECISIONS.md)). Nothing overwrites a version: downloading the same
 content again is "unchanged", different content is a new version next to the old one.
-When the current version is broken (its data file or its sidecar is missing or damaged), the file fails with
-`data_error` (`broken_version`) and an older version is never used in its place: restore the directory it names, or
-delete it and run the command again ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)).
+When the current version is broken (its data file or its sidecar is missing or damaged, or the file has another size
+than its sidecar says), the file fails with `data_error` (`broken_version`) and an older version is never used in its
+place: restore the directory it names, or run the command with `--force`, which writes the version again ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)).
 Details of the modes: section 4.3.
 
 - **Sheet index unavailable:** when the GUGiK sheet index does not respond (network, HTTP
@@ -4162,7 +4162,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --years) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
-| `data_error` | `broken_version` | `BrokenVersionError` | 7 | the current version of a file of the store is broken (details.path, details.problem): an older one is never used in its place; delete the directory it names and run the command again |
+| `data_error` | `broken_version` | `BrokenVersionError` | 7 | the current version of a file of the store is broken (details.path, details.problem): an older one is never used in its place; restore the directory it names or run the command again with --force |
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty, replica): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |

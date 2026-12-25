@@ -70,6 +70,7 @@ from kartograf.download.versions import (
     LocalVersion,
     VersionCommit,
     VersionRef,
+    broken_error,
     commit_version,
     current_version,
     new_incoming_dir,
@@ -1836,8 +1837,10 @@ class DownloadManager:
         version with the record's label is kept. Default mode, newest flight
         not local: another local version in range (the standard link target
         first) is kept and ``newer`` says whether the record is newer than
-        it. Anything else is downloaded. A kept version stored without a single
-        height is no full sheet, whatever its record declares (ADR-033 erratum 2).
+        it. Anything else is downloaded, a broken version of the record too; in the
+        default mode that one raises ``BrokenVersionError`` (ADR-075). A kept
+        version stored without a single height is no full sheet, whatever its record
+        declares (ADR-033 erratum 2).
         Used by downloads and by ``inspect_sheets`` (used by ``check_sheets``), so
         both read one rule.
         """
@@ -1862,7 +1865,13 @@ class DownloadManager:
             name = self._storage.get_path(sheet, ext).name
             if name not in known:
                 known[name] = scan_versions(root, name)
-            same = newest_version(v for v in known[name][0] if v.label == ref.dirname)
+            valid, broken = known[name]
+            damaged = next((v for v in broken if v.label == ref.dirname), None)
+            if damaged is not None and update is None:
+                raise broken_error(damaged)
+            same = newest_version(v for v in valid if v.label == ref.dirname)
+            if damaged is not None:
+                same = None  # downloaded again: another content may be the later one
             if update != "force" and same is not None:
                 empty = _version_coverage(same) == 0
                 kept = replace(ref, full_sheet=False) if empty else ref

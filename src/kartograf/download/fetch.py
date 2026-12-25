@@ -41,7 +41,7 @@ from kartograf.download.versions import (
     scan_versions,
     version_key,
 )
-from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.exceptions import BrokenVersionError, DownloadError, ValidationError
 from kartograf.marker import lenient_store, prepare_store
 from kartograf.messages import message, reason
 from kartograf.notices import CHECK_FAILED, UNVERIFIED_LOCAL, NoticeSink
@@ -473,7 +473,14 @@ def use_local(
         return (
             None  # a plain write has no local version: the preflight judged its targets
         )
-    local = local_version(slot) if update != "force" else None
+    if update == "force":
+        return None
+    try:
+        local = local_version(slot)
+    except BrokenVersionError:
+        if update is None:
+            raise
+        return None  # "upgrade" asks the provider for the file again
     if local is None:
         return None
     keep, newer, unverified = _keep_local(local, update, signal, probe, edition)
