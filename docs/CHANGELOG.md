@@ -5,10 +5,11 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.3] - 2026-12-25
 
-A patch for a fault that every earlier release with the Polish orthophoto has: Kartograf did not see the newest flights
-before 2024 where many of them overlap, and took an older one, or none, without saying so.
+A patch for two faults. Every earlier release with the Polish orthophoto did not see the newest flights before 2024 where many
+of them overlap, and took an older one, or none, without saying so. In 0.15.1 and 0.15.2 two downloads repairing one damaged
+file at the same moment could stop each other; the next download names a version that stayed damaged (`broken_version`).
 
 **Who should download again:** those who downloaded **sheets of the Polish orthophoto** (`imagery download --product orto`,
 `--sheet`, or an area without `--cutout`), above all PL-2000 sheets of cities.
@@ -6047,7 +6048,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
