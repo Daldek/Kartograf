@@ -20,6 +20,22 @@ from xml.sax.saxutils import escape
 
 import pytest
 
+from tests import user_directories
+
+# The directories of this machine's user, whose server may run beside the tests, are out
+# of the reach of the tests and of the programs they start.
+user_directories.isolate("KARTOGRAF")
+
+
+@pytest.fixture(autouse=True)
+def user_directories_untouched():
+    """Fail the test that reached for the user's own directories, even caught."""
+    yield
+    found = user_directories.touched[:]
+    user_directories.touched.clear()
+    assert found == []
+
+
 # =============================================================================
 # Network isolation
 # =============================================================================
