@@ -760,6 +760,8 @@ kartograf/
 │                        # list_partitions, iter_store -> StoreEntry (units, partition,
 │                        # skip_versions), read_sidecar -> Sidecar, describe_segment
 │                        # -> SegmentInfo, link_target
+├── stored_names.py      # in_old_names: a sidecar with the present names of Nogat's data model (DAT-10.1)
+│                        # in the names Kartograf writes; the moments and the lines of a sidecar
 ├── store_geometry.py    # file_footprint -> Footprint (task bbox, sheet code, header,
 │                        # unit index; the unit and its outline from the cache, the
 │                        # store's PRG/RUIAN package or the index, UnitExtent: ADR-065),
@@ -1273,6 +1275,13 @@ A campaign sidecar without `extra.campaign.pzgik_date` does not provide a link
 key from the sidecar — the lower estimate from the campaign directory name
 is used (as when there is no sidecar). The E17 warning is not raised for a
 sidecar without `request.sheet`. Refreshing a sheet: `--force`.
+
+**The present names of Nogat's data model (DAT-1.1).** `stored_names.in_old_names` reads a sidecar by both
+names, the present one where both stand: `provider` as an id or a display name, `release` or `version` and
+`crs` or `bbox_crs` in `request`, `vertical_crs` as a key of DAT-5.2 or an older spelling, and the provider's
+lines from the arrays `attribution` and `terms_notice`, else from the dataset. Everything behind it (the
+`Sidecar` view, the lines, `command_for_file`) knows the names Kartograf writes. Two downloads are ordered by
+their moments, whatever the offset.
 
 The channel from which `horizontal_crs`/`vertical_crs_options`/
 `vertical_source` is taken is chosen by `build_metadata`: either explicitly by `capability=`,
