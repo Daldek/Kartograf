@@ -12,18 +12,16 @@ MESSAGES = {
     "download_description": Text(
         "HY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) "
         "or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the "
-        "IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), "
-        "read from that archive in the store. CAMELS-PL: the catchments and gauges "
-        "of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by "
-        "range requests; CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326) in "
-        "the same way. Never overwrites.",
+        "IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage). "
+        "From Zenodo, CAMELS-PL: the catchments and gauges of a release (two "
+        "GeoPackages, EPSG:2180); CAMELS-CZ of CHMU: its catchments (a shapefile, "
+        "EPSG:4326). Never overwrites.",
         "Sieć wód HY-NET CUZK: cieki i węzły przecinające obszar (GeoPackage, "
         "EPSG:5514) albo krajowy ZIP (GeoPackage, EPSG:3045). PGW Wody Polskie: "
         "krajowy ZIP geobazy IIaPGW (EPSG:2180) albo obiekty jej warstw "
-        "przecinające obszar (GeoPackage), czytane z tego archiwum w magazynie. "
-        "CAMELS-PL: zlewnie i wodowskazy wydania (dwa GeoPackage, EPSG:2180), "
-        "czytane z jego ZIP w Zenodo zapytaniami o zakres; CAMELS-CZ CHMU: tak samo "
-        "jego zlewnie (shapefile, EPSG:4326). Nigdy nie nadpisuje.",
+        "przecinające obszar (GeoPackage). Z Zenodo CAMELS-PL: zlewnie i wodowskazy "
+        "wydania (dwa GeoPackage, EPSG:2180); CAMELS-CZ CHMU: jego zlewnie "
+        "(shapefile, EPSG:4326). Nigdy nie nadpisuje.",
     ),
     "area_result_description": Text(
         "HY-NET: downloads the stream segments and nodes that intersect the area (one "

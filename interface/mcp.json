@@ -5122,7 +5122,7 @@
         "readOnlyHint": true,
         "title": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)"
       },
-      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests; CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326) in the same way. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
+      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage). From Zenodo, CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180); CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326). Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
