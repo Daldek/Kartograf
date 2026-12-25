@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import kartograf
+from kartograf._install import install_command
 from kartograf.exceptions import MissingDependencyError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,6 +24,8 @@ PROJECTS = (
     "archiwista|goniec|hydraulik|hydrograf|hydrolog|kartograf|koga|latarnik|meteorolog"
     "|nogat|obserwator|oceanolog|retman|statystyk|szkarpawa|tuga"
 )
+ADDRESS = "git+https://github.com/Daldek/Kartograf.git"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 HISTORY = ("docs/decisions/", "docs/CHANGELOG.md")
 SUFFIXES = {".html", ".js", ".json", ".md", ".mjs", ".py", ".sh", ".toml", ".txt"}
 
@@ -104,20 +107,54 @@ def test_the_metadata_names_other_projects_by_address() -> None:
     assert [r for r in named if " @ git+" not in r or problems(r)] == []
 
 
+class _Installed:
+    """The package as an installer recorded it: its ``direct_url.json``."""
+
+    def __init__(self, origin: str) -> None:
+        self.origin = origin
+
+    def read_text(self, name: str) -> str:
+        return self.origin if name == "direct_url.json" else ""
+
+
+@pytest.mark.parametrize(
+    ("version", "origin", "command"),
+    [
+        ("1.2.0", "", f'uv add "kartograf[mcp] @ {ADDRESS}@v1.2.0"'),
+        (
+            "1.3.0.dev0",
+            f'{{"vcs_info": {{"commit_id": "{COMMIT}"}}}}',
+            f'uv add "kartograf[mcp] @ {ADDRESS}@{COMMIT}"',
+        ),
+        ("1.3.0.dev0", '{"dir_info": {"editable": true}}', "uv sync --all-extras"),
+        ("1.3.0.dev0", "", "uv sync --all-extras"),
+    ],
+)
+def test_the_command_names_the_tag_the_commit_or_the_checkout(
+    monkeypatch: pytest.MonkeyPatch, version: str, origin: str, command: str
+) -> None:
+    """A development version has no tag to install."""
+    monkeypatch.setattr(kartograf, "__version__", version)
+    monkeypatch.setattr(
+        "importlib.metadata.distribution", lambda name: _Installed(origin)
+    )
+
+    assert install_command("mcp") == command
+
+
 @pytest.mark.parametrize("extra", ["gui", "mcp"])
 def test_the_hint_of_a_missing_extra_is_an_exact_command(extra: str) -> None:
     hint = MissingDependencyError("missing", extra=extra).hint
 
-    assert hint == (
-        f'uv add "kartograf[{extra}] @ git+https://github.com/Daldek/Kartograf.git'
-        f'@v{kartograf.__version__}"'
-    )
+    assert hint == install_command(extra)
     assert problems(hint) == []
 
 
 @pytest.mark.parametrize("name", ["README.md", "docs/USAGE.md"])
-def test_a_document_installs_the_running_release(name: str) -> None:
-    """A release raises the tag here with ``__version__``."""
+def test_a_document_installs_the_last_release(name: str) -> None:
+    """A release raises the tag here with its section of the CHANGELOG."""
     tags = re.findall(r"/Daldek/Kartograf\.git@v([\d.]+)", _text(ROOT / name))
+    released = re.search(r"^## \[(\d[\d.]*)\]", _text(ROOT / HISTORY[1]), re.MULTILINE)
 
-    assert set(tags) == {kartograf.__version__}
+    assert released is not None
+    assert set(tags) == {released[1]}

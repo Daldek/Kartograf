@@ -235,6 +235,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `soil hsg --summary` says that the shares of A-D are of the area with data and the share of
   `nodata` of the whole area.
 - `scripts/generate_interface.py` writes the same `interface/config.json` on Windows as elsewhere.
+- The command that installs a missing extra (`gui`, `mcp`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
 
 ### Documentation
 

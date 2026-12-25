@@ -527,7 +527,7 @@ def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
     text = writer.kartograf(
         header,
         version=version,
-        pin=requirement(version),
+        pin=requirement(f"v{version}"),
         keys=keys,
         arguments=_arguments(call, line),
     )
