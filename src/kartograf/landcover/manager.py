@@ -61,6 +61,7 @@ from kartograf.download.collections import (
     landcover_request,
     package_job,
     plan_request,
+    require_voivodeship,
     run_job,
     run_request,
     selection_choices,
@@ -1543,6 +1544,7 @@ class LandCoverManager:
                     message("landcover.invalid_teryt_code", teryt=teryt),
                     option="teryt",
                 )
+            require_voivodeship(teryt)
         if sheet is not None:
             SheetParser(sheet)  # a malformed code: ParseError before any request
         if geometry is not None:

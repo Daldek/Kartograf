@@ -800,6 +800,8 @@ def cz_option_error(
                 message("options.sheet_system_only_pl"),
                 "sheet_system",
             )
+        if task.scale is not None and "PL" not in countries:
+            return option_error(message("options.scale_only_pl"), "scale")
         error = cz_laz_error(model=task.model, vertical_crs=vertical_crs, system=system)
         if error is not None:
             return _with_suffix(error, vcrs_hint)
@@ -845,6 +847,8 @@ def cz_option_error(
             message("options.sheet_system_only_pl"),
             "sheet_system",
         )
+    if "PL" not in countries and task.scale is not None:
+        return option_error(message("options.scale_only_pl"), "scale")
     return None
 
 
