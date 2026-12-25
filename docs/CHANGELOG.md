@@ -9,6 +9,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A PL cutout says when its heights are coarser than 1 m** (`cutout_coarser`). GUGiK's WCS gives the newest edition of a place, and
+  where that is the 5 m grid it repeats each value on 5 x 5 cells: the file looked like 1 m. **Check the cutouts you have**: the
+  sheets of an older year may be finer, and the editions can lie some metres apart. `cutout_gap_zeros` tells of cells of 0 m that
+  the service leaves where two editions meet. No height is changed.
+- **A PL cutout (`--cutout`) that fails keeps what it has.** GUGiK's WCS gives an area in many requests, one after another; when
+  one failed three times, all the parts before it were deleted, a quarter of an hour of them for 3 x 3 km. They stay for 24 hours now in
+  `<cache_dir>/kartograf/parts`, and the same command asks only for the rest; `--force` asks for everything. The notice
+  `cutout_parts` says how many there are. Heights and images alike.
+- A PL cutout prints a line for each part that is done (`[3/12] part of the cutout`), and `--check` of a cutout of heights tells the number of
+  requests and their time (`cutout_size`), which only the download did.
 - **`commands schema --form` gives each option a label**, its name for a person, in English (`label`) and in
   Polish (`i18n.pl.label`): `bbox` is "Rectangle" and „Prostokąt”. A form shows it in place of the name, which
   stays the key.

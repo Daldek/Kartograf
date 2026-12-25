@@ -41,7 +41,7 @@ class _ProgressPrinter:
 
     def __call__(self, progress: DownloadProgress) -> None:
         """Print the line of an event; the start of a transfer has none."""
-        text: str = progress.sheet
+        text: str = localized(progress.sheet)
         match progress.status:
             case "start":
                 text = localized(

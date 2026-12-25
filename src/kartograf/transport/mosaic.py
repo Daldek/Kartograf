@@ -18,6 +18,7 @@ import rasterio
 from rasterio.io import MemoryFile
 from rasterio.merge import merge
 from rasterio.transform import Affine
+from rasterio.windows import Window
 
 from kartograf.core.bbox import BBox
 from kartograf.exceptions import ValidationError
@@ -321,6 +322,58 @@ def mosaic_and_crop(
         for memfile in memfiles:
             memfile.close()
     return output_path
+
+
+def coarse_share(path: Path, nodata: float, cells: int = 5) -> float:
+    """Return the share of a raster of heights that repeats a coarser grid.
+
+    A coarser grid served on this one stands in squares of ``cells`` x ``cells`` equal
+    cells, each with another value than the next. The place of the squares is that
+    where most values change. A square counts when it and its neighbours in the row are
+    of one value each and both neighbours differ from it: the squares of a lake have one
+    value too, but the same one, and its shore has a neighbour of many.
+    """
+    coarse = seen = 0
+    with rasterio.open(path) as src:
+        for row in range(0, src.height, 100 * cells):
+            rows = min(100 * cells, src.height - row)
+            data = src.read(1, window=Window(0, row, src.width, rows))
+            top, left = (_square_start(data, axis, cells) for axis in (0, 1))
+            down, across = (rows - top) // cells, (src.width - left) // cells
+            if down < 1 or across < 3:
+                continue
+            squares = data[top : top + down * cells, left : left + across * cells]
+            squares = squares.reshape(down, cells, across, cells)
+            first = squares[:, 0, :, 0]
+            single = (squares == squares[:, :1, :, :1]).all(axis=(1, 3))
+            known = first != nodata
+            known = known[:, :-2] & known[:, 1:-1] & known[:, 2:]
+            single = single[:, :-2] & single[:, 1:-1] & single[:, 2:]
+            west, east = np.diff(first, axis=1)[:, :-1], np.diff(first, axis=1)[:, 1:]
+            level = single & (west == 0) & (east == 0)
+            coarse += int(np.count_nonzero(known & single & (west != 0) & (east != 0)))
+            seen += int(np.count_nonzero(known & ~level))
+    return coarse / seen if seen else 0.0
+
+
+def _square_start(data: np.ndarray, axis: int, cells: int) -> int:
+    """Row (axis 0) or column (axis 1) of the first edge of the squares."""
+    changes = np.count_nonzero(np.diff(data, axis=axis), axis=1 - axis)
+    return max(range(cells), key=lambda k: int(changes[(k - 1) % cells :: cells].sum()))
+
+
+def sunk_zeros(path: Path, limit_m: float = 10.0) -> int:
+    """Count the cells of 0.0 that touch, along a row, a height over ``limit_m``."""
+    found = 0
+    with rasterio.open(path) as src:
+        for _, window in src.block_windows(1):
+            data = src.read(1, window=window)
+            zero, high = data == 0, data > limit_m
+            beside = np.zeros(data.shape, dtype=bool)
+            beside[:, 1:] |= high[:, :-1]
+            beside[:, :-1] |= high[:, 1:]
+            found += int(np.count_nonzero(zero & beside))
+    return found
 
 
 def has_valid_pixels(path: Path, nodata: float | None) -> bool:

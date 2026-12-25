@@ -38,6 +38,10 @@ SHEET_CRS_MISMATCH     warning  sheet file CRS differs from the sheet code
 INCOMPLETE_CAMPAIGN    warning  newest campaign declares an incomplete sheet
 UNVERIFIED_LOCAL       info     ``upgrade``: local version without a signal
 CUTOUT_SIZE            info     (PL cutouts) several WCS requests or >= 1 GiB
+CUTOUT_COARSER         warning  (PL cutouts) the WCS repeated a coarser grid
+CUTOUT_GAP_ZEROS       warning  (PL cutouts) cells of 0 m between high ground
+CUTOUT_PARTS           warning  (PL cutouts) requests done before a failure, kept
+                                for the next run; ``info`` when it takes them
 ALL_NODATA             warning  (NMT/NMPT cutouts, CZ sheet) raster without data
 LAZ_SUPERSEDED         info     (download_laz_area) skipped LAZ tiles
 CACHE_DISABLED         warning  (open_cache) metadata cache unusable
@@ -2374,6 +2378,12 @@ def _download_pl_cutout(
         "cache": run.cache,
         "on_notice": run.sink.add,
     }
+
+    def on_part(done: int, total: int) -> None:
+        if run.on_progress is not None and total > 1:
+            name = message("cutouts.part_progress")
+            run.on_progress(DownloadProgress(done, total, name, "tiles"))
+
     result: PlCutoutResult | ImageCutoutResult
     try:
         if image_source(task.product) is not None:
@@ -2391,6 +2401,7 @@ def _download_pl_cutout(
                 update=run.update,
                 plan=run.loaded,
                 parent_request=parent_request,
+                on_part=on_part,
                 **image,
             )
         else:
@@ -2407,6 +2418,7 @@ def _download_pl_cutout(
                 update=run.update,
                 plan=run.loaded,
                 parent_request=parent_request,
+                on_part=on_part,
                 **selection,
             )
     except DownloadError as e:

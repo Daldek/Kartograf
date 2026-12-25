@@ -590,7 +590,7 @@
     },
     {
       "name": "download_image_cutout",
-      "signature": "(*, product: str, bbox: kartograf.core.bbox.BBox, horizontal_crs: str, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, resolution: str, coverage: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, parent_request: dict[str, Any] | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.orto_cutout.ImageCutoutResult"
+      "signature": "(*, product: str, bbox: kartograf.core.bbox.BBox, horizontal_crs: str, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, resolution: str, coverage: str | None = None, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, parent_request: dict[str, Any] | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None, on_part: collections.abc.Callable[[int, int], None] | None = None) -> kartograf.download.orto_cutout.ImageCutoutResult"
     },
     {
       "name": "download_landcover",
@@ -602,7 +602,7 @@
     },
     {
       "name": "download_pl_cutout",
-      "signature": "(*, bbox: kartograf.core.bbox.BBox, horizontal_crs: str, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, vertical_crs: str, product: str, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, parent_request: dict[str, Any] | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.download.cutout.PlCutoutResult"
+      "signature": "(*, bbox: kartograf.core.bbox.BBox, horizontal_crs: str, root: str | pathlib.Path | None = None, output_dir: str | pathlib.Path | None = None, vertical_crs: str, product: str, update: Literal['check', 'upgrade', 'force'] | None = None, plan: kartograf.download.plan.UpdatePlan | None = None, parent_request: dict[str, Any] | None = None, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None, on_part: collections.abc.Callable[[int, int], None] | None = None) -> kartograf.download.cutout.PlCutoutResult"
     },
     {
       "name": "download_sea",
