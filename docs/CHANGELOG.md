@@ -238,6 +238,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The command that installs a missing extra (`gui`, `mcp`, …) is right in a development version too: it
   names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
   tag of a release that did not exist.
+- `store list` without `--segment` or `--limit` names the missing options (`missing_option`); it
+  said that `limit` must be an integer, got `None`.
 
 ### Documentation
 
