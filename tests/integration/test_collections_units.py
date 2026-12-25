@@ -631,7 +631,7 @@ def test_index_signal_check_downloads_nothing(
     assert router.gets(pdf_url) == 1
 
     router.add(pdf_url, file_answer("map10k_pdf", head_of("map10k_pdf") + b"%v2"))
-    upgraded = download_collection(**choice, update="upgrade")
+    upgraded = download_collection(**choice, upgrade=True)
     assert (upgraded.files[0].file.status, upgraded.files[0].file.label) == (
         "new",
         "2026-09-30",

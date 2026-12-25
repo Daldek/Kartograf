@@ -66,7 +66,7 @@ COMMANDS = collection_commands(
                 "country": "pl",
                 "level": "gmina",
                 "bbox": [550000, 220000, 590000, 270000],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             title=message("catalog_boundaries.example_pl_municipalities_rectangle"),
         ),
@@ -85,7 +85,7 @@ COMMANDS = collection_commands(
                 "country": "cz",
                 "level": "obec",
                 "bbox": [-470000, -1130000, -440000, -1100000],
-                "bbox_crs": "EPSG:5514",
+                "crs": "EPSG:5514",
             },
             title=message(
                 "catalog_boundaries.example_cz_municipalities_ruian_rectangle_s_jtsk"
@@ -97,7 +97,7 @@ COMMANDS = collection_commands(
                 "country": "auto",
                 "level": {"pl": "gmina", "cz": "obec"},
                 "bbox": [18.60, 49.73, 18.66, 49.76],
-                "bbox_crs": "EPSG:4326",
+                "crs": "EPSG:4326",
             },
             title=message(
                 "catalog_boundaries.example_pl_municipalities_cz_obce_rectangle_border"
@@ -108,7 +108,7 @@ COMMANDS = collection_commands(
                 "product": "special",
                 "country": "pl",
                 "bbox": [566200, 244650, 566250, 244700],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             title=message(
                 "catalog_boundaries.example_pl_special_boundaries_rectangle_takes"
@@ -120,7 +120,7 @@ COMMANDS = collection_commands(
                 "country": "cz",
                 "level": "celek",
                 "bbox": [-470000, -1130000, -440000, -1100000],
-                "bbox_crs": "EPSG:5514",
+                "crs": "EPSG:5514",
             },
             title=message(
                 "catalog_boundaries.example_cz_geomorphological_units_celky_rectangle"

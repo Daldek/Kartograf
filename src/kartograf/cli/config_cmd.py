@@ -88,8 +88,8 @@ def render(report: Config) -> str:
             )
         )
     lines.append(localized(message("cli.credentials_header")))
-    for name, credential in report.credentials.items():
-        lines.append(f"  {name}: {localized(_credential(credential))}")
+    for credential in report.credentials:
+        lines.append(f"  {credential.name}: {localized(_credential(credential))}")
     store = report.store
     size = (
         localized(message("cli.store_no_directory"))

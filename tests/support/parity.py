@@ -87,7 +87,7 @@ def assert_notices_printed(stderr: str, notices) -> None:
         if notice.code == SHEET_LIST:
             continue
         prefix = "Info" if notice.level == "info" else "Warning"
-        shown = localize(notice.message, "pl", folded=True)
+        shown = localize(notice.message, "pl")
         found = text.find(f"\n{prefix}: {shown}\n", position)
         assert found >= 0, f"Not on stderr (whole line, in order): {shown!r}"
         position = found + 1

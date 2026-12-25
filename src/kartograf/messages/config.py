@@ -24,8 +24,12 @@ MESSAGES = {
         "a directory must be a text", "katalog musi być tekstem"
     ),
     "lang_not_allowed": Text(
-        "the language must be one of {languages}",
-        "język musi być jednym z: {languages}",
+        "the language must be one of {allowed}",
+        "język musi być jednym z: {allowed}",
+    ),
+    "log_level_not_allowed": Text(
+        "the level must be one of {allowed}",
+        "poziom musi być jednym z: {allowed}",
     ),
     "debug_not_flag": Text(
         "debug must be a flag: true, false, 1 or 0",

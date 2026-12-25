@@ -5,6 +5,164 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **BDOT10k of the whole of Poland in one command:
+  `kartograf landcover download --product bdot10k --whole-country`
+  ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),
+  [ADR-071](decisions/0071-a-whole-country-is-one-selection.md),
+  [#5](https://github.com/Daldek/Kartograf/issues/5)).** It downloads the package of every county of PRG
+  (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
+  again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
+  counties and gives the bytes to download and the disk space; a run without that space, or without
+  room in `TMPDIR` for the merges, stops before its first transfer. `--year` does the same for a yearly
+  archive. A public `kartograf server` does not make this plan (403, `whole_country_plan`): it asks
+  GUGiK for the size of every package.
+- **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
+  for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
+  areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
+
+### Changed
+
+- **The first plan of many sheets takes seconds, not a minute or more
+  ([ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).** `--check`, `check_data`, a
+  plan of `kartograf server` and a direct script ask the GUGiK index for the NMT and NMPT sheets of a 10 km
+  square in one request, resolve four sheets at a time, and the metadata cache no longer waits for the disk
+  after each sheet. Measured with an empty cache: 90 sheets of NMT in 9 s (before: 101 s), 81 sheets of the
+  orthophoto in 12 s (71 s). The plan is the same.
+- **The plan of the Czech orthophoto of an area reads the list of all sheets once.** `imagery download
+  --product orto --country cz --check` read ČÚZK's service feed, 23.7 MB, again for each sheet of the area. 25
+  sheets through a server's cache took 34 s, before 131 s.
+- **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
+  [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
+  `deprecated` ([USAGE 8.5](USAGE.md#85-command-layer)). An option has one name in the CLI, the library, MCP and REST.
+  `interface/cli.json` lists every old name with `replaced_by` and `removed_in`.
+
+  | Old | New | Where |
+  |---|---|---|
+  | `store entries` | `store list` | the command, its MCP tool |
+  | `--bbox-crs` | `--crs` | every command with `--bbox` |
+  | `--bbox` without a CRS (EPSG:2180) | `--bbox` with `--crs` | the CLI |
+  | `--min-year`, `--max-year` | `--years 2018-2022` | `elevation download`, `imagery download`, `elevation availability` |
+  | `--min-density` | `--min-points-per-m2` | `elevation download` |
+  | `--version` | `--release` | `hydro download`, `sea download` |
+  | `--path` | `--data-file` | `store sidecar` |
+  | `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
+  | `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
+
+  | `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
+  | `--details` | `--verbose` | `elevation availability` |
+  | `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
+  | `keys` of `config show --json` | `settings`, a list | `kartograf-config/1` (no warning) |
+
+  **Before 0.18.0:** change scripts and stored calls. `--years` takes a year, a range (`2018-2022`), a range open at one
+  end (`2018-`, `-2022`) and a list of them without a gap. A line that Kartograf writes (`commands format`, hints, scripts)
+  always names `--crs`, and `run` of `kartograf-command-line/1` has `upgrade` or `force`, no `update`.
+- **BREAKING: the command line behaves as in every tool of the ecosystem (Nogat AGI §3,
+  [ADR-073](decisions/0073-the-command-line-behaves-as-in-every-tool.md), [USAGE 8.1](USAGE.md#81-json-documents-and-commands)).**
+  - The flags `--json`, `--lang`, `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` and `-h` stand before or after every
+    command. The setting `log_level` (`KARTOGRAF_LOG_LEVEL`) chooses what the log shows. A switch has `--no-x`.
+  - A flag of one value given twice is an error; the last one no longer replaces the first.
+  - `details.reason` of a wrong call says which mistake it is (`unknown_command`, `unknown_option`, `missing_option`,
+    `repeated_option`, `wrong_type`, `out_of_range`, `not_allowed`, `exclusive_options`) where it was `usage` or
+    `invalid_input`, and `details.flag` names the flag.
+  - A file given to a call that does not exist is `not_found` (exit code 3), no longer `validation_error` or
+    `internal_error`. In Python it is a `NotFoundError`, which `except ValidationError` does not catch.
+    `store sidecar` still reads the sidecar of a data file that is gone.
+  - `--version` after a command prints the version of the program. With a value it is `unknown_option`, but for
+    `hydro download` and `sea download`, where it is the old name of `--release`.
+  - `--json` prints one line. Progress is `[3/12] <unit>` on stderr. `--check` writes no file; `--plan` reads what
+    `--check --json` printed.
+  - `cache clear` asks at a terminal and needs `--yes` elsewhere; `cache clear --check` says what the cache holds.
+  - Polish output has its letters, in UTF-8. `kartograf` alone prints the help and ends with 0.
+  - `kartograf mcp` starts the MCP server; `kartograf-mcp` stays.
+  - **The form of `credentials` in `config show --json` changed, without a time for the old one.** It is a list of rows
+    with a `name`; it was an object by name (a text for each credential to 0.14, an object in 0.15). `Config.credentials` in Python
+    is a tuple. Look a credential up by its `name`.
+- `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
+  `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
+  it was `validation_error` (2).
+- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
+  registry, `nogat_interface.py`, `nogat_cli.py` and `nogat_logging.py` are those of standard 1.13 (Nogat
+  `6edf297`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
+  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
+  and a log record written with `exc_info=False` is no longer lost. No document changes.
+- The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
+  called itself 0.15.4, a release it is not. Its `script generate`
+  pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
+  not known, such as a checkout, still refuses (`development_version`).
+
+### Removed
+
+- **BREAKING: Kartograf has no web page any more ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).** `gui serve`,
+  `serve_gui`, `GuiServed` (`kartograf-gui/1`), the page's files and the settings only it read (`basemaps`,
+  `basemap_mirrors`, `basemap_extra`, `[nogat.operator]`) are gone. The page is now part of Latarnik, the front of a
+  deployment, which asks `kartograf server` ([USAGE 1.16](USAGE.md#116-the-page-plans-and-scripts-in-a-browser)). The other
+  commands, the library, the MCP server and the routes of `kartograf server` stay.
+  - **On your own computer** see a plan with `--check` and write a script with `script generate`. If you need the page there,
+    stay with 0.15.
+  - **A public page** served by `gui serve` works on with the version it has. Put Latarnik in its place first, then upgrade.
+- **BREAKING: the extra `gui`.** Install `kartograf[server]` for `kartograf server`.
+- **BREAKING: the daily totals of `kartograf server`.** It writes no `<data_dir>/kartograf/stats.jsonl`: the front counts the
+  use. A file written before stays, and nothing of Kartograf reads it: Latarnik imports it.
+- **BREAKING: `[nogat.gui]` no longer names hosts of `kartograf server`.** A server without a file of its clients' keys that is
+  called by such a name needs it in `KARTOGRAF_ALLOWED_HOSTS`. `gui` and `terms` are gone from the description of
+  `nogat-server/1` in its OpenAPI document.
+
+### Fixed
+
+- A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
+  reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
+  `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
+- `store overview` and `store list` of a store that does not exist answer `not_found`, reason `path_missing`, exit
+  code 3, with what to check; it was `io_error`, exit code 9, with the system's text. In Python `NotFoundError`, no
+  longer an `OSError`; a root that exists and cannot be read stays `io_error`.
+- `kartograf --help` names `kartograf server` and `kartograf mcp`.
+- The error of an area over 100 files or 10 GB names `--check --json > plan.json`; it advised `--check --plan FILE`,
+  which is deprecated. The help of `--lang` says what stays English (the JSON documents).
+- [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
+  code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
+  option names of the documents, the MCP server and `kartograf server` are those of today.
+- The sidecar of an ASC file with `dx` and `dy` in its header names its NoData value; it said `null`.
+- **A geometry file whose coordinates do not fit its coordinate system is refused**, such as a GeoJSON in metres without a
+  `crs` member. `soil download --check` planned a file `inf_inf_inf_inf.tif`, and `landcover download` ended with an internal
+  error.
+- `landcover download --product bdot10k --teryt 9999` is refused before any request, as `--product bdoo` did: no voivodeship
+  has that code. `--check` planned the file and ended with 0. For a county that is not stored `--check` now also asks GUGiK
+  whether its package exists (one `HEAD`): a code such as 0299 ends with `no_data`, exit code 14.
+- `hsg_from_rasters` refuses a `crs` that is not a projected one in metres: `pixel_m=250` in EPSG:4326 gave one empty cell of
+  250 degrees.
+- `--scale` with a Czech sheet or area is refused, as `--sheet-system` is; it was ignored.
+- A point of a GeoPackage with an invalid byte order is refused; it gave coordinates of nothing.
+- The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
+  CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
+- **A geometry file whose datum PROJ cannot transform is refused (`unsupported`, `transform_unavailable`).** Its area was
+  placed without the datum shift, up to hundreds of metres away, without a word. A system without a named datum on the
+  ellipsoid of ETRS89 or WGS 84 works as before.
+- **A geometry file in S-JTSK (EPSG:5514 and its relatives) goes by the Czech operation everywhere, as a `--bbox` does.** Far
+  from Czechia PROJ chose another one or none: the area lay up to about 200 m away. In Czechia and at its border nothing
+  changes. The `computation_version` of `soil hsg` is 4, because its result for such a file changes; a stored HSG raster of
+  version 3 is computed again at the next request.
+- **A SoilGrids raster with some cells of 0 says that they are areas without data**, not a measurement: the warning
+  `some_nodata` and `extra.zero_pixels` of the sidecar. Only a raster of nothing but zeros was reported. In `cfvo` 0 is a value.
+- **`--force` and `--upgrade` replace a stored file that was damaged without a change of its size.** The file fetched again
+  was compared with the sha256 of the sidecar, not with the stored file, so the run said `unchanged` and kept the damaged one,
+  also in 0.15.2. `--upgrade` finds it only when it fetches the file; a download without these options and `--check` still
+  compare the size alone.
+- The command that installs a missing extra (`mcp`, `server`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
+- `store list` without `--segment` or `--limit` names the missing options (`missing_option`); it
+  said that `limit` must be an integer, got `None`.
+- `sheet parse` of a PL-2000 code names the zone once and gives the native CRS above the parts of
+  the code, not among them.
+- A hint about sheets without data that holds for several of them is one line with their number
+  (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
+  lines. `DownloadResult.no_coverage_hints` keeps all.
+
 ## [0.15.4] - 2026-12-25
 
 A patch for Polish cutouts of heights. A cutout called 1 m could hold GUGiK's 5 m terrain, and cells of 0 m in the middle of

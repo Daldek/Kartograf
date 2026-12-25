@@ -5,12 +5,10 @@ Machine output is English (AGI-9.2): the message and the hint of an error, the t
 of a notice, the texts of a result envelope and everything the MCP server says. The
 Polish variants serve human-readable output (the CLI help, its status lines and its
 ``Error:`` line when ``--lang pl`` or ``KARTOGRAF_LANG=pl`` asks for them, which is
-the default of a person at a terminal; the page of ``kartograf gui serve``) and live
-next to the English text, so a text and its translation are edited together
+the default of a person at a terminal; the ``i18n`` of a JSON document, for a page)
+and live next to the English text, so a text and its translation are edited together
 (DEV-2.3). English texts are ASCII; Polish texts are written with their diacritics,
-and a terminal reads them folded to ASCII (ADR-053 amendment 1): the CLI renders a
-message with the Polish letters of its catalog texts folded (`fold`: ``ą`` -> ``a``,
-``ł`` -> ``l``) and its values as they are (``localize(text, lang, folded=True)``).
+in the terminal too (AGI-3.17, ADR-053 amendment 2).
 
 A catalog is the module ``kartograf.messages.<area>``; its mapping ``MESSAGES``
 holds a `Text` per name. The key of a message is ``<area>.<name>`` in snake_case
@@ -45,7 +43,7 @@ import string
 from collections.abc import Mapping, Sequence
 from functools import cache
 from types import MappingProxyType
-from typing import Any, Literal, NamedTuple, cast
+from typing import Any, Final, Literal, NamedTuple, cast
 
 __all__ = [
     "DEFAULT_LANG",
@@ -54,7 +52,6 @@ __all__ = [
     "Message",
     "Text",
     "catalogs",
-    "fold",
     "localize",
     "message",
     "placeholders",
@@ -74,8 +71,7 @@ _AREA = re.compile(r"[a-z][a-z0-9_]*")
 _PLURAL = re.compile(r"plural\(([^|()]+(?:\|[^|()]+){1,2})\)")
 _JOIN = re.compile(r"join(?:\(([^()]*)\))?")
 _COMMA = re.compile(r"comma\(([^()]*)\)")
-_POLISH_LETTERS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
-_FOLD = str.maketrans(_POLISH_LETTERS, "acelnoszzACELNOSZZ")
+POLISH_LETTERS: Final = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 
 
 class Text(NamedTuple):
@@ -89,7 +85,7 @@ class Text(NamedTuple):
         (``{name}``); a brace that is text is written ``{{`` or ``}}``.
     pl : str
         Polish template with exactly the placeholders of ``en``; its letters outside
-        ASCII are the Polish ones, which `fold` turns into ASCII.
+        ASCII are the Polish ones.
     """
 
     en: str
@@ -236,17 +232,6 @@ def _localized_value(value: object, lang: Lang) -> object:
     return value
 
 
-def _folded_value(value: object, lang: Lang) -> object:
-    """Render a `Message` value, or each one in a list or tuple, folded in ``lang``."""
-    if isinstance(value, Message):
-        return _folded(value, lang)
-    if type(value) is list:
-        return [_folded_value(item, lang) for item in value]
-    if type(value) is tuple:
-        return tuple(_folded_value(item, lang) for item in value)
-    return value
-
-
 _FORMATTER = _Formatter()
 
 
@@ -307,32 +292,7 @@ def _template(key: str, lang: Lang) -> str:
     return text.pl if lang == "pl" else text.en
 
 
-def _folded(text: Message, lang: Lang) -> str:
-    """Render ``text`` in ``lang`` from the folds of its templates and its values."""
-    values = {name: _folded_value(value, lang) for name, value in text.params.items()}
-    return _FORMATTER.vformat(fold(_template(text.key, lang)), (), values)
-
-
-def fold(text: str) -> str:
-    """
-    Fold the Polish letters of ``text`` to ASCII.
-
-    Parameters
-    ----------
-    text : str
-        Any text.
-
-    Returns
-    -------
-    str
-        ``text`` with ``ą ć ę ł ń ó ś ź ż`` (and the capitals) replaced by ``a c e l n o
-        s z z``, one letter for one: the Polish text of the catalog as a terminal
-        reads it. Any other character is kept.
-    """
-    return text.translate(_FOLD)
-
-
-def localize(text: str, lang: Lang, *, folded: bool = False) -> str:
+def localize(text: str, lang: Lang) -> str:
     """
     Return ``text`` in ``lang`` when it is a catalog message.
 
@@ -342,11 +302,6 @@ def localize(text: str, lang: Lang, *, folded: bool = False) -> str:
         A `Message`, or any other string (a foreign error text, a name).
     lang : {"en", "pl"}
         Target language.
-    folded : bool, optional
-        Render the message for a terminal: the Polish letters of its catalog texts
-        (its template and those of the messages among its values) are folded to ASCII
-        (`fold`), the values it carries (a path, the name of a unit) are kept as
-        they are (ADR-053 amendment 1).
 
     Returns
     -------
@@ -356,7 +311,7 @@ def localize(text: str, lang: Lang, *, folded: bool = False) -> str:
     """
     if not isinstance(text, Message):
         return text
-    return _folded(text, lang) if folded else str(text.localized(lang))
+    return str(text.localized(lang))
 
 
 def placeholders(template: str) -> frozenset[str]:

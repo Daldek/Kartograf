@@ -904,8 +904,8 @@ class TestLazDiscoveryOnRealWfs:
         assert err.sheets == {"N-34-139-A-c-1-1-3-4": (2022, 2023, 2025)}
         assert "no LAZ tiles from year 2024 for 1 of 1 area tiles" in str(err)
         assert "N-34-139-A-c-1-1-3-4 (2025, PL-1992)" in str(err)
-        assert "--min-year 2024" in str(err)
-        assert "--max-year 2024" in str(err)
+        assert "--years 2024-" in str(err)
+        assert "--years -2024" in str(err)
         assert feature_years(session) == [str(y) for y in range(2026, 2017, -1)]
         provider.download_tile.assert_not_called()
         assert list(tmp_path.iterdir()) == []
@@ -984,8 +984,8 @@ class TestLazDiscoveryOnRealWfs:
             "2024, 2025 (incomplete sheets only)"
         ) in str(err)
         assert "area tiles" in str(err)
-        assert "--max-year 2025" in str(err)
-        assert "--min-year" not in str(err)
+        assert "--years -2025" in str(err)
+        assert "--years 2025-" not in str(err)
         assert feature_years(session) == [str(y) for y in range(2026, 2017, -1)]
 
     @pytest.mark.parametrize(
@@ -995,10 +995,10 @@ class TestLazDiscoveryOnRealWfs:
                 2019,
                 "N-34-138-B-c-4-4-4-4",
                 (2023, 2025),
-                "--min-year 2019",
-                "--max-year",
+                "--years 2019-",
+                "--years -",
             ),
-            (2025, "N-34-138-D-a-2-2-2", (2019,), "--max-year 2025", "--min-year"),
+            (2025, "N-34-138-D-a-2-2-2", (2019,), "--years -2025", "--years 2"),
         ],
     )
     def test_w3_year_conflict_on_one_of_two_reference_tiles(

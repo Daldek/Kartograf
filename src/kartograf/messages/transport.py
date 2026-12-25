@@ -455,11 +455,11 @@ MESSAGES = {
     ),
     "wcs_coarser_grid_hint": Text(
         "Take the newest {step_m:g} m edition in sheets: kartograf elevation download "
-        "--product {product} --country pl --bbox {bbox} --bbox-crs EPSG:2180 "
+        "--product {product} --country pl --bbox {bbox} --crs EPSG:2180 "
         "--sheet-system 1992 --resolution {step_m:g}m --vertical-crs {vertical_crs}; "
         "kartograf elevation availability lists the editions of the area",
         "Pobierz najnowsze wydanie {step_m:g} m w arkuszach: kartograf elevation "
-        "download --product {product} --country pl --bbox {bbox} --bbox-crs EPSG:2180 "
+        "download --product {product} --country pl --bbox {bbox} --crs EPSG:2180 "
         "--sheet-system 1992 --resolution {step_m:g}m --vertical-crs {vertical_crs}; "
         "wydania obszaru wypisuje kartograf elevation availability",
     ),

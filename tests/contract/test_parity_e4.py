@@ -65,6 +65,8 @@ def test_bdoo_area_layers(tmp_path, monkeypatch):
         [
             "--bbox",
             "523000,253000,528000,258000",
+            "--crs",
+            "EPSG:2180",
             "--year",
             "2023",
             "--layers",
@@ -81,7 +83,7 @@ def test_bdoo_area_layers(tmp_path, monkeypatch):
         CLASSES_ABSENT,
     ]
     assert run.cli_stdout.splitlines()[-1] == (
-        "Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, bledy: 0 "
+        "Nowe: 2, nowa etykieta: 0, bez zmian: 0, lokalne: 0, błędy: 0 "
         f"({run.cli_store})"
     )
 
@@ -92,7 +94,7 @@ def test_data50_area(tmp_path, monkeypatch):
     run = _landcover(
         tmp_path,
         "data50",
-        ["--bbox", "18.566,49.757,18.572,49.761", "--bbox-crs", "EPSG:4326"],
+        ["--bbox", "18.566,49.757,18.572,49.761", "--crs", "EPSG:4326"],
         bbox=AREA,
     )
     _same(run, ["new"])
@@ -131,12 +133,11 @@ def test_data250_whole_country(tmp_path, monkeypatch):
             ["--teryt", "12", "--year", "2023", "--format", "GML"],
             {"teryt": "12", "year": 2023, "format": "GML"},
         ),
-        ("bdoo", ["--whole-country"], {"whole_country": True}),
         ("data50", ["--whole-country"], {"whole_country": True}),
         ("data250", ["--teryt", "12"], {"teryt": "12"}),
         (
             "data50",
-            ["--bbox", "18.566,49.757,18.572,49.761", "--bbox-crs", "EPSG:4326"]
+            ["--bbox", "18.566,49.757,18.572,49.761", "--crs", "EPSG:4326"]
             + ["--layers", "les"],
             {"bbox": AREA, "layers": ("les",)},
         ),

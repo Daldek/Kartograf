@@ -104,10 +104,10 @@ MESSAGES = {
     ),
     # ``download.laz``.
     "no_laz_tiles": Text(
-        "No LAZ tiles for the given area (check the area, --year, --min-year, "
-        "--max-year and --vertical-crs; all WFS vintages responded)",
-        "Brak kafli LAZ dla podanego obszaru (sprawdź obszar, --year, --min-year, "
-        "--max-year i --vertical-crs; wszystkie roczniki WFS odpowiedziały)",
+        "No LAZ tiles for the given area (check the area, --year, --years and "
+        "--vertical-crs; all WFS vintages responded)",
+        "Brak kafli LAZ dla podanego obszaru (sprawdź obszar, --year, --years i "
+        "--vertical-crs; wszystkie roczniki WFS odpowiedziały)",
     ),
     "best_density": Text(
         "highest nominal density {max_densities} pts/m2",
@@ -118,12 +118,13 @@ MESSAGES = {
         "kafle nie podają gęstości nominalnej",
     ),
     "no_tiles_min_density": Text(
-        "No LAZ tiles for the given area: --min-density {min_density} rejected "
+        "No LAZ tiles for the given area: --min-points-per-m2 {min_density} rejected "
         "{below_density_count} {below_density_count:plural(tile|tiles)} of the area "
-        "({best}) - lower or omit --min-density",
-        "Brak kafli LAZ dla podanego obszaru: --min-density {min_density} odrzuciło "
-        "{below_density_count} {below_density_count:plural(kafel|kafle|kafli)} "
-        "obszaru ({best}) - obniż albo pomiń --min-density",
+        "({best}) - lower or omit --min-points-per-m2",
+        "Brak kafli LAZ dla podanego obszaru: --min-points-per-m2 {min_density} "
+        "odrzuciło {below_density_count} "
+        "{below_density_count:plural(kafel|kafle|kafli)} obszaru ({best}) - "
+        "obniż albo pomiń --min-points-per-m2",
     ),
     "laz_area_exactly_one": Text(
         "LAZ PL: give exactly one of sheet (sheet code) or bbox (area)",
@@ -137,10 +138,10 @@ MESSAGES = {
     "laz_tiles_superseded": Text(
         "skipped {covered_count} LAZ {covered_count:plural(tile|tiles)} - the area is "
         "covered by newer tiles (by default the newest vintage per area; another "
-        "vintage: --year/--min-year/--max-year)",
+        "vintage: --year/--years)",
         "pominięto {covered_count} {covered_count:plural(kafel|kafle|kafli)} LAZ - "
         "obszar pokrywają nowsze kafle (domyślnie najnowszy rocznik per obszar; inny "
-        "rocznik: --year/--min-year/--max-year)",
+        "rocznik: --year/--years)",
     ),
     "tile_covered_by": Text(
         "  {tile_label}: covered by {covering}",

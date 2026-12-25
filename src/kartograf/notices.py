@@ -31,6 +31,7 @@ FULL_SHEET_REDUNDANT = "full_sheet_redundant"
 CUTOUT_SIZE = "cutout_size"
 CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
 ALL_NODATA = "all_nodata"
+SOME_NODATA = "some_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
 CORINE_PREVIEW = "corine_preview"
 CACHE_DISABLED = "cache_disabled"
@@ -68,6 +69,9 @@ CZ_SERVICE_ONLY = "cz_service_only"
 # waters, an area beyond the state border) - every combination is "complete"
 # for lack of land to cover.
 NO_LAND = "no_land"
+
+# An old name of a command or an option was used (``kartograf.renames``, AGI-3.20).
+DEPRECATED = "deprecated"
 
 # A file above this size is announced (``DOWNLOAD_SIZE``) before its transfer
 # (K9): collection units and the image sheets of ``download_data``.
@@ -119,6 +123,13 @@ def cli_flag(name: str) -> str:
     names).
     """
     return "--" + name.replace("_", "-")
+
+
+def years_text(low: object, high: object) -> str:
+    """Return the value of ``--years`` between two years (``None``: open)."""
+    if low is not None and low == high:
+        return str(low)
+    return f"{'' if low is None else low}-{'' if high is None else high}"
 
 
 @dataclass(frozen=True)

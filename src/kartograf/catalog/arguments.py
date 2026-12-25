@@ -107,6 +107,7 @@ def _check_allowed(
                 ),
                 option=name,
                 allowed=[str(v) for v in values],
+                reason="not_allowed",
             )
 
 
@@ -116,11 +117,15 @@ def _check_bounds(
     """Check an integer against its inclusive bounds."""
     if minimum is not None and value < minimum:
         raise ValidationError(
-            message("commands.value_at_least", name=name, limit=minimum), option=name
+            message("commands.value_at_least", name=name, limit=minimum),
+            option=name,
+            reason="out_of_range",
         )
     if maximum is not None and value > maximum:
         raise ValidationError(
-            message("commands.value_at_most", name=name, limit=maximum), option=name
+            message("commands.value_at_most", name=name, limit=maximum),
+            option=name,
+            reason="out_of_range",
         )
 
 
@@ -137,7 +142,7 @@ def check_call(
         The declaration.
     options : Mapping
         The options of the call in the JSON form, by name (``Command.call_options``):
-        ``bbox`` with ``bbox_crs``, a path as a text, a list as a list.
+        ``bbox`` with ``crs``, a path as a text, a list as a list.
     targets : Mapping, optional
         The values the call gave by name beside its options: the write targets
         (``root``, ``output_dir``: paths) and the options of a run (``plan``, ...),
@@ -162,6 +167,7 @@ def check_call(
         raise ValidationError(
             message("commands.options_not_mapping", got=type(options).__name__),
             option="options",
+            reason="wrong_type",
         )
     declared = {param.name: param for param in command.call_options}
     arguments = convert_arguments({n: p.kind for n, p in declared.items()}, options)
@@ -174,11 +180,12 @@ def check_call(
                     "commands.option_not_of_command", name=name, command=command.id
                 ),
                 option=name,
+                reason="unknown_option",
             )
     arguments.update(convert_arguments({name: kinds[name] for name in given}, given))
     entries = _entry_options(command)
     for name, param in declared.items():
-        if param.kind == "bbox_crs":
+        if param.kind == "crs":
             continue  # a part of the bbox
         if param.required and name not in arguments:
             values = allowed_values(command, entries[name])
@@ -186,14 +193,15 @@ def check_call(
                 message("commands.option_required", name=name, command=command.id),
                 option=name,
                 allowed=None if values is None else [str(v) for v in values],
+                reason="missing_option",
             )
         if name not in arguments:
             continue
         value = arguments[name]
-        if param.kind == "bbox" and isinstance(value, BBox) and "bbox_crs" in declared:
-            values = allowed_values(command, entries["bbox_crs"])
+        if param.kind == "bbox" and isinstance(value, BBox) and "crs" in declared:
+            values = allowed_values(command, entries["crs"])
             if values is not None:
-                _check_allowed("bbox_crs", "str", value.crs, values)
+                _check_allowed("crs", "str", value.crs, values)
             continue
         values = allowed_values(command, entries[name])
         if values is not None:

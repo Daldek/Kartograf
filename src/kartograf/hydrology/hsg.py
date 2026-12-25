@@ -56,6 +56,7 @@ from kartograf.output import (
     unit_of,
     writes,
 )
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
@@ -107,8 +108,10 @@ HSG_DESCRIPTIONS = {
 # statistics can change for the same inputs; a stored raster of another version, or
 # without one, is computed again (ADR-069). 1: every release up to 0.14.1, which
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
-# texture table (loam, silt loam and silt are C).
-HSG_COMPUTATION_VERSION = 3
+# texture table (loam, silt loam and silt are C); 4: the area of a geometry file is
+# shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
+# operation everywhere.
+HSG_COMPUTATION_VERSION = 4
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -994,7 +997,7 @@ class HSGCalculator:
             if update != "upgrade":
                 raise ValidationError(
                     message("hydrology.plan_requires_upgrade"),
-                    options=("plan", "update"),
+                    options=("plan", "upgrade"),
                 )
             require_store(plan, store_id(self._root))
             # The HSG position is checked BEFORE the inputs change.
@@ -1268,6 +1271,7 @@ def _calculator(
     return HSGCalculator(root=root, output_dir=output_dir, cache=cache)
 
 
+@old_keywords("upgrade", "force")
 def calculate_hsg(
     *,
     root: str | Path | None = None,
@@ -1278,7 +1282,8 @@ def calculate_hsg(
     layer: str | None = None,
     depth: str | None = None,
     depth_rule: str | None = None,
-    update: "UpdateMode | None" = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: "UpdatePlan | None" = None,
     summary: bool = False,
     cache: "MetadataCache | bool" = True,
@@ -1305,9 +1310,9 @@ def calculate_hsg(
     ``hsg/global_soilgrids_0-100cm_least-permeable_mean/``; uint8,
     1=A, 2=B, 3=C, 4=D, 0 = no data) is computed for a new input set and when
     an older computation made the stored one (a notice names it); a version of the
-    same inputs and computation is used again (``reused``). ``update`` is
-    the mode of the INPUTS (spec 4.2); ``plan`` from ``check_hsg`` with
-    ``update="upgrade"``; ``summary``: also put ``hsg_statistics`` of the HSG
+    same inputs and computation is used again (``reused``). ``upgrade`` and
+    ``force`` are the mode of the INPUTS (spec 4.2); ``plan`` from ``check_hsg``, with
+    ``upgrade``; ``summary``: also put ``hsg_statistics`` of the HSG
     raster into the report (``soil hsg --summary``); ``cache``: SoilGrids
     metadata cache (``True``: default file in the current directory,
     ``False``: none); ``on_notice`` receives each notice when emitted.
@@ -1318,7 +1323,7 @@ def calculate_hsg(
     (``<coordinates or sheet>.tif``) and nothing else: the SoilGrids inputs are fetched
     into the staging directory and removed with it, nothing is reused, and a file of
     that name that exists is a ``conflict`` before the first byte unless
-    ``update="force"``. It excludes ``root``, ``update="upgrade"`` and ``plan``;
+    ``force``. It excludes ``root``, ``upgrade`` and ``plan``;
     ``report.inputs`` is empty.
 
     Returns
@@ -1335,7 +1340,7 @@ def calculate_hsg(
         Missing store (or a ``.tif`` path - a file outside the store is
         ``hsg_from_rasters``), not exactly one selection, a missing or
         invalid depth, ``depth`` with ``depth_rule``, an unknown rule, bad mode,
-        a plan of another store or without ``update="upgrade"`` - before any
+        a plan of another store or without ``upgrade`` - before any
         request.
 
     Examples
@@ -1347,6 +1352,8 @@ def calculate_hsg(
     >>> hsg.path, hsg.status  # data/hsg/.../N-34-130-D.tif, "new"
     >>> hsg_statistics(hsg.path)["B"]["percent"]
     """
+    from kartograf.download.fetch import update_mode
+
     report = _calculator(root, cache, output_dir).calculate_hsg(
         sheet=sheet,
         bbox=bbox,
@@ -1354,7 +1361,7 @@ def calculate_hsg(
         layer=layer,
         depth=depth,
         depth_rule=depth_rule,
-        update=update,
+        update=update_mode(upgrade, force),
         plan=plan,
         on_notice=on_notice,
     )
@@ -1582,9 +1589,10 @@ def hsg_from_rasters(
     TransformError
         No safe pinned operation from an input CRS to ``crs``.
     ValidationError
-        ``pixel_m`` not positive.
+        ``pixel_m`` not positive, or ``crs`` not a projected one in metres.
     """
     import rasterio
+    from pyproj import CRS
 
     from kartograf.core.bbox import transform_bbox
     from kartograf.exceptions import ValidationError
@@ -1594,6 +1602,11 @@ def hsg_from_rasters(
     if pixel_m <= 0:
         raise ValidationError(
             message("hydrology.pixel_m_not_positive", pixel_m=pixel_m), option="pixel_m"
+        )
+    axes = CRS.from_user_input(crs)
+    if not axes.is_projected or axes.axis_info[0].unit_conversion_factor != 1:
+        raise ValidationError(
+            message("hydrology.grid_crs_not_metres", crs=crs), option="crs"
         )
     grid = bbox if bbox.crs == crs else transform_bbox(bbox, crs)
     layers = {"clay": Path(clay), "sand": Path(sand), "silt": Path(silt)}

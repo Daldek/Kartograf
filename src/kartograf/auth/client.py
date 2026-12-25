@@ -20,15 +20,21 @@ from typing import IO, Any, Optional
 import requests
 
 from kartograf.config import CLMS_CREDENTIALS, credential_source
+from kartograf.messages import message
 
 logger = logging.getLogger(__name__)
 
 # The header of a POST that carries the key of the running proxy
 KEY_HEADER = "X-Kartograf-Proxy-Key"
 
-# Proxy startup timeout
-PROXY_STARTUP_TIMEOUT = 10  # seconds
+# How long a proxy that still runs may take to start; one that stopped is seen at once
+PROXY_STARTUP_TIMEOUT = 30  # seconds
 PROXY_HEALTH_CHECK_INTERVAL = 0.2  # seconds
+
+
+def _ascii(text: object) -> str:
+    """Return ``text`` as a notice can carry it: other characters escaped."""
+    return str(text).encode("ascii", "backslashreplace").decode("ascii")
 
 
 class AuthProxyClient:
@@ -69,6 +75,8 @@ class AuthProxyClient:
     # ``credentials_error`` of its last health check: a text, never a secret).
     _credentials_error: str | None = None
     _stderr_thread: threading.Thread | None = None
+    # The last line of the child's stderr that is not empty: why it stopped.
+    _stderr_line: str = ""
     # Guards the whole start/check sequence: without it a second thread sees
     # a live process with _proxy_port still unset and builds "None/health".
     _lock = threading.Lock()
@@ -93,8 +101,9 @@ class AuthProxyClient:
         if not hasattr(self, "_initialized"):
             self._initialized = True
             self.last_error: str | None = None
-            """Why the last ``proxy_request`` returned ``None`` (the callers
-            put it into their exception: the log line does not reach ``--json``)."""
+            """Why the proxy did not start or the last ``proxy_request`` returned
+            ``None`` (the callers put it into their exception or notice: the log line
+            does not reach ``--json``)."""
             self._session = requests.Session()
             atexit.register(self._cleanup)
 
@@ -142,6 +151,7 @@ class AuthProxyClient:
                 text=True,
             )
             AuthProxyClient._proxy_process = proc
+            AuthProxyClient._stderr_line = ""
             # Both pipes exist (stdout/stderr=PIPE); the check narrows the
             # Optional types of Popen.stdout/stderr.
             stdout, stderr = proc.stdout, proc.stderr
@@ -171,37 +181,51 @@ class AuthProxyClient:
             reader.join(PROXY_STARTUP_TIMEOUT)
 
             if reader.is_alive() or len([x for x in first_lines if x.strip()]) < 2:
-                self._fail_proxy("Proxy did not output port number")
+                self._fail_proxy(self._why_not_started(proc))
                 return False
 
             AuthProxyClient._proxy_port = int(first_lines[0].strip())
             AuthProxyClient._proxy_key = first_lines[1].strip()
-            logger.info(f"Auth proxy started on port {self._proxy_port}")
+            logger.info("Auth proxy started on port %s", self._proxy_port)
 
             # Wait for proxy to be ready
             if not self._wait_for_proxy():
-                self._fail_proxy("Proxy did not become ready")
+                self._fail_proxy(self._why_not_started(proc))
                 return False
 
             return True
 
         except Exception as e:
-            self._fail_proxy(f"Failed to start proxy: {e}")
+            self._fail_proxy(message("auth.proxy_not_started", error=_ascii(e)))
             return False
+
+    @staticmethod
+    def _why_not_started(proc: subprocess.Popen[str]) -> str:
+        """Tell a child that stopped, with its last words, from one that is slow."""
+        try:
+            code = proc.wait(timeout=1)  # its pipe may close just before it ends
+        except subprocess.TimeoutExpired:
+            return message("auth.proxy_slow", seconds=PROXY_STARTUP_TIMEOUT)
+        if AuthProxyClient._stderr_thread is not None:
+            AuthProxyClient._stderr_thread.join(1)
+        error = _ascii(AuthProxyClient._stderr_line) or "-"
+        return message("auth.proxy_stopped", code=code, error=error)
 
     @staticmethod
     def _drain_stderr(stream: IO[str]) -> None:
         """Forward the child's stderr to DEBUG logs until it closes."""
         try:
             for line in stream:
-                logger.debug(f"auth proxy: {line.rstrip()}")
+                logger.debug("auth proxy: %s", line.rstrip())
+                if line.strip():
+                    AuthProxyClient._stderr_line = line.strip()
         except Exception as e:  # pragma: no cover - stream closed abruptly
-            logger.debug(f"Stopped draining proxy stderr: {e}")
+            logger.debug("Stopped draining proxy stderr: %s", e)
 
-    def _fail_proxy(self, message: str) -> None:
+    def _fail_proxy(self, problem: str) -> None:
         """Log a startup failure and leave no half-started child behind."""
-        logger.error(message)
-        self.last_error = message
+        logger.error("%s", problem)
+        self.last_error = problem
 
         proc = AuthProxyClient._proxy_process
         if proc is not None:
@@ -215,15 +239,18 @@ class AuthProxyClient:
                     with contextlib.suppress(subprocess.TimeoutExpired):
                         proc.wait(timeout=5)
             except Exception as e:  # pragma: no cover - already dead
-                logger.debug(f"Failed to terminate proxy: {e}")
+                logger.debug("Failed to terminate proxy: %s", e)
 
         AuthProxyClient._proxy_process = None
         AuthProxyClient._proxy_port = None
 
     def _wait_for_proxy(self) -> bool:
-        """Wait for proxy to become ready."""
+        """Wait for proxy to become ready; one that stopped never will."""
+        proc = AuthProxyClient._proxy_process
         start = time.time()
         while time.time() - start < PROXY_STARTUP_TIMEOUT:
+            if proc is not None and proc.poll() is not None:
+                return False
             try:
                 resp = self._session.get(
                     f"http://127.0.0.1:{self._proxy_port}/health",
@@ -235,7 +262,6 @@ class AuthProxyClient:
                 pass
             time.sleep(PROXY_HEALTH_CHECK_INTERVAL)
 
-        logger.error("Proxy health check timed out")
         return False
 
     def _ensure_proxy(self) -> bool:
@@ -283,6 +309,7 @@ class AuthProxyClient:
             ``CLMS_CREDENTIALS`` is set in the environment, or
             ``CLMS_CREDENTIALS_FILE`` is blank.
         """
+        self.last_error = None
         # The proxy reads credentials from their key file or (macOS only) from
         # the Keychain. With neither source the answer is already known, so do
         # not pay for a subprocess and an open localhost port.
@@ -304,7 +331,7 @@ class AuthProxyClient:
                 AuthProxyClient._credentials_error = data.get("credentials_error")
                 return bool(data.get("credentials_available", False))
         except requests.RequestException as e:
-            logger.debug(f"Health check failed: {e}")
+            logger.debug("Health check failed: %s", e)
 
         return False
 
@@ -312,16 +339,18 @@ class AuthProxyClient:
         """
         Why the CLMS credentials cannot be used, as the proxy tells it.
 
+        A proxy that did not start tells nothing: then why it did not.
+
         Returns
         -------
         str or None
-            The text of the proxy (e.g. the file is not valid JSON), or
-            ``None`` when the credentials are usable or the proxy gives no
-            reason (nothing is configured, the proxy is not running).
+            The text of the proxy (e.g. the file is not valid JSON), why the
+            proxy did not start, or ``None`` when the credentials are usable or
+            nothing is configured.
         """
         if self.is_available():
             return None
-        return AuthProxyClient._credentials_error
+        return self.last_error or AuthProxyClient._credentials_error
 
     def proxy_request(
         self,
@@ -420,7 +449,7 @@ class AuthProxyClient:
             )
 
             if resp.status_code != 200:
-                logger.error(f"Download failed: {resp.status_code}")
+                logger.error("Download failed: %s", resp.status_code)
                 return False
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -437,7 +466,7 @@ class AuthProxyClient:
             return True
 
         except requests.RequestException as e:
-            logger.error(f"Download error: {e}")
+            logger.error("Download error: %s", e)
         finally:
             # stream=True keeps the connection open until the body is read to
             # the end; a truncated read would otherwise leak the socket.
@@ -469,12 +498,12 @@ class AuthProxyClient:
         try:
             expected_bytes = int(expected)
         except (TypeError, ValueError):
-            logger.debug(f"Unparsable Content-Length: {expected!r}")
+            logger.debug("Unparsable Content-Length: %r", expected)
             return True
 
         if written != expected_bytes:
             logger.error(
-                f"Download truncated: got {written} B, expected {expected_bytes} B"
+                "Download truncated: got %d B, expected %d B", written, expected_bytes
             )
             return False
 

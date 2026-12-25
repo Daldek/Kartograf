@@ -9,6 +9,8 @@ from landcover_base.py (removed without a shim, stage 0 spec 6.7).
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -94,6 +96,14 @@ class BaseProvider(DataSourceProvider):
         a code of this level or a finer one is the sheet itself.
         """
         return "1:10000"
+
+    def asked_together(self, sheets: Sequence[str]) -> AbstractContextManager[None]:
+        """Let the provider ask its index about ``sheets`` together within the block.
+
+        For a caller about to resolve all of them; what each one gives stays the
+        same. Default: nothing changes, each sheet is asked on its own.
+        """
+        return nullcontext()
 
     def source_info(self, sheet: str) -> dict[str, Any] | None:
         """Origin of the downloaded sheet, if the provider exposes it.

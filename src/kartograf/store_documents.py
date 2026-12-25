@@ -17,9 +17,10 @@ Raises
 ------
 ValidationError
     A wrong argument (``option``: ``segment``, ``units``, ``limit``).
+NotFoundError
+    ``root`` does not exist (a missing store is not an empty one).
 OSError
-    ``root`` is missing or cannot be listed (a missing store is not an
-    empty one).
+    ``root`` cannot be listed.
 InvalidSidecarError
     ``read_store_sidecar``: the sidecar is missing, unreadable or of another
     schema (``path`` attribute).
@@ -32,8 +33,9 @@ from pathlib import Path
 
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import NotFoundError, ValidationError, missing_file
 from kartograf.messages import message
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
     SegmentInfo,
@@ -43,6 +45,7 @@ from kartograf.store import (
     iter_store,
     list_segments,
     read_sidecar,
+    sidecar_path,
 )
 
 
@@ -138,12 +141,27 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
 
     Raises
     ------
+    NotFoundError
+        ``root`` does not exist.
     OSError
         ``root`` cannot be listed.
     """
-    store = resolve_root(root)
+    store = _existing(resolve_root(root))
     segments = tuple(describe_segment(name) for name in list_segments(store))
     return StoreOverview(store, segments)
+
+
+def _existing(root: Path) -> Path:
+    """Return the store root, which has to exist."""
+    if not root.exists():
+        raise NotFoundError(
+            message("store.root_missing", root=root),
+            reason="path_missing",
+            path=root,
+            option="root",
+            hint=message("store.root_missing_hint"),
+        )
+    return root
 
 
 def list_store_entries(
@@ -177,11 +195,26 @@ def list_store_entries(
     Raises
     ------
     ValidationError
-        ``segment`` not a ``<product>/<variant>`` string, ``units`` a string, a
-        malformed or reserved unit, ``limit`` not an integer >= 1.
+        ``segment`` or ``limit`` missing, ``segment`` not a ``<product>/<variant>``
+        string, ``units`` a string, a malformed or reserved unit, ``limit`` not an
+        integer >= 1.
+    NotFoundError
+        ``root`` does not exist.
     OSError
         ``root`` cannot be listed.
     """
+    missing = [
+        name
+        for name, value in (("segment", segment), ("limit", limit))
+        if value is None
+    ]
+    if missing:
+        raise ValidationError(
+            message("store.list_options_required", options=missing),
+            option=missing[0] if len(missing) == 1 else None,
+            options=missing if len(missing) > 1 else None,
+            reason="missing_option",
+        )
     require_int(limit, "limit")
     if limit < 1:
         raise ValidationError(
@@ -191,10 +224,11 @@ def list_store_entries(
         raise ValidationError(
             message("store.segment_required", segment=segment),
             option="segment",
+            reason="missing_option",
         )
     # A string is passed through unchanged: iter_store rejects it by name.
     scoped = units if units is None or isinstance(units, str) else tuple(units)
-    store = resolve_root(root)
+    store = _existing(resolve_root(root))
     found = tuple(islice(iter_store(store, segment=segment, units=scoped), limit + 1))
     return StoreEntries(
         store,
@@ -206,12 +240,13 @@ def list_store_entries(
     )
 
 
-def read_store_sidecar(path: str | Path) -> StoreSidecar:
+@old_keywords("data_file")
+def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
     """Read the sidecar of one store file (all fields, with the raw JSON).
 
     Parameters
     ----------
-    path : str or Path
+    data_file : str or Path
         A data file (its ``<name>.meta.json`` is read) or the sidecar itself.
 
     Returns
@@ -221,7 +256,13 @@ def read_store_sidecar(path: str | Path) -> StoreSidecar:
 
     Raises
     ------
+    NotFoundError
+        Neither ``data_file`` nor its sidecar exists.
     InvalidSidecarError
         The sidecar is missing, unreadable or of another schema (``path``).
     """
-    return StoreSidecar(Path(path), read_sidecar(path))
+    path = Path(data_file)
+    # the sidecar outlives its data file: it is what remains of a deleted version
+    if not path.exists() and not sidecar_path(path).exists():
+        raise missing_file(path, "data_file")
+    return StoreSidecar(path, read_sidecar(path))

@@ -14,7 +14,7 @@ from kartograf.download.collections import (
     download_collection,
     validate_collection_request,
 )
-from kartograf.exceptions import NoCoverageError, ValidationError
+from kartograf.exceptions import NoCoverageError, UnsupportedError, ValidationError
 from kartograf.notices import AUTO_NARROWED_TO_PL, UNIT_LIST, WHOLE_COUNTRY_SIZE
 from kartograf.providers.pl.prg import PRG_WFS_ENDPOINT
 from tests.support.fake_packages import (
@@ -162,7 +162,7 @@ def test_selection_hint_names_what_an_area_downloads(tmp_path):
         validate_collection_request(product="map", root=tmp_path, teryt="12")
     assert "--bbox/--sheet/--geometry (area features)" in str(egib.value)
     assert "county packages" not in str(egib.value)
-    with pytest.raises(ValidationError) as buildings:
+    with pytest.raises(UnsupportedError) as buildings:
         validate_collection_request(
             product="buildings",
             root=tmp_path,
@@ -188,15 +188,6 @@ def test_choices_of_other_products_rejected(tmp_path):
     with pytest.raises(ValidationError):
         validate_collection_request(
             product="map", root=tmp_path, country="pl", bbox=AREA, level="gmina"
-        )
-    with pytest.raises(ValidationError):
-        validate_collection_request(
-            product="buildings",
-            root=tmp_path,
-            whole_country=True,
-            country="pl",
-            lod=1,
-            year=2024,
         )
 
 
@@ -248,9 +239,9 @@ def test_country_rules(tmp_path):
         validate_collection_request(
             product="admin", root=tmp_path, whole_country=True, country="auto"
         )
-    with pytest.raises(ValidationError, match="available only for PL"):  # RCN: PL only
+    with pytest.raises(ValidationError, match="available only for PL"):  # PGW: PL only
         validate_collection_request(
-            product="prices", root=tmp_path, whole_country=True, country="cz"
+            product="pgw", root=tmp_path, whole_country=True, country="cz"
         )
     with pytest.raises(ValidationError):  # sheet of another country than --country
         validate_collection_request(
@@ -654,7 +645,7 @@ def test_plan_needs_upgrade_and_same_store(tmp_path, session):
             root=tmp_path / "inny",
             teryt="1261",
             lod=2,
-            update="upgrade",
+            upgrade=True,
             plan=plan,
         )
 

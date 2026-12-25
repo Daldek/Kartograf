@@ -27,7 +27,7 @@ from typing import Any, overload
 
 import numpy as np
 import numpy.typing as npt
-from pyproj import CRS, network
+from pyproj import CRS, Transformer, network
 from pyproj.exceptions import CRSError
 from pyproj.transformer import TransformerGroup
 
@@ -257,8 +257,13 @@ KNOWN_PATHS: tuple[KnownPath, ...] = (
 # neither the AOI nor the PROJ ranking decides a data's country. The CUZK S-JTSK needs
 # the Czech datum step, not the Slovak operation (EPSG:4829) that is more accurate on
 # paper. Both pins have the same Helmert parameters.
+_S_JTSK = frozenset({"EPSG:1622", "EPSG:1623"})
 DATUM_STEP_PINS: dict[int, frozenset[str]] = {
-    5514: frozenset({"EPSG:1622", "EPSG:1623"}),
+    5514: _S_JTSK,
+    # Only of a user's geometry file:
+    5513: _S_JTSK,
+    2065: _S_JTSK,
+    4156: _S_JTSK,
 }
 
 _KRON86_EVRF_REMEDY = message("transform.grids_pl86_2019_pl07_2019_not")
@@ -294,6 +299,26 @@ def _axis_order_only(src_crs: str, dst_crs: str) -> bool:
         )
     except CRSError:
         return False
+
+
+def pinned_datum_transformer(src_crs: str, dst_crs: str) -> Transformer | None:
+    """Return the pyproj transformer of a pair with a pinned datum step.
+
+    ``None``: neither CRS is in ``DATUM_STEP_PINS``, or PROJ offers no pinned
+    operation for the pair (the PL-2000 zones 7 and 8, which do not meet Czechia).
+    For envelopes and geometries (accuracy up to 2 m), as
+    ``providers.cuzk.raster.bbox_to_crs``; unlike it a place outside the operation
+    comes back infinite, for the caller to refuse.
+    """
+    if not {_epsg_code(src_crs), _epsg_code(dst_crs)} & DATUM_STEP_PINS.keys():
+        return None
+    policy = TransformPolicy(min_accuracy_m=2.0, allow_network_grids=False)
+    try:
+        pinned = build_pinned_transform(src_crs, dst_crs, policy)
+    except TransformUnavailableError:
+        return None
+    transformer: Transformer = pinned._transformer
+    return transformer
 
 
 def _operation_codes(transformer: Any) -> frozenset[str]:

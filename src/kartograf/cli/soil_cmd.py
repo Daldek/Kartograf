@@ -49,7 +49,8 @@ def _soil_download(args: argparse.Namespace) -> int:
     update = _update_mode(args)
     report = download_soil(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         on_notice=on_notice,
     )
@@ -104,7 +105,8 @@ def _hsg_task(args: argparse.Namespace, selection: dict[str, Any]) -> int:
     update = _update_mode(args)
     result = calculate_hsg(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         summary=args.summary,
         on_notice=on_notice,

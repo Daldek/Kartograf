@@ -11,10 +11,6 @@ MESSAGES = {
         "z --check",
     ),
     # ``download.area``.
-    "geometry_file_missing": Text(
-        "File not found: {filepath}",
-        "Brak pliku: {filepath}",
-    ),
     "geometry_layer_default": Text(
         "{name}: {available_count} layers, used the first '{choice_name}' (others: "
         "{other_layers}); for another layer: --layer NAME",
@@ -122,9 +118,9 @@ MESSAGES = {
     "what_sheet": Text("sheet {sheet}", "arkusza {sheet}"),
     "cz_no_campaigns": Text(
         "CZ (CUZK) has no campaigns - "
-        "--all-campaigns/--min-year/--max-year/--year/--full-sheet apply only to PL",
+        "--all-campaigns/--years/--year/--full-sheet apply only to PL",
         "CZ (CUZK) nie ma kampanii - "
-        "--all-campaigns/--min-year/--max-year/--year/--full-sheet dotyczą tylko PL",
+        "--all-campaigns/--years/--year/--full-sheet dotyczą tylko PL",
     ),
     "area_need_cutout": Text("cutout (--cutout)", "wycinek (--cutout)"),
     "area_need_laz_tiles": Text("LAZ tile selection", "wybór kafli LAZ"),
@@ -217,6 +213,10 @@ MESSAGES = {
         "{total:plural(arkusza|arkuszy|arkuszy)} ({shown}) - pominięte (skorowidz "
         "GUGiK nie ma tych arkuszy dla wybranego produktu i rozdzielczości, np. "
         "morze, obszar za granicą, brak NMT 5 m w części kraju); {outcome}",
+    ),
+    "no_coverage_hint": Text(
+        "{hint} ({count} sheets)",
+        "{hint} (arkuszy: {count})",
     ),
     "no_coverage_more_hints": Text(
         "... and {rest} more hints (full list: DownloadResult.no_coverage_hints)",
@@ -324,6 +324,12 @@ MESSAGES = {
         "update='check' downloads nothing - use {hint} (update plan, kartograf-plan/1)",
         "update='check' niczego nie pobiera - użyj {hint} (plan aktualizacji, "
         "kartograf-plan/1)",
+    ),
+    "upgrade_force_exclusive": Text(
+        "--upgrade and --force exclude each other (--upgrade fetches newer content, "
+        "--force fetches everything again)",
+        "--upgrade i --force wykluczają się (--upgrade pobiera nowszą treść, "
+        "--force pobiera wszystko od nowa)",
     ),
     "unknown_update_mode": Text(
         "Unknown update mode update={update!r} (allowed: None, 'upgrade', 'force')",

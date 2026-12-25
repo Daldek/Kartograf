@@ -28,9 +28,9 @@ from tests.integration.test_cuzk_laz import CuzkSession
 from tests.support.errors import without_error_document
 
 SESSION = "kartograf.transport.http.make_gugik_session"
-KRAKOW = ["--bbox", "565000,242000,569000,246000"]
-POMORZE = ["--bbox", "339000,744800,343000,747000"]
-CIESZYN = ["--bbox=-447000,-1114000,-446000,-1113000", "--bbox-crs", "EPSG:5514"]
+KRAKOW = ["--bbox", "565000,242000,569000,246000", "--crs", "EPSG:2180"]
+POMORZE = ["--bbox", "339000,744800,343000,747000", "--crs", "EPSG:2180"]
+CIESZYN = ["--bbox=-447000,-1114000,-446000,-1113000", "--crs", "EPSG:5514"]
 
 
 def _areas(product: str, place: str) -> dict[str, list[str]]:
@@ -62,15 +62,15 @@ def test_table_sorted_and_footer(capsys):
 
     assert code == 0 and err == ""
     assert out.startswith(
-        "Dostepnosc NMT PL wg skorowidza GUGiK: obszar 16,00 km2, w tym lad 16,00 km2\n"
+        "Dostępność NMT PL wg skorowidza GUGiK: obszar 16,00 km2, w tym ląd 16,00 km2\n"
     )
     header, *rows = _table(out)
     assert header == [
         "ROK",
         "NALOT",
-        "UKLAD",
+        "UKŁAD",
         "ROZDZ.",
-        "WYSOKOSCI",
+        "WYSOKOŚCI",
         "FORMAT",
         "ARKUSZE TAK/NIE",
         "KOMPLET",
@@ -80,8 +80,8 @@ def test_table_sorted_and_footer(capsys):
     assert rows[0][2:] == ["PL-1992", "1m", "EVRF2007", "ASC", "6/0", "tak"]
     hint = (
         "elevation download --product nmt --country pl --bbox "
-        "565000,242000,569000,246000 --sheet-system 1992 --resolution 1m "
-        "--vertical-crs EVRF2007 --year 2025"
+        "565000,242000,569000,246000 --crs EPSG:2180 --sheet-system 1992 "
+        "--resolution 1m --vertical-crs EVRF2007 --year 2025"
     )
     assert out.endswith(
         "Najnowsza kompletna kombinacja: 2025 PL-1992 1m EVRF2007 ASC\n"
@@ -98,9 +98,9 @@ def test_incomplete_cells_name_partial_sheets_and_uncovered_land(capsys):
 
     assert code == 0
     rows = {(row[0], row[3], row[5]): row for row in _table(out)[1:]}
-    assert rows[("2025", "0.5m", "ASC")][-1] == "nie: 4 niepelne"
+    assert rows[("2025", "0.5m", "ASC")][-1] == "nie: 4 niepełne"
     assert rows[("2022", "1m", "ASC")][-1] == "nie: brak arkuszy dla 0,88 ha"
-    assert rows[("2022", "0.5m", "ASC")][-2:] == ["1/3", "nie: 3 niepelne"]
+    assert rows[("2022", "0.5m", "ASC")][-2:] == ["1/3", "nie: 3 niepełne"]
     # the newest complete combination of Pomorze is an archive
     assert "Najnowsza kompletna kombinacja: 2010 PL-1992 25m KRON86 TBD" in out
     assert "--format TBD --resolution 25m --vertical-crs KRON86 --year 2010" in out
@@ -109,20 +109,20 @@ def test_incomplete_cells_name_partial_sheets_and_uncovered_land(capsys):
 def test_details_lists_partial_and_uncovered(capsys):
     _, out, _ = _run(
         capsys,
-        ["--country", "pl", *POMORZE, "--year", "2022", "--details"],
+        ["--country", "pl", *POMORZE, "--year", "2022", "--verbose"],
         RecordedIndex(_areas("nmt", "pomorze"), coast=True),
     )
 
-    details = out.split("Szczegoly kombinacji:\n")[1]
+    details = out.split("Szczegóły kombinacji:\n")[1]
     assert (
-        "  2022 PL-1992 0.5m EVRF2007 ASC: nie: 3 niepelne\n    arkusze niepelne (3): "
+        "  2022 PL-1992 0.5m EVRF2007 ASC: nie: 3 niepełne\n    arkusze niepełne (3): "
     ) in details
     # the grid of the bbox has sheets without a 2022 1 m record: one command
     # per sheet with a record (no command plans a sheet without one)
     assert (
         "  2022 PL-1992 1m EVRF2007 ASC: nie: brak arkuszy dla 0,88 ha\n"
-        "    lad bez zadnego arkusza kombinacji: 0,88 ha\n"
-        "    lad w ramach pelnych arkuszy: 98% (85,50 ha)\n"
+        "    ląd bez żadnego arkusza kombinacji: 0,88 ha\n"
+        "    ląd w ramach pełnych arkuszy: 98% (85,50 ha)\n"
         "    kampanie: GI-FOTO.6202.11.2022 (98%)\n"
         "    pobierane rekordy: 3 ark., kampanie: GI-FOTO.6202.11.2022 (3)\n"
         + "".join(
@@ -131,7 +131,7 @@ def test_details_lists_partial_and_uncovered(capsys):
             for sheet in ("N-33-58-A-c-1-4", "N-33-58-A-c-2-3", "N-33-58-A-c-3-1")
         )
     ) in details
-    assert "Zadna kombinacja nie pokrywa calego ladu" in out
+    assert "Żadna kombinacja nie pokrywa całego lądu" in out
 
 
 def test_details_name_campaigns_of_full_sheets_and_downloaded_records(capsys):
@@ -140,16 +140,16 @@ def test_details_name_campaigns_of_full_sheets_and_downloaded_records(capsys):
     campaign alone covers the land."""
     _, out, _ = _run(
         capsys,
-        ["--country", "pl", *POMORZE, "--year", "2023", "--details"],
+        ["--country", "pl", *POMORZE, "--year", "2023", "--verbose"],
         RecordedIndex(_areas("nmt", "pomorze"), coast=True),
     )
 
     assert (
-        "    lad w ramach pelnych arkuszy: 98% (85,50 ha)\n"
+        "    ląd w ramach pełnych arkuszy: 98% (85,50 ha)\n"
         "    kampanie: DFT.7201.002.2023 (98%), DFT.7201.028.2023 (0%)\n"
         "    pobierane rekordy: 3 ark., kampanie: DFT.7201.002.2023 (3), "
         "DFT.7201.028.2023 (2)\n"
-    ) in out.split("Szczegoly kombinacji:\n")[1]
+    ) in out.split("Szczegóły kombinacji:\n")[1]
 
 
 @pytest.mark.parametrize(
@@ -182,11 +182,11 @@ def test_exit_codes(capsys):
     # retries are Warning lines; the result is one Error line, the last
     *retries, error = without_error_document(err).splitlines()
     assert all(line.startswith("Warning: ") for line in retries)
-    assert error.startswith("Error: ") and "wynik bylby niepelny" in error
+    assert error.startswith("Error: ") and "wynik byłby niepełny" in error
 
     code, _, err = _run(capsys, KRAKOW, RecordedIndex())
     assert code == 2
-    choices = localize(COUNTRY_CHOICES, "pl", folded=True)
+    choices = localize(COUNTRY_CHOICES, "pl")
     assert (
         without_error_document(err)
         == f"Error: --country wymagane z --bbox/--geometry: {choices}\n"
@@ -212,7 +212,7 @@ def test_notices_on_stderr(capsys):
 
     assert code == 0
     assert err.startswith(
-        "Info: Skorowidz GUGiK ma dla obszaru tez rekordy, ktorych Kartograf nie "
+        "Info: Skorowidz GUGiK ma dla obszaru też rekordy, których Kartograf nie "
         "pobiera: ASCII NMT 12m EVRF2007 (2019; arkusze: 4)"
     )
     assert "Info:" not in out
@@ -238,11 +238,11 @@ def test_force_skips_the_cache(capsys, tmp_path, monkeypatch):
 
 CZ_HEADER = [
     "MODEL",
-    "UKLAD",
+    "UKŁAD",
     "ROZDZ.",
-    "WYSOKOSCI",
+    "WYSOKOŚCI",
     "FORMAT",
-    "ARKUSZE SA/BRAK",
+    "ARKUSZE SĄ/BRAK",
     "PUBLIKACJA",
     "ROZMIAR",
     "KOMPLET",
@@ -254,7 +254,7 @@ def test_cz_table_without_years(capsys):
 
     assert code == 0
     assert out.startswith(
-        "Dostepnosc NMPT CZ wg indeksu arkuszy i plikow CUZK: obszar 1,00 km2\n"
+        "Dostępność NMPT CZ wg indeksu arkuszy i plików CUZK: obszar 1,00 km2\n"
         "CUZK nie publikuje lat nalotu; daty = publikacja pliku\n\n"
     )
     header, *rows = _table(out)
@@ -273,13 +273,13 @@ def test_cz_table_without_years(capsys):
         "    kartograf elevation download --product nmpt --sheet 760_5516 "
         "--resolution 0.5m --vertical-crs EVRF2007\n"
     )
-    assert err.startswith("Info: DMP 1G (2m) nie ma plikow arkuszy CUZK")
+    assert err.startswith("Info: DMP 1G (2m) nie ma plików arkuszy CUZK")
 
 
 def test_cz_sheets_without_file(capsys):
     session = CuzkSession(missing=(CTES86_DMPOK, TILE_DMPOK))
     code, out, _ = _run(
-        capsys, ["--country", "cz", *CIESZYN, "--details"], session, "nmpt"
+        capsys, ["--country", "cz", *CIESZYN, "--verbose"], session, "nmpt"
     )
 
     assert code == 0
@@ -288,7 +288,7 @@ def test_cz_sheets_without_file(capsys):
     # the tile is measured against the S-JTSK area (not its larger envelope in
     # EPSG:3045); the NE corner of the area lies east of it
     assert tm33[5:] == ["0/1", "-", "-", "nie: 1 bez pliku (99,26 ha)"]
-    details = out.split("Szczegoly kombinacji:\n")[1]
+    details = out.split("Szczegóły kombinacji:\n")[1]
     assert details.startswith(
         "  DMP OK S-JTSK 0.5m Bpv TIFF: nie: 1 bez pliku (1,00 km2)\n"
         "    arkusze bez pliku (1): CTES86\n"
@@ -296,14 +296,14 @@ def test_cz_sheets_without_file(capsys):
     assert "    arkusze bez pliku (1): 760_5516\n" in details
     assert "kartograf elevation download" not in out
     assert out.endswith(
-        "Zadna kombinacja CZ nie ma plikow wszystkich arkuszy obszaru "
-        "(arkusze bez pliku: --details)\n"
+        "Żadna kombinacja CZ nie ma plików wszystkich arkuszy obszaru "
+        "(arkusze bez pliku: --verbose)\n"
     )
 
 
 def test_cz_footer_shows_five_commands(capsys):
     """Many sheets of a raster combination: the footer shows five commands
-    and the number of the others; ``--details`` shows all of them."""
+    and the number of the others; ``--verbose`` shows all of them."""
     from kartograf.download.availability import check_availability
     from tests.integration.test_cuzk_laz import CIESZYN as CIESZYN_BBOX
 
@@ -324,13 +324,13 @@ def test_cz_footer_shows_five_commands(capsys):
     with patch("kartograf.cli.availability_cmd.check_availability", return_value=many):
         main([*argv, *CIESZYN])
         footer = capsys.readouterr().out.split("Kompletne kombinacje CZ")[1]
-        main([*argv, *CIESZYN, "--details"])
+        main([*argv, *CIESZYN, "--verbose"])
         details = capsys.readouterr().out.split("Kompletne kombinacje CZ")[0]
 
     shown = [line for line in footer.splitlines() if "kartograf elevation" in line]
     assert shown == [f"    kartograf {hint}" for hint in hints[:5]]
     assert footer.endswith(
-        "    ... pozostale polecenia: 2 (wszystkie: --details albo --json)\n"
+        "    ... pozostałe polecenia: 2 (wszystkie: --verbose albo --json)\n"
     )
     assert all(f"    kartograf {hint}\n" in details for hint in hints)
 
@@ -372,7 +372,7 @@ def test_pl_footer_shows_five_commands(capsys):
         f"  Pobranie (dodaj --root KATALOG): kartograf {hint}" for hint in hints[:5]
     ]
     assert footer.endswith(
-        "  ... pozostale polecenia: 2 (wszystkie: --details albo --json)\n"
+        "  ... pozostałe polecenia: 2 (wszystkie: --verbose albo --json)\n"
     )
 
 
@@ -383,9 +383,9 @@ def test_auto_tables_per_country(capsys):
 
     assert code == 0
     lines = out.splitlines()
-    assert lines[0].startswith("Dostepnosc NMPT PL wg skorowidza GUGiK: obszar ")
+    assert lines[0].startswith("Dostępność NMPT PL wg skorowidza GUGiK: obszar ")
     dates = lines.index("CUZK nie publikuje lat nalotu; daty = publikacja pliku")
-    assert lines[dates - 1].startswith("Dostepnosc NMPT CZ wg indeksu arkuszy")
+    assert lines[dates - 1].startswith("Dostępność NMPT CZ wg indeksu arkuszy")
     assert re.split(r" {2,}", lines[dates + 2].strip()) == CZ_HEADER
     assert "Najnowsza kompletna kombinacja: 2024 PL-1992 0.5m EVRF2007 ASC" in out
     assert "  DMP OK S-JTSK 0.5m Bpv TIFF\n" in out
@@ -399,9 +399,9 @@ def test_auto_part_failed_exit_code(capsys):
         code, out, err = _run(capsys, ["--country", "auto", *CIESZYN], session, "nmpt")
 
     assert code == 10
-    assert out.startswith("Dostepnosc NMPT PL wg skorowidza GUGiK")
-    assert "Dostepnosc NMPT CZ" not in out
-    assert "Warning: --country auto: nie udalo sie sprawdzic czesci CZ" in err
+    assert out.startswith("Dostępność NMPT PL wg skorowidza GUGiK")
+    assert "Dostępność NMPT CZ" not in out
+    assert "Warning: --country auto: nie udało się sprawdzić części CZ" in err
 
 
 class _SeaMask:
@@ -443,6 +443,6 @@ def test_area_without_land_says_so_and_proposes_no_download(capsys):
     _print_tables(report)
     _print_footer(report)
     out = capsys.readouterr().out
-    assert "brak ladu" in out and " tak" not in out
-    assert "Obszar nie ma ladu PL" in out
+    assert "brak lądu" in out and " tak" not in out
+    assert "Obszar nie ma lądu PL" in out
     assert "Najnowsza kompletna kombinacja" not in out and "Pobranie" not in out

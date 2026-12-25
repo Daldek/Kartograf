@@ -166,9 +166,10 @@ def area_shares(
     rasterized on a grid ``_SUBCELLS`` times finer, in blocks of rows; a cell's share
     is the part of its subcells inside. Cells outside the window have none.
     """
-    from pyproj import Transformer
     from rasterio.features import geometry_mask
     from rasterio.transform import Affine
+
+    from kartograf.core.bbox import _transformer
 
     if src.crs is None:
         raise _no_area(path, message("hydrology.area_no_crs"))
@@ -190,7 +191,7 @@ def area_shares(
             area.max_y - steps * dy,
         ]
     )
-    to_raster = Transformer.from_crs(area.crs, src.crs.to_wkt(), always_xy=True)
+    to_raster = _transformer(area.crs, src.crs.to_wkt())
     rx, ry = to_raster.transform(xs, ys)
     if not (np.isfinite(rx).all() and np.isfinite(ry).all()):
         raise _no_area(

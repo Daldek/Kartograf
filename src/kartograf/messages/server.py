@@ -78,6 +78,17 @@ MESSAGES = {
         "Leave out {option}, or run the command on your own machine.",
         "Pomiń {option} albo uruchom komendę na swoim komputerze.",
     ),
+    "whole_country_plan": Text(
+        "The plan of {product} for the whole country asks the source for the size of "
+        "every package, which a public server does not do",
+        "Plan {product} dla całego kraju pyta źródło o rozmiar każdej paczki, czego "
+        "serwer publiczny nie robi",
+    ),
+    "whole_country_plan_hint": Text(
+        "Run the command on your own machine (--check gives the plan), or give an "
+        "area.",
+        "Uruchom komendę na swoim komputerze (--check daje plan) albo podaj obszar.",
+    ),
     "query_repeated": Text(
         "{name} is given {count} times in the query: give it once (an array as its "
         "values joined by ',')",
@@ -85,12 +96,6 @@ MESSAGES = {
         "rozdzielone ',')",
     ),
     # ``server.calls``: the limits per client (ADR-063 decision 8, DEV-15.9).
-    "request_limit": Text(
-        "Too many requests: {limit} in {window} s from one client. Try again in "
-        "{seconds} s.",
-        "Zbyt wiele żądań: {limit} w {window} s od jednego klienta. Spróbuj ponownie "
-        "za {seconds} s.",
-    ),
     "plan_limit": Text(
         "Too many plans: {limit} in {window} s from one client. Try again in "
         "{seconds} s.",
@@ -159,11 +164,6 @@ MESSAGES = {
         "kartograf server nie mógł odpowiedzieć na żądanie: przyczyna jest w jego "
         "dzienniku",
     ),
-    # ``server.stats``: the daily totals (DEV-15.11).
-    "stats_not_written": Text(
-        "the daily totals of kartograf server could not be written",
-        "nie można zapisać dziennych sum kartograf server",
-    ),
     # ``kartograf server`` on the command line (``kartograf.cli.server_cmd``).
     "cli_description": Text(
         "Serve the command catalog, the plans and the scripts over HTTP, read only "
@@ -222,7 +222,7 @@ MESSAGES = {
         "nie można nasłuchiwać na {host}: {error}",
     ),
     "missing_extra": Text(
-        "{program} needs the extra {extra} (Starlette and uvicorn): {error}",
-        "{program} wymaga dodatku {extra} (Starlette i uvicorn): {error}",
+        "kartograf server needs the extra {extra} (Starlette and uvicorn): {error}",
+        "kartograf server wymaga dodatku {extra} (Starlette i uvicorn): {error}",
     ),
 }

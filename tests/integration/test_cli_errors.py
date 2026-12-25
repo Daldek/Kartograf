@@ -53,7 +53,7 @@ VERTICAL_CRS_REQUIRED = (
 # the same error on the terminal, which speaks Polish by default
 VERTICAL_CRS_REQUIRED_PL = (
     "--vertical-crs wymagane dla --product nmt (PL): EVRF2007 (PL-EVRF2007-NH, "
-    "uklad obowiazujacy), KRON86 (PL-KRON86-NH, uklad historyczny)"
+    "układ obowiązujący), KRON86 (PL-KRON86-NH, układ historyczny)"
 )
 
 
@@ -96,7 +96,7 @@ def test_source_failure_exits_5(capsys, tmp_path):
 def test_ok_false_exits_11_and_prints_no_error_document(capsys, tmp_path):
     report = DataReport(
         files=(),
-        failed=(UnitFailure(SHEET, "PL", "brak odpowiedzi zrodla", "download"),),
+        failed=(UnitFailure(SHEET, "PL", "brak odpowiedzi źródła", "download"),),
         stale=(),
         superseded=(),
         notices=(),
@@ -108,23 +108,23 @@ def test_ok_false_exits_11_and_prints_no_error_document(capsys, tmp_path):
     assert code == 11
     assert out == ""
     # a failed unit is an outcome (ERR §1), not an error: its line, no document
-    assert err == "Error: brak odpowiedzi zrodla\n"
+    assert err == "Error: brak odpowiedzi źródła\n"
 
 
-def test_text_usage_error_is_unchanged(capsys):
+def test_text_usage_error_has_the_usage_and_the_document(capsys):
     with pytest.raises(SystemExit) as exit_info:
         main(["elevation", "download", "--bogus"])
 
     captured = capsys.readouterr()
     assert exit_info.value.code == 2
     assert captured.out == ""
-    assert captured.err.startswith("usage: kartograf elevation download")
+    assert captured.err.startswith("użycie: kartograf elevation download")
     assert "error: nieznana opcja --bogus" in captured.err
     # the usage and the line of argparse stay; the document is the last line
     document = error_document(captured.err)
     assert (document["code"], document["details"]["reason"]) == (
         "validation_error",
-        "usage",
+        "unknown_option",
     )
     assert document["command"] == "elevation download"
 
@@ -146,7 +146,7 @@ def test_transform_failure_exits_13_or_15_and_text_has_the_remedy(
     """The remedy of an unavailable operation follows the message in every
     command, not only in the downloads of elevation and imagery."""
     with _handler_fails(error):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34"])
 
     assert code == exit_code
     assert out == ""
@@ -164,12 +164,11 @@ def test_json_input_error_is_an_error_document(capsys):
     assert code == 2 and out == ""
     assert document["schema"] == "kartograf-error/1"
     assert document["code"] == "validation_error"
-    assert document["details"]["reason"] == "invalid_input"
     assert document["message"] == VERTICAL_CRS_REQUIRED
     assert document["exit_code"] == 2
     assert document["command"] == "elevation download"
     assert document["details"] == {
-        "reason": "invalid_input",
+        "reason": "missing_option",
         "option": "vertical_crs",
         "allowed": ["EVRF2007", "KRON86"],
     }
@@ -185,7 +184,7 @@ def test_json_input_error_lists_allowed_values_and_an_example(capsys, tmp_path):
     document = error_document(err)
     assert code == 2 and out == ""
     assert document["details"] == {
-        "reason": "invalid_input",
+        "reason": "missing_option",
         "option": "vertical_crs",
         "allowed": ["EVRF2007", "KRON86"],
     }
@@ -200,8 +199,8 @@ def test_json_input_error_hint_example_is_of_the_product_and_country_of_the_line
 ):
     # E2E 0.8.0 D P3-7: the hint took the first example of the command
     argv = ["boundaries", "download", "--product", "admin", "--country", "auto"]
-    argv += ["--level", "gmina", "--bbox", "18.6,49.7,18.7,49.8"]
-    argv += ["--bbox-crs", "EPSG:4326", "--root", str(tmp_path), "--json"]
+    argv += ["--level", "gmina", "--bbox", "18.6,49.7,18.7,49.8", "--crs", "EPSG:4326"]
+    argv += ["--root", str(tmp_path), "--json"]
 
     code, out, err = _run(capsys, argv)
 
@@ -220,29 +219,29 @@ def test_json_argparse_error_is_usage_error(capsys):
     document = error_document(err)
     assert code == 2 and out == ""
     assert document["code"] == "validation_error"
-    assert document["details"]["reason"] == "usage"
+    assert document["details"] == {"reason": "unknown_option", "flag": "--bogus"}
     assert document["exit_code"] == 2
     assert "unknown option --bogus" in document["message"]
 
 
 @pytest.mark.parametrize(
-    ("flags", "message"),
+    ("flags", "message", "reason"),
     [
-        (["--product", "foo"], "invalid choice: 'foo'"),
-        (["--bogus"], "unknown option --bogus"),
-        (["--product"], "expected one argument"),
+        (["--product", "foo"], "--product: 'foo' is not allowed", "not_allowed"),
+        (["--bogus"], "unknown option --bogus", "unknown_option"),
+        (["--product"], "--product needs a value", "usage"),
     ],
     ids=["value-outside-choices", "unknown-flag", "flag-without-value"],
 )
 def test_json_usage_error_of_a_known_command_names_it_and_gives_an_example(
-    capsys, flags, message
+    capsys, flags, message, reason
 ):
     code, out, err = _run(capsys, ["elevation", "download", *flags, "--json"])
 
     document = error_document(err)
     assert code == 2 and out == ""
     assert document["code"] == "validation_error"
-    assert document["details"]["reason"] == "usage"
+    assert document["details"]["reason"] == reason
     assert message in document["message"]
     assert document["command"] == "elevation download"
     where, example = document["hint"].split(" Example: kartograf ", 1)
@@ -271,7 +270,7 @@ def test_several_sheets_in_one_call_are_refused_not_planned_as_the_last_one(
     assert (code, out) == (2, "")
     assert (document["code"], document["details"]) == (
         "validation_error",
-        {"reason": "usage", "option": "sheet"},
+        {"reason": "repeated_option", "option": "sheet", "flag": "--sheet"},
     )
     assert document["command"] == "elevation download"
     assert "--sheet" in document["hint"]
@@ -287,7 +286,7 @@ def test_json_usage_error_without_a_command_has_the_generic_hint(capsys):
     document = error_document(err)
     assert code == 2 and out == ""
     assert document["code"] == "validation_error"
-    assert document["details"]["reason"] == "usage"
+    assert document["details"] == {"reason": "unknown_command"}
     assert "command" not in document
     assert document["hint"] == UsageError.DEFAULT_HINT
 
@@ -302,21 +301,8 @@ def test_json_removed_command_is_usage_error(capsys):
     assert "kartograf elevation download" in document["message"]
 
 
-def test_json_flag_before_the_command_is_a_usage_error(capsys):
-    code, out, err = _run(capsys, ["--json", "elevation", "list-sources"])
-
-    document = error_document(err)
-    assert code == 2 and out == ""
-    assert document["code"] == "validation_error"
-    assert document["details"]["reason"] == "usage"
-    # one short hint: where the flag goes, not the list of all 37 commands
-    assert "unknown option --json" in document["message"]
-    assert "kartograf elevation list-sources --json" in document["message"]
-    assert len(document["message"]) < 200
-
-
 def test_json_parse_error_uses_invalid_sheet_code(capsys):
-    code, out, err = _run(capsys, ["sheet", "parse", "NIE-GODLO", "--json"])
+    code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "NIE-GODLO", "--json"])
 
     document = error_document(err)
     assert code == 2 and out == ""
@@ -329,7 +315,9 @@ def test_json_parse_error_uses_invalid_sheet_code(capsys):
 
 def test_json_interrupt_is_130(capsys):
     with _handler_fails(KeyboardInterrupt):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34-130-D", "--json"])
+        code, out, err = _run(
+            capsys, ["sheet", "parse", "--sheet", "N-34-130-D", "--json"]
+        )
 
     document = error_document(err)
     assert code == 130 and out == ""
@@ -361,7 +349,7 @@ def sigterm_during_parse():
 def test_sigterm_is_143_with_the_error_document_in_json_mode(
     capsys, sigterm_during_parse
 ):
-    code, out, err = _run(capsys, ["sheet", "parse", "N-34-130-D", "--json"])
+    code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34-130-D", "--json"])
 
     document = error_document(err)
     assert code == 143 and out == ""
@@ -372,7 +360,7 @@ def test_sigterm_is_143_with_the_error_document_in_json_mode(
 
 
 def test_sigterm_is_143_with_one_error_line_in_text_mode(capsys, sigterm_during_parse):
-    code, out, err = _run(capsys, ["sheet", "parse", "N-34-130-D"])
+    code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34-130-D"])
 
     assert code == 143 and out == ""
     assert without_error_document(err) == "Error: przerwano (SIGTERM)\n"
@@ -403,7 +391,7 @@ def test_oserror_is_io_error_in_json_mode(capsys, tmp_path):
 
 def test_internal_error_in_json_mode_and_debug_reraises(capsys, monkeypatch):
     with _handler_fails(RuntimeError("boom")):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34", "--json"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34", "--json"])
 
     document = error_document(err)
     assert code == 1 and out == ""
@@ -416,7 +404,7 @@ def test_internal_error_in_json_mode_and_debug_reraises(capsys, monkeypatch):
         _handler_fails(RuntimeError("boom")),
         pytest.raises(RuntimeError, match="boom"),
     ):
-        main(["sheet", "parse", "N-34", "--json"])
+        main(["sheet", "parse", "--sheet", "N-34", "--json"])
     assert capsys.readouterr().out == ""
 
 
@@ -430,7 +418,7 @@ def test_json_mode_sets_utf8_stdout(monkeypatch):
         return emit_result("elevation list-sources", sources)
 
     with patch.dict(HANDLERS, {"sheet parse": handler}):
-        code = main(["sheet", "parse", "N-34", "--json"])
+        code = main(["sheet", "parse", "--sheet", "N-34", "--json"])
     sys.stdout.flush()
 
     assert code == 0
@@ -441,7 +429,7 @@ def test_json_mode_sets_utf8_stdout(monkeypatch):
 def test_the_error_document_is_ascii_whatever_the_encoding_of_stderr(capsys):
     """A character outside ASCII is a JSON escape: stderr cannot refuse it."""
     with _handler_fails(ValidationError("zly znak: \u017c")):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34", "--json"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34", "--json"])
 
     assert code == 2 and out == ""
     assert err.isascii()
@@ -457,7 +445,7 @@ def test_http_retry_lines_stay_on_stderr(capsys):
         raise ValidationError("zle")
 
     with patch.dict(HANDLERS, {"sheet parse": retried_then_failed}):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34", "--json"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34", "--json"])
 
     assert code == 2 and out == ""
     assert error_document(err)["message"] == "zle"
@@ -488,7 +476,7 @@ def test_library_warnings_are_not_on_stderr_in_json_mode(capsys, tmp_path, monke
     # stderr, as in a real CLI run (pytest's root handler would hide it)
     monkeypatch.setattr(logging.getLogger("kartograf"), "propagate", False)
     with patch.dict(HANDLERS, {"sheet parse": _skipped_version_listing(tmp_path)}):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34", "--json"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34", "--json"])
 
     assert code == 2 and out == ""
     assert error_document(err)["message"] == "zle"
@@ -499,11 +487,11 @@ def test_library_warnings_are_prefixed_in_text_mode(capsys, tmp_path, monkeypatc
     """Text mode: the same record is a ``Warning:`` line, not a bare message."""
     monkeypatch.setattr(logging.getLogger("kartograf"), "propagate", False)
     with patch.dict(HANDLERS, {"sheet parse": _skipped_version_listing(tmp_path)}):
-        code, out, err = _run(capsys, ["sheet", "parse", "N-34"])
+        code, out, err = _run(capsys, ["sheet", "parse", "--sheet", "N-34"])
 
     assert code == 2
     lines = without_error_document(err).splitlines()
-    assert lines[0].startswith("Warning: Pominieto wersje bez czytelnego sidecara")
+    assert lines[0].startswith("Warning: Pominięto wersję bez czytelnego sidecara")
     assert lines[1:] == ["Error: zle"]
     assert error_document(err)["message"] == "zle"
 
@@ -515,7 +503,7 @@ def test_library_warnings_pass_with_debug_in_json_mode(capsys, tmp_path, monkeyp
         patch.dict(HANDLERS, {"sheet parse": _skipped_version_listing(tmp_path)}),
         pytest.raises(ValidationError),
     ):
-        main(["sheet", "parse", "N-34", "--json"])
+        main(["sheet", "parse", "--sheet", "N-34", "--json"])
 
     assert capsys.readouterr().err.startswith(
         "Warning: Skipped version without a readable sidecar"
@@ -533,9 +521,12 @@ def test_library_warnings_pass_with_debug_in_json_mode(capsys, tmp_path, monkeyp
         (["landcover", "list-layers"], "product"),
         (["soil", "download"], "property"),
         (["soil", "hsg", "--sheet", "N-34-130-D"], "depth"),
-        (["sheet", "parse", "NIE-GODLO"], "sheet"),
-        (["sheet", "parse", "CTES96", "--hierarchy"], "hierarchy"),
-        (["sheet", "parse", "N-34-130-D", "--descendants", "1:77"], "descendants"),
+        (["sheet", "parse", "--sheet", "NIE-GODLO"], "sheet"),
+        (["sheet", "parse", "--sheet", "CTES96", "--hierarchy"], "hierarchy"),
+        (
+            ["sheet", "parse", "--sheet", "N-34-130-D", "--descendants", "1:77"],
+            "descendants",
+        ),
         (["commands", "schema", "--command", "nie-ma-takiej-komendy"], "command"),
         (["commands", "schema"], "command"),
     ],
@@ -551,7 +542,7 @@ def test_input_errors_of_the_handlers_name_the_option(capsys, argv, option):
 
 @pytest.mark.parametrize(
     "plan_error",
-    ["unreadable", "foreign_schema", "directory_missing", "no_mode"],
+    ["foreign_schema", "directory_missing", "no_mode"],
 )
 def test_plan_file_errors_are_input_errors_of_the_plan(capsys, tmp_path, plan_error):
     store = ["--root", str(tmp_path)]
@@ -559,7 +550,6 @@ def test_plan_file_errors_are_input_errors_of_the_plan(capsys, tmp_path, plan_er
     if plan_error == "foreign_schema":
         plan_file.write_text('{"schema": "kartograf-sheet/1"}', encoding="utf-8")
     mode = {
-        "unreadable": ["--upgrade"],
         "foreign_schema": ["--upgrade"],
         "directory_missing": ["--check"],
         "no_mode": [],

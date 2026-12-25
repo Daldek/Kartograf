@@ -15,7 +15,7 @@ from kartograf import calculate_hsg, check_soil, download_landcover, download_so
 from kartograf.core.bbox import BBox
 from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import exit_code_of
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
 from kartograf.notices import Notice
 from kartograf.providers.corine import CorineProvider
@@ -36,7 +36,7 @@ CLAY = {"property": "clay", "depth": "0-5cm", "stat": "mean"}
 CLAY_ARGS = ["--property", "clay", "--depth", "0-5cm", "--stat", "mean"]
 # ZABAGED of Cesky Tesin, 500 x 500 m (tests/fixtures/cz/feature_bbox/README.md):
 # layers 93 (2 lines), 132 (no features) and 138 (3 polygons, pages of 2)
-ZABAGED_ARGS = ["--bbox=-451000,-1112000,-450500,-1111500", "--bbox-crs", "EPSG:5514"]
+ZABAGED_ARGS = ["--bbox=-451000,-1112000,-450500,-1111500", "--crs", "EPSG:5514"]
 
 pytestmark = pytest.mark.usefixtures("frozen_clock", "_no_package_sizes")
 
@@ -108,7 +108,15 @@ def test_bdot_area_of_powiats_one_failing(tmp_path):
         run = _landcover(
             tmp_path,
             "bdot10k",
-            ["--bbox", BBOX_ARG, "--layers", "SWRS,PTWP", "--keep-raw"],
+            [
+                "--bbox",
+                BBOX_ARG,
+                "--crs",
+                "EPSG:2180",
+                "--layers",
+                "SWRS,PTWP",
+                "--keep-raw",
+            ],
             bbox=BBOX,
             layers=("SWRS", "PTWP"),
             keep_raw=True,
@@ -117,6 +125,34 @@ def test_bdot_area_of_powiats_one_failing(tmp_path):
     _same(run, result.notices, result.ok)
     assert not result.ok and [f.unit for f in result.failed] == ["0224"]
     assert f"Error: 0224: {result.failed[0].error}" in run.cli_stderr
+
+
+def test_bdot_whole_country_one_failing(tmp_path, monkeypatch):
+    """Every county of PRG, its size announced; the failed one makes it partial."""
+    monkeypatch.setattr(
+        "kartograf.download.collections._head_length", lambda session, url: 1000
+    )
+    download, teryts = _bdot(["0208", "0224", "0261"], FakePackages(fail={"0224"}))
+    with download, teryts:
+        run = _landcover(tmp_path, "bdot10k", ["--whole-country"], whole_country=True)
+    result = run.api_result
+    _same(run, result.notices, result.ok)
+    assert run.cli_code == 10 and [f.unit for f in result.failed] == ["0224"]
+    assert "whole_country_size" in {n.code for n in result.notices}
+
+
+@pytest.mark.parametrize(
+    ("source", "options"),
+    [("corine", {}), ("soilgrids", CLAY)],
+)
+def test_whole_country_refusal_matches_cli_and_api(tmp_path, source, options):
+    flags = CLAY_ARGS if options else []
+    run = _landcover(
+        tmp_path, source, ["--whole-country", *flags], whole_country=True, **options
+    )
+    assert run.cli_code == 15 and isinstance(run.api_error, UnsupportedError)
+    assert run.cli_text == f"{error_line(run.api_error)}\n"
+    assert not run.cli_store.exists() and not run.api_store.exists()
 
 
 def test_bdot_year_archive(tmp_path):
@@ -167,7 +203,11 @@ def test_corine(tmp_path, clms):
 def test_soilgrids(tmp_path):
     with _providers(soilgrids=lambda: SoilGridsProvider(session=FakeSoilGrids())):
         run = _landcover(
-            tmp_path, "soilgrids", ["--bbox", BBOX_ARG, *CLAY_ARGS], bbox=BBOX, **CLAY
+            tmp_path,
+            "soilgrids",
+            ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *CLAY_ARGS],
+            bbox=BBOX,
+            **CLAY,
         )
     _same(run, run.api_result.notices, run.api_result.ok)
 
@@ -180,11 +220,19 @@ def test_soilgrids_local_version_asks_no_edition(tmp_path):
         soilgrids=lambda: SoilGridsProvider(session=FakeSoilGrids(edition[0]))
     ):
         _landcover(
-            tmp_path, "soilgrids", ["--bbox", BBOX_ARG, *CLAY_ARGS], bbox=BBOX, **CLAY
+            tmp_path,
+            "soilgrids",
+            ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *CLAY_ARGS],
+            bbox=BBOX,
+            **CLAY,
         )
         edition[0] = 404
         run = _landcover(
-            tmp_path, "soilgrids", ["--bbox", BBOX_ARG, *CLAY_ARGS], bbox=BBOX, **CLAY
+            tmp_path,
+            "soilgrids",
+            ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *CLAY_ARGS],
+            bbox=BBOX,
+            **CLAY,
         )
     _same(run, run.api_result.notices, run.api_result.ok)
     assert run.api_result.notices == ()
@@ -241,7 +289,11 @@ def test_zabaged_area(tmp_path, monkeypatch):
 )
 def test_invalid_landcover_options_match_cli_and_api(tmp_path, source, flags, options):
     run = _landcover(
-        tmp_path, source, ["--bbox", BBOX_ARG, *flags], bbox=BBOX, **options
+        tmp_path,
+        source,
+        ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *flags],
+        bbox=BBOX,
+        **options,
     )
     assert run.cli_code == 2 and isinstance(run.api_error, ValidationError)
     assert run.cli_text == f"{error_line(run.api_error)}\n"
@@ -258,7 +310,7 @@ def _hsg(tmp_path, cli_args, **api_kwargs):
 
 
 def test_hsg_bbox(tmp_path):
-    run = _hsg(tmp_path, ["--bbox", BBOX_ARG], bbox=BBOX)
+    run = _hsg(tmp_path, ["--bbox", BBOX_ARG, "--crs", "EPSG:2180"], bbox=BBOX)
     _same(run, run.api_result.notices, run.api_result.ok)
     assert run.api_result.files[0].file.status == "new"
 
@@ -275,7 +327,7 @@ def test_hsg_depth_rule(tmp_path):
     with _providers(soilgrids=RasterSoilGrids):
         run = run_both(
             ["soil", "hsg", "--depth-rule", "least-permeable", "-q"]
-            + ["--bbox", BBOX_ARG],
+            + ["--bbox", BBOX_ARG, "--crs", "EPSG:2180"],
             lambda out: calculate_hsg(
                 root=out, depth_rule="least-permeable", bbox=BBOX
             ),
@@ -292,7 +344,7 @@ def test_check_plan_upgrade(tmp_path):
     ``download(update="upgrade", plan=...)`` - same plan and store."""
     plan_file = tmp_path / "plan.json"
     soil = _providers(soilgrids=lambda: SoilGridsProvider(session=FakeSoilGrids()))
-    args = ["--bbox", BBOX_ARG, *CLAY_ARGS]
+    args = ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *CLAY_ARGS]
     with soil:
         checked = run_both(
             ["soil", "download", *args, "--check", "--plan", str(plan_file)],
@@ -305,7 +357,7 @@ def test_check_plan_upgrade(tmp_path):
         upgraded = run_both(
             ["soil", "download", *args, "--upgrade", "--plan", str(plan_file)],
             lambda out: download_soil(
-                root=out, bbox=BBOX, update="upgrade", plan=api_plan, **CLAY
+                root=out, bbox=BBOX, upgrade=True, plan=api_plan, **CLAY
             ),
             tmp_path,
         )

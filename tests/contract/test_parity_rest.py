@@ -42,9 +42,9 @@ LAZ_OPTIONS: dict[str, object] = {
     "product": "laz",
     "country": "pl",
     "bbox": [W2_AREA.min_x, W2_AREA.min_y, W2_AREA.max_x, W2_AREA.max_y],
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "vertical_crs": "EVRF2007",
-    "min_density": 4,
+    "min_points_per_m2": 4,
 }
 
 
@@ -65,7 +65,6 @@ def client(tmp_path) -> Iterator[TestClient]:
         hosts=("testserver",),
         cache_path=directory / "metadata.db",
         log_dir=directory / "logs",
-        stats_path=directory / "stats.jsonl",
     )
     with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as opened:
         yield opened

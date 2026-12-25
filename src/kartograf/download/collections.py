@@ -55,9 +55,9 @@ track; the ``layers`` of BDOO keep the files of the chosen classes of each
 package (``UnitPackageParams.class_pattern``).
 """
 
-import concurrent.futures
 import contextlib
 import functools
+import heapq
 import logging
 import re
 import shutil
@@ -69,6 +69,7 @@ from typing import Any
 
 import requests
 
+from kartograf.bounds import carried
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.config import resolve_root
@@ -120,6 +121,7 @@ from kartograf.download.fetch import (
     new_staging,
     refreshes_cache,
     store_file,
+    update_mode,
     validate_update,
 )
 from kartograf.download.manager import DownloadProgress
@@ -164,7 +166,12 @@ from kartograf.download.versions import (
     list_versions,
     newest_version,
 )
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    NoCoverageError,
+    UnsupportedError,
+    ValidationError,
+)
 from kartograf.interrupt import run_parallel
 from kartograf.messages import message, reason
 from kartograf.notices import (
@@ -194,6 +201,7 @@ from kartograf.output import (
 )
 from kartograf.providers.pl.bdot10k import WOJEWODZTWO_NAMES
 from kartograf.providers.pl.prg import discover_teryts_for_bbox
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     FILE_SUFFIX,
@@ -259,6 +267,8 @@ SIZE_TIMEOUT = 120
 VOLUME_FILES = 100
 VOLUME_BYTES = 10 * 10**9
 VOLUME_SAMPLE = 5
+# Parallel HEADs that ask the sizes of the packages of a whole country.
+SIZE_WORKERS = 8
 
 _TRACK: Track = "collection"
 # Land cover products are ``download_landcover``'s (ADR-042 D10, ADR-044).
@@ -409,7 +419,7 @@ def _channel_options(params: ChannelParams | None) -> dict[str, tuple[str, ...]]
 
     Option values a channel offers (ADR-043): the variant choices of a unit
     package channel, the ``choice`` selecting a feature or ATOM channel, the
-    layer codes chosen by ``selection_key`` and the releases ``version`` reads
+    layer codes chosen by ``selection_key`` and the releases ``release`` reads
     (ADR-062).
     """
     if isinstance(params, UnitPackageParams):
@@ -418,7 +428,7 @@ def _channel_options(params: ChannelParams | None) -> dict[str, tuple[str, ...]]
             for key in choice_keys(params)
         }
     if isinstance(params, ReleaseFilesParams):
-        return {"version": tuple(r.version for r in supported_releases(params))}
+        return {"release": tuple(r.version for r in supported_releases(params))}
     options: dict[str, tuple[str, ...]] = {}
     if isinstance(params, FeatureBBoxParams | AtomFilesParams):
         options = {key: (value,) for key, value in params.choice}
@@ -499,6 +509,7 @@ def require_collection_product(product: str | None, group: str) -> None:
             ),
             option="product",
             allowed=products,
+            reason="missing_option",
         )
     if product not in products:
         raise ValidationError(
@@ -660,6 +671,7 @@ def _descriptors(product: str | None) -> dict[str, SourceDescriptor]:
             ),
             option="product",
             allowed=collection_products(),
+            reason="missing_option",
         )
     found = {d.country: d for d in sources_for(product=product) if _is_collection(d)}
     if not found:
@@ -884,6 +896,50 @@ def _selection_names(
         for kind, names in _SELECTION_ARGUMENTS.items()
         if kind in kinds
         for name in names
+    )
+
+
+def _require_whole_country(
+    descriptors: Mapping[str, SourceDescriptor], country: object
+) -> None:
+    """Refuse ``whole_country`` of a product without a national file (ADR-071).
+
+    Judged for the country of the request, or for every country of the product when the
+    request names none of them.
+
+    Raises
+    ------
+    UnsupportedError
+        No national file; the text names the selections the product offers.
+    """
+    shown = _shown_descriptors(descriptors, country)
+    if any(_candidates(d, "whole_country", None)[0] for d in shown):
+        return
+    texts = [
+        message(
+            "collections.selection_missing_available",
+            missing=_candidates(d, "whole_country", None)[1],
+            available=_available(d),
+        )
+        for d in shown
+    ]
+    raise UnsupportedError(
+        texts[0] if len(texts) == 1 else message("notices.joined", items=texts),
+        reason="no_whole_country",
+        option="whole_country",
+        options=_selection_names(descriptors, country),
+    )
+
+
+def whole_country_products(products: Sequence[str]) -> tuple[str, ...]:
+    """Return the ``products`` with a national file in one of their countries."""
+    return tuple(
+        product
+        for product in products
+        if any(
+            _candidates(d, "whole_country", None)[0]
+            for d in _descriptors(product).values()
+        )
     )
 
 
@@ -1265,6 +1321,7 @@ def _channel_for(
                     ),
                     option=key,
                     allowed=values,
+                    reason="missing_option",
                 )
     return admitted[0]
 
@@ -1377,7 +1434,7 @@ def _content(
                 product=product,
                 country=descriptor.country,
             ),
-            option="version",
+            option="release",
         )
     variant: PackageVariant | None = None
     layers: tuple[FeatureLayer, ...] = ()
@@ -1813,6 +1870,7 @@ def _feature_content(
             ),
             option=selector,
             allowed=codes,
+            reason="missing_option",
         )
     if value not in codes:
         raise ValidationError(
@@ -1896,6 +1954,7 @@ def _codes_example(descriptors: Mapping[str, SourceDescriptor]) -> str:
     return "['ADJA', 'PTWP']"
 
 
+@old_keywords("release")
 def validate_collection_request(
     *,
     product: str | None,
@@ -1917,7 +1976,7 @@ def validate_collection_request(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
+    release: str | None = None,
 ) -> CollectionRequest:
     """Check a collection request without network (ADR-042 D2, ADR-043).
 
@@ -1939,7 +1998,7 @@ def validate_collection_request(
     ``horizontal_crs`` only equal to the CRS of the file; ``layers`` (an area
     of a product read from a national archive: the codes of its layer groups,
     any letter case; PGW ``PGW_WP``, ``JCWPd``, ``SIG``) not empty and known;
-    ``version`` (the files of a published data set, ``camels``: a release the
+    ``release`` (the files of a published data set, ``camels``: a release the
     registry supports, the newest without it; a refused or unknown one is named).
     ``country``, ``format``, ``horizontal_crs`` and the ``bbox`` CRS are taken
     in any case (``PL``, ``shp``, ``epsg:5514``). Reads the geometry file (its
@@ -1971,7 +2030,7 @@ def _resolve(
     for name in ("lod", "year"):
         if args[name] is not None:
             require_int(args[name], cli_flag(name))
-    for name in ("teryt", "ku", "sheet", "version", *_OPTION_NAMES):
+    for name in ("teryt", "ku", "sheet", "release", *_OPTION_NAMES):
         if name not in _PER_COUNTRY_OPTIONS and args[name] is not None:
             require_str(args[name], cli_flag(name))
     for name in _PER_COUNTRY_OPTIONS:
@@ -2025,7 +2084,7 @@ def _resolve(
         "options": options,
         "horizontal_crs": args["horizontal_crs"],
         "classes": classes,
-        "version": args["version"],
+        "version": args["release"],
     }
     teryt, ku = args["teryt"], args["ku"]
     root = resolve_root(args["root"])
@@ -2070,21 +2129,7 @@ def _resolve(
                 message("collections.invalid_teryt_code", teryt=teryt),
                 option="teryt",
             )
-        if teryt[:2] not in WOJEWODZTWO_NAMES:
-            known = ", ".join(f"{c} ({n})" for c, n in WOJEWODZTWO_NAMES.items())
-            of_powiat = (
-                message("collections.county_code_prefix") if len(teryt) == 4 else ""
-            )
-            raise ValidationError(
-                message(
-                    "collections.teryt_unknown_voivodeship",
-                    teryt=teryt,
-                    voivodeship_code=teryt[:2],
-                    of_powiat=of_powiat,
-                    known=known,
-                ),
-                option="teryt",
-            )
+        require_voivodeship(teryt)
         return CollectionRequest(product, root, teryt, False, (part("PL", "teryt"),))
     if kind == "ku":
         assert ku is not None
@@ -2100,6 +2145,7 @@ def _resolve(
             )
         return CollectionRequest(product, root, None, False, (part("CZ", "ku"),), ku=ku)
     if kind == "whole_country":
+        _require_whole_country(descriptors, country)
         if country not in (*COUNTRY_KEYS, *FILE_COUNTRY_KEYS):
             # the countries of this product: hydro has CZ only, so no --country pl
             countries = tuple(
@@ -2137,6 +2183,7 @@ def _resolve(
             ),
             option="country",
             allowed=COUNTRIES,
+            reason="missing_option",
         )
     return CollectionRequest(
         product, root, None, False, _area_parts(args, descriptors, part, sink)
@@ -4022,10 +4069,11 @@ _CHOICE_NAMES = (
     "network",
     "horizontal_crs",
     "layers",
-    "version",
+    "release",
 )
 
 
+@old_keywords("release", "upgrade", "force")
 def download_collection(
     *,
     product: str | None,
@@ -4048,8 +4096,9 @@ def download_collection(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
-    update: UpdateMode | None = None,
+    release: str | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int = 1,
     cache: MetadataCache | bool = True,
@@ -4077,7 +4126,7 @@ def download_collection(
     product: a channel or a published variant), ``horizontal_crs`` (a
     national file published in several CRSs), ``layers`` (an area of
     ``pgw``: the layer groups ``PGW_WP``, ``JCWPd``, ``SIG``; every spatial
-    layer without it), ``version`` (``camels``: the release, the newest the
+    layer without it), ``release`` (``camels``; the newest the
     registry supports without it). An area of ``pgw`` is read from the national
     archive in the store (downloaded once when missing, reported in ``inputs``;
     ADR-059). The files of a CAMELS-PL release are read out of its ZIP by range
@@ -4085,12 +4134,12 @@ def download_collection(
     merges the provider lines of its files into ``ATTRIBUTION.txt`` of the directory,
     listed last in ``files`` when the write changed it (DEV-20.5, ADR-064). Files:
     ``<grupa>/<kraj>_<zrodlo>[_<tokeny>]/{teryt/<T>|bbox/<coords>|country/<kod>[-<temat>]|ku/<kod>|<arkusz>|<strefa>/<kafel>}``
-    with versions in ``versions/`` (ADR-042 D8, ADR-043). ``update``/``plan``
-    as in every store command (``plan`` from ``check_collection`` with
-    ``update="upgrade"``); ``output_dir`` writes the unit files as plain files
+    with versions in ``versions/`` (ADR-042 D8, ADR-043). ``upgrade``, ``force``
+    and ``plan`` as in every store command (``plan`` from ``check_collection`` with
+    ``upgrade``); ``output_dir`` writes the unit files as plain files
     (``<unit><ext>`` in one directory, named as in the store: no sidecar, no version,
-    no link; ``update="force"`` replaces existing files, a conflict stops before the
-    first byte; it excludes ``root``, ``update="upgrade"`` and ``plan``);
+    no link; ``force`` replaces existing files, a conflict stops before the
+    first byte; it excludes ``root``, ``upgrade`` and ``plan``);
     ``workers`` = units downloaded in parallel;
     ``cache`` = metadata cache of the PRG powiat query, of the CUZK sheet
     index and of the ATOM feed index (``True``: default file in the current
@@ -4114,7 +4163,7 @@ def download_collection(
     ------
     ValidationError
         Invalid or missing choice (before any request), a plan of another
-        store or without ``update="upgrade"``; a CUZK sheet code missing
+        store or without ``upgrade``; a CUZK sheet code missing
         from its sheet index layer (after the index query); an area over the
         volume limits - more than ``VOLUME_FILES`` files or ``VOLUME_BYTES``
         to download (after the unit query and the ``HEAD`` of its files,
@@ -4129,7 +4178,7 @@ def download_collection(
         failures land in ``failed``).
     """
     sink = NoticeSink(on_notice)
-    validate_update(update, check="check_collection")
+    update = update_mode(upgrade, force)
     with writing(
         output_dir=output_dir, root=root, update=update, plan=plan, guard=False
     ) as store:
@@ -4204,7 +4253,7 @@ def landcover_request(
         "network": None,
         "horizontal_crs": horizontal_crs,
         "layers": layers,
-        "version": None,
+        "release": None,
     }
     return _resolve(args, sink, {descriptor.country: descriptor})
 
@@ -4350,6 +4399,147 @@ def _volume_error(
     )
 
 
+def _measured(
+    jobs: Sequence[UnitJob],
+    *,
+    workers: int,
+    cache: MetadataCache | None = None,
+    refresh: bool = False,
+    sessions: Callable[[], requests.Session] | None = None,
+) -> list[UnitJob]:
+    """Return the jobs with the size of each file asked (`_sized`), in their order."""
+    size = functools.partial(_sized, cache=cache, refresh=refresh, sessions=sessions)
+    if workers > 1 and len(jobs) > 1:
+        return run_parallel(carried(size), jobs, workers=workers)
+    return [size(job) for job in jobs]
+
+
+def require_voivodeship(teryt: str) -> None:
+    """Refuse a TERYT code that starts with the code of no voivodeship.
+
+    Raises
+    ------
+    ValidationError
+        The first two digits name no voivodeship.
+    """
+    if teryt[:2] in WOJEWODZTWO_NAMES:
+        return
+    raise ValidationError(
+        message(
+            "collections.teryt_unknown_voivodeship",
+            teryt=teryt,
+            voivodeship_code=teryt[:2],
+            of_powiat=(
+                message("collections.county_code_prefix") if len(teryt) == 4 else ""
+            ),
+            known=", ".join(f"{c} ({n})" for c, n in WOJEWODZTWO_NAMES.items()),
+        ),
+        option="teryt",
+    )
+
+
+def announce_country(
+    product: str,
+    jobs: list[UnitJob],
+    *,
+    update: UpdateMode | None,
+    planned: set[_SLOT_KEY] | None,
+    sink: NoticeSink,
+    growth: float,
+    at_most: bool = False,
+    target: Path | None = None,
+    scratch: float = 0.0,
+    workers: int = 1,
+    sessions: Callable[[], requests.Session] | None = None,
+) -> list[UnitJob]:
+    """Announce a whole country made of unit packages (ADR-071).
+
+    The packages the request would transfer (``_transfers``) have no limit of number
+    or size: each is asked for its size (``HEAD``) and one ``WHOLE_COUNTRY_SIZE``
+    warning gives their number, their bytes and the disk space of the files.
+    ``growth``: the bytes of the files written per byte of the packages; ``at_most``:
+    that is an upper bound (only chosen layers are kept). The jobs are returned with
+    the sizes asked. ``target``: the directory a run writes into, whose free space is
+    compared with the need before the first transfer; ``None``: a plan. A package
+    without a known size counts as the mean of the others. ``scratch``: the bytes in
+    the temporary directory per byte of a package while it is merged; the largest
+    packages of ``workers`` threads must fit there at one time.
+
+    Raises
+    ------
+    ValidationError
+        Less free space at ``target`` than the files need, or in the temporary
+        directory than the merges need (not with ``at_most``).
+    """
+    todo = _transfers(jobs, update, planned)
+    if not todo:
+        return jobs
+    sized = _measured(todo, workers=SIZE_WORKERS, sessions=sessions)
+    by_key = {job.key: job for job in sized}
+    jobs = [by_key.get(job.key, job) for job in jobs]
+    known = [job.size for job in sized if job.size is not None]
+    count = len(todo)
+    if not known:
+        sink.emit(
+            "warning",
+            WHOLE_COUNTRY_SIZE,
+            message(
+                "collections.country_packages",
+                product=product,
+                count=count,
+                size=message("notices.size_unknown"),
+            ),
+        )
+        return jobs
+    total = sum(known)
+    need = round(total * count / len(known) * growth)
+    size = (
+        message("collections.size_total_head", bytes_text=_bytes_text(total))
+        if len(known) == count
+        else message(
+            "collections.size_at_least",
+            bytes_text=_bytes_text(total),
+            known=len(known),
+            count=count,
+        )
+    )
+    sink.emit(
+        "warning",
+        WHOLE_COUNTRY_SIZE,
+        message(
+            "collections.country_packages_disk_at_most"
+            if at_most
+            else "collections.country_packages_disk",
+            product=product,
+            count=count,
+            size=size,
+            disk=_bytes_text(need),
+        ),
+    )
+    if target is None or at_most:
+        return jobs
+    probe = target
+    while not probe.exists():
+        probe = probe.parent
+    merging = round(sum(heapq.nlargest(workers, known)) * scratch)
+    for text, place, size_bytes in (
+        ("collections.country_disk_space_low", probe, need),
+        ("collections.country_scratch_space_low", Path(tempfile.gettempdir()), merging),
+    ):
+        free = shutil.disk_usage(place).free
+        if free < size_bytes:
+            raise ValidationError(
+                message(
+                    text,
+                    product=product,
+                    disk=_bytes_text(size_bytes),
+                    free=_bytes_text(free),
+                    probe=place,
+                )
+            )
+    return jobs
+
+
 def within_volume(
     product: str,
     units: Sequence[str],
@@ -4385,14 +4575,13 @@ def within_volume(
     if not count:
         return jobs
     asked = todo if count <= VOLUME_FILES else _spread(todo, VOLUME_SAMPLE)
-    size = functools.partial(
-        _sized, cache=cache, refresh=update == "upgrade", sessions=sessions
+    sized = _measured(
+        asked,
+        workers=workers,
+        cache=cache,
+        refresh=update == "upgrade",
+        sessions=sessions,
     )
-    if workers > 1 and len(asked) > 1:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-            sized = list(pool.map(size, asked))
-    else:
-        sized = [size(job) for job in asked]
     known = [job.size for job in sized if job.size is not None]
     total: int | None = None
     if known:
@@ -4508,7 +4697,7 @@ def run_request(
     if plan is not None:
         if update != "upgrade":
             raise ValidationError(
-                message("hydrology.plan_requires_upgrade"), options=("plan", "update")
+                message("hydrology.plan_requires_upgrade"), options=("plan", "upgrade")
             )
         require_store(plan, store_id(request.root))
     require_workers(workers, "--workers")
@@ -4692,6 +4881,7 @@ def plan_request(
     return new_plan(request.root, items)
 
 
+@old_keywords("release")
 def check_collection(
     *,
     product: str | None,
@@ -4714,7 +4904,7 @@ def check_collection(
     network: str | Mapping[str, str] | None = None,
     horizontal_crs: str | None = None,
     layers: Sequence[str] | None = None,
-    version: str | None = None,
+    release: str | None = None,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,

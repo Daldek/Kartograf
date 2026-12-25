@@ -153,10 +153,10 @@ MESSAGES = {
         "the GeoPackages of the catchments and of the gauging stations (EPSG:2180) "
         "of a CAMELS-PL release, read from its ZIP on Zenodo by HTTP range requests "
         "(the whole ZIP when the server does not answer them) and stored as "
-        "published, only with --whole-country; --version chooses the release",
+        "published, only with --whole-country; --release chooses the release",
         "GeoPackage zlewni i wodowskazów (EPSG:2180) wydania CAMELS-PL, czytane z "
         "jego ZIP w Zenodo zapytaniami o zakres HTTP (cały ZIP, gdy serwer na nie "
-        "nie odpowiada) i zapisywane 1:1, tylko z --whole-country; --version wybiera "
+        "nie odpowiada) i zapisywane 1:1, tylko z --whole-country; --release wybiera "
         "wydanie",
     ),
     "camels_1_0_0_refused": Text(

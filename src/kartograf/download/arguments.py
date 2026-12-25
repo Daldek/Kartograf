@@ -43,6 +43,7 @@ def require_int(value: object, name: str) -> None:
         raise ValidationError(
             message("download.require_int", name=name, value=value),
             option=option_name(name),
+            reason="wrong_type",
         )
 
 
@@ -58,6 +59,7 @@ def require_workers(value: object, name: str = "--workers") -> None:
         raise ValidationError(
             message("download.require_workers", name=name, value=value),
             option=option_name(name),
+            reason="out_of_range",
         )
 
 
@@ -71,6 +73,7 @@ def require_str(value: object, name: str) -> None:
         raise ValidationError(
             message("download.require_str", name=name, value=value),
             option=option_name(name),
+            reason="wrong_type",
         )
 
 
@@ -80,6 +83,7 @@ def require_bool(value: object, name: str) -> None:
         raise ValidationError(
             message("download.require_bool", name=name, value=value),
             option=option_name(name),
+            reason="wrong_type",
         )
 
 
@@ -94,10 +98,12 @@ def require_codes(value: object, name: str, example: str) -> None:
         raise ValidationError(
             message("download.codes_not_list", name=name, example=example, value=value),
             option=option_name(name),
+            reason="wrong_type",
         )
     bad = [item for item in value if not isinstance(item, str)]
     if bad:
         raise ValidationError(
             message("download.codes_not_strings", name=name, example=example, bad=bad),
             option=option_name(name),
+            reason="wrong_type",
         )

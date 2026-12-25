@@ -44,7 +44,7 @@ def test_flags_map_to_download_data_kwargs(tmp_path):
         "nmt",
         "--bbox",
         "18.6,49.73,18.66,49.76",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "--country",
         "auto",
@@ -56,8 +56,8 @@ def test_flags_map_to_download_data_kwargs(tmp_path):
         "2000",
         "--scale",
         "1:2000",
-        "--min-year",
-        "2019",
+        "--years",
+        "2019-",
         "--all-campaigns",
         "--workers",
         "3",
@@ -76,8 +76,8 @@ def test_flags_map_to_download_data_kwargs(tmp_path):
         "2000",
         "1:2000",
     )
-    assert (kwargs["min_year"], kwargs["all_campaigns"]) == (2019, True)
-    assert (kwargs["workers"], kwargs["update"]) == (3, "force")
+    assert (kwargs["years"], kwargs["all_campaigns"]) == ("2019-", True)
+    assert (kwargs["workers"], kwargs["force"]) == (3, True)
     assert kwargs["root"] == tmp_path
     with patch(_DOWNLOAD, return_value=_report()) as download:
         main(
@@ -124,7 +124,7 @@ def test_malformed_per_country_value_is_one_error_line(tmp_path, capsys):
     assert rc == 2
     download.assert_not_called()
     (line,) = without_error_document(capsys.readouterr().err).splitlines()
-    assert line.startswith("Error: --resolution: nieprawidlowa wartosc 'pl=1m,de=2m'")
+    assert line.startswith("Error: --resolution: nieprawidłowa wartość 'pl=1m,de=2m'")
 
 
 def test_imagery_new_flags_translation(tmp_path):
@@ -139,6 +139,8 @@ def test_imagery_new_flags_translation(tmp_path):
                 "pl",
                 "--bbox",
                 "566000,243000,566500,243500",
+                "--crs",
+                "EPSG:2180",
                 "--cutout",
                 "--horizontal-crs",
                 "EPSG:2180",
@@ -190,7 +192,7 @@ def test_level_per_country_syntax(tmp_path, capsys):
         "auto",
         "--bbox",
         "18.5,49.6,18.8,49.9",
-        "--bbox-crs",
+        "--crs",
         "EPSG:4326",
         "--root",
         str(tmp_path),
@@ -207,7 +209,7 @@ def test_level_per_country_syntax(tmp_path, capsys):
         assert main([*argv, "--level", "pl=gmina,de=obec"]) == 2
     download.assert_not_called()
     (line,) = without_error_document(capsys.readouterr().err).splitlines()
-    assert line.startswith("Error: --level: nieprawidlowa wartosc 'pl=gmina,de=obec'")
+    assert line.startswith("Error: --level: nieprawidłowa wartość 'pl=gmina,de=obec'")
 
 
 def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
@@ -232,7 +234,7 @@ def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
     assert rc == 0
     download.assert_not_called()
     assert check.call_args.kwargs["sheet"] == "N-34-139-C-a-3-1"
-    assert "update" not in check.call_args.kwargs
+    assert "upgrade" not in check.call_args.kwargs
     assert plan_file.read_text(encoding="utf-8") == plan.to_json()
 
 
@@ -327,11 +329,10 @@ def test_laz_preamble_only_after_validation_with_pl_crs(tmp_path, capsys, check)
         assert invalid.err.startswith("Error: --vertical-crs wymagane")
         assert main([*argv, "--vertical-crs", "pl=KRON86,cz=Bpv"]) == 0
     valid = capsys.readouterr()
-    assert valid.err == ""
     if check:
         assert valid.out == ""
     else:
-        assert valid.out.startswith("Pobieranie kafli LAZ (WFS GUGiK, KRON86)...\n")
+        assert valid.err.startswith("Pobieranie kafli LAZ (WFS GUGiK, KRON86)...\n")
         assert "pl=KRON86,cz=Bpv" not in valid.out
 
 
@@ -357,7 +358,7 @@ def _command_lines() -> list[str]:
         "imagery download --product oblique-orto --sheet 7.125.11.08 --direction n,e",
         "soil hsg --depth 0-5cm --geometry a.shp",
         "boundaries download --product admin --country auto --bbox 18.5,49.6,18.8,49.9 "
-        "--bbox-crs EPSG:4326 --level pl=gmina,cz=obec",
+        "--crs EPSG:4326 --level pl=gmina,cz=obec",
     ]
 
 

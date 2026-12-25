@@ -9,7 +9,8 @@ from pyproj import Transformer
 
 from kartograf.core import bbox as bbox_mod
 from kartograf.core.bbox import BBox, is_czech_crs, transform_bbox, validate_bbox
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
+from kartograf.providers.cuzk.raster import bbox_to_crs
 
 
 @pytest.fixture(autouse=True)
@@ -106,6 +107,59 @@ class TestTransformBBoxDuck:
         assert out.crs == "EPSG:2180"
         assert out.min_x <= xs.min() and out.max_x >= xs.max()
         assert out.min_y <= ys.min() and out.max_y >= ys.max()
+
+
+class TestDatumShift:
+    """A datum shift is made or refused, never skipped."""
+
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [(-225000.0, -880000.0), (-240000.0, -970000.0), (-300000.0, -1230000.0)],
+        ids=["warsaw", "south-of-warsaw", "slovakia"],
+    )
+    def test_krovak_goes_by_the_czech_operation(self, x, y):
+        """PROJ's own choice was 177 m, 13 m and 143 m from it at these places."""
+        area = BBox(x, y, x + 1000.0, y + 1000.0, "EPSG:5514")
+
+        found = transform_bbox(area, "EPSG:2180")
+
+        assert found[:4] == pytest.approx(bbox_to_crs(area, "EPSG:2180")[:4], abs=0.01)
+
+    def test_krovak_to_a_zone_without_the_czech_operation(self):
+        """PROJ offers none for zone 7: its own, 15 m away here, and no error."""
+        point = BBox(-225000.0, -880000.0, -225000.0, -880000.0, "EPSG:5514")
+
+        found = transform_bbox(point, "EPSG:2178")
+
+        through_2180 = transform_bbox(bbox_to_crs(point, "EPSG:2180"), "EPSG:2178")
+        assert found[:2] == pytest.approx(through_2180[:2], abs=20.0)
+
+    def test_unknown_datum_is_refused(self):
+        wkt = (
+            'PROJCS["Old grid",GEOGCS["GCS",DATUM["D_Old",SPHEROID["Bessel",'
+            '6377397.155,299.1528128]],PRIMEM["Greenwich",0.0],UNIT["Degree",'
+            '0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+            'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],'
+            'PARAMETER["Central_Meridian",19.0],PARAMETER["Scale_Factor",1.0],'
+            'PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]'
+        )
+
+        with pytest.raises(UnsupportedError, match="Old grid") as caught:
+            transform_bbox(BBox(500000, 5700000, 501000, 5701000, wkt), "EPSG:2180")
+
+        assert caught.value.reason == "transform_unavailable"
+
+    def test_unnamed_datum_on_grs80_needs_no_shift(self):
+        """A custom system on the ellipsoid of ETRS89, as programs write PL-1992."""
+        custom = (
+            "+proj=tmerc +lat_0=0 +lon_0=19 +k=0.9993 +x_0=500000 +y_0=-5300000 "
+            "+ellps=GRS80 +units=m +no_defs"
+        )
+        area = BBox(500000.0, 300000.0, 501000.0, 301000.0, custom)
+
+        found = transform_bbox(area, "EPSG:2180")
+
+        assert found[:4] == pytest.approx(area[:4], abs=0.01)
 
 
 class TestValidateBBox:

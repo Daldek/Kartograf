@@ -838,7 +838,7 @@ def test_manager_min_year_alone_conflict_is_error_not_skip(tmp_path):
     with pytest.raises(YearRangeError) as exc:
         manager.download_sheets([f"N-34-139-C-a-3-{i}" for i in range(1, 5)])
     assert set(exc.value.sheets) == {G, "N-34-139-C-a-3-3"}
-    assert any("--min-year 2025" in hint for hint in exc.value.hints)
+    assert any("--years 2025-" in hint for hint in exc.value.hints)
     assert not fake.downloads
     assert not list(tmp_path.rglob("*.asc"))
 
@@ -929,10 +929,7 @@ def test_year_equals_min_max(tmp_path):
 def test_year_with_min_year_is_validation_error(tmp_path, bound):
     with pytest.raises(ValidationError) as exc:
         DownloadManager(provider=c14_fake(), root=tmp_path, year=2025, **{bound: 2024})
-    assert str(exc.value) == (
-        "--year excludes --min-year/--max-year "
-        "(--year Y is shorthand for --min-year Y --max-year Y)"
-    )
+    assert str(exc.value) == ("--year excludes --years (--year Y is --years Y)")
 
 
 def test_manager_explicit_all_with_min_year_downloads_every_flight(tmp_path):

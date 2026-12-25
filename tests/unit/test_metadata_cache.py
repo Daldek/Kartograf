@@ -761,7 +761,7 @@ class TestCLICacheCommands:
         result = main(["cache", "stats"])
         assert result == 0
         captured = capsys.readouterr()
-        assert "Wpisy rekordow: 1" in captured.out
+        assert "Wpisy rekordów: 1" in captured.out
         assert "Wpisy TERYT" in captured.out
         assert "Wpisy arkuszy:" in captured.out
 
@@ -773,7 +773,7 @@ class TestCLICacheCommands:
         c.set_record("nmt", "1m", "EVRF2007", "A", {"source": SOURCE})
         c.close()
 
-        result = main(["cache", "clear"])
+        result = main(["cache", "clear", "--yes"])
         assert result == 0
         captured = capsys.readouterr()
         assert "wyczyszczony" in captured.out.lower()
@@ -971,6 +971,14 @@ class TestWALVerification:
         cache.set_teryt(1.0, 2.0, "1465")  # first write opens the database
         result = cache._conn.execute("PRAGMA journal_mode").fetchone()
         assert result[0] == "wal"
+        cache.close()
+
+    def test_a_commit_does_not_wait_for_the_disk(self, cache_path):
+        """A plan commits once a sheet: 90 synced commits took 31 s on a hard disk."""
+        cache = MetadataCache(db_path=cache_path)
+        cache.set_teryt(1.0, 2.0, "1465")
+        (level,) = cache._conn.execute("PRAGMA synchronous").fetchone()
+        assert level == 1  # NORMAL: in WAL mode only a checkpoint syncs
         cache.close()
 
     def test_wal_failure_logs_warning(self, cache_path, caplog):
@@ -1442,18 +1450,18 @@ class TestCLICacheCommandsWithoutDatabase:
         monkeypatch.chdir(tmp_path)
         assert main(["cache", "stats"]) == 0
         out = capsys.readouterr().out
-        assert "Wpisy rekordow: 0" in out
+        assert "Wpisy rekordów: 0" in out
         assert "Wpisy kampanii: 0" in out
         assert "Wpisy TERYT: 0" in out
         assert "Wpisy arkuszy: 0" in out
         assert "Rozmiar bazy: - (plik jeszcze nie utworzony)" in out
-        assert f"Sciezka bazy: {default_cache_path()}" in out
+        assert f"Ścieżka bazy: {default_cache_path()}" in out
         assert list(tmp_path.iterdir()) == []
         assert not default_cache_path().parent.exists()
 
     def test_cache_clear_does_not_create_db(self, tmp_path, monkeypatch, capsys):
         monkeypatch.chdir(tmp_path)
-        assert main(["cache", "clear"]) == 0
+        assert main(["cache", "clear", "--yes"]) == 0
         assert "nie ma pliku cache" in capsys.readouterr().out
         assert list(tmp_path.iterdir()) == []
         assert not default_cache_path().parent.exists()
@@ -1664,10 +1672,10 @@ class TestCLICacheCommandsUnreadable:
         Path(f"{db}-wal").write_bytes(b"x")
         Path(f"{db}-shm").write_bytes(b"x")
 
-        assert main(["cache", "clear"]) == 0
+        assert main(["cache", "clear", "--yes"]) == 0
 
         captured = capsys.readouterr()
-        assert captured.out == f"Usunieto nieczytelny plik cache: {db}\n"
+        assert captured.out == f"Usunięto nieczytelny plik cache: {db}\n"
         assert captured.err == ""
         assert list(db.parent.iterdir()) == []
         # the regular path works again: a fresh database is created
@@ -1685,13 +1693,13 @@ class TestCLICacheCommandsUnreadable:
         _garbage_db(db)
         db.parent.chmod(0o500)
         try:
-            rc = main(["cache", "clear"])
+            rc = main(["cache", "clear", "--yes"])
         finally:
             db.parent.chmod(0o700)
 
         assert rc == 8
         err = capsys.readouterr().err
-        assert f"Error: nie mozna usunac nieczytelnego pliku cache {db}" in err
+        assert f"Error: nie można usunąć nieczytelnego pliku cache {db}" in err
         assert db.exists()
 
     def test_clear_locked_database_is_error_and_keeps_file(
@@ -1704,7 +1712,7 @@ class TestCLICacheCommandsUnreadable:
         c.close()
         monkeypatch.setattr(MetadataCache, "_create_tables", staticmethod(_locked))
 
-        assert main(["cache", "clear"]) == 8
+        assert main(["cache", "clear", "--yes"]) == 8
 
         err = capsys.readouterr().err
         assert "Error: cache zablokowany przez inny proces" in err
@@ -1725,7 +1733,7 @@ class TestCLICacheCommandsUnreadable:
         lines = without_error_document(captured.err).splitlines()
         assert len(lines) == 1
         assert lines[0].startswith(f"Error: cache nieczytelny: {db} (")
-        assert lines[0].endswith("- uzyj `kartograf cache clear`")
+        assert lines[0].endswith("- użyj `kartograf cache clear`")
         assert "DatabaseError" not in captured.err
         assert db.exists()
 
@@ -1762,12 +1770,13 @@ class TestIndexAreaCache:
         cache.close()
 
     def test_expired_entry_is_a_miss_and_pruned(self, tmp_path):
+        """An entry as old as the TTL is expired for the reader and for the cleaning."""
         cache = MetadataCache(tmp_path / "cache.db", ttl_seconds=60)
-        cache.set_index_area(self.KEY, self.PAYLOAD)
-        cache.set_index_area("prg|1,2,3,4", {"country": [], "water": []})
-        later = time.time() + 61
+        with patch("time.time", return_value=1000.0):
+            cache.set_index_area(self.KEY, self.PAYLOAD)
+            cache.set_index_area("prg|1,2,3,4", {"country": [], "water": []})
 
-        with patch("time.time", return_value=later):
+        with patch("time.time", return_value=1060.0):
             assert cache.get_index_area(self.KEY) is None
             assert cache.prune_expired() == 1  # the second entry
         assert cache.stats()["index_area_count"] == 0

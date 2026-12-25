@@ -297,6 +297,11 @@ class MetadataCache:
             if result is None or result[0].lower() != "wal":
                 actual = result[0] if result else "unknown"
                 logger.warning(f"Failed to enable WAL journal mode, got: {actual}")
+            else:
+                # A plan commits once a sheet and FULL syncs the disk each time (0.3 s
+                # on a busy hard disk). In WAL mode NORMAL keeps the file whole; a
+                # power cut may lose the last entries, which are asked for again.
+                conn.execute("PRAGMA synchronous=NORMAL")
             self._create_tables(conn)
         except BaseException:
             conn.close()
@@ -1041,20 +1046,22 @@ class MetadataCache:
             conn = self._existing_connection()
             if conn is None:
                 return 0
-            conn.execute("DELETE FROM record_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM record_cache WHERE cached_at <= ?", (cutoff,))
             record_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM campaigns_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM campaigns_cache WHERE cached_at <= ?", (cutoff,))
             campaign_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM teryt_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM teryt_cache WHERE cached_at <= ?", (cutoff,))
             teryt_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM teryt_bbox_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM teryt_bbox_cache WHERE cached_at <= ?", (cutoff,))
             teryt_deleted += conn.execute("SELECT changes()").fetchone()[0]
             sheet_cutoff = now - SHEET_TTL_SECONDS
-            conn.execute("DELETE FROM sheet_cache WHERE cached_at < ?", (sheet_cutoff,))
+            conn.execute(
+                "DELETE FROM sheet_cache WHERE cached_at <= ?", (sheet_cutoff,)
+            )
             sheet_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM index_area_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM index_area_cache WHERE cached_at <= ?", (cutoff,))
             area_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM atom_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM atom_cache WHERE cached_at <= ?", (cutoff,))
             atom_deleted = conn.execute("SELECT changes()").fetchone()[0]
             conn.commit()
             total = (

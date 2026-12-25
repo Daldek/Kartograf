@@ -25,29 +25,16 @@ MESSAGES = {
     ),
     "year_label_from": Text("from {min_year} onwards", "od roku {min_year}"),
     "year_label_until": Text("up to {max_year}", "do roku {max_year}"),
-    "hint_max_year_older": Text(
-        "--max-year {upper} (year {upper} and older)",
-        "--max-year {upper} (rok {upper} i starsze)",
+    "years_hint": Text(
+        "--years {years} ({year_range})", "--years {years} ({year_range})"
     ),
-    "hint_min_year_newer": Text(
-        "--min-year {min_year} (year {min_year} and newer)",
-        "--min-year {min_year} (rok {min_year} i nowsze)",
-    ),
-    "max_year_hint": Text(
-        "--max-year {upper} ({year_range})",
-        "--max-year {upper} ({year_range})",
-    ),
-    "hint_min_year_lower": Text(
-        "--min-year {lower} (year {lower} and newer)",
-        "--min-year {lower} (rok {lower} i nowsze)",
-    ),
-    "hint_max_year_single": Text(
-        "--max-year {max_year} (year {max_year} and older)",
-        "--max-year {max_year} (rok {max_year} i starsze)",
-    ),
-    "min_year_hint": Text(
-        "--min-year {lower} ({year_range})",
-        "--min-year {lower} ({year_range})",
+    "years_invalid": Text(
+        "--years takes a year (2022), a range (2018-2022) or a range open at one end "
+        "(2018-, -2022), within 1900..2100, or a list of them that leaves no year out; "
+        "got {years!r}",
+        "--years przyjmuje rok (2022), zakres (2018-2022) albo zakres otwarty z jednej "
+        "strony (2018-, -2022), w granicach 1900..2100, albo ich listę bez luk; "
+        "otrzymano {years!r}",
     ),
     "default_subject": Text("data", "danych"),
     "year_range_no_data": Text(
@@ -149,23 +136,21 @@ MESSAGES = {
         "(nalot {campaign}) deklaruje {declared_m:g} m; nic nie zapisano ({url})",
     ),
     "resolution_mismatch_hint": Text(
-        "Choose another flight of the sheet with --year or --max-year; kartograf "
+        "Choose another flight of the sheet with --year or --years; kartograf "
         "elevation availability lists its flights",
-        "Wybierz inny nalot arkusza przez --year lub --max-year; kartograf "
+        "Wybierz inny nalot arkusza przez --year lub --years; kartograf "
         "elevation availability wypisuje jego naloty",
     ),
     "resolution_mismatch_hint_years": Text(
-        "Choose another flight of the sheet with --year or --max-year: the index "
+        "Choose another flight of the sheet with --year or --years: the index "
         "lists it also in {years:join}",
-        "Wybierz inny nalot arkusza przez --year lub --max-year: skorowidz ma go "
+        "Wybierz inny nalot arkusza przez --year lub --years: skorowidz ma go "
         "także w latach {years:join}",
     ),
     # ``download.manager``.
     "year_excludes_bounds": Text(
-        "--year excludes --min-year/--max-year (--year Y is shorthand for --min-year "
-        "Y --max-year Y)",
-        "--year wyklucza się z --min-year/--max-year (--year Y to skrót --min-year Y "
-        "--max-year Y)",
+        "--year excludes --years (--year Y is --years Y)",
+        "--year wyklucza się z --years (--year Y to --years Y)",
     ),
     "error_item": Text("{name}: {error}", "{name}: {error}"),
     "sheet_problems": Text(
@@ -181,9 +166,9 @@ MESSAGES = {
     ),
     "provider_no_campaigns": Text(
         "Provider {name} does not support campaigns "
-        "(--all-campaigns/--min-year/--max-year/--year/--full-sheet)",
+        "(--all-campaigns/--years/--year/--full-sheet)",
         "Provider {name} nie obsługuje kampanii "
-        "(--all-campaigns/--min-year/--max-year/--year/--full-sheet)",
+        "(--all-campaigns/--years/--year/--full-sheet)",
     ),
     "range_check_requirements": Text(
         "Range check requires PL campaigns and a year boundary",

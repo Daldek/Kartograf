@@ -9,6 +9,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -33,7 +34,7 @@ LINE = (
 # In the order ``format_command`` writes the options of the line.
 CORINE = (
     "landcover download --product corine --bbox 500000,500000,510000,510000"
-    " --year 2018 --root ~/kartograf"
+    " --crs EPSG:2180 --year 2018 --root ~/kartograf"
 )
 NMT = "pl.gugik.nmt_1m"
 DMR5G = "cz.cuzk.dmr5g"
@@ -310,7 +311,7 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
         "security find-generic-password -s clms-token >/dev/null 2>&1; }; then"
     ) in script.text.splitlines()
     _bash_syntax(script.text, tmp_path)
-    # the check runs: on Linux without a key file the script stops before kartograf
+    # the check runs: without a key file the script stops before kartograf
     (tmp_path / "bin").mkdir()
     for name in ("uv", "uvx", "kartograf"):
         (tmp_path / "bin" / name).write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -329,10 +330,12 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
 
     without = run()
     named = run(CLMS_CREDENTIALS_FILE="/run/secrets/clms")
-    key = tmp_path / "config" / "nogat" / "keys" / "kartograf-clms-credentials.key"
-    key.parent.mkdir(parents=True)
-    key.write_text("{}", encoding="utf-8")
-    fixed = run(XDG_CONFIG_HOME=str(tmp_path / "config"))
+    windows = sys.platform == "win32"
+    keys = tmp_path / "config" / ("nogat/nogat/keys" if windows else "nogat/keys")
+    keys.mkdir(parents=True)
+    (keys / "kartograf-clms-credentials.key").write_text("{}", encoding="utf-8")
+    variable = "LOCALAPPDATA" if windows else "XDG_CONFIG_HOME"
+    fixed = run(**{variable: str(tmp_path / "config")})
 
     assert (without.returncode, without.stdout) == (1, "")
     assert without.stderr.startswith("There is no keys/kartograf-clms-credentials.key")
@@ -374,9 +377,75 @@ def test_every_key_exchange_of_the_registry_has_its_key_file_and_keychain():
     assert _KEYS["clms_oauth"].keychain == KEYCHAIN_SERVICE
 
 
+class _Installed:
+    """The package as an installer recorded it: its ``direct_url.json``."""
+
+    def __init__(self, origin):
+        self.origin = origin
+
+    def read_text(self, name):
+        return self.origin if name == "direct_url.json" else None
+
+
+@pytest.fixture
+def installed_from(monkeypatch):
+    """Return a function that makes Kartograf a build an installer recorded."""
+
+    def install(origin, version="0.10.0.dev0"):
+        monkeypatch.setattr(kartograf, "__version__", version)
+        monkeypatch.setattr(
+            "importlib.metadata.distribution", lambda name: _Installed(origin)
+        )
+
+    return install
+
+
+def test_the_script_of_a_development_version_runs_its_commit_and_nothing_else(
+    installed_from, tmp_path
+):
+    """Another build of the same number may be installed: only uvx names the commit."""
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    installed_from(f'{{"vcs_info": {{"commit_id": "{commit}"}}}}')
+    pin = f"kartograf @ git+https://github.com/Daldek/Kartograf.git@{commit}"
+
+    bash = generate_script(shell="bash", command=LINE).text
+    powershell = generate_script(shell="powershell", command=LINE).text
+
+    _bash_syntax(bash, tmp_path)
+    assert f"commit {commit}" in " ".join(bash.replace("\n# ", " ").split())
+    assert powershell.isascii() and _ps_balanced(powershell)
+    assert _ps_line(powershell, "$pin = ") == f"'{pin}'"
+    assert powershell.endswith(
+        "& uvx --from $pin kartograf @arguments\nexit $LASTEXITCODE\n"
+    )
+    assert "tool install" not in bash + powershell
+    # run beside an installed kartograf that prints the same number
+    (tmp_path / "bin").mkdir()
+    for name, text in {
+        "uv": "exit 3",
+        "uvx": 'printf "%s\\n" "$@"',
+        "kartograf": "echo kartograf 0.10.0.dev0",
+    }.items():
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n", encoding="utf-8")
+        (tmp_path / "bin" / name).chmod(0o755)
+    run = subprocess.run(
+        [BASH, "-c", bash],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        env={"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)},
+    )
+    assert run.returncode == 0
+    assert run.stdout.splitlines()[:4] == ["--from", pin, "kartograf", "elevation"]
+
+
 @pytest.mark.parametrize("version", ["0.10.0.dev0", "0.9.0rc1", "0.9.0+abc"])
-def test_a_development_version_has_no_kartograf_script(monkeypatch, version):
-    monkeypatch.setattr(kartograf, "__version__", version)
+@pytest.mark.parametrize("origin", [None, '{"dir_info": {"editable": true}}'])
+def test_a_development_version_of_no_known_commit_has_no_kartograf_script(
+    installed_from, version, origin
+):
+    installed_from(origin, version)
 
     with pytest.raises(UnsupportedError) as caught:
         generate_script(shell="bash", command=LINE)

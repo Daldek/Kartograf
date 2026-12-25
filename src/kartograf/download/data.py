@@ -53,6 +53,7 @@ download), a ``TransformError`` (no safe pinned operation) or a
 ``ok=False`` unless ``auto`` partial success applies).
 """
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -94,6 +95,7 @@ from kartograf.download.fetch import (
     emit_file_notices,
     plain_file,
     refreshes_cache,
+    update_mode,
 )
 from kartograf.download.manager import (
     DownloadManager,
@@ -165,6 +167,7 @@ from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_laz import SupersededLazTile
 from kartograf.providers.pl.gugik_orto import image_directions, image_source
+from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.registry import horizontal_crs_for_sheet, sources_for
 from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
@@ -182,6 +185,11 @@ FailureKind = Literal[
     "broken_version",
 ]
 MAX_HINT_LINES = 5
+CHECK_WORKERS = 4
+"""How many sheets a check asks the index about at a time (as a download by default)."""
+
+# A PL sheet code inside the text of a provider hint (PL-1992 or PL-2000).
+_SHEET_CODE = re.compile(r"\b(?:[A-Z]-\d\d-[\w-]+|\d\.\d{3}\.\d{1,2}(?:\.\d+)*)")
 
 # ``kartograf-download/1``: the schema of the five command reports (``DataReport``,
 # ``CollectionReport``, ``LandCoverReport``, ``SoilReport``, ``HsgReport``; spec
@@ -534,8 +542,35 @@ def _check_error(run: _Run) -> DownloadError:
     return DownloadError(failure.error)
 
 
+_SELECTION = (
+    "product",
+    "root",
+    "sheet",
+    "bbox",
+    "geometry",
+    "layer",
+    "whole_country",
+    "country",
+    "vertical_crs",
+    "model",
+    "resolution",
+    "format",
+    "sheet_system",
+    "scale",
+    "cutout",
+    "horizontal_crs",
+    "coverage",
+    "direction",
+    "year",
+    "years",
+    "all_campaigns",
+    "full_sheet",
+    "min_points_per_m2",
+)
+
+
 def _task(**kwargs: Any) -> SimpleNamespace:
-    task = SimpleNamespace(**kwargs)
+    task = SimpleNamespace(**kwargs, min_year=None, max_year=None)
     task.root = resolve_root(task.root)
     task.geometry = Path(task.geometry) if task.geometry is not None else None
     # enumerated values in any case: the spelling of the registry (UX-11)
@@ -600,13 +635,10 @@ def _start(
     on_progress: Callable[[DownloadProgress], None] | None,
     on_notice: Callable[[Notice], None] | None,
 ) -> tuple[_Run, int]:
-    from kartograf.download.fetch import validate_update
-
-    validate_update(update, check="check_data")
     require_workers(workers)
     if plan is not None and update != "upgrade":
         raise ValidationError(
-            message("hydrology.plan_requires_upgrade"), options=("plan", "update")
+            message("hydrology.plan_requires_upgrade"), options=("plan", "upgrade")
         )
     run = _Run(
         sink=NoticeSink(on_notice),
@@ -660,6 +692,7 @@ def _start(
     return run, rc
 
 
+@old_keywords(*_SELECTION, "upgrade", "force")
 def download_data(
     *,
     product: str | None,
@@ -669,6 +702,7 @@ def download_data(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -681,12 +715,12 @@ def download_data(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
-    update: UpdateMode | None = None,
+    min_points_per_m2: int | None = None,
+    upgrade: bool = False,
+    force: bool = False,
     plan: UpdatePlan | None = None,
     workers: int = 4,
     cache: MetadataCache | bool = True,
@@ -725,14 +759,16 @@ def download_data(
     the view directions ``"n"``, ``"e"``, ``"s"``, ``"w"`` (each a file of
     the sheet, ``<sheet>_<direction>.tif``); ``None`` = all four.
     ``bbox`` may be in any supported CRS; ``geometry`` is a SHP/GPKG file.
-    ``update``/``plan``: modes of every track (``plan`` from ``check_data``
-    with ``update="upgrade"``). ``output_dir`` writes plain files, named as in the
-    store, into that directory instead of the store at ``root`` (the default root
-    when neither is given): no sidecar, no version, no link; ``update="force"``
-    replaces existing files, any other existing file or a name two files share is
-    a ``conflict`` before the first byte; it excludes ``root``,
-    ``update="upgrade"``, ``plan`` and ``all_campaigns``. ``cache``: ``True`` =
-    default metadata cache in the current directory, a ``MetadataCache`` = that
+    ``whole_country`` is refused for every product (``UnsupportedError``).
+    ``years``: ``"2022"``, ``"2018-2022"``, ``"2018-"`` or ``"-2022"``.
+    ``upgrade`` (newer content), ``force`` (fetch again) and ``plan`` (from
+    ``check_data``, with ``upgrade``): modes of every track.
+    ``output_dir`` writes plain files, named as in the store, into that directory
+    instead of the store at ``root`` (the default root when neither is given): no
+    sidecar, no version, no link; ``force`` replaces existing files, any other
+    existing file or a name two files share is a ``conflict`` before the first byte; it
+    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``cache``: ``True``
+    = default metadata cache in the current directory, a ``MetadataCache`` = that
     cache, ``False`` =
     none. ``on_notice`` receives each data notice when it is emitted (e.g.
     country clipping before the first download); ``on_progress`` receives
@@ -744,6 +780,8 @@ def download_data(
         Invalid or missing choice, or an argument of a wrong type
         (``year="2018"``, ``workers="4"``; never converted) - before any
         download; texts name the CLI flags, the CLI prints them as ``Error:``.
+    UnsupportedError
+        ``whole_country``: no product is offered for a whole country.
     ParseError
         Malformed sheet code.
     TransformError
@@ -752,7 +790,7 @@ def download_data(
     run, rc = _start(
         _selection_kwargs(locals()),
         output_dir=output_dir,
-        update=update,
+        update=update_mode(upgrade, force),
         plan=plan,
         check=False,
         workers=workers,
@@ -773,6 +811,7 @@ def download_data(
     )
 
 
+@old_keywords(*_SELECTION)
 def check_data(
     *,
     product: str | None,
@@ -782,6 +821,7 @@ def check_data(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -794,11 +834,10 @@ def check_data(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
+    min_points_per_m2: int | None = None,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
@@ -822,7 +861,7 @@ def check_data(
         update=None,
         plan=None,
         check=True,
-        workers=1,
+        workers=CHECK_WORKERS,
         cache=cache,
         on_progress=None,
         on_notice=on_notice,
@@ -837,6 +876,7 @@ def check_data(
     return replace(merged, notices=run.sink.notices)
 
 
+@old_keywords(*_SELECTION)
 def validate_data_request(
     *,
     product: str | None,
@@ -845,6 +885,7 @@ def validate_data_request(
     bbox: BBox | None = None,
     geometry: str | Path | None = None,
     layer: str | None = None,
+    whole_country: bool = False,
     country: str | None = None,
     vertical_crs: str | Mapping[str, str] | None = None,
     resolution: str | Mapping[str, str] | None = None,
@@ -857,11 +898,10 @@ def validate_data_request(
     coverage: str | None = None,
     direction: str | Sequence[str] | None = None,
     year: int | None = None,
-    min_year: int | None = None,
-    max_year: int | None = None,
+    years: str | None = None,
     all_campaigns: bool = False,
     full_sheet: bool = False,
-    min_density: int | None = None,
+    min_points_per_m2: int | None = None,
 ) -> None:
     """Check a request completely before its first network access.
 
@@ -877,6 +917,8 @@ def validate_data_request(
     ------
     ValidationError
         Invalid or missing choice (``ParseError``: malformed sheet code).
+    UnsupportedError
+        ``whole_country``: no product is offered for a whole country.
     TransformError
         No safe pinned operation for the request area.
     """
@@ -896,33 +938,6 @@ def _validate(task: SimpleNamespace) -> None:
         dry=True,
     )
     _execute(task, run)
-
-
-_SELECTION = (
-    "product",
-    "root",
-    "sheet",
-    "bbox",
-    "geometry",
-    "layer",
-    "country",
-    "vertical_crs",
-    "model",
-    "resolution",
-    "format",
-    "sheet_system",
-    "scale",
-    "cutout",
-    "horizontal_crs",
-    "coverage",
-    "direction",
-    "year",
-    "min_year",
-    "max_year",
-    "all_campaigns",
-    "full_sheet",
-    "min_density",
-)
 
 
 def _selection_kwargs(values: dict[str, Any]) -> dict[str, Any]:
@@ -1086,10 +1101,9 @@ def _dispatch_area(
             task.format,
             task.coverage,
             year=task.year,
-            min_year=task.min_year,
-            max_year=task.max_year,
+            years=task.years,
             all_campaigns=task.all_campaigns,
-            min_density=task.min_density,
+            min_points_per_m2=task.min_points_per_m2,
         )
         if pl_only:
             run.sink.emit(
@@ -1213,6 +1227,7 @@ def _validate_cross_country(task: SimpleNamespace, countries: tuple[str, ...]) -
             message("download.area_reaches_cz_model", cz_model_text=cz_model_text()),
             option="model",
             allowed=cz_models(),
+            reason="missing_option",
         )
     for code in countries:
         if code == "PL":
@@ -2015,10 +2030,21 @@ def _no_coverage_warning(
 def _coverage_hints(run: _Run, hints_by_sheet: Mapping[str, Sequence[str]]) -> None:
     """Report provider hints for sheets without data.
 
-    ``NO_COVERAGE_HINT``: provider hints without duplicates, at most
-    ``MAX_HINT_LINES`` (full list: ``DownloadResult.no_coverage_hints``).
+    ``NO_COVERAGE_HINT``: a line per kind of hint, at most ``MAX_HINT_LINES`` (full
+    list: ``DownloadResult.no_coverage_hints``). Hints that differ only by a sheet
+    code are one kind: the first of them and the number of sheets it holds for.
     """
-    hints = list(dict.fromkeys(h for hs in hints_by_sheet.values() for h in hs))
+    kinds: dict[str, list[str]] = {}
+    for hs in hints_by_sheet.values():
+        # one hint per kind and sheet: a sheet may have several descendants
+        for kind, hint in {_SHEET_CODE.sub("", h): h for h in reversed(hs)}.items():
+            kinds.setdefault(kind, []).append(hint)
+    hints = [
+        found[0]
+        if len(found) == 1
+        else message("download.no_coverage_hint", hint=found[0], count=len(found))
+        for found in kinds.values()
+    ]
     # the view directions of one oblique request share their hints
     shown = {n.message for n in run.sink.notices if n.code == NO_COVERAGE_HINT}
     hints = [hint for hint in hints if hint not in shown]
@@ -2532,7 +2558,7 @@ def _download_cz_orto(
     others (one ``UnitFailure`` per sheet).
     """
     from kartograf.download.cz_orto import (
-        check_cz_orto_sheet,
+        check_cz_orto_sheets,
         cz_orto_area_sheets,
         download_cz_orto_sheet,
     )
@@ -2566,12 +2592,17 @@ def _download_cz_orto(
         "on_notice": run.sink.add,
     }
     rc = 0
+    if run.check:
+        checked = check_cz_orto_sheets(sheets=sheets, workers=run.workers, **common)
+        for sheet, plan in zip(sheets, checked, strict=False):
+            if isinstance(plan, DownloadError):
+                rc = run.fail(sheet, "CZ", reason(plan), failure_kind(plan), plan)
+            else:
+                run.plans.append(plan)
+        return rc
     for done, sheet in enumerate(sheets, start=1):
         status = "completed"
         try:
-            if run.check:
-                run.plans.append(check_cz_orto_sheet(sheet=sheet, **common))
-                continue
             result = download_cz_orto_sheet(
                 sheet=sheet,
                 update=run.update,
@@ -2702,7 +2733,7 @@ def _download_pl_laz(
     selection = {
         "root": task.root,
         "vertical_crs": country_value(task.vertical_crs, "PL"),
-        "min_density": task.min_density,
+        "min_density": task.min_points_per_m2,
         "all_campaigns": task.all_campaigns,
         "min_year": task.min_year,
         "max_year": task.max_year,

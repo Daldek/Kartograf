@@ -7,11 +7,12 @@ DEV-15.6):
 
 * ``catalog.json``: every command of ``kartograf commands schema --command``, unchanged;
 * ``cli.json``: the trees of ``kartograf`` (with ``kartograf server``, parsed outside
-  the catalog's parser) and ``kartograf-mcp``;
+  the catalog's parser) and ``kartograf-mcp``, with the old names of
+  ``kartograf.renames``, which a line loses before it is parsed;
 * ``mcp.json``: the tools an in-memory MCP client lists of the server with its
   defaults (no metadata cache);
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of ``kartograf server``
-  and the routes of its app (``api``) and of ``kartograf gui serve`` (``gui``);
+  and the routes of its app (``api``);
 * ``library.json``: the signatures of ``kartograf.__all__`` and of the modules named
   public (`PUBLIC_MODULES`, AGI-7.1);
 * ``config.json``: ``kartograf config show --json`` at its defaults, the default
@@ -32,6 +33,7 @@ Usage::
 
 import argparse
 import contextlib
+import copy
 import filecmp
 import importlib
 import importlib.util
@@ -95,25 +97,48 @@ def _run(argv: list[str]) -> str:
     return stdout.getvalue()
 
 
+def _with_old_names(root: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """Declare the old flags of each command for the reader, which marks them."""
+    from kartograf.catalog.cliparser import _subparsers
+    from kartograf.catalog.commands import declared_commands
+    from kartograf.renames import OLD_COMMANDS, old_names_of
+
+    for name, command in declared_commands().items():
+        parser = root
+        for word in name.split():
+            parser = _subparsers(parser).choices[word]
+        for old, new in old_names_of(command):
+            if old in OLD_COMMANDS:
+                continue
+            action: Any = copy.copy(parser._option_string_actions[new])
+            action.option_strings = [old]
+            action.old_names = {old: new}
+            parser._actions.append(action)
+    return root
+
+
 def _cli(reference: ModuleType) -> dict[str, Any]:
-    """Read ``kartograf`` (with ``server``) and ``kartograf-mcp``."""
+    """Read ``kartograf`` (with ``server`` and ``mcp``) and ``kartograf-mcp``."""
     from kartograf.cli._parser import create_parser
     from kartograf.cli.server_cmd import server_parser
     from kartograf.mcp_server import _parser as mcp_parser
+    from kartograf.renames import OLD_COMMANDS, REMOVED_IN
 
     snapshot: dict[str, Any] = reference.read_cli(
         "kartograf",
         argparse_programs={
-            "kartograf": create_parser(lang="en"),
+            "kartograf": _with_old_names(create_parser(lang="en")),
             "kartograf-mcp": mcp_parser(),
         },
+        old_commands={"kartograf": OLD_COMMANDS},
+        removed_in=REMOVED_IN,
     )
-    server = reference.read_argparse(server_parser(), "kartograf", program="kartograf")
-    options = server["programs"][0]["commands"][0]["options"]
-    for program in snapshot["programs"]:
-        if program["name"] == "kartograf":
-            program["commands"].append({"name": "server", "options": options})
-            program["commands"].sort(key=lambda command: command["name"])
+    kartograf = next(p for p in snapshot["programs"] if p["name"] == "kartograf")
+    for name, parser in (("server", server_parser()), ("mcp", mcp_parser())):
+        read = reference.read_argparse(parser, "kartograf", program="kartograf")
+        options = read["programs"][0]["commands"][0]["options"]
+        kartograf["commands"].append({"name": name, "options": options})
+    kartograf["commands"].sort(key=lambda command: command["name"])
     return snapshot
 
 
@@ -133,18 +158,10 @@ def _mcp(reference: ModuleType) -> dict[str, Any]:
 
 
 def _routes(reference: ModuleType) -> dict[str, Any]:
-    """Read the routes of ``kartograf server`` and ``kartograf gui serve``."""
-    from kartograf.gui.app import create_gui_app
-    from kartograf.gui.site import GuiSite
+    """Read the routes of ``kartograf server``."""
     from kartograf.server.app import create_app
-    from kartograf.server.settings import ServerSettings
 
-    settings = ServerSettings.from_config()
-    apps = {
-        "api": create_app(settings),
-        "gui": create_gui_app(settings, GuiSite.from_config()),
-    }
-    snapshot: dict[str, Any] = reference.read_routes(apps, "kartograf")
+    snapshot: dict[str, Any] = reference.read_routes({"api": create_app()}, "kartograf")
     return snapshot
 
 

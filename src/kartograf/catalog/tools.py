@@ -46,7 +46,6 @@ from kartograf.catalog.commands import declared
 from kartograf.catalog.model import CommandEntry, OptionEntry
 from kartograf.catalog.spec import (
     CHECK_OPTION,
-    RUN_OPTIONS,
     Command,
     Kind,
     Param,
@@ -124,8 +123,8 @@ class ToolSpec:
         of ``--allow-dir`` applies to every one.
     data_options : tuple of str
         The arguments that are options of a call of a data command (kind ``data``);
-        the other arguments of a data tool belong to its run (``root``, ``update``,
-        ``plan``, ``workers``, ``summary``).
+        the other arguments of a data tool belong to its run (``root``, ``upgrade``,
+        ``force``, ``plan``, ``workers``, ``summary``).
     plan_only : bool
         The command writes and has a check, and the server does not write: every
         call is a plan.
@@ -220,7 +219,7 @@ def option_schema(
     values = allowed_values(command, option)
     schema: dict[str, Any]
     match param.kind:
-        case "str" | "bbox_crs":
+        case "str" | "crs":
             schema = _string(values)
         case "int":
             schema = {"type": "integer"}
@@ -285,7 +284,7 @@ def _input_schema(command: Command, entry: CommandEntry, *, plan_only: bool) -> 
         name = param.name
         if param.api_argument not in (None, name):
             raise ValueError(f"{command.id}: the option {name!r} has another argument")
-        if plan_only and name in RUN_OPTIONS:
+        if plan_only and name in command.run_options:
             refused.add(name)
             continue
         schema = option_schema(command, param, option)
@@ -305,8 +304,8 @@ def _input_schema(command: Command, entry: CommandEntry, *, plan_only: bool) -> 
     if required:
         root["required"] = required
     root["additionalProperties"] = False
-    if "bbox" in properties and "bbox_crs" in properties:
-        root["dependentRequired"] = {"bbox": ["bbox_crs"]}
+    if "bbox" in properties and "crs" in properties:
+        root["dependentRequired"] = {"bbox": ["crs"]}
     return _Built(root, kinds, paths, frozenset(refused))
 
 

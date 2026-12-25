@@ -176,9 +176,9 @@ _REFUSALS = [
             "product": "coastline",
             "region": "europe",
             "vertical_crs": "MSL",
-            "version": "2024",
+            "release": "2024",
         },
-        ("version", None, ("2022",)),
+        ("release", None, ("2022",)),
         message(
             "sea.refused_version",
             version="2024",
@@ -194,9 +194,9 @@ _REFUSALS = [
             "product": "bathymetry",
             "bbox": DROGDEN,
             "vertical_crs": "LAT",
-            "version": "2030",
+            "release": "2030",
         },
-        ("version", None, ("2024",)),
+        ("release", None, ("2024",)),
         message(
             "sea.unknown_version",
             version="2030",

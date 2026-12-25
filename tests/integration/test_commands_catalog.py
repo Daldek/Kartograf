@@ -30,7 +30,7 @@ from kartograf import (
 from kartograf.catalog.build import allowed_values, command_entries, declared_options
 from kartograf.catalog.commands import declared
 from kartograf.catalog.formatting import example_command_line
-from kartograf.catalog.spec import RUN_OPTIONS, TARGET_OPTIONS, Command
+from kartograf.catalog.spec import TARGET_OPTIONS, Command
 from kartograf.cli import main
 from kartograf.data_commands import DATA_COMMANDS
 from kartograf.exceptions import (
@@ -40,13 +40,12 @@ from kartograf.exceptions import (
 )
 from kartograf.marker import MARKER, store_refusal
 from kartograf.testing import build_fixture_store
-from tests.contract.test_cli_json import OFFLINE, SERVING, _offline_lines, released
+from tests.contract.test_cli_json import OFFLINE, _offline_lines, released
 
 CATALOG = {command.id: command for command in declared().commands}
 # What runs offline has a command line in the CLI tests of ``--json``. The other
-# commands are the thirteen data commands (``test_commands_layer``, the parity tests),
-# ``elevation availability`` (``test_availability``, ``test_cli_json``) and the ones
-# that serve until they are stopped (``SERVING``: ``test_parity_gui``).
+# commands are the thirteen data commands (``test_commands_layer``, the parity tests)
+# and ``elevation availability`` (``test_availability``, ``test_cli_json``).
 NETWORK = {"elevation availability", *DATA_COMMANDS}
 PLANNED = {command.id for command in CATALOG.values() if command.check_function}
 # The commands that the generic check of a call applies to: the data commands have
@@ -86,9 +85,8 @@ def _base(command: Command) -> dict[str, object]:
 
 
 def test_every_command_of_the_catalog_is_driven_by_a_test():
-    assert set(OFFLINE) | NETWORK | SERVING == set(CATALOG)
+    assert set(OFFLINE) | NETWORK == set(CATALOG)
     assert not set(OFFLINE) & NETWORK
-    assert not (set(OFFLINE) | NETWORK) & SERVING
 
 
 @pytest.mark.usefixtures("frozen_clock")
@@ -163,7 +161,7 @@ def test_the_commands_with_a_plan_are_the_ones_that_say_check_in_the_catalog():
     entry = command_schema("store init").commands[0]
 
     assert {name for name, check in listed.items() if check} == PLANNED
-    assert {*DATA_COMMANDS, "store init"} == PLANNED
+    assert {*DATA_COMMANDS, "store init", "cache clear"} == PLANNED
     assert (entry.check, entry.function) == ("store init", "init_store")
     assert "check" in {option.name for option in entry.options}
 
@@ -287,11 +285,11 @@ def test_the_options_of_a_call_are_the_arguments_that_are_no_target_or_run_optio
 ):
     names = {param.name for param in command.call_options}
 
-    assert not names & {*TARGET_OPTIONS, *RUN_OPTIONS}
+    assert not names & {*TARGET_OPTIONS, *command.run_options}
     assert all(param.fixed is None for param in command.call_options)
     # every option can be written on a line: as a flag or as a word
     for param in command.call_options:
-        assert param.cli_flag or param.positional
+        assert param.cli_flag
 
 
 @pytest.mark.parametrize("command", GENERIC, ids=lambda c: c.id)
@@ -333,7 +331,7 @@ WRONG = {
     "str": 5,
     "int": "7",
     "flag": "yes",
-    "path": "",
+    "data_file": "",
     "str_list": "a,b",
     "bbox": [1, 2, 3],
 }
@@ -348,7 +346,7 @@ def test_a_value_of_the_wrong_kind_is_refused_by_the_name_of_its_option(command)
             continue
         call = {**base, param.name: WRONG[param.kind]}
         if param.kind == "bbox":
-            call["bbox_crs"] = "EPSG:2180"
+            call["crs"] = "EPSG:2180"
         with pytest.raises(ValidationError) as caught:
             validate_command(command.id, call)
 
@@ -365,12 +363,12 @@ def test_an_option_is_limited_to_its_allowed_values_and_its_bounds(command):
     }
     # the area of a call with a ``bbox_crs`` is one bbox, whatever the example had
     area = {k: v for k, v in _base(command).items() if k not in ("sheet", "geometry")}
-    base = {**area, "bbox": [565000, 242000, 566000, 243000], "bbox_crs": "EPSG:2180"}
+    base = {**area, "bbox": [565000, 242000, 566000, 243000], "crs": "EPSG:2180"}
     base = base if "bbox" in {p.name for p in command.call_options} else area
 
     for param in command.call_options:
         values = allowed_values(command, options[param.name])
-        if values is not None and param.kind in ("str", "int", "bbox_crs"):
+        if values is not None and param.kind in ("str", "int", "crs"):
             outside = -12345 if param.kind == "int" else "no-such-value"
             with pytest.raises(ValidationError) as caught:
                 validate_command(command.id, {**base, param.name: outside})
@@ -387,7 +385,7 @@ def test_an_option_is_limited_to_its_allowed_values_and_its_bounds(command):
 
 def test_the_rules_among_the_options_of_a_command_are_checked():
     area = {"scale": "1:10000", "sheet_system": "1992"}
-    box = {"bbox": [565000, 242000, 566000, 243000], "bbox_crs": "EPSG:2180"}
+    box = {"bbox": [565000, 242000, 566000, 243000], "crs": "EPSG:2180"}
     sheet = {"product": "nmt", "sheet": "N-34-130-D-d-2-4"}
     broken = [
         ("sheet find", area, ("bbox", "geometry")),  # none of the area
@@ -397,8 +395,8 @@ def test_the_rules_among_the_options_of_a_command_are_checked():
         ("elevation availability", {**sheet, **box}, ("sheet", "bbox", "geometry")),
         (
             "elevation availability",
-            {**sheet, "year": 2022, "min_year": 2020},
-            ("year", "min_year", "max_year"),
+            {**sheet, "year": 2022, "years": "2020-"},
+            ("year", "years"),
         ),
     ]
     for command, options, names in broken:
@@ -437,13 +435,15 @@ def test_a_target_and_the_options_of_a_run_are_given_by_name(tmp_path):
     with pytest.raises(ValidationError) as low:
         run_command("elevation download", ELEVATION, root=root, workers=0)
     with pytest.raises(ValidationError) as mode:
-        run_command("elevation download", ELEVATION, root=root, update="check")  # type: ignore[arg-type]
+        run_command(
+            "elevation download", ELEVATION, root=root, upgrade=True, force=True
+        )
 
     assert overview.result.root == root  # type: ignore[attr-defined]
     assert in_options.value.option == "root"
     assert (twice.value.reason, twice.value.option) == ("exclusive_options", "root")
     assert (no_summary.value.option, no_workers.value.option) == ("summary", "workers")
-    assert (low.value.option, mode.value.option) == ("workers", "update")
+    assert (low.value.option, mode.value.option) == ("workers", "force")
 
 
 def test_a_command_is_known_by_its_name_or_its_operation_id():
@@ -453,7 +453,7 @@ def test_a_command_is_known_by_its_name_or_its_operation_id():
     assert by_id.command == "sheet parse"
     assert by_id.to_dict() == named.to_dict()
     assert format_command("kartograf_sheet_parse", {"sheet": "N-34-130-D"}) == (
-        "kartograf sheet parse N-34-130-D"
+        "kartograf sheet parse --sheet N-34-130-D"
     )
 
 

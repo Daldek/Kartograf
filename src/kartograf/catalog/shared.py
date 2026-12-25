@@ -2,7 +2,7 @@
 Parameters shared by the commands of the catalog (spec 8.2, 8.3 item 4).
 
 A parameter that means the same in many commands is declared once here: the
-area choice (``sheet``, ``bbox`` + ``bbox_crs``, ``geometry`` + ``layer``), the
+area choice (``sheet``, ``bbox`` + ``crs``, ``geometry`` + ``layer``), the
 product and country choice, the store directory, the update modes and the
 display flags. A command includes it and may override ``description``,
 ``allowed``, ``required`` or ``section`` with ``dataclasses.replace``; the
@@ -15,7 +15,6 @@ the MCP tools, Polish for ``--help`` with ``--lang pl``.
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import get_args
 
 from kartograf.catalog.spec import (
     Command,
@@ -26,7 +25,6 @@ from kartograf.catalog.spec import (
     Values,
     resolve,
 )
-from kartograf.download.fetch import UpdateMode
 from kartograf.download.options import BBOX_CRS_CHOICES
 from kartograf.messages import message
 
@@ -36,7 +34,6 @@ SHEET_AREA_HELP = message("catalog.sheet_area_description")
 GEOMETRY_HELP = message("catalog.geometry_description")
 LAYER_HELP = message("catalog.layer_description")
 CHECK_HELP = message("catalog.check_description")
-UPDATE_HELP = message("catalog.update_description")
 PLAN_HELP = message("catalog.plan_description")
 # One sentence for the description of every data command (DEV-19.18): both targets.
 PLAIN_NOTE = message("catalog.plain_note")
@@ -81,14 +78,13 @@ BBOX = Param(
     examples=([565000, 242000, 566000, 243000],),
     section=SELECTION_TITLE,
 )
-BBOX_CRS = Param(
-    "bbox_crs",
-    "bbox_crs",
-    message("catalog.bbox_crs_description"),
+CRS = Param(
+    "crs",
+    "crs",
+    message("catalog.crs_description"),
     allowed=lambda: BBOX_CRS_CHOICES,
     choices=True,
     normalize="upper",
-    cli_default="EPSG:2180",
     section=SELECTION_TITLE,
 )
 GEOMETRY = Param(
@@ -128,7 +124,6 @@ WORKERS = Param(
     "int",
     message("catalog.workers_description"),
     minimum=1,
-    short="-w",
     metavar="N",
     section=OUTPUT_TITLE,
 )
@@ -138,7 +133,13 @@ QUIET = Param(
     message("catalog.quiet_description"),
     argument=None,
     short="-q",
-    section=OUTPUT_TITLE,
+)
+VERBOSE = Param(
+    "verbose",
+    "flag",
+    message("catalog.verbose_description"),
+    argument=None,
+    short="-v",
 )
 JSON = Param(
     "json",
@@ -156,6 +157,8 @@ LANG = Param(
     normalize="lower",
     metavar=message("catalog.metavar_lang"),
 )
+GENERAL = (JSON, LANG, VERBOSE, QUIET)
+"""The flags every command has, and the levels above it (AGI-3.10)."""
 CHECK = Param(
     "check",
     "flag",
@@ -164,11 +167,17 @@ CHECK = Param(
     exclusive="update",
     section=OUTPUT_TITLE,
 )
+YES = Param(
+    "yes",
+    "flag",
+    message("catalog.yes_description"),
+    argument=None,
+)
 UPGRADE = Param(
     "upgrade",
     "flag",
     message("catalog.upgrade_description"),
-    argument=None,
+    default=False,
     exclusive="update",
     section=OUTPUT_TITLE,
 )
@@ -176,17 +185,8 @@ FORCE = Param(
     "force",
     "flag",
     message("catalog.force_description"),
-    argument=None,
+    default=False,
     exclusive="update",
-    section=OUTPUT_TITLE,
-)
-UPDATE = Param(
-    "update",
-    "str",
-    UPDATE_HELP,
-    flag=None,
-    # ``check`` is the ``check_*`` twin of a command, not a mode of its function
-    allowed=lambda: [mode for mode in get_args(UpdateMode) if mode != "check"],
     section=OUTPUT_TITLE,
 )
 PLAN = Param(
@@ -255,7 +255,7 @@ def area(
     """One area choice of a request.
 
     ``sheet`` (when ``sheet`` is the text of its description; ``accepts`` are the
-    sheet systems it takes), ``bbox`` with ``bbox_crs``, ``geometry`` with ``layer``.
+    sheet systems it takes), ``bbox`` with ``crs``, ``geometry`` with ``layer``.
     Exactly one is checked by the library (a ``one_of`` constraint of the command).
     """
     params: list[Param] = []
@@ -265,11 +265,29 @@ def area(
         params.append(replace(SHEET, description=sheet, accepts=accepts))
     params += [
         replace(BBOX, description=bbox),
-        BBOX_CRS,
+        CRS,
         replace(GEOMETRY, description=geometry),
         LAYER,
     ]
     return tuple(replace(param, section=section) for param in params)
+
+
+def whole_country(description: Text | None = None) -> Param:
+    """``--whole-country`` of a download command (ADR-071).
+
+    Every download command has it. ``description`` says which products take it; without
+    one no product of the group does: the library refuses it (``unsupported``) and it is
+    no choice of the area (``one_of``).
+    """
+    return Param(
+        "whole_country",
+        "flag",
+        message("catalog.whole_country_refused_description")
+        if description is None
+        else description,
+        default=False,
+        section=SELECTION_TITLE,
+    )
 
 
 def target(files: Text, *, sheets: bool = False) -> tuple[Param, Param]:
@@ -354,11 +372,11 @@ def update_params(
 ) -> tuple[Param, ...]:
     """Update modes of a command that writes.
 
-    The flags ``--check``, ``--upgrade`` and ``--force``, the API argument ``update``
-    and, when ``plan`` is the text of its description, ``--plan``. ``check`` says what
+    ``--check``, ``--upgrade``, ``--force`` and, when ``plan`` is the text of its
+    description, ``--plan``. ``check`` says what
     the source signals for this command: the English sentence is added to the common
     text of the option, the Polish one is the whole help; ``upgrade`` and ``force``
-    are the help of the flags, which only spell ``update``.
+    are the help of the flags.
 
     ``--check`` and ``--upgrade`` exclude each other. ``--force`` too, unless the
     command writes plain files (``plain``): ``--check --force`` is the plan that says
@@ -372,13 +390,18 @@ def update_params(
                 "catalog.check_source_description", common=CHECK_HELP, source=check
             ),
         ),
-        replace(UPGRADE, description=upgrade),
+        replace(
+            UPGRADE,
+            description=message("catalog.upgrade_common_description", detail=upgrade),
+        ),
         replace(
             FORCE,
-            description=_force_plain(force) if plain else force,
+            description=message(
+                "catalog.force_common_description",
+                detail=_force_plain(force) if plain else force,
+            ),
             exclusive=None if plain else "update",
         ),
-        UPDATE,
     ]
     if plan is not None:
         params.append(replace(PLAN, description=plan))

@@ -39,8 +39,9 @@ def _sea_download(args: argparse.Namespace) -> int:
     update = _update_mode(args)
     report = download_sea(
         **arguments,
-        update=update,
+        upgrade=args.upgrade,
+        force=args.force,
         plan=_plan_context(args).loaded,
         on_notice=on_notice,
     )
-    return _present(args, report, lambda: _print_collection(args, report, None, update))
+    return _present(args, report, lambda: _print_collection(args, report, update))

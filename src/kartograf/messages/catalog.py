@@ -5,11 +5,10 @@ from kartograf.messages import Text
 MESSAGES = {
     # ``catalog.shared``: the parameters every command has.
     "bbox_description": Text(
-        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of bbox_crs, as "
+        "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as "
         "numbers (metres, or degrees for EPSG:4326).",
-        "Prostokąt obszaru: min_x,min_y,max_x,max_y (domyślny układ: EPSG:2180; "
-        "współrzędne S-JTSK: --bbox-crs EPSG:5514, np. --bbox "
-        "-447000,-1100000,-437000,-1090000)",
+        "Prostokąt obszaru: min_x,min_y,max_x,max_y w układzie --crs, "
+        "np. S-JTSK: --bbox -447000,-1100000,-437000,-1090000 --crs EPSG:5514",
     ),
     "sheet_area_description": Text(
         "Sheet code (for example N-34-130-D): the area is the extent of that sheet, "
@@ -34,16 +33,8 @@ MESSAGES = {
         "`output_dir`: write, replace or conflict per target.",
         "Sprawdź aktualność lokalnych wersji bez pobierania",
     ),
-    "update_description": Text(
-        "Update mode. Omitted: keep the local versions and fetch the missing ones. "
-        "upgrade: fetch newer content when the source signals it (store only). force: "
-        "fetch every file again (store: the same content is unchanged, other content "
-        "is a new version; `output_dir`: it replaces the files). CLI: --upgrade, "
-        "--force.",
-        "Tryb aktualizacji (pominięty: lokalne wersje, brakujące są pobierane)",
-    ),
     "plan_description": Text(
-        "Update plan (the result of a check) to run with update=upgrade; a position "
+        "Update plan (the result of a check) to run with `upgrade`; a position "
         "that changed since the plan stops the run. Store only. CLI: the file of "
         "--plan.",
         "Plan aktualizacji",
@@ -66,14 +57,14 @@ MESSAGES = {
         "Kraj źródła danych",
     ),
     "sheet_description": Text("Sheet code.", "Godło arkusza"),
-    "bbox_crs_description": Text(
-        "CRS of bbox, required with it (the CLI defaults to EPSG:2180).",
-        "Układ współrzędnych --bbox (domyślnie EPSG:2180)",
+    "crs_description": Text(
+        "CRS of bbox, required with it.",
+        "Układ współrzędnych --bbox (wymagany z nim)",
     ),
     "output_dir_description": Text(
         "Directory for plain files named as in the store (no sidecar, no versions). A "
-        "repeated name, a store or an existing file (without `update` force) is a "
-        "`conflict` and nothing is written. Store only: `update` upgrade and `plan`.",
+        "repeated name, a store or an existing file (without `force`) is a "
+        "`conflict` and nothing is written. Store only: `upgrade` and `plan`.",
         "Katalog na zwykłe pliki (nazwy jak w magazynie, bez sidecara i wersji, "
         "tworzony; istniejący plik to konflikt, --force go zastępuje; magazyn jest "
         "odrzucony). Wyklucza się z --root, --upgrade i --plan",
@@ -88,11 +79,11 @@ MESSAGES = {
     "workers_description": Text("Parallel transfers.", "Liczba równoległych pobrań"),
     "lang_description": Text(
         "Language of the text for people: pl or en (default: KARTOGRAF_LANG, then "
-        "nogat.toml, then pl). The --json document, the error line and every notice "
-        "of the library stay English.",
+        "nogat.toml, then pl). The --json document and the JSON document of an error "
+        "are always English.",
         "Język tekstu dla człowieka: pl albo en (domyślnie KARTOGRAF_LANG, potem "
-        "nogat.toml, potem pl); dokument --json, linia błędu i komunikaty biblioteki "
-        "zostają po angielsku",
+        "nogat.toml, potem pl); dokument --json i dokument JSON błędu są zawsze po "
+        "angielsku",
     ),
     "section_selection": Text("Product and area", "Produkt i obszar"),
     "section_product": Text("Product parameters", "Parametry produktu"),
@@ -102,19 +93,42 @@ MESSAGES = {
         "Produkt (wymagany): {choices}",
     ),
     "quiet_description": Text(
-        "No progress bar or status lines on stdout (Info:, Warning: and Error: stay "
-        "on stderr)",
-        "Bez paska postępu i linii statusu na stdout (Info:, Warning: i Error: na "
-        "stderr zostają)",
+        "No progress and status lines, and only errors of the log (the notices of the "
+        "result stay on stderr)",
+        "Bez postępu i linii statusu, a z logu tylko błędy (uwagi do wyniku zostają "
+        "na stderr)",
     ),
+    "verbose_description": Text(
+        "The whole log on stderr, from the level debug",
+        "Cały log na stderr, od poziomu debug",
+    ),
+    "help_help": Text("show this help and exit", "pokaż tę pomoc i zakończ"),
+    "usage_prefix": Text("usage:", "użycie:"),
+    "section_options": Text("Options", "Opcje"),
+    "section_general": Text("General options", "Opcje ogólne"),
     "json_description": Text(
         "Print the result as one JSON document on stdout (the schema field names its "
-        "type), without progress bar and text; an error as kartograf-error/1",
+        "type), without progress and text; an error as kartograf-error/1",
         "Wypisz wynik jako jeden dokument JSON na stdout (pole schema nazywa jego "
-        "typ), bez paska postępu i tekstu; błąd jako kartograf-error/1",
+        "typ), bez postępu i tekstu; błąd jako kartograf-error/1",
+    ),
+    "yes_description": Text(
+        "Do it without the question; without a terminal nothing is asked, and the flag "
+        "is needed",
+        "Wykonaj bez pytania; bez terminala nie ma pytania i flaga jest wymagana",
     ),
     "upgrade_description": Text("Fetch newer content", "Pobierz nowszą treść"),
     "force_description": Text("Fetch again", "Pobierz ponownie"),
+    "upgrade_common_description": Text(
+        "Fetch newer content when the source signals it (store only).{detail:skip}",
+        "{detail}",
+    ),
+    "force_common_description": Text(
+        "Fetch every file again: the same content is unchanged, other content a new "
+        "version; with `output_dir` it replaces the files. Not with "
+        "`upgrade`.{detail:skip}",
+        "{detail}",
+    ),
     "force_plain_description": Text(
         "{force}; with --output-dir it replaces the existing files",
         "{force}; z --output-dir zastępuje istniejące pliki",
@@ -181,6 +195,11 @@ MESSAGES = {
         "The sources of the {group} group",
         "Źródła grupy {group}",
     ),
+    "whole_country_refused_description": Text(
+        "Refused (`unsupported`): no product here is offered for a whole country.",
+        "Cały kraj zamiast obszaru: żaden produkt tej komendy nie jest dla niego "
+        "dostępny (błąd unsupported); podaj obszar",
+    ),
     # ``catalog.commands._collection``: the collection groups.
     "collection_country_description": Text(
         "Country of the source; required with bbox or geometry{whole}. auto splits "
@@ -244,6 +263,10 @@ MESSAGES = {
         "--whole-country needs {countries:join( or )}",
         "--whole-country wymaga {countries:join( albo )}",
     ),
+    "rule_collection_whole_country_products": Text(
+        "--whole-country applies only to --product {products:join( or )}",
+        "--whole-country dotyczy tylko --product {products:join( albo )}",
+    ),
     # The titles of the sections of ``--help``.
     "section_result": Text("Result", "Wynik"),
     "section_sheets": Text("Sheets of the area", "Arkusze obszaru"),
@@ -269,7 +292,8 @@ MESSAGES = {
     ),
     # The placeholders of the values in ``--help`` and in the usage lines.
     "metavar_year": Text("YEAR", "ROK"),
-    "metavar_version": Text("VERSION", "WERSJA"),
+    "metavar_release": Text("RELEASE", "WYDANIE"),
+    "metavar_years": Text("YEARS", "LATA"),
     "metavar_scale": Text("SCALE", "SKALA"),
     "metavar_file": Text("FILE", "PLIK"),
     "metavar_name": Text("NAME", "NAZWA"),
@@ -308,18 +332,22 @@ MESSAGES = {
         "arkuszy, commands opisuje komendy, cache - lokalny cache metadanych.",
     ),
     "parser_epilog": Text(
+        "Servers (kartograf server --help, kartograf mcp --help):\n"
+        "  kartograf server      Plans and scripts over HTTP\n"
+        "  kartograf mcp         MCP server for AI agents (stdio)\n\n"
         "Examples:\n"
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"
         "  kartograf boundaries download --product admin --teryt 12 --root ./data\n"
-        "  kartograf elevation list-sources\n"
-        "Command options: kartograf <group> <command> --help",
+        "  kartograf elevation list-sources",
+        "Serwery (kartograf server --help, kartograf mcp --help):\n"
+        "  kartograf server      Plany i skrypty przez HTTP\n"
+        "  kartograf mcp         Serwer MCP dla agentów AI (stdio)\n\n"
         "Przykłady:\n"
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"
         "  kartograf boundaries download --product admin --teryt 12 --root ./data\n"
-        "  kartograf elevation list-sources\n"
-        "Opcje komendy: kartograf <grupa> <komenda> --help",
+        "  kartograf elevation list-sources",
     ),
     "version_help": Text(
         "show the version of the program and exit",
@@ -372,13 +400,16 @@ MESSAGES = {
         "od 0.8.0 statystyki HSG wypisuje --summary",
     ),
     "hint_hydro_sheet": Text(
-        "a CZ area: --bbox (for example with --bbox-crs EPSG:5514) or --geometry",
-        "obszar CZ: --bbox (np. z --bbox-crs EPSG:5514) albo --geometry",
+        "a CZ area: --bbox (for example with --crs EPSG:5514) or --geometry",
+        "obszar CZ: --bbox (np. z --crs EPSG:5514) albo --geometry",
     ),
-    "hint_json": Text(
-        "give it after the command, for example kartograf elevation list-sources "
-        "--json",
-        "podaj ją za komendą, np. kartograf elevation list-sources --json",
+    "hint_version": Text(
+        "--version takes no value: it prints the version of kartograf",
+        "--version nie ma wartości: wypisuje wersję kartografa",
+    ),
+    "hint_release": Text(
+        "a release of the data is --release; --version prints the version of kartograf",
+        "wydanie danych wybiera --release; --version wypisuje wersję kartografa",
     ),
     "hint_owners": Text("these have it: {owners}", "mają ją: {owners}"),
     "unknown_argument": Text(
@@ -393,6 +424,22 @@ MESSAGES = {
         "unknown option {flag} ({hint}). Options: {prog} --help",
         "nieznana opcja {flag} ({hint}). Opcje: {prog} --help",
     ),
+    "unknown_command_line": Text(
+        "unknown command '{command}'; the commands here: {commands}",
+        "nieznana komenda '{command}'; komendy w tym miejscu: {commands}",
+    ),
+    "value_not_allowed": Text(
+        "{flag}: {value!r} is not allowed; allowed: {allowed}",
+        "{flag}: wartość {value!r} jest niedozwolona; dozwolone: {allowed}",
+    ),
+    "value_not_integer": Text(
+        "{flag}: {value!r} is not a whole number",
+        "{flag}: {value!r} to nie jest liczba całkowita",
+    ),
+    "value_missing": Text("{flag} needs a value", "{flag} wymaga wartości"),
+    "flags_exclusive": Text(
+        "{flag} and {other} exclude each other", "{flag} i {other} wykluczają się"
+    ),
     "repeated_option": Text(
         "{flag} is given more than once, but it takes one value",
         "{flag} podano więcej niż raz, a przyjmuje jedną wartość",
@@ -400,6 +447,10 @@ MESSAGES = {
     "repeated_option_hint": Text(
         "Give {flag} once, and run the command once for each value",
         "Podaj {flag} raz i uruchom komendę raz dla każdej wartości",
+    ),
+    "bbox_needs_crs": Text(
+        "{area} needs {flag}: the coordinate system of its numbers",
+        "{area} wymaga {flag}: układu współrzędnych jego liczb",
     ),
     "crs_needs_bbox": Text(
         "{flag} needs {area} (the CRS of the rectangle is given together with it)",

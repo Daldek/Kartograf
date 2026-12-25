@@ -674,7 +674,7 @@ def test_a_second_plain_contour_run_names_every_zip_before_the_first_byte(
     ]
     assert len(openzu.zip_gets()) == fetched  # nothing was transferred again
 
-    forced = download_data(update="force", **request)
+    forced = download_data(force=True, **request)
 
     # the same line on the same day: ATTRIBUTION.txt is left and not reported
     assert [unit.file.status for unit in forced.files] == ["replaced", "replaced"]

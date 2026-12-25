@@ -54,6 +54,7 @@ from kartograf.exceptions import (
     ValidationError,
 )
 from kartograf.messages import message
+from kartograf.renames import renamed_options
 from kartograf.sources.descriptor import SourceDescriptor
 from kartograf.sources.registry import get_source, resolve_vertical_crs
 from kartograf.store import Sidecar
@@ -244,7 +245,7 @@ def _cutout_options(
         "product": descriptor.product,
         "country": country,
         "bbox": bbox,
-        "bbox_crs": crs,
+        "crs": crs,
         "cutout": True,
         "horizontal_crs": crs,
     }
@@ -291,14 +292,14 @@ def _laz_options(
     options.update(
         country="pl",
         bbox=bbox,
-        bbox_crs=crs,
+        crs=crs,
         **_variant_options(sidecar, descriptor, "laz"),
         year=_needed(sidecar, "laz", year, field),
         all_campaigns=True,
     )
     density = request.get("min_density")
     if density is not None:
-        options["min_density"] = density
+        options["min_points_per_m2"] = density
     return options
 
 
@@ -315,7 +316,8 @@ def _unit_options(
         options["product"] = descriptor.product
     if "country" in names:
         options["country"] = _country(sidecar, "unit")
-    for key, value in request.items():
+    # a sidecar keeps the names of the options of its time
+    for key, value in renamed_options(declaration, request)[0].items():
         if value is None:
             continue
         if key not in names:

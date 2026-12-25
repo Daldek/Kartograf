@@ -51,12 +51,11 @@ _DOCUMENT_FUNCTIONS = {
     "clear_cache": [],
     "describe_store": ["root"],
     "list_store_entries": ["root"],
-    "read_store_sidecar": ["path"],
+    "read_store_sidecar": ["data_file"],
     "describe_sheet": ["sheet"],
     "find_sheets": [],
     "list_commands": [],
     "command_schema": ["command"],
-    "serve_gui": [],
 }
 
 
