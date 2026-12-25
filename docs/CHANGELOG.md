@@ -208,6 +208,15 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
+  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
+  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
+  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
+- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
+  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
+  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
+  from SoilGrids changes.
 - The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
   CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a

@@ -169,7 +169,7 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             day="none",
             gaps=(
                 "0 in all three, the nodata tag of a file or NaN in one of them: "
-                "group 0"
+                "group 0; a negative value in another cell is refused"
             ),
             sums="the integers in g/kg as they are; a share is taken of the sum of the "
             "three, so no unit is converted and nothing is rounded",
