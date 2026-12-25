@@ -1390,7 +1390,7 @@ Dostępność buildings w PL, obszar 100,00 km2 (paczki GUGiK wg jednostek)
 - The area is one of `--teryt` (4 digits; 2 for `bdoo`), `--sheet`, `--bbox` and `--geometry` (its extent, as the download takes it).
 - A report asks about at most 100 packages (units × releases × formats). Over it the error gives the numbers; `--year`,
   `--years` or a smaller area narrow the request.
-- The current edition of BDOT10k has no year (`bieżące`); `--year` and `--years` leave it out.
+- The current edition of BDOT10k has no year (`bieżące`): `--years 2023-` has it, `--year 2023` and `--years -2023` leave it out.
 - In the document the TERYT codes are in `sheets_full` and `sheets_missing`, `vertical_crs` is `null` for a map, and `lod` is the level of
   detail of a model. A failure of the server is an error, never a missing package.
 

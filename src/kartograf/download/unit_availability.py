@@ -194,8 +194,9 @@ def check_unit_availability(
     (``product`` ``bdot10k``, ``bdoo``) and ``models3d availability`` (``buildings``,
     ``trees``): one area - ``teryt`` (4 digits of a county; 2 of a voivodeship for
     ``bdoo``), a PL ``sheet``, ``bbox`` or ``geometry`` (its envelope, as the download
-    takes it) with ``layer`` - and the releases of ``year`` or ``years``. A bound of
-    the years leaves out the current edition of BDOT10k, which has no year. ``cache``
+    takes it) with ``layer`` - and the releases of ``year`` or ``years``. The current
+    edition of BDOT10k has no year: ``2023-`` holds it, one year or a last year
+    leaves it out. ``cache``
     and ``force`` as in ``check_availability``.
 
     A combination per release and format: ``sheets_full`` = the units with a package,
@@ -337,7 +338,12 @@ def _validated_choice(
     unit, releases = _releases(product)
     if lo is None and hi is None:
         return unit, releases, lo, hi
-    chosen = [release for release in releases if in_year_range(release.year, lo, hi)]
+    chosen = [
+        release
+        for release in releases
+        # the current edition is newer than every year: "from 2024" holds it
+        if (hi is None if release.year is None else in_year_range(release.year, lo, hi))
+    ]
     if not chosen:
         published = tuple(
             map(str, sorted({r.year for r in releases if r.year is not None}))

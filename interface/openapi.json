@@ -5719,12 +5719,12 @@
             }
           },
           {
-            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
             "in": "query",
             "name": "year",
             "required": false,
             "schema": {
-              "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+              "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
               "type": "integer"
             }
           },
@@ -7257,12 +7257,12 @@
             }
           },
           {
-            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
             "in": "query",
             "name": "year",
             "required": false,
             "schema": {
-              "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+              "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
               "type": "integer"
             }
           },

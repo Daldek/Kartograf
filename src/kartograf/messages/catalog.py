@@ -334,10 +334,10 @@ MESSAGES = {
         "obwiednię",
     ),
     "unit_availability_year_description": Text(
-        "Only the release of this year; the current edition of BDOT10k has no year. "
-        "Excludes `years`.",
-        "Tylko wydanie z tego roku; bieżące wydanie BDOT10k nie ma roku. Wyklucza "
-        "--years",
+        "Only the release of this year; the current edition of BDOT10k has no year "
+        "(`years` as `2023-` has it too). Excludes `years`.",
+        "Tylko wydanie z tego roku; bieżące wydanie BDOT10k nie ma roku (--years "
+        "2023- też je obejmuje). Wyklucza --years",
     ),
     "section_year_availability": Text(
         "Data year (PL only - CUZK does not publish survey years: an error with "

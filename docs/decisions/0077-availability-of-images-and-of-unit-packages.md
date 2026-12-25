@@ -36,7 +36,8 @@ Read on 2026-12-25:
 5. **Units.** One `HEAD` per unit, release and format, at most 100 in a report; more are refused before the first one, with
    the numbers and what to narrow. `sheets_full` are the TERYT codes with a package, `sheets_missing` those without. Any other
    answer than 200 or 404 is an error, never "no package". The areas come from the outlines of PRG, simplified to 10 m.
-6. **The current BDOT10k** has no year: `year` is `null`, and a bound of the years leaves it out.
+6. **The current BDOT10k** has no year: `year` is `null`. It is newer than every year, so years without an end (`2023-`) hold
+   it; one year or a last year leaves it out.
 7. **CORINE** has fixed years for the whole country, so there is nothing to ask.
 
 **Consequences:**
