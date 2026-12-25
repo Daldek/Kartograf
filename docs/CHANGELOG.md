@@ -63,6 +63,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
   [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
   `deprecated` ([USAGE 8.5](USAGE.md#85-command-layer)). An option has one name in the CLI, the library, MCP and REST.
+  `interface/cli.json` lists every old name with `replaced_by` and `removed_in`.
 
   | Old | New | Where |
   |---|---|---|
