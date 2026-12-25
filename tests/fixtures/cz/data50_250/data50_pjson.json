@@ -788,8 +788,20 @@
    "supportsDynamicLegends": true
   },
   {
-   "id": 65,
-   "name": "Zahrada, sad, park, vinice, chmelnice",
+   "id": 70,
+   "name": "Zahrada, park, okraná zahrada, udržovaná zeleň",
+   "parentLayerId": -1,
+   "defaultVisibility": true,
+   "subLayerIds": null,
+   "minScale": 200000,
+   "maxScale": 100,
+   "type": "Feature Layer",
+   "geometryType": "esriGeometryPolygon",
+   "supportsDynamicLegends": true
+  },
+  {
+   "id": 69,
+   "name": "Vinice, chmelnice, ovocný sad, ostatní",
    "parentLayerId": -1,
    "defaultVisibility": true,
    "subLayerIds": null,
