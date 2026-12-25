@@ -38,7 +38,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   resolution has a decimal comma.
 - **The plan of `--check` names the size of the files it would download from GUGiK** (`fetch.size_bytes`): sheets, LAZ tiles
   and unit packages, by one `HEAD` each. A plan of more than 100 such files stays without sizes, and so does a file whose
-  server does not answer.
+  server does not answer. However slow the server is, sizes hold a plan for half a minute at most.
 - **The sidecar of a LAZ tile names its survey work** (`extra.source.survey_work_id`, `nr_zglosz` of the index), as the
   sidecar of a sheet and the availability report do; `LazTile` has `survey_work_id`. A tile stored before keeps its sidecar.
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the

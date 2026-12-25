@@ -443,6 +443,23 @@ class TestRunLazDownload:
         assert removed.files == () and removed.stale == plan.items
         assert provider.calls == []
 
+    def test_a_run_of_a_plan_asks_for_no_size(self, tmp_path, monkeypatch):
+        tile = _tile("N-33-131-B-a-1-1-4")
+        provider = FakeProvider()
+        plan = _check_selection(_selection(tile), provider=provider, root=tmp_path)
+        monkeypatch.setattr("kartograf.download.plan_sizes._length", pytest.fail)
+
+        outcome = _run_laz_download(
+            _selection(tile),
+            provider=provider,
+            bbox=BBOX,
+            root=tmp_path,
+            update="upgrade",
+            plan=plan,
+        )
+
+        assert [file.status for file in outcome.files] == ["new"]
+
     def test_laz_upgrade_plan_skips_removed_items(self, tmp_path):
         first, removed = (_tile(f"N-33-131-B-a-1-1-{i}") for i in (1, 2))
         provider = FakeProvider()
