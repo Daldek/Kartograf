@@ -31,6 +31,7 @@ from kartograf.core.sheet_parser import SheetParser
 from kartograf.exceptions import (
     DownloadError,
     NoCoverageError,
+    ResolutionMismatchError,
     ValidationError,
 )
 from kartograf.messages import message, reason
@@ -142,6 +143,12 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
     # regions of Poland on 2026-10-10 and identical to the OpenData sheets.
     WCS_GRID: GridSpec | None = GridSpec(step=1.0, origin_x=0.5, origin_y=0.5)
     WCS_NATIVE_STEP: float | None = 1.0
+
+    # The cell of GUGiK's coarser NMT: where the newest edition of a place is that one,
+    # the service repeats each of its values on 5 x 5 cells of the 1 m grid asked for
+    # (2026-12-25). From this share of a chunk on, the chunk is refused.
+    WCS_COARSER_CELLS = 5
+    WCS_COARSER_SHARE = 0.01
 
     # Default settings
     DEFAULT_TIMEOUT = 30
@@ -683,6 +690,43 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
     def _wcs_height_format(self) -> str:
         """``HEIGHT_GTIFF`` or ``HEIGHT_AAIGRID`` for the provider's vertical CRS."""
         return self.WCS_HEIGHT_FORMAT[self._vertical_crs]
+
+    def _verify_wcs_grid(
+        self, path: Path, step: float, area: BBox, url: str, name: str
+    ) -> None:
+        """Refuse heights of a coarser grid than the one asked for (ADR-060).
+
+        The service has one coverage and no edition to choose: it gives the newest one,
+        and where that is the 5 m grid the file would only look like 1 m.
+        """
+        from kartograf.transport.mosaic import coarse_share
+
+        share = coarse_share(path, cells=self.WCS_COARSER_CELLS)
+        if share < self.WCS_COARSER_SHARE:
+            return
+        found = self.WCS_COARSER_CELLS * step
+        corners = (area.min_x, area.min_y, area.max_x, area.max_y)
+        raise ResolutionMismatchError(
+            message(
+                "transport.wcs_coarser_grid",
+                name=name,
+                share=share * 100,
+                found_m=found,
+                step_m=step,
+            ),
+            sheet=None,
+            campaign=None,
+            url=url,
+            declared_m=step,
+            found_m=found,
+            hint=message(
+                "transport.wcs_coarser_grid_hint",
+                product=self.PRODUCT,
+                bbox=",".join(f"{value:.0f}" for value in corners),
+                vertical_crs=self._vertical_crs,
+                step_m=step,
+            ),
+        )
 
     def is_wcs_available(self) -> bool:
         """

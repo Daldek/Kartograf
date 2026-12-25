@@ -1298,7 +1298,10 @@ the choice of the newest sheet according to [ADR-028](DECISIONS.md#adr-028-choos
 `PlCutoutResult.masked_pixels` is counted
 on the EPSG:2180 download grid, before any warp. `extra.zero_pixels`
 is written only when the number of zero pixels on land is > 0 (zeros remain
-data); `extra.all_nodata` and `PlCutoutResult.all_nodata` are true when
+data), `extra.gap_pixels` when gaps of 0.0 between ground over 10 m became nodata
+(`transport.mosaic.void_gaps`). `extra.grid` = `{"cell_m": 1.0, "coarser_percent": 0.0}` is
+the grid as measured in the heights (`coarse_share`): the share of the source that
+repeats a 5 m grid, below 1 since a cutout with more is refused (erratum 4 of [ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)); `extra.all_nodata` and `PlCutoutResult.all_nodata` are true when
 the whole result is nodata. `extra.parent_request` is created only when
 `parent_request=` is passed (in the CLI: the original task, section 3.4).
 
@@ -2765,7 +2768,7 @@ size_bytes, version_path, newer, unverified, same_as)`; `LazDownloadResult.files
 `CzLazResult.files`, `CzSheetResult`/`CzCutoutResult`/`PlCutoutResult.file`
 (`None` only with `plan=`, when the plan does not perform the file and there is no local
 version) and `stale`. The fields of a local version result (`all_nodata`, `masked_pixels`,
-`zero_pixels`) come from the version sidecar, without reading the raster.
+`zero_pixels`, `gap_pixels`) come from the version sidecar, without reading the raster.
 
 The CLI prints one line per file: `<sheet_code>: nowa wersja <label>_<sha8>`,
 `nowa etykieta <label> (plik identyczny z <label>)` (the newest
@@ -3007,7 +3010,7 @@ Preparation (validation without network) and execution are internal steps
    the masked result goes atomically through `os.replace` to the file;
    for EPSG:5514/3045 `warp_to_grid` with the pinned operation, nodata
    and target grid performs a local reprojection. `PlCutoutResult`
-   gives `masked_pixels`, `zero_pixels` counted before the warp and
+   gives `masked_pixels`, `zero_pixels` and `gap_pixels` counted before the warp and
    `all_nodata`. `all_nodata` with a `Warning:` (code 0) remains only for WCS
    without data on land.
 4. The result is in `nmt/pl_1992_1m_<vcrs>/bbox/` or

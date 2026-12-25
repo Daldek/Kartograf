@@ -445,6 +445,24 @@ MESSAGES = {
         "indeks {endpoint}: odczyt WFS wymaga kind='wfs' i url_field (podano "
         "{kind!r}, {url_field!r})",
     ),
+    "wcs_coarser_grid": Text(
+        "{name}: GUGiK's WCS gives its newest edition, and here that one has cells of "
+        "{found_m:g} m, not {step_m:g} m ({share:.0f} % of this part repeats them); "
+        "nothing was written",
+        "{name}: WCS GUGiK daje najnowsze wydanie, a tutaj ma ono oczka "
+        "{found_m:g} m, a nie {step_m:g} m ({share:.0f} % tej części je powtarza); "
+        "nic nie zapisano",
+    ),
+    "wcs_coarser_grid_hint": Text(
+        "Take the newest {step_m:g} m edition in sheets: kartograf elevation download "
+        "--product {product} --country pl --bbox {bbox} --bbox-crs EPSG:2180 "
+        "--sheet-system 1992 --resolution {step_m:g}m --vertical-crs {vertical_crs}; "
+        "kartograf elevation availability lists the editions of the area",
+        "Pobierz najnowsze wydanie {step_m:g} m w arkuszach: kartograf elevation "
+        "download --product {product} --country pl --bbox {bbox} --bbox-crs EPSG:2180 "
+        "--sheet-system 1992 --resolution {step_m:g}m --vertical-crs {vertical_crs}; "
+        "wydania obszaru wypisuje kartograf elevation availability",
+    ),
     # ``transport.mosaic``.
     "off_grid_sources": Text(
         "{off_grid_count} of {total} {total:plural(source|sources)} lie on a different "
