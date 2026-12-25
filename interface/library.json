@@ -234,7 +234,7 @@
     },
     {
       "name": "LazTile",
-      "signature": "class (sheet: str, url: str, year: int | None, density: int | None, crs: str | None, min_x: float, min_y: float, max_x: float, max_y: float, footprint: tuple[tuple[float, float], ...] | None = None, date: str | None = None, full_sheet: bool | None = None)"
+      "signature": "class (sheet: str, url: str, year: int | None, density: int | None, crs: str | None, min_x: float, min_y: float, max_x: float, max_y: float, footprint: tuple[tuple[float, float], ...] | None = None, date: str | None = None, full_sheet: bool | None = None, survey_work_id: str | None = None)"
     },
     {
       "name": "LazTileFailure",
@@ -378,7 +378,7 @@
     },
     {
       "name": "StoreOverview",
-      "signature": "class (root: pathlib.Path, segments: tuple[kartograf.store.SegmentInfo, ...], replica: bool)"
+      "signature": "class (root: pathlib.Path, segments: tuple[kartograf.store.SegmentInfo, ...], replica: bool, notices: tuple[kartograf.notices.Notice, ...] = ())"
     },
     {
       "name": "StoreRoot",

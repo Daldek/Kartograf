@@ -745,7 +745,13 @@ CONTRACT: dict[str, list[str]] = {
         "credentials",
         "store",
     ],
-    "kartograf-store-overview/1": ["schema", "root", "segments", "replica"],
+    "kartograf-store-overview/1": [
+        "schema",
+        "root",
+        "segments",
+        "replica",
+        "notices",
+    ],
     "kartograf-store-init/1": [
         "schema",
         "root",
@@ -883,6 +889,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "footprint",
             "date",
             "full_sheet",
+            "survey_work_id",
         ],
     ),
     "SupersededLazTile": (_superseded, ["tile", "covered_by"]),

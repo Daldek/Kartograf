@@ -67,6 +67,8 @@ CZ_SERVICE_ONLY = "cz_service_only"
 # waters, an area beyond the state border) - every combination is "complete"
 # for lack of land to cover.
 NO_LAND = "no_land"
+# The directory a store reader was given has no marker and no known segment.
+NOT_A_STORE = "not_a_store"
 
 # A file above this size is announced (``DOWNLOAD_SIZE``) before its transfer
 # (K9): collection units and the image sheets of ``download_data``.

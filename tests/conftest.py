@@ -140,6 +140,14 @@ def user_environment(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def plan_file_sizes(monkeypatch):
+    """Answer the size of a plan's file by its URL; none is known unless a test says."""
+    sizes: dict[str, int] = {}
+    monkeypatch.setattr("kartograf.download.plan_sizes._length", sizes.get)
+    return sizes
+
+
+@pytest.fixture(autouse=True)
 def _offline_package_sizes(monkeypatch):
     """No network for the volume check of a BDOT10k area.
 

@@ -45,7 +45,7 @@ from kartograf.providers.pl.gugik_laz import (
     LazTileSelection,
     SupersededLazTile,
 )
-from kartograf.store import iter_store
+from kartograf.store import iter_store, read_sidecar
 from kartograf.store_geometry import file_footprint
 from tests.support.command_lines import last_of_each
 from tests.support.interrupt_fakes import FirstThenTransfer
@@ -225,6 +225,19 @@ class TestRunLazDownload:
         assert meta["extra"]["nominal_density"] == tile.density
         assert not {"godlo_kafla", "rok", "gestosc"} & set(meta["extra"])
         assert "parent_request" not in meta["extra"]  # not given
+        assert "source" not in meta["extra"]  # the index named no survey work
+
+    def test_the_sidecar_names_the_survey_work_as_the_report_does(self, tmp_path):
+        """Archiwista finds the stored tiles of a campaign of the report by it."""
+        tile = replace(
+            _tile("N-33-131-B-a-1-1-4", "PL-1992"), survey_work_id="GK.6640.1.2024"
+        )
+        result = _run_laz_download(
+            _selection(tile), provider=FakeProvider(), bbox=BBOX, root=tmp_path
+        )
+
+        (file,) = result.files
+        assert read_sidecar(file.version_path).survey_work_id == "GK.6640.1.2024"
 
     def test_parent_request_written_to_every_tile_sidecar(self, tmp_path):
         """N15: ADR-023 (f).1 — LAZ tiles from an area carry the grouping key."""

@@ -152,6 +152,7 @@ from kartograf.download.plan import (
     select_planned,
     store_id,
 )
+from kartograf.download.plan_sizes import with_sizes
 from kartograf.download.releases import (
     choose_release,
     plan_release,
@@ -4872,7 +4873,7 @@ def plan_request(
     for failure in unlisted:
         sink.emit("warning", CHECK_FAILED, f"{failure.unit}: {failure.error}")
     _auto_partial_success(request, unlisted, sink, check=True)
-    return new_plan(request.root, items)
+    return new_plan(request.root, with_sizes(items))
 
 
 def check_collection(

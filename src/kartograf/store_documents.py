@@ -33,8 +33,9 @@ from pathlib import Path
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
 from kartograf.exceptions import ValidationError, missing_file
-from kartograf.marker import is_replica
+from kartograf.marker import MARKER, is_replica
 from kartograf.messages import message
+from kartograf.notices import NOT_A_STORE, Notice
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
     SegmentInfo,
@@ -64,6 +65,8 @@ class StoreOverview(Document):
     replica : bool
         ``True`` for a read-only copy of a store (``kartograf-replica.json`` in its
         root): nothing writes to it.
+    notices : tuple of Notice
+        ``not_a_store``: the directory has files of something else.
     """
 
     SCHEMA = "kartograf-store-overview/1"
@@ -71,6 +74,7 @@ class StoreOverview(Document):
     root: Path
     segments: tuple[SegmentInfo, ...]
     replica: bool
+    notices: tuple[Notice, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -142,7 +146,9 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
     Returns
     -------
     StoreOverview
-        One ``SegmentInfo`` per segment; an empty store has no segments.
+        One ``SegmentInfo`` per segment; an empty store has no segments. A directory
+        without a marker none of whose segments Kartograf knows is answered with the
+        notice ``not_a_store``: its ``<a>/<b>`` directories are no data of a store.
 
     Raises
     ------
@@ -151,7 +157,17 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
     """
     store = resolve_root(root)
     segments = tuple(describe_segment(name) for name in list_segments(store))
-    return StoreOverview(store, segments, is_replica(store))
+    replica = is_replica(store)
+    notices: tuple[Notice, ...] = ()
+    if (
+        segments
+        and not replica
+        and not any(info.known for info in segments)
+        and not (store / MARKER).is_file()
+    ):
+        text = message("store.not_a_store", root=store, marker=MARKER)
+        notices = (Notice("warning", NOT_A_STORE, text),)
+    return StoreOverview(store, segments, replica, notices)
 
 
 def list_store_entries(

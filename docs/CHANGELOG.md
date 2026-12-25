@@ -22,6 +22,11 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   --json`), beside the English `name`, which stays. The Polish names of the Czech, Estonian, Finnish,
   Latvian, Lithuanian and Slovak data sets say in Polish what they hold and of which country, and a
   resolution has a decimal comma.
+- **The plan of `--check` names the size of the files it would download from GUGiK** (`fetch.size_bytes`): sheets, LAZ tiles
+  and unit packages, by one `HEAD` each. A plan of more than 100 such files stays without sizes, and so does a file whose
+  server does not answer.
+- **The sidecar of a LAZ tile names its survey work** (`extra.source.survey_work_id`, `nr_zglosz` of the index), as the
+  sidecar of a sheet and the availability report do; `LazTile` has `survey_work_id`. A tile stored before keeps its sidecar.
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
   codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
   checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
@@ -152,6 +157,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
+  word.
 - **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
   gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
   `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the

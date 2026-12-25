@@ -183,7 +183,8 @@
         "max_y",
         "footprint",
         "date",
-        "full_sheet"
+        "full_sheet",
+        "survey_work_id"
       ],
       "properties": {
         "sheet": {
@@ -275,6 +276,13 @@
             "null"
           ],
           "description": "czy_ark_wypelniony (TAK/NIE). A tile with False does not \"cover\" the area during tile selection: its footprint is the sheet frame, and the data fills it only partially."
+        },
+        "survey_work_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Number of the survey work the tile comes from (nr_zglosz), the campaign of the availability report."
         }
       }
     },
