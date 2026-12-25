@@ -91,7 +91,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
   and a log record written with `exc_info=False` is no longer lost. No document changes.
 - The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
-  called itself 0.15.2, a release it is not. Its `script generate`
+  called itself 0.15.3, a release it is not. Its `script generate`
   pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
   not known, such as a checkout, still refuses (`development_version`).
 
