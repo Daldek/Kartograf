@@ -8764,6 +8764,7 @@
       },
       "errors": [
         "validation_error",
+        "not_found",
         "io_error",
         "forbidden"
       ],
@@ -8871,6 +8872,7 @@
       },
       "errors": [
         "validation_error",
+        "not_found",
         "io_error",
         "forbidden"
       ],
