@@ -16,7 +16,7 @@ import json
 from kartograf.cli._args import store_dir
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
-from kartograf.cli.download_cmd import plan_line
+from kartograf.cli.download_cmd import notice_printer, plan_line
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import ValidationError
 from kartograf.marker import check_store, init_store
@@ -132,6 +132,10 @@ def cmd_store_overview(args: argparse.Namespace) -> int:
     overview = describe_store(store_dir(args))
     if wants_json(args):
         return emit_result(command_id(args), overview)
+    show = notice_printer(args)
+    if show is not None:
+        for notice in overview.notices:
+            show(notice)
     print(format_overview(overview))
     return 0
 

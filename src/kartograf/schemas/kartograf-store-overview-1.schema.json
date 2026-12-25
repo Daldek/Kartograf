@@ -8,7 +8,8 @@
     "schema",
     "root",
     "segments",
-    "replica"
+    "replica",
+    "notices"
   ],
   "properties": {
     "schema": {
@@ -28,9 +29,46 @@
     "replica": {
       "type": "boolean",
       "description": "True for a read-only copy of a store: nothing writes to it."
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "description": "not_a_store: the directory has files of something else."
     }
   },
   "$defs": {
+    "Notice": {
+      "type": "object",
+      "description": "A message about data, identified independently of its wording.",
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The message in the other languages, by their codes."
+        }
+      }
+    },
     "SegmentInfo": {
       "type": "object",
       "description": "Registered source and human-readable variant of a store segment.",
