@@ -18,6 +18,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
   as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
   ordered by moments, not by their texts. Kartograf writes the names it wrote.
+- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
+  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
+  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
+  amounts in g/kg. No result changes.
 - **BDOT10k of the whole of Poland in one command:
   `kartograf landcover download --product bdot10k --whole-country`
   ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),

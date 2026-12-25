@@ -37,7 +37,7 @@ from kartograf.transform.crs import (
 )
 from kartograf.transform.raster import warp_to_grid
 from scripts.formula_specs import DELEGATED, TIER_B
-from scripts.generate_formulas import DOCUMENT, document
+from scripts.generate_formulas import stale
 from scripts.nogat_formulas import convert
 from tests.conftest import RecordedIndex
 
@@ -257,8 +257,8 @@ def test_every_declaration_has_a_case_and_its_four_parts():
         assert _PARTS.fullmatch(spec.convention), spec.name
 
 
-def test_the_document_of_the_formulas_is_fresh():
-    assert DOCUMENT.read_text(encoding="utf-8") == document()
+def test_the_document_and_the_cards_of_the_formulas_are_fresh():
+    assert stale() == []
 
 
 def test_the_copied_card_schema_is_a_schema():

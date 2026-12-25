@@ -1,0 +1,28 @@
+{
+ "source": {
+  "project": "Hydrolog",
+  "repository": "https://github.com/Daldek/Hydrolog",
+  "module": "hydrolog.soil.texture"
+ },
+ "formula_versions": {
+  "usda_texture": 1,
+  "texture_hsg": 2
+ },
+ "files": {
+  "usda_texture_classes.csv": {
+   "path": "src/hydrolog/_data/tables/usda_texture_classes.csv",
+   "commit": "38f59ebda1501266d3b550af68172e90fa2753a4",
+   "sha256": "b957a339f36ec7c0ee82ec1f25e286e401f26afeffa85dcccca24f9a4e61c381"
+  },
+  "texture-cases.json": {
+   "path": "tests/fixtures/formulas/texture-cases.json",
+   "commit": "38f59ebda1501266d3b550af68172e90fa2753a4",
+   "sha256": "14bcc37b9e1323b9c74e26c98bb2f2f95240962b58d0072a72c285f83c193ba4"
+  },
+  "hsg-cases.json": {
+   "path": "tests/fixtures/formulas/hsg-cases.json",
+   "commit": "31ee001b5535ee6e35ac9938fe0a038d673718ce",
+   "sha256": "42f0b1106745fca53478be081b0208518f042ef8b70a11cfff2074c8433fb5db"
+  }
+ }
+}

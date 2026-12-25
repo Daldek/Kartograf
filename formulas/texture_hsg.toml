@@ -1,0 +1,85 @@
+schema = "nogat-formula-card/1"
+name = "texture_hsg"
+title = "Hydrologic soil group of a USDA texture class"
+function = "kartograf.hydrology.hsg.texture_to_hsg"
+family = "classification"
+formula_version = 2
+status = "referenced"
+equation = "HSG = G(texture class), G the table texture_hsg.csv: the group that NEH 630 ch. 7, table 7-1, gives the saturated hydraulic conductivity of the class in a soil deeper than 100 cm to rock and water, silt as silt loam"
+latex = "\\mathrm{HSG} = G(\\mathrm{class})"
+validation = "none stated: NEH 630 ch. 7 gives limits of conductivity and typical textures, not a fit; TR-55 derives its texture groups from Brakensiek and Rawls (1983) for disturbed profiles"
+conventions = ["the limits of NEH 630 ch. 7, table 7-1, for a soil deeper than 100 cm to a water impermeable layer and to a water table: A above 10, B above 4.0 to 10, C above 0.40 to 4.0, D to 0.40 um/s, applied to the Ksat of the class (Rawls et al. 1982)", "silt, which has no Ksat in Rawls et al. (1982) and no group in TR-55, takes the group of silt loam", "TR-55 appendix A, for disturbed profiles, has the same group for six classes; it differs for sandy loam (A, here B), loam and silt loam (B, here C), a stricter group here, and for clay loam and silty clay loam (D, here C), a milder one", "loamy sand is A, as in TR-55: NEH 630 ch. 7 p. 7-2 names it as typical of group B, but by its table 7-1 the Ksat of loamy sand is A in a soil deeper than 100 cm to rock and water, and B only with a layer or a water table above that depth", "version 1 (Kartograf up to 0.14.1) had loam and silt loam in B, as TR-55, and silt with them (ADR-025, erratum 3)", "Kartograf gives the group of the least permeable of the layers from 0 to 100 cm (spec texture_ksat), the 'least transmissive layer' of table 7-1, or, when one depth is asked for, of that layer alone, whatever lies under it"]
+assumptions = ["the group of a texture alone: no water table, impermeable layer, rock fragments, bulk density or structure (NEH 630 ch. 7, table 7-1); a well aggregated loam, silt loam or silt may be B (p. 7-2)"]
+notices = []
+reference_cases = ["tests/fixtures/hydrolog/hsg-cases.json"]
+no_traps_reason = "a lookup of a categorical key: no numeric class limit and no series"
+constraints = []
+constants = []
+traps = []
+
+[properties]
+units = "unit_specific"
+scalings = []
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.limits]]
+name = "not_milder_as_ksat_falls"
+text = "along the classes in the order of falling saturated hydraulic conductivity of Rawls et al. (1982), sand, loamy sand, sandy loam, loam, silt loam, sandy clay loam, clay loam, silty clay loam, sandy clay, silty clay, clay, the group never gets milder (NEH 630 ch. 7 assigns the groups by falling Ksat; silt has no value)"
+
+[properties.limits.source]
+citation = "Rawls, W. J., Brakensiek, D. L. and Saxton, K. E. (1982). Estimation of soil water properties. Transactions of the ASAE 25(5): 1316-1320, 1328"
+access = "author-provided"
+locator = "Table 2: saturated hydraulic conductivity of eleven texture classes (no silt)"
+
+[[sources]]
+citation = "USDA-NRCS (2009). National Engineering Handbook, Part 630 Hydrology, Chapter 7: Hydrologic Soil Groups (210-VI-NEH, January 2009)"
+access = "open"
+locator = "table 7-1, p. 7-4: the groups by the saturated hydraulic conductivity of the least transmissive layer; p. 7-2: the textures groups A to D 'typically' have, group B 'loamy sand or sandy loam', group C 'loam, silt loam, sandy clay loam, clay loam, and silty clay loam'; loam, silt loam or silt may be B 'if they are well aggregated, of low bulk density, or contain greater than 35 percent rock fragments'"
+url = "https://www.hydrocad.net/neh/630ch7.pdf"
+
+[[sources]]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "appendix A, p. A-1, 'Disturbed soil profiles': HSG by soil texture, after Brakensiek and Rawls (1983)"
+url = "https://www.hydrocad.net/pdf/TR-55%20Manual.pdf"
+
+[[sources]]
+citation = "Rawls, W. J., Brakensiek, D. L. and Saxton, K. E. (1982). Estimation of soil water properties. Transactions of the ASAE 25(5): 1316-1320, 1328"
+access = "author-provided"
+locator = "Table 2: saturated hydraulic conductivity of eleven texture classes (no silt)"
+
+[[variables]]
+name = "texture_class"
+symbol = "\\mathrm{class}"
+unit = "-"
+kind = "choice"
+description = "USDA texture class (spec usda_texture)."
+choices = ["sand", "loamy_sand", "sandy_loam", "loam", "silt_loam", "silt", "sandy_clay_loam", "clay_loam", "silty_clay_loam", "sandy_clay", "silty_clay", "clay"]
+
+[[outputs]]
+name = "hsg"
+unit = "-"
+kind = "choice"
+symbol = "\\mathrm{HSG}"
+description = "Hydrologic soil group, from A (low runoff potential) to D (high)."
+choices = ["A", "B", "C", "D"]
+
+[[oracles]]
+kind = "algorithm"
+description = "the limits of NEH 630 table 7-1 applied to the conductivity of each class (spec texture_ksat)"
+test = "tests/unit/test_soil_formulas.py::test_every_group_is_that_of_neh_630_table_7_1_for_the_ksat_of_the_class"
+conventions = []
+
+[[tables]]
+path = "src/kartograf/_data/texture_hsg.csv"
+sha256 = "bb89ea10bebba5b1368cb60d58e7bf0645c47c39e7711b41da68e1e1a13e8f7e"
+comparison = "tests/fixtures/hydrolog/texture_hsg.csv, the table of its home, Hydrolog, whose tests/oracles/ has the transcriptions; compared with the data file by tests/unit/test_texture_table.py"
+
+[tables.source]
+citation = "USDA-NRCS (2009). National Engineering Handbook, Part 630 Hydrology, Chapter 7: Hydrologic Soil Groups (210-VI-NEH, January 2009)"
+access = "open"
+locator = "table 7-1, p. 7-4: the groups by the saturated hydraulic conductivity of the least transmissive layer; p. 7-2: the textures groups A to D 'typically' have, group B 'loamy sand or sandy loam', group C 'loam, silt loam, sandy clay loam, clay loam, and silty clay loam'; loam, silt loam or silt may be B 'if they are well aggregated, of low bulk density, or contain greater than 35 percent rock fragments'"
+url = "https://www.hydrocad.net/neh/630ch7.pdf"
