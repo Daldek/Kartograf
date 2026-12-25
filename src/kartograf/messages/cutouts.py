@@ -63,6 +63,14 @@ MESSAGES = {
         "wycinek {product} {vertical_crs} "
         "({min_x:.0f},{min_y:.0f})-({max_x:.0f},{max_y:.0f})",
     ),
+    "cutout_gap_zeros": Text(
+        "{cells} {cells:plural(cell|cells)} of 0 m between ground over 10 m "
+        "{cells:plural(is|are)} nodata in the file: GUGiK's WCS leaves such gaps where "
+        "two of its editions meet",
+        "{cells} {cells:plural(komórka|komórki|komórek)} 0 m między terenem powyżej "
+        "10 m {cells:plural(ma|mają|ma)} w pliku nodata: WCS GUGiK zostawia takie "
+        "luki na styku swoich wydań",
+    ),
     "cutout_all_nodata": Text(
         "cutout is entirely nodata - GUGiK WCS returned no data for the area (on land "
         "per PRG mask)",

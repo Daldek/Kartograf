@@ -5,6 +5,55 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.4] - 2026-12-25
+
+A patch for Polish cutouts of heights. A cutout called 1 m could hold GUGiK's 5 m terrain, and cells of 0 m in the middle of
+high ground, and nothing said so.
+
+**Who should look at stored cutouts:** those who downloaded **NMT or NMPT of Poland with `--cutout`** (or `download_pl_cutout`), with any
+earlier release. Sheets, Czech cutouts, images and LAZ are not touched.
+
+- **What came out wrong:** GUGiK's cutout service gives the newest edition of a place. Where that is the 5 m one, it repeats each
+  value on 5 x 5 cells, and Kartograf wrote the file as 1 m. By GUGiK's index the newest edition was the 5 m one in 12 of 24 places
+  drawn over the country on 2026-12-25, and in all 17 that the service answered for it gave what the index says. Where two editions
+  meet, the service leaves a strip of cells at 0 m, for example between ground at 262 m; a flow or flood model sees a trench there.
+- **How to find the files:** this command reads the cutouts of a store, or of a directory given with `--output-dir`, and names those to
+  replace. It changes nothing.
+
+  ```bash
+  uvx --from "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" python - DIR <<'END'
+  import shutil, sys, tempfile
+  from pathlib import Path
+  from kartograf.transport.mosaic import coarse_share, void_gaps
+  root = Path(sys.argv[1])
+  files = sorted(root.glob("nm*/pl_1992_1m_*/bbox/*.tif")) or sorted(root.glob("*.tif"))
+  for path in files:
+      with tempfile.TemporaryDirectory() as scratch:
+          gaps = void_gaps(Path(shutil.copy(path, scratch)), -9999.0)
+      share = coarse_share(path, -9999.0)
+      if share >= 0.01 or gaps:
+          print(f"{path}: {share:.0%} repeats 5 m, {gaps} cells of 0 m in a gap")
+  print(f"{len(files)} cutouts read")
+  END
+  ```
+
+  It cannot tell a cutout in EPSG:5514 or EPSG:3045, whose cells were computed anew: download those again with `--force`.
+- **What to do:** run the same download with `--force`. It writes the file, with the gaps as nodata, or it is refused with the command that
+  downloads the newest 1 m sheets instead. The old version stays in the store; what was computed from it should be computed again.
+
+### Changed
+
+- **`elevation download --cutout` of Poland is refused where GUGiK's newest edition is the 5 m one**: a failed unit, `data_error` with the reason
+  `resolution_mismatch`, nothing written ([ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) erratum 4). The service offers no edition to choose, and a file of
+  5 m heights under the name of 1 m is what the fault was. The message has the command for the 1 m sheets; `elevation availability` shows such
+  places beforehand. `download_bbox` of NMT and NMPT does the same.
+
+### Fixed
+
+- **Cells of 0 m between ground over 10 m are nodata**, counted by the notice `cutout_gap_zeros`, in `gap_pixels` of the result and in the sidecar. A
+  height of 0 m beside lower ground stays: Żuławy has such heights.
+- The sidecar of a cutout says which grid its heights have (`extra.grid`).
+
 ## [0.15.3] - 2026-12-25
 
 A patch for two faults. Every earlier release with the Polish orthophoto did not see the newest flights before 2024 where many
@@ -6048,7 +6097,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.3...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.4...HEAD
+[0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1

@@ -38,6 +38,7 @@ SHEET_CRS_MISMATCH     warning  sheet file CRS differs from the sheet code
 INCOMPLETE_CAMPAIGN    warning  newest campaign declares an incomplete sheet
 UNVERIFIED_LOCAL       info     ``upgrade``: local version without a signal
 CUTOUT_SIZE            info     (PL cutouts) several WCS requests or >= 1 GiB
+CUTOUT_GAP_ZEROS       warning  (NMT/NMPT cutouts, PL) gaps of 0.0 made nodata
 ALL_NODATA             warning  (NMT/NMPT cutouts, CZ sheet) raster without data
 LAZ_SUPERSEDED         info     (download_laz_area) skipped LAZ tiles
 CACHE_DISABLED         warning  (open_cache) metadata cache unusable
@@ -2347,7 +2348,9 @@ def _download_pl_cutout(
             )
     except DownloadError as e:
         # a cutout entirely off PL land (PRG mask) is "no data", like a sheet
-        return run.fail("PL", "PL", _error_text(e), failure_kind(e), e)
+        mismatch = isinstance(e, ResolutionMismatchError)
+        text = failure_text(e) if mismatch else _error_text(e)
+        return run.fail("PL", "PL", text, failure_kind(e), e)
     if result.file is not None:
         run.add(_cutout_unit(result.file.path), "PL", result.file)
     return run.add_stale(result.stale)

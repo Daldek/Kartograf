@@ -429,12 +429,14 @@ class ResolutionMismatchError(DownloadError):
     Nothing is written for the flight: no version, no link, no sidecar, no plain
     file. A data state of the source, so ``data_error``, not ``source_unavailable``:
     retrying the same flight does not help, another flight (``--year``,
-    ``--max-year``) does.
+    ``--max-year``) does. A PL cutout (``--cutout``) raises it too, when the heights
+    of GUGiK's WCS repeat a coarser grid than the one asked for: ``declared_m`` is the
+    grid asked for, and the sheets of the area are the way to it.
 
     Attributes
     ----------
-    sheet : str
-        The sheet code of the file.
+    sheet : str or None
+        The sheet code of the file; ``None`` for a cutout.
     campaign : str or None
         The flight as the store names it (``<date>_<id>``); ``None`` when the record
         does not give it.
@@ -454,7 +456,7 @@ class ResolutionMismatchError(DownloadError):
         self,
         message: str,
         *,
-        sheet: str,
+        sheet: str | None,
         campaign: str | None,
         url: str,
         declared_m: float,
