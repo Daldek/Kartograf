@@ -199,6 +199,10 @@ def test_read_store_sidecar_of_a_file_that_does_not_exist_is_not_found(tmp_path)
         "option": "data_file",
         "path": str(missing),
     }
+    (tmp_path / "brak.asc.meta.json").write_text("{}")  # what a deleted version leaves
+    with pytest.raises(InvalidSidecarError, match="schema"):
+        read_store_sidecar(missing)
+    (tmp_path / "brak.asc.meta.json").unlink()
     missing.write_bytes(b"data")  # a file without its sidecar is another matter
     with pytest.raises(InvalidSidecarError):
         read_store_sidecar(missing)

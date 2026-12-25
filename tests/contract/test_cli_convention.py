@@ -23,7 +23,7 @@ from kartograf.commands import (
     run_command,
     write_command_line,
 )
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UsageError, ValidationError
 from kartograf.renames import (
     OLD_COMMANDS,
     REMOVED_IN,
@@ -164,6 +164,13 @@ def test_the_cache_is_deleted_only_when_the_person_agrees(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda prompt: "")
     assert main(["cache", "clear"]) == 0
     assert kinds == []
+
+    def end_of_input(prompt):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", end_of_input)
+    assert main(["cache", "clear"]) == 0
+    assert kinds == []
     monkeypatch.setattr("builtins.input", lambda prompt: "t")
     assert main(["cache", "clear"]) == 0
     assert main(["cache", "clear", "--yes"]) == 0
@@ -186,6 +193,36 @@ def test_a_bare_version_flag_asks_for_the_program(capsys):
             main(line.split())
         assert stop.value.code == 0
         assert re.fullmatch(r"kartograf \S+\n", capsys.readouterr().out)
+
+
+@pytest.mark.parametrize(
+    ("line", "hint"),
+    [
+        ("landcover download --product corine --version 2018", "takes no value"),
+        ("--json elevation download -V 5 --product nmt", "takes no value"),
+        ("sea download -V 2024", "--release"),
+    ],
+)
+def test_a_version_with_a_value_runs_nothing_and_says_so(line, hint, capsys):
+    """It printed the program's version and ended with 0, as if the command had run."""
+    assert main([*line.split(), "--json"]) == 2
+    out, err = capsys.readouterr()
+    error = json.loads(err.splitlines()[-1])
+
+    assert out == ""
+    assert error["details"]["reason"] == "unknown_option"
+    assert error["details"]["flag"] in ("--version", "-V")
+    assert hint in error["message"]
+
+
+@pytest.mark.parametrize("flag", ["--version", "-V", "-qV", "--help", "-qh"])
+@pytest.mark.parametrize("command", ["", "sheet", "elevation download"])
+def test_a_line_read_as_a_call_never_prints_and_never_exits(command, flag, capsys):
+    """A server and the library read the lines of others with this parser."""
+    with pytest.raises(UsageError, match="not part of a command"):
+        parse_command(f"{command} {flag}")
+
+    assert capsys.readouterr() == ("", "")
 
 
 LINES = [
@@ -258,6 +295,23 @@ def test_an_old_option_is_the_new_one(command, old, new):
     for name in old:
         assert any(f"{name} is now " in n.message for n in notices)
     assert renamed_options(declaration, new) == (new, ())
+
+
+def test_an_old_name_beside_a_new_one_that_is_not_given_keeps_its_value():
+    """``null`` (and ``false`` of a switch) is "not given", in either order."""
+    pairs = [
+        ("hydro download", {"version": "9"}, {"release": None}, {"release": "9"}),
+        ("sheet find", {"bbox_crs": "EPSG:5514"}, {"crs": None}, {"crs": "EPSG:5514"}),
+        ("sheet find", {"bbox_crs": None}, {"crs": "EPSG:5514"}, {"crs": "EPSG:5514"}),
+        ("elevation download", {"min_year": 2018}, {"years": None}, {"years": "2018-"}),
+        ("soil hsg", {"update": "force"}, {"force": False}, {"force": True}),
+        ("soil hsg", {"update": None}, {"upgrade": True}, {"upgrade": True}),
+    ]
+    for command, old, new, expected in pairs:
+        for given in ({**old, **new}, {**new, **old}):
+            options, notices = renamed_options(declared_commands()[command], given)
+            assert options == expected, given
+            assert [n.code for n in notices] == ["deprecated"]
 
 
 @pytest.mark.parametrize(

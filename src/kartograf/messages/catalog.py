@@ -397,6 +397,14 @@ MESSAGES = {
         "a CZ area: --bbox (for example with --crs EPSG:5514) or --geometry",
         "obszar CZ: --bbox (np. z --crs EPSG:5514) albo --geometry",
     ),
+    "hint_version": Text(
+        "--version takes no value: it prints the version of kartograf",
+        "--version nie ma wartości: wypisuje wersję kartografa",
+    ),
+    "hint_release": Text(
+        "a release of the data is --release; --version prints the version of kartograf",
+        "wydanie danych wybiera --release; --version wypisuje wersję kartografa",
+    ),
     "hint_owners": Text("these have it: {owners}", "mają ją: {owners}"),
     "unknown_argument": Text(
         "unknown argument {argument}. Options: {prog} --help",

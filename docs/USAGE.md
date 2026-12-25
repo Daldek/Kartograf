@@ -634,7 +634,7 @@ kartograf sheet find --geometry zlewnia.gpkg --scale 1:2000 --sheet-system 2000 
 `kartograf store overview --root ./data` lists the segments of a store (product, country, dataset key),
 `kartograf store list --root ./data --segment nmt/pl_1992_1m_evrf2007 --limit 20 [--units N-34-130-D-d-2-4]`
 — the first entries of a segment (version files with their sidecars; `truncated` in `--json` says whether there were more),
-and `kartograf store sidecar --path ./data/nmt/.../file.asc` — the sidecar of one file with the `raw` field.
+and `kartograf store sidecar --data-file ./data/nmt/.../file.asc` — the sidecar of one file with the `raw` field.
 These three reads leave the data alone (nothing is written or downloaded); in the library they are
 `describe_store`, `list_store_entries` and `read_store_sidecar`.
 
@@ -891,7 +891,8 @@ kartograf landcover download --product bdot10k --whole-country --workers 4 --roo
   need; too little is an `Error:` (code 2) and nothing is downloaded. A GeoPackage is counted as three times its
   package (measured on all 380), an SHP or archive package as its own size, and `--keep-raw` adds the package. With
   `--layers` the size is an upper bound: it is told, not enforced. Merging a county also takes up to about 2 GB of
-  the system's temporary directory (`TMPDIR`) for each worker.
+  the system's temporary directory (`TMPDIR`) for each worker; too little room there for the largest counties is an
+  `Error:` before the first transfer too. Set `TMPDIR` to a larger directory, or lower `--workers`.
 - **Files.** They are the ones `--teryt` writes, one per county, with the same options (`--format`, `--layers`,
   `--keep-raw`, `--year` with `--format GML|SHP`); a county already downloaded by TERYT or by an area is reused. The
   sidecar has `extra.parent_request` `{"whole_country": true, "countries": ["PL"]}`.
