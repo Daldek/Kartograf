@@ -36,6 +36,7 @@ from kartograf.download.versions import (
     newest_version,
     read_content,
     read_version,
+    require_whole,
     same_http_signal,
     version_key,
 )
@@ -280,6 +281,7 @@ def local_only(
     local = local_version(slot)
     if local is None:
         return None
+    require_whole(local)
     link_version(slot.std, local, refresh=False)
     return local_file(slot.std, local, unverified=unverified)
 
@@ -441,8 +443,9 @@ def use_local(
             None  # a plain write has no local version: the preflight judged its targets
         )
     local = local_version(slot) if update != "force" else None
-    if local is None:
-        return None
+    if local is None or (update == "upgrade" and not local.whole):
+        return None  # a damaged file is asked for again
+    require_whole(local)
     keep, newer, unverified = _keep_local(local, update, signal, probe, edition)
     if not keep:
         return None
@@ -740,6 +743,8 @@ def inspect_version(
     status: ItemStatus
     error: str | None = None
     try:
+        if local is not None:
+            require_whole(local)
         if signal == "http" and probe is not None:
             remote = probe()
             fetch = _sized(fetch, remote)

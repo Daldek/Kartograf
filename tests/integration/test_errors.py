@@ -51,6 +51,7 @@ SPEC_ERROR_TABLE = [
     ("InvalidLayoutError", "data_error", "invalid_layout", 7),
     ("ResolutionMismatchError", "data_error", "resolution_mismatch", 7),
     ("ReleaseLayoutError", "data_error", "release_layout", 7),
+    ("BrokenVersionError", "data_error", "broken_version", 7),
     ("NoTrueAreaError", "data_error", "no_true_area", 7),
     ("ConflictError", "conflict", None, 4),
     ("MissingDependencyError", "missing_dependency", None, 6),

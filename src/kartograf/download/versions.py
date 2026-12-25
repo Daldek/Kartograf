@@ -31,7 +31,7 @@ from typing import Any, Literal
 
 from kartograf import _clock
 from kartograf.download.campaigns import AscCoverage, measure_coverage
-from kartograf.exceptions import DownloadError
+from kartograf.exceptions import BrokenVersionError, DownloadError
 from kartograf.interrupt import check_stop
 from kartograf.messages import message, reason
 from kartograf.sources.sidecar import file_digest
@@ -110,6 +110,11 @@ class LocalVersion:
         if isinstance(size, int) and not isinstance(size, bool) and size >= 0:
             return size
         return self.path.stat().st_size
+
+    @property
+    def whole(self) -> bool:
+        """Whether the data file has the size its sidecar says; no byte is read."""
+        return self.path.stat().st_size == self.size_bytes
 
 
 @dataclass(frozen=True)
@@ -302,6 +307,24 @@ def newest_version(versions: Iterable[LocalVersion]) -> LocalVersion | None:
     )
 
 
+def require_whole(version: LocalVersion) -> LocalVersion:
+    """Return ``version``, which a command is about to use.
+
+    Raises
+    ------
+    BrokenVersionError
+        Its file has another size than its sidecar says.
+    """
+    if version.whole:
+        return version
+    directory = version.path.parent
+    raise BrokenVersionError(
+        message("download.broken_version", directory=directory),
+        path=directory,
+        hint=message("download.broken_version_hint", directory=directory),
+    )
+
+
 def _newest_mtime(path: Path) -> float:
     newest = path.stat().st_mtime
     for child in path.rglob("*"):
@@ -425,7 +448,10 @@ def commit_version(
     with ``same_as`` = its label. New content: ``os.link`` publishes the data
     exclusively (D18); an existing target is compared by sha256:
     different = ``DownloadError``, equal with a sidecar = ``unchanged``
-    (e.g. a second download on the same day), equal without = repair.
+    (e.g. a second download on the same day), equal without = repair. A target whose
+    file has another size than its sidecar says, or whose sidecar cannot be read, is
+    written again and ``new``: its file is replaced when its bytes are not those of
+    the directory's name, then its sidecar. Until then the version stays broken.
 
     ``write_sidecar(data, version, digest)`` must create ``<data>.meta.json``
     EXCLUSIVELY: ``FileExistsError`` means another writer published the
@@ -449,7 +475,9 @@ def commit_version(
     if staged.parent.parent.name == INCOMING_DIR:
         _clean_incoming(staged.parent.parent, limit, keep=staged.parent)
 
-    same = [v for v in list_versions(root, name) if v.sha256 == digest.sha256]
+    versions = list_versions(root, name)
+    newest = newest_version(versions)
+    same = [v for v in versions if v.sha256 == digest.sha256 and v.whole]
     source = staged
     status: CommitStatus = "new"
     same_as: str | None = None
@@ -461,7 +489,8 @@ def commit_version(
                 for v in same
                 if signal is None or same_http_signal(http_signal_of(v), signal)
             ]
-        if labelled:
+        # a damaged newest version: the file gets its own directory below
+        if labelled and newest is not None and newest.whole:
             match = max(labelled, key=version_key)
             _discard(staged)
             return VersionCommit(
@@ -474,7 +503,7 @@ def commit_version(
             v
             for other in related_roots
             for v in list_versions(Path(other), name)
-            if v.sha256 == digest.sha256
+            if v.sha256 == digest.sha256 and v.whole
         ]
         if related:
             identical = max(related, key=version_key)
@@ -485,8 +514,15 @@ def commit_version(
     vdir = root / f"{version.label}_{digest.sha256[:8]}"
     target = vdir / name
     created = False
+    held = read_version(vdir, name)
+    # data without a sidecar may be of another writer: its bytes are never replaced
+    damaged = (held is None or not held.whole) and _sidecar(target).exists()
     try:
         ensure_dir(vdir)
+        if damaged and target.is_file():
+            stored = file_digest(target)[0]
+            if not stored.startswith(digest.sha256[:8]):
+                target.unlink()
         os.link(source, target)
         created = True
     except FileExistsError:
@@ -501,7 +537,7 @@ def commit_version(
                     downloaded_prefix=digest.sha256[:8],
                 )
             ) from None
-        if _sidecar(target).exists():
+        if not damaged and _sidecar(target).exists():
             _discard(staged)
             return VersionCommit(
                 "unchanged", target, digest.sha256, digest.size_bytes, version.label
@@ -522,6 +558,9 @@ def commit_version(
     _discard(staged)
 
     try:
+        if damaged:
+            _sidecar(target).unlink(missing_ok=True)
+            created = False  # without a sidecar the version is broken, not gone
         write_sidecar(target, version, digest)
     except FileExistsError:
         return VersionCommit(

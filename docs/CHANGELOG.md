@@ -14,6 +14,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
   `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
   `--force`. The national file (`--whole-country`) was not affected.
+- **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
+  good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
+  the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in
+  the library) before any request and names the directory; `--check` says the same, for one of several files as `check_failed`. `--force` and
+  `--upgrade` fetch the file and write the version again. The bytes are not compared, only the size.
+- `--force` and `--upgrade` also write a sidecar again that cannot be read; they reported success and left it.
 
 ## [0.15.0] - 2026-12-25
 

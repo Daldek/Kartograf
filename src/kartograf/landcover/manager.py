@@ -69,11 +69,11 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    FailureKind,
     UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
+    failure_kind,
 )
 from kartograf.download.fetch import (
     EditionLookup,
@@ -435,10 +435,7 @@ def _failure(unit: str, country: str, error: DownloadError) -> UnitFailure:
 
     ``no_coverage`` means no data at the source.
     """
-    kind: FailureKind = (
-        "no_coverage" if isinstance(error, NoCoverageError) else "download"
-    )
-    return UnitFailure(unit, country, reason(error), kind)
+    return UnitFailure(unit, country, reason(error), failure_kind(error))
 
 
 def _landcover_report(
