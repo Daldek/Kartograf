@@ -547,8 +547,11 @@ def _general_last(argv: Sequence[str]) -> list[str]:
     """Move the flags before the command behind it: they work in both places.
 
     A command has every general flag (AGI-3.10), so ``--json sheet find`` is ``sheet
-    find --json``.
+    find --json``. A line with another flag before its command stays as it is: what
+    follows that flag may be its value, no command.
     """
+    general = {"--help", "-h", "--version", "-V"}
+    general.update(name for p in GENERAL for name in (p.cli_flag, p.short) if name)
     words: list[str] = []
     flags: list[str] = []
     rest = iter(argv)
@@ -558,6 +561,8 @@ def _general_last(argv: Sequence[str]) -> list[str]:
             if len(words) == 2:  # the group and the command
                 break
             continue
+        if token.partition("=")[0] not in general:
+            return list(argv)
         flags.append(token)
         if token == "--lang" and (value := next(rest, None)) is not None:
             flags.append(value)

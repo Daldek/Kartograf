@@ -105,6 +105,14 @@ def test_a_general_flag_stands_before_and_after_the_command(line, capsys):
     assert json.loads(capsys.readouterr().out)["result"]["count"] == 6
 
 
+def test_the_help_stands_before_a_flag_the_program_does_not_have(capsys):
+    """The value of that flag is no command: ``--root data`` asks for no ``data``."""
+    with pytest.raises(SystemExit) as stop:
+        main(["--help", "--root", "data"])
+
+    assert stop.value.code == 0 and "kartograf" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(
     ("line", "reason", "flag"),
     [
