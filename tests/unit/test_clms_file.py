@@ -7,6 +7,7 @@ with Nogat's logs, which hold no address and no key (DEV-12.4, DEV-12.5).
 
 import json
 import os
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,7 +15,7 @@ import pytest
 import requests
 
 from kartograf import ConfigError, get_config
-from kartograf.auth.client import AuthProxyClient
+from kartograf.auth.client import PROXY_STARTUP_TIMEOUT, AuthProxyClient
 from kartograf.auth.proxy import CLMSCredentials
 from kartograf.bounds import CallBounds, call_bounds
 from kartograf.cli import main
@@ -189,3 +190,50 @@ def test_the_running_proxy_reads_the_file_and_logs_no_address_and_no_key(
     text = "".join(p.read_text(encoding="utf-8") for p in logs.iterdir())
     assert "127.0.0.1" not in text
     assert key is not None and key not in text and SECRET not in text
+
+
+@pytest.fixture
+def started_with(tmp_path, monkeypatch):
+    """Run lines of Python in the proxy's process before its own code."""
+
+    def start(code: str) -> None:
+        (tmp_path / "sitecustomize.py").write_text(code, encoding="utf-8")
+        monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+        named = _write(tmp_path / "clms.json", _account("named"))
+        monkeypatch.setenv(FILES[1], str(named))
+        monkeypatch.setenv("KARTOGRAF_STATE_DIR", str(tmp_path / "state"))
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+
+    return start
+
+
+def test_the_proxy_starts_without_the_name_of_the_machine(started_with):
+    """A Mac took longer to look its name up than the parent waits."""
+    started_with(
+        "import socket, time\n"
+        "socket.getfqdn = socket.gethostbyaddr = lambda *args: time.sleep(600)\n"
+    )
+    client = AuthProxyClient()
+    try:
+        assert client.is_available() is True
+    finally:
+        client.shutdown()
+
+
+def test_a_proxy_that_stops_is_told_at_once_with_its_last_words(started_with):
+    started_with(
+        "import socket\n"
+        "def refuse(*args):\n"
+        "    raise OSError('no port for \u017c')\n"
+        "socket.socket.bind = refuse\n"
+    )
+    client = AuthProxyClient()
+    before = time.monotonic()
+
+    problem = client.credentials_problem()
+
+    assert problem is not None and problem.isascii()
+    assert problem.startswith("the CLMS auth proxy stopped as it started (exit code 1)")
+    assert "OSError: no port for" in problem
+    assert time.monotonic() - before < PROXY_STARTUP_TIMEOUT
+    assert AuthProxyClient._proxy_process is None

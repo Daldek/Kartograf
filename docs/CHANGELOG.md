@@ -195,6 +195,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
+  CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
   store root, like one in a store of Obserwator (Nogat DEV-19.12).
 - The box of a CORINE request to CLMS has the order of the portal's own client, longitude first; it
