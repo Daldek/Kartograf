@@ -5,8 +5,8 @@ The limits, the hosts and the trusted proxies are keys of ``[kartograf]`` of
 ``nogat.toml`` and variables ``KARTOGRAF_<KEY>`` (``kartograf.config``); the keys of
 its clients come from their key file (AGI-6.13); the files of the server are
 under the shared directories: the metadata cache ``<cache_dir>/kartograf/metadata.db``
-(its index cache), the logs ``<state_dir>/kartograf/logs`` (DEV-12.6) and the daily
-totals ``<data_dir>/kartograf/stats.jsonl`` (DEV-15.11). No key of any source is read.
+(its index cache) and the logs ``<state_dir>/kartograf/logs`` (DEV-12.6). No key of any
+source is read.
 """
 
 from dataclasses import dataclass
@@ -16,7 +16,6 @@ from tuga import ClientKeys
 
 from kartograf import config
 from kartograf.cache.defaults import default_cache_path
-from kartograf.server.stats import STATS_FILE
 
 __all__ = ["ServerSettings"]
 
@@ -51,8 +50,6 @@ class ServerSettings:
         The metadata cache, the server's index cache.
     log_dir : Path
         The directory of the logs ``nogat-log/1``.
-    stats_path : Path
-        The file of the daily totals.
     clients : ClientKeys, optional
         The keys of its clients, such as a front; with them every request but
         ``/health`` needs one and each key is one client of the limits (AGI-6.13).
@@ -71,7 +68,6 @@ class ServerSettings:
     hosts: tuple[str, ...]
     cache_path: Path
     log_dir: Path
-    stats_path: Path
     clients: ClientKeys | None = None
 
     @classmethod
@@ -99,7 +95,6 @@ class ServerSettings:
             hosts=config.served_hosts(),
             cache_path=default_cache_path(),
             log_dir=config.state_dir() / config.TOOL / "logs",
-            stats_path=config.data_dir() / config.TOOL / STATS_FILE,
             clients=config.client_keys(),
         )
 

@@ -153,8 +153,8 @@ def test_unknown_flag_is_reported_by_the_command_with_its_owners(capsys):
     assert err.startswith("użycie: kartograf elevation download")
     assert (
         "kartograf elevation download: error: nieznana opcja --teryt (mają ją: "
-        "boundaries, cadastre, geodesy, landcover, models3d download). Opcje: "
-        "kartograf elevation download --help"
+        "boundaries, cadastre, geodesy, landcover, models3d download; landcover, "
+        "models3d availability). Opcje: kartograf elevation download --help"
     ) in err
     # UX-08: landcover chose its data with --source until 0.8.0
     for flag in ("--source", "-s"):
@@ -203,7 +203,7 @@ def test_bdot10k_voivodeship_teryt_names_the_powiat_choice(tmp_path):
 BORDER = BBox(18.60, 49.73, 18.66, 49.76, "EPSG:4326")
 
 
-def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys):
+def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys, monkeypatch):
     # UX-11: --country PL, --vertical-crs evrf2007, --format shp and
     # epsg:2180 were errors; each flag had its own spelling
     def addresses(**case):
@@ -238,6 +238,8 @@ def test_enumerated_values_are_taken_in_any_case(tmp_path, capsys):
         tmp_path / "a", vertical_crs="evrf2007", country="PL"
     ) == nmt_sheet(tmp_path / "b", vertical_crs="EVRF2007")
 
+    # --check asks once whether the county's package exists
+    monkeypatch.setattr("kartograf.landcover.manager.head_signal", lambda *a, **k: None)
     out = tmp_path / "store"
     assert main([
         "landcover", "download", "--product", "bdot10k", "--teryt", "1465",

@@ -251,8 +251,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         3,
         "a file given to the call does not exist: a geometry, a plan, a file of the "
-        "store (reason path_missing, details.path); of kartograf server also a route "
-        "it does not have (reason unknown_route)",
+        "store, or the store it reads (reason path_missing, details.path); of "
+        "kartograf server also a route it does not have (reason unknown_route)",
     ),
     ErrorCodeSpec(
         "MethodNotAllowedError",
@@ -302,8 +302,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         15,
         "script generate cannot write the script asked for (reasons: "
-        "development_version, a Kartograf script of a development version, which no "
-        "released tag pins; no_direct_files, a direct script of a plan none of whose "
+        "development_version, a Kartograf script of a development version whose commit "
+        "is not known; no_direct_files, a direct script of a plan none of whose "
         "files a URL serves, details.files naming each with its reason), or the "
         "product of a download is not offered for whole_country (no_whole_country; "
         "details.options names the areas and units it takes)",

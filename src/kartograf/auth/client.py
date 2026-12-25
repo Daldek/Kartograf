@@ -188,7 +188,7 @@ class AuthProxyClient:
 
             AuthProxyClient._proxy_port = int(first_lines[0].strip())
             AuthProxyClient._proxy_key = first_lines[1].strip()
-            logger.info(f"Auth proxy started on port {self._proxy_port}")
+            logger.info("Auth proxy started on port %s", self._proxy_port)
 
             # Wait for proxy to be ready
             if not self._wait_for_proxy():
@@ -218,11 +218,11 @@ class AuthProxyClient:
         """Forward the child's stderr to DEBUG logs until it closes."""
         try:
             for line in stream:
-                logger.debug(f"auth proxy: {line.rstrip()}")
+                logger.debug("auth proxy: %s", line.rstrip())
                 if line.strip():
                     AuthProxyClient._stderr_line = line.strip()
         except Exception as e:  # pragma: no cover - stream closed abruptly
-            logger.debug(f"Stopped draining proxy stderr: {e}")
+            logger.debug("Stopped draining proxy stderr: %s", e)
 
     def _fail_proxy(self, problem: str) -> None:
         """Log a startup failure and leave no half-started child behind."""
@@ -241,7 +241,7 @@ class AuthProxyClient:
                     with contextlib.suppress(subprocess.TimeoutExpired):
                         proc.wait(timeout=5)
             except Exception as e:  # pragma: no cover - already dead
-                logger.debug(f"Failed to terminate proxy: {e}")
+                logger.debug("Failed to terminate proxy: %s", e)
 
         AuthProxyClient._proxy_process = None
         AuthProxyClient._proxy_port = None
@@ -333,7 +333,7 @@ class AuthProxyClient:
                 AuthProxyClient._credentials_error = data.get("credentials_error")
                 return bool(data.get("credentials_available", False))
         except requests.RequestException as e:
-            logger.debug(f"Health check failed: {e}")
+            logger.debug("Health check failed: %s", e)
 
         return False
 
@@ -451,7 +451,7 @@ class AuthProxyClient:
             )
 
             if resp.status_code != 200:
-                logger.error(f"Download failed: {resp.status_code}")
+                logger.error("Download failed: %s", resp.status_code)
                 return False
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -468,7 +468,7 @@ class AuthProxyClient:
             return True
 
         except requests.RequestException as e:
-            logger.error(f"Download error: {e}")
+            logger.error("Download error: %s", e)
         finally:
             # stream=True keeps the connection open until the body is read to
             # the end; a truncated read would otherwise leak the socket.
@@ -500,12 +500,12 @@ class AuthProxyClient:
         try:
             expected_bytes = int(expected)
         except (TypeError, ValueError):
-            logger.debug(f"Unparsable Content-Length: {expected!r}")
+            logger.debug("Unparsable Content-Length: %r", expected)
             return True
 
         if written != expected_bytes:
             logger.error(
-                f"Download truncated: got {written} B, expected {expected_bytes} B"
+                "Download truncated: got %d B, expected %d B", written, expected_bytes
             )
             return False
 

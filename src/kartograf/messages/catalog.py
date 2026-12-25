@@ -392,11 +392,17 @@ MESSAGES = {
         "arkuszy, commands opisuje komendy, cache - lokalny cache metadanych.",
     ),
     "parser_epilog": Text(
+        "Servers (kartograf server --help, kartograf mcp --help):\n"
+        "  kartograf server      Plans and scripts over HTTP\n"
+        "  kartograf mcp         MCP server for AI agents (stdio)\n\n"
         "Examples:\n"
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"
         "  kartograf boundaries download --product admin --teryt 12 --root ./data\n"
         "  kartograf elevation list-sources",
+        "Serwery (kartograf server --help, kartograf mcp --help):\n"
+        "  kartograf server      Plany i skrypty przez HTTP\n"
+        "  kartograf mcp         Serwer MCP dla agentów AI (stdio)\n\n"
         "Przykłady:\n"
         "  kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 "
         "--resolution 1m --vertical-crs EVRF2007 --root ./data\n"

@@ -299,14 +299,16 @@ def _link_companions(
 ) -> bool:
     """Link the companions ``names`` of the version ``target`` beside ``link``.
 
-    ``missing``: only those that are not there or have another size. Returns whether
-    any was linked.
+    ``missing``: only those that are not there or are not the version's by their size
+    and time, which every name of one file shares. Returns whether any was linked.
     """
     changed = False
     for name in names:
         source, path = target.with_name(name), link.with_name(name)
-        if missing and path.is_file() and path.stat().st_size == source.stat().st_size:
-            continue
+        if missing and path.is_file():
+            held, wanted = path.stat(), source.stat()
+            if (held.st_size, held.st_mtime_ns) == (wanted.st_size, wanted.st_mtime_ns):
+                continue
         link_atomic(source, path)
         changed = True
     return changed

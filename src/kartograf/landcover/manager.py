@@ -52,6 +52,7 @@ from kartograf.download.arguments import (
     require_workers,
 )
 from kartograf.download.collections import (
+    PROBE_TIMEOUT,
     CollectionRequest,
     UnitJob,
     announce_country,
@@ -126,6 +127,7 @@ from kartograf.notices import (
     ALL_NODATA,
     CLASSES_ABSENT,
     CORINE_PREVIEW,
+    SOME_NODATA,
     UNIT_LIST,
     Notice,
     NoticeSink,
@@ -147,8 +149,8 @@ from kartograf.providers.soilgrids import (
     PROPERTY_DESCRIPTIONS,
     STAT_DESCRIPTIONS,
     SoilGridsProvider,
-    is_empty,
     units_for,
+    zero_pixels,
 )
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
@@ -165,6 +167,7 @@ from kartograf.sources.registry import (
     sources_for,
 )
 from kartograf.sources.sidecar import emit_sidecar
+from kartograf.transport.http import head_signal
 from kartograf.transport.unit_package import select_variant
 
 logger = logging.getLogger(__name__)
@@ -986,7 +989,9 @@ class LandCoverManager:
         (``unverifiable``/``missing``). BDOT10k and BDOO by an area ask PRG
         for its units (every powiat or voivodeship is a position), and BDOT10k
         of the whole country also asks the size of every package to download
-        (``HEAD``; the notice ``WHOLE_COUNTRY_SIZE``).
+        (``HEAD``; the notice ``WHOLE_COUNTRY_SIZE``). BDOT10k by one ``teryt`` that
+        is not stored asks whether its package exists (``HEAD``): ``NoCoverageError``
+        when it does not.
         ``keep_raw`` adds the raw ZIP position of the same unit. The source
         is always asked: the metadata cache opened here is refreshed, never
         read (an instance ``MetadataCache`` too: its file, refreshing).
@@ -1020,6 +1025,8 @@ class LandCoverManager:
                 plan = new_plan(
                     self._root, [self._inspect_archive(job) for job in archive]
                 )
+                if teryt is not None:
+                    self._require_package(teryt, archive[0].url, plan)
                 return replace(plan, notices=sink.notices)
             if teryt is not None:
                 jobs = self._jobs(teryt=teryt, kwargs=options)
@@ -1039,7 +1046,34 @@ class LandCoverManager:
             else:
                 jobs, _ = self._area_jobs(bbox=bbox, sheet=sheet, kwargs=options)
             plan = new_plan(self._root, [self._inspect(job) for job in jobs])
+            if teryt is not None and isinstance(self._provider, Bdot10kProvider):
+                url = self._provider.package_url(teryt, options.get("format", "GPKG"))
+                self._require_package(teryt, url, plan)
             return replace(plan, notices=sink.notices)
+
+    def _require_package(self, teryt: str, url: str | None, plan: UpdatePlan) -> None:
+        """Ask GUGiK (``HEAD``) for the package of one powiat that is not stored.
+
+        No list of the powiats is in the package, so only this tells a code that does
+        not exist (``0299``). A request that fails otherwise leaves the plan as it is.
+
+        Raises
+        ------
+        NoCoverageError
+            The server has no such package (HTTP 404).
+        """
+        if url is None or all(item.status != "missing" for item in plan.items):
+            return
+        assert isinstance(self._provider, Bdot10kProvider)
+        try:
+            head_signal(self._provider.session(), url, timeout=PROBE_TIMEOUT, retries=1)
+        except DownloadError as e:
+            if e.status_code != 404:
+                logger.debug("HEAD %s: %s", url, e)
+                return
+            raise NoCoverageError(
+                message("landcover.no_county_package", teryt=teryt, url=url)
+            ) from e
 
     def validate_request(
         self,
@@ -1977,7 +2011,8 @@ class LandCoverManager:
         The sidecar of a SoilGrids file has ``extra.units`` (the unit of its
         integer values and the divisor to the conventional one) and, for a
         raster without any data (every pixel 0), ``extra.all_nodata`` with the
-        ``ALL_NODATA`` warning.
+        ``ALL_NODATA`` warning; with some, their number ``extra.zero_pixels`` with
+        ``SOME_NODATA``.
         """
         provider = self._provider
         key = self._descriptor_key()
@@ -2014,7 +2049,7 @@ class LandCoverManager:
             )
 
         staged = new_staging(job.slot)
-        empty = False
+        zeros = pixels = 0
         try:
             if job.sheet is not None:
                 path = provider.download_by_sheet(job.sheet, staged, **kwargs)
@@ -2024,9 +2059,11 @@ class LandCoverManager:
             if Path(path) != staged:
                 os.replace(path, staged)
             if isinstance(provider, SoilGridsProvider):
-                empty = is_empty(staged, kwargs["property"])
-                if empty:
+                zeros, pixels = zero_pixels(staged, kwargs["property"])
+                if zeros and zeros == pixels:
                     extra["all_nodata"] = True
+                elif zeros:
+                    extra["zero_pixels"] = zeros
         except BaseException:
             discard_staging(staged, job.slot)
             raise
@@ -2038,13 +2075,24 @@ class LandCoverManager:
             http=None,
             signal=job.signal,
         )
-        if empty:
+        if zeros and zeros == pixels:
             sink.emit(
                 "warning",
                 ALL_NODATA,
                 message(
                     "landcover.raster_all_nodata",
                     raster_path=unit_of(file.path, self._root),
+                ),
+            )
+        elif zeros:
+            sink.emit(
+                "warning",
+                SOME_NODATA,
+                message(
+                    "landcover.raster_some_nodata",
+                    raster_path=unit_of(file.path, self._root),
+                    zeros=zeros,
+                    pixels=pixels,
                 ),
             )
         return file

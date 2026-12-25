@@ -161,30 +161,31 @@ def _at_least_one_pixel(
 _ZERO_IS_DATA = frozenset({"cfvo"})
 
 
-def is_empty(path: Path, property: str) -> bool:
-    """Check whether the SoilGrids raster at ``path`` holds no data.
+def zero_pixels(path: Path, property: str) -> tuple[int, int]:
+    """Return the pixels without data of a SoilGrids raster and all its pixels.
 
-    Every pixel is 0,
-    the value SoilGrids gives the areas it masks (sea, water, built-up land,
+    0 is the value SoilGrids gives the areas it masks (sea, water, built-up land,
     bare rock, ice; the GeoTIFF has no NoData tag).
 
-    ``cfvo`` is never empty: 0 is one of its values, so a raster of zeros
-    cannot be told from a masked area. An unreadable file is not empty.
+    ``(0, 0)``: not known. In ``cfvo`` 0 is one of the values and cannot be told
+    from a masked area; an unreadable file has none counted.
     """
     if property in _ZERO_IS_DATA:
-        return False
+        return 0, 0
     import rasterio
     from rasterio.errors import RasterioError
 
+    zeros = pixels = 0
     try:
         with rasterio.open(path) as raster:
             for _, window in raster.block_windows(1):
-                if raster.read(1, window=window).any():
-                    return False
+                block = raster.read(1, window=window)
+                pixels += block.size
+                zeros += int((block == 0).sum())
     except (OSError, ValueError, RasterioError) as e:
         logger.debug("SoilGrids raster %s unreadable: %s", path, e)
-        return False
-    return True
+        return 0, 0
+    return zeros, pixels
 
 
 # Names of the soil properties for the user (catalog messages; one text for --help

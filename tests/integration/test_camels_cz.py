@@ -252,6 +252,26 @@ def test_a_version_without_a_whole_companion_is_broken_until_forced(
         assert version.with_name(name).samefile(forced.file.path.with_name(name))
 
 
+@pytest.mark.parametrize("where", ["version", "standard path"])
+def test_force_repairs_a_companion_changed_without_a_change_of_size(
+    tmp_path, monkeypatch, params, where
+):
+    _serve(monkeypatch, params)
+    (first,) = download_collection(**CHOICE, root=tmp_path).files
+    version, link = first.file.version_path, first.file.path
+    table = (version if where == "version" else link).with_suffix(".dbf")
+    body = table.read_bytes()
+    if where == "standard path":
+        table.unlink()  # another file in place of the hardlink
+    table.write_bytes(bytes([body[0] ^ 1]) + body[1:])
+
+    download_collection(**CHOICE, root=tmp_path, force=True)
+
+    for name in NAMES:
+        assert version.with_name(name).read_bytes() == _published(name)
+        assert version.with_name(name).samefile(link.with_name(name))
+
+
 @pytest.mark.parametrize("case", ["other-bytes", "absent"])
 def test_a_companion_unlike_the_registry_stores_nothing(
     tmp_path, monkeypatch, params, case

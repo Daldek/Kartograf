@@ -475,8 +475,7 @@ MESSAGES = {
     "label_components": Text("Parts:", "Człony:"),
     "commands_and": Text("{head} and {last}", "{head} i {last}"),
     "sheet_in_commands": Text("--sheet in {commands}", "--sheet w {commands}"),
-    "label_zone": Text("  Zone: {zone}", "  Strefa: {zone}"),
-    "label_native_crs": Text("  Native CRS: {crs}", "  Natywny CRS: {crs}"),
+    "label_native_crs": Text("Native CRS: {crs}", "Natywny CRS: {crs}"),
     "hierarchy_header": Text(
         "Hierarchy (from sheet to {top_scale}):",
         "Hierarchia (od arkusza do {top_scale}):",

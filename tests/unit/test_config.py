@@ -570,21 +570,12 @@ def test_config_show_text_and_a_store_that_does_not_exist_yet(capsys, user_envir
     assert get_config().store.size_bytes is None
 
 
-def test_served_hosts_are_the_deployments_guis_and_allowed_hosts(tmp_path, monkeypatch):
+def test_served_hosts_are_the_allowed_hosts(tmp_path, monkeypatch):
     write_config(
-        tmp_path,
-        monkeypatch,
-        "[nogat.gui]\n"
-        'kartograf = "https://Kartograf.example:8443/gui/"\n'
-        'archiwista = "/archiwista/"\n'
-        "[kartograf]\n"
-        'allowed_hosts = ["data.lan:8065"]\n',
+        tmp_path, monkeypatch, '[kartograf]\nallowed_hosts = ["data.lan:8065"]\n'
     )
 
-    assert environment.served_hosts() == (
-        "https://Kartograf.example:8443/gui/",
-        "data.lan:8065",
-    )
+    assert environment.served_hosts() == ("data.lan:8065",)
     monkeypatch.setenv("KARTOGRAF_ALLOWED_HOSTS", "a.lan, b.lan")
     assert environment.resolve("allowed_hosts").value == ("a.lan", "b.lan")
 

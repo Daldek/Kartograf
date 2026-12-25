@@ -9,6 +9,7 @@ import pytest
 
 import kartograf
 from kartograf._errors import BY_CODE
+from kartograf._install import install_command
 from kartograf.commands import parse_command, validate_command
 from kartograf.download.cutout import CUTOUT_CRS
 from kartograf.download.cz_contours import contours_formats
@@ -291,8 +292,7 @@ def test_missing_dependency_error_names_the_install_command():
         "code": "missing_dependency",
         "title": "Missing optional dependency",
         "message": "the MCP server needs the mcp package",
-        "hint": 'uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git'
-        f'@v{kartograf.__version__}"',
+        "hint": install_command("mcp"),
         "details": {"extra": "mcp"},
         "exit_code": 6,
     }
@@ -2039,15 +2039,15 @@ OPTION_SCENARIOS = [
         {"product": None, "sheet": _PL_SHEET, "country": "pl", "cache": False},
         "product",
         None,
-        ("nmt", "nmpt", "laz"),
+        ("nmt", "nmpt", "laz", "orto"),
         "--product required",
     ),
     _row(
         kartograf.check_availability,
-        {"product": "orto", "sheet": _PL_SHEET, "cache": False},
+        {"product": "bdot10k", "sheet": _PL_SHEET, "cache": False},
         "product",
         None,
-        ("nmt", "nmpt", "laz"),
+        ("nmt", "nmpt", "laz", "orto"),
         "unknown value",
     ),
     _row(

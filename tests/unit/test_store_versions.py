@@ -242,7 +242,13 @@ def test_every_campaign_asked_for_must_be_whole(store):
     assert fake.downloads == []
 
 
-def _commit(root, body, day):
+def _spoil(data):
+    """Change one byte: the size stays."""
+    body = data.read_bytes()
+    data.write_bytes(bytes([body[0] ^ 1]) + body[1:])
+
+
+def _commit(root, body, day, source="downloaded"):
     """Commit ``body`` under the day of its download, as a file without an edition."""
     staged = new_incoming_dir(root) / "a.gpkg"
     staged.write_bytes(body)
@@ -257,7 +263,7 @@ def _commit(root, body, day):
         with open(f"{data}.meta.json", "x", encoding="utf-8") as file:
             json.dump(meta, file)
 
-    ref = VersionRef(day, "downloaded")
+    ref = VersionRef(day, source)
     return commit_version(
         staged,
         root,
@@ -327,3 +333,38 @@ def test_a_repair_never_leaves_the_version_without_its_file(tmp_path, monkeypatc
         "a.gpkg",
         "a.gpkg.meta.json",
     ]
+
+
+def test_force_replaces_a_file_damaged_without_a_change_of_size(store, capsys):
+    (newest,) = [entry.path for entry in _versions(store) if entry.current]
+    good = newest.read_bytes()
+    _spoil(newest)
+
+    code, _ = _download(store, "--force")
+
+    (file,) = json.loads(capsys.readouterr().out)["result"]["files"]
+    assert (code, file["status"]) == (0, "new")
+    assert newest.read_bytes() == good
+
+
+def test_a_spoiled_file_is_no_source_of_a_version_of_another_day(tmp_path):
+    """The bytes come from the staged file, not by a hardlink to the spoiled one."""
+    _spoil(_commit(tmp_path, b"whole", "2026-12-01").path)
+
+    again = _commit(tmp_path, b"whole", "2026-12-02")
+
+    assert again.status == "new" and again.path.read_bytes() == b"whole"
+    assert _commit(tmp_path, b"whole", "2026-12-03").status == "unchanged"
+
+
+def test_a_sound_older_copy_repairs_a_spoiled_newer_one(tmp_path):
+    _commit(tmp_path, b"whole", "2026-12-01", source="campaign")
+    newer = _commit(tmp_path, b"whole", "2026-12-02", source="campaign").path
+    newer.unlink()  # a hardlink of the older one
+    newer.write_bytes(b"whole")
+    _spoil(newer)
+
+    again = _commit(tmp_path, b"whole", "2026-12-02", source="campaign")
+
+    assert again.path == newer and newer.read_bytes() == b"whole"
+    assert newer in [v.path for v in list_versions(tmp_path, newer.name)]

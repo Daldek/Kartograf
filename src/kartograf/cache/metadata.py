@@ -1046,20 +1046,22 @@ class MetadataCache:
             conn = self._existing_connection()
             if conn is None:
                 return 0
-            conn.execute("DELETE FROM record_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM record_cache WHERE cached_at <= ?", (cutoff,))
             record_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM campaigns_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM campaigns_cache WHERE cached_at <= ?", (cutoff,))
             campaign_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM teryt_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM teryt_cache WHERE cached_at <= ?", (cutoff,))
             teryt_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM teryt_bbox_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM teryt_bbox_cache WHERE cached_at <= ?", (cutoff,))
             teryt_deleted += conn.execute("SELECT changes()").fetchone()[0]
             sheet_cutoff = now - SHEET_TTL_SECONDS
-            conn.execute("DELETE FROM sheet_cache WHERE cached_at < ?", (sheet_cutoff,))
+            conn.execute(
+                "DELETE FROM sheet_cache WHERE cached_at <= ?", (sheet_cutoff,)
+            )
             sheet_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM index_area_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM index_area_cache WHERE cached_at <= ?", (cutoff,))
             area_deleted = conn.execute("SELECT changes()").fetchone()[0]
-            conn.execute("DELETE FROM atom_cache WHERE cached_at < ?", (cutoff,))
+            conn.execute("DELETE FROM atom_cache WHERE cached_at <= ?", (cutoff,))
             atom_deleted = conn.execute("SELECT changes()").fetchone()[0]
             conn.commit()
             total = (

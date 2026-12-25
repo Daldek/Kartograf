@@ -44,6 +44,7 @@ def test_list_text_lists_groups_commands_summaries(capsys):
     text = _list_text(capsys)
     lines = text.splitlines()
     flat = " ".join(text.split())  # long summaries wrap
+    dense = "".join(text.split())  # also after a hyphen
 
     for command in declared().commands:
         line = next(line for line in lines if line.lstrip().startswith(command.id))
@@ -52,7 +53,8 @@ def test_list_text_lists_groups_commands_summaries(capsys):
         header = next(line for line in lines if line.startswith(f"{group.name}: "))
         assert localize(group.summary, "pl") in header
         for name, summary in resolve(group.products):
-            assert f"{name} - {localize(summary, 'pl')}" in flat
+            product = f"{name} - {localize(summary, 'pl')}"
+            assert "".join(product.split()) in dense
     assert "Parametry:" not in text  # the list has no parameters
     assert 'kartograf commands schema --command "<grupa> <komenda>"' in flat
 
@@ -141,6 +143,6 @@ def test_every_catalog_command_has_a_handler_and_the_other_way_round():
     parsed = _command_ids(create_parser())
     declared_ids = {c.id for c in declared().commands}
 
-    assert len(parsed) == 45 and None not in parsed
+    assert len(parsed) == 47 and None not in parsed
     assert parsed == declared_ids
     assert set(HANDLERS) == declared_ids

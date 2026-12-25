@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import pytest
+from pyproj import Transformer
 
 from kartograf.cli.commands import main
 from kartograf.core.sheet_parser import BBox
@@ -97,15 +98,15 @@ class TestPreparePlCutout:
     @pytest.mark.parametrize("label", ["epsg:5514", " EPSG:5514 "])
     def test_czech_crs_label_leaves_krovak_by_pinned_operation(self, label):
         """The area transform stays pinned even for noncanonical CRS labels."""
-        from kartograf.core.bbox import transform_bbox
         from kartograf.download.area import bbox_to_2180
 
         coords = (-455000.0, -1117000.0, -454000.0, -1116000.0)  # Cieszyn (PL)
         pinned = bbox_to_2180(BBox(*coords, "EPSG:5514"))
-        # sanity condition: the unpinned path gives a DIFFERENT bbox here (measured
+        # sanity condition: PROJ's own choice gives a DIFFERENT bbox here (measured
         # 1.06 m on max_y) - otherwise the test would not tell the paths apart
-        unpinned = transform_bbox(BBox(*coords, "EPSG:5514"), "EPSG:2180")
-        shift = max(abs(a - b) for a, b in zip(pinned[:4], unpinned[:4], strict=True))
+        default = Transformer.from_crs("EPSG:5514", "EPSG:2180", always_xy=True)
+        unpinned = default.transform_bounds(*coords, densify_pts=21)
+        shift = max(abs(a - b) for a, b in zip(pinned[:4], unpinned, strict=True))
         assert shift > 0.01
 
         assert bbox_to_2180(BBox(*coords, label)) == pinned

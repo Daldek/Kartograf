@@ -32,8 +32,8 @@ from kartograf.providers.pl.bdot10k import (
 from kartograf.providers.soilgrids import (
     SoilGridsProvider,
     _at_least_one_pixel,
-    is_empty,
     units_for,
+    zero_pixels,
 )
 from tests.conftest import FakeSoilGrids
 from tests.contract.test_parity_landcover import _providers
@@ -286,11 +286,13 @@ def _zeros(tmp_path, value):
     return path
 
 
-def test_all_zero_raster_is_empty_except_for_cfvo(tmp_path):
-    zeros, data = _zeros(tmp_path, 0), _zeros(tmp_path / "..", 7)
-    assert is_empty(zeros, "clay") and not is_empty(data, "clay")
-    assert not is_empty(zeros, "cfvo")  # 0 is a value of the coarse fragments
-    assert not is_empty(tmp_path / "missing.tif", "clay")
+def test_zeros_are_pixels_without_data_except_for_cfvo(tmp_path):
+    zeros = _zeros(tmp_path, 0)
+    assert zero_pixels(zeros, "clay") == (4, 4)
+    assert zero_pixels(zeros, "cfvo") == (0, 0)  # 0 is a value of coarse fragments
+    assert zero_pixels(_zeros(tmp_path, [0, 7]), "clay") == (2, 4)
+    assert zero_pixels(_zeros(tmp_path, 7), "clay") == (0, 4)
+    assert zero_pixels(tmp_path / "missing.tif", "clay") == (0, 0)
 
 
 @pytest.mark.usefixtures("frozen_clock")
@@ -319,6 +321,38 @@ def test_soil_sidecar_has_the_units_and_an_empty_raster_is_reported(tmp_path, va
     assert bool(empty) == (value == 0) == (extra.get("all_nodata") is True)
     if empty:
         assert empty[0].level == "warning"
+    assert "zero_pixels" not in extra
+
+
+@pytest.mark.usefixtures("frozen_clock")
+@pytest.mark.parametrize("prop", ["clay", "cfvo"])
+def test_a_partly_masked_soil_raster_says_so(tmp_path, prop):
+    """A mean over the zeros of a masked area is no soil content."""
+    notices = []
+    with _providers(
+        soilgrids=lambda: SoilGridsProvider(
+            session=FakeSoilGrids(values={prop: [0, 87]})
+        )
+    ):
+        report = download_soil(
+            root=tmp_path / "store",
+            bbox=AREA,
+            property=prop,
+            depth="0-5cm",
+            stat="mean",
+            cache=False,
+            on_notice=notices.append,
+        )
+    extra = json.loads(Path(f"{report.files[0].file.path}.meta.json").read_text())[
+        "extra"
+    ]
+    told = [(n.level, n.message) for n in notices if n.code == "some_nodata"]
+    if prop == "cfvo":
+        assert told == [] and "zero_pixels" not in extra
+        return
+    assert extra["zero_pixels"] == 2 and "all_nodata" not in extra
+    ((level, text),) = told
+    assert level == "warning" and "2 of 4 cells are 0" in text
 
 
 # --- HSG (P3-10) ------------------------------------------------------------
