@@ -488,7 +488,7 @@
     },
     "summary": "Plans and scripts of official spatial data of Poland and Czechia, read only",
     "title": "Kartograf",
-    "version": "0.14.1"
+    "version": "0.15.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8520,7 +8520,7 @@
                         "script"
                       ],
                       "tool": "kartograf",
-                      "version": "0.14.1"
+                      "version": "0.15.1"
                     }
                   ]
                 },

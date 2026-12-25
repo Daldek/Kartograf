@@ -123,7 +123,7 @@ def test_more_files_than_the_limit_refused_before_any_transfer(tmp_path, router)
     ) in text
     assert f"the limit of one task is {VOLUME_FILES} files and 10 GB" in text
     assert "Narrow the area (--bbox, --sheet, --geometry)" in text
-    assert "--check --json > FILE, then --upgrade --plan FILE" in text
+    assert "--check --json > plan.json, then --upgrade --plan plan.json" in text
     assert router.gets() == 0
     heads = _heads(router)
     assert len(heads) == 5

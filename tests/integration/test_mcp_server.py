@@ -1655,7 +1655,8 @@ def stdio_parameters(tmp_path, *arguments):
         env={
             f"XDG_{kind}_HOME": str(tmp_path)
             for kind in ("CACHE", "CONFIG", "DATA", "STATE")
-        },
+        }
+        | {"WIN_PD_OVERRIDE_LOCAL_APPDATA": str(tmp_path)},
     )
 
 
@@ -1832,7 +1833,7 @@ def test_stdio_stdout_has_only_protocol_frames(monkeypatch):
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        encoding="utf-8",
     )
     watchdog = threading.Timer(120, process.kill)
     watchdog.start()

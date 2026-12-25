@@ -9,6 +9,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -310,7 +311,7 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
         "security find-generic-password -s clms-token >/dev/null 2>&1; }; then"
     ) in script.text.splitlines()
     _bash_syntax(script.text, tmp_path)
-    # the check runs: on Linux without a key file the script stops before kartograf
+    # the check runs: without a key file the script stops before kartograf
     (tmp_path / "bin").mkdir()
     for name in ("uv", "uvx", "kartograf"):
         (tmp_path / "bin" / name).write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -329,10 +330,12 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
 
     without = run()
     named = run(CLMS_CREDENTIALS_FILE="/run/secrets/clms")
-    key = tmp_path / "config" / "nogat" / "keys" / "kartograf-clms-credentials.key"
-    key.parent.mkdir(parents=True)
-    key.write_text("{}", encoding="utf-8")
-    fixed = run(XDG_CONFIG_HOME=str(tmp_path / "config"))
+    windows = sys.platform == "win32"
+    keys = tmp_path / "config" / ("nogat/nogat/keys" if windows else "nogat/keys")
+    keys.mkdir(parents=True)
+    (keys / "kartograf-clms-credentials.key").write_text("{}", encoding="utf-8")
+    variable = "LOCALAPPDATA" if windows else "XDG_CONFIG_HOME"
+    fixed = run(**{variable: str(tmp_path / "config")})
 
     assert (without.returncode, without.stdout) == (1, "")
     assert without.stderr.startswith("There is no keys/kartograf-clms-credentials.key")
