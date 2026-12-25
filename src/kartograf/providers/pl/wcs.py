@@ -106,6 +106,11 @@ class GugikWcsMixin:
         scale = self.WCS_NATIVE_STEP / self.WCS_GRID.step
         return None if scale == 1 else scale
 
+    def _verify_wcs_grid(
+        self, path: Path, step: float, area: BBox, url: str, name: str
+    ) -> None:
+        """Check the grid of a downloaded chunk; the providers of heights do."""
+
     def _construct_wcs_url(
         self, bbox: BBox, format: str, scale: float | None = None
     ) -> str:
@@ -186,8 +191,9 @@ class GugikWcsMixin:
         served only as ASC (``_wcs_height_format``) are requested as
         ``image/x-aaigrid`` (with ``SCALEFACTOR`` when the coverage step differs
         from the grid) and each chunk becomes a float32 GeoTIFF in EPSG:2180
-        after its size and corner are checked. Otherwise one request with the
-        bbox as given. An OGC exception report (XML/HTML) is never saved as the
+        after its size and corner are checked. A chunk of heights that repeats a
+        coarser grid ends the download (``_verify_wcs_grid``). Otherwise one request
+        with the bbox as given. An OGC exception report (XML/HTML) is never saved as the
         result.
         """
         session = self._sessions.get()
@@ -217,9 +223,10 @@ class GugikWcsMixin:
         def fetch(chunk: Chunk, path: Path) -> None:
             index = chunks.index(chunk) + 1
             label = description if count == 1 else f"{description} [{index}/{count}]"
+            url = self._construct_wcs_url(chunk.bbox, request_format, scale)
             download_to(
                 session,
-                self._construct_wcs_url(chunk.bbox, request_format, scale),
+                url,
                 path,
                 timeout=max(timeout, self.WCS_ASC_READ_TIMEOUT) if asc else timeout,
                 retries=self.MAX_RETRIES,
@@ -227,6 +234,7 @@ class GugikWcsMixin:
                 save=save_multipart_asc(chunk) if asc else None,
                 description=label,
             )
+            self._verify_wcs_grid(path, grid.step, aligned, url, label)
 
         # WCS declares no nodata (report point 3); the chunks cover the aligned
         # bbox plus at most 1 px east/south, cropped when stitching.
