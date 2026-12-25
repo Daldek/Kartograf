@@ -5,7 +5,10 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.2] - 2026-12-25
+
+A patch for two faults that the earlier releases have too: an area in PL-2000 sheets was downloaded without the sheets near
+the western border of a zone, and two downloads of one file at the same moment could take a good version for a damaged one.
 
 **Who should download again:** those who downloaded an **area** (`--bbox`, `--geometry`) in PL-2000 sheets
 (`--sheet-system 2000`), or a sheet typed without the zero (`--sheet 6.181.9.05`), with 0.7.0 to 0.15.1 near the western
@@ -6008,7 +6011,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
