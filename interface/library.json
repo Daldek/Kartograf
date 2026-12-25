@@ -193,10 +193,6 @@
       "signature": "class (session: requests.sessions.Session | None = None, *, vertical_crs: str, resolution: str | None, format: str = 'ASC', cache: kartograf.cache.metadata.MetadataCache | None = None)"
     },
     {
-      "name": "GuiServed",
-      "signature": "class (url: str, started_at: datetime.datetime, stopped_at: datetime.datetime)"
-    },
-    {
       "name": "HsgReport",
       "signature": "class (files: 'tuple[UnitFile, ...]', inputs: 'tuple[UnitFile, ...]', failed: 'tuple[UnitFailure, ...]', stale: 'tuple[PlanItem, ...]', notices: 'tuple[Notice, ...]', ok: bool, summary: 'dict[str, Any] | None' = None, root: 'Path | None' = None, output_dir: 'Path | None' = None)"
     },
@@ -751,10 +747,6 @@
     {
       "name": "run_command",
       "signature": "(command: str, options: collections.abc.Mapping[str, object], *, output_dir: str | pathlib.Path | None = None, root: str | pathlib.Path | None = None, upgrade: bool = False, force: bool = False, plan: kartograf.download.plan.UpdatePlan | None = None, workers: int | None = None, summary: bool = False, cache: kartograf.cache.metadata.MetadataCache | bool = True, on_progress: collections.abc.Callable[[kartograf.download.manager.DownloadProgress], None] | None = None, on_notice: collections.abc.Callable[[kartograf.notices.Notice], None] | None = None) -> kartograf.envelope.CommandResult[kartograf.serialization.Document]"
-    },
-    {
-      "name": "serve_gui",
-      "signature": "(*, host: str = '127.0.0.1', port: int = 8065, no_browser: bool = False) -> kartograf.gui.GuiServed"
     },
     {
       "name": "sheet_frame_2180",

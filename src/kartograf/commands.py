@@ -362,7 +362,7 @@ class CommandLine(Document):
     """A call of a catalog command with its line (``kartograf-command-line/1``).
 
     What ``commands parse`` and ``commands format`` answer (ADR-063 decision 6): the
-    form a client of the server or a GUI's command form (DEV-15.17) reads and writes.
+    form a client of the server or a page's command form reads and writes.
 
     Attributes
     ----------
@@ -407,7 +407,7 @@ def write_command_line(
     """Write the canonical line of a call: ``kartograf commands format``.
 
     The library function of the catalog command ``commands format`` (ADR-063 decision
-    6): what a GUI's command form shows as its line. Nothing is checked against the
+    6): what a page's command form shows as its line. Nothing is checked against the
     rules of the command (``validate_command`` and ``check_command`` do that).
 
     Parameters
@@ -461,7 +461,7 @@ def read_command_line(line: str) -> CommandLine:
     """Read a command line into its call: ``kartograf commands parse``.
 
     The library function of the catalog command ``commands parse`` (ADR-063 decision
-    6): what a GUI's command form does with a pasted line.
+    6): what a page's command form does with a pasted line.
 
     Parameters
     ----------

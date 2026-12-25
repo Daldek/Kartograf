@@ -142,7 +142,7 @@ def test_the_command_names_the_tag_the_commit_or_the_checkout(
     assert install_command("mcp") == command
 
 
-@pytest.mark.parametrize("extra", ["gui", "mcp"])
+@pytest.mark.parametrize("extra", ["mcp", "server"])
 def test_the_hint_of_a_missing_extra_is_an_exact_command(extra: str) -> None:
     hint = MissingDependencyError("missing", extra=extra).hint
 

@@ -1,7 +1,8 @@
 # ADR-063: The GUI, plans and scripts for the user's own machine, and a read-only `kartograf server`
 
 **Date:** 2026-11-25
-**Status:** Accepted (2026-11-24); amended by [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider
+**Status:** Accepted (2026-11-24) — partly superseded by [ADR-070](0070-the-gui-leaves-kartograf.md) (decision 9 with
+errata 3 and 4: the page is Latarnik's; decision 8: no daily totals); amended by [ADR-064](0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider
 lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
 `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its item names the pinned ZIP in `archive`;
 erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason`
