@@ -210,28 +210,35 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
   code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
   option names of the documents, the MCP server and `kartograf server` are those of today.
-- **PL-2000 sheets of the columns 7 to 9, a strip up to 24 km wide at the western edge of every zone, are found by an
-  area.** GUGiK writes the column with two digits (`8.116.07.13`); Kartograf computed `8.116.7.13` and said that the index
-  had no data for it, also in 0.14.1 to 0.15.1. Only the code typed with the zero worked. Now both forms are one sheet and
-  the code, the path and the file name have two digits, so files stored before keep their place. **Download such an area
-  again:** its earlier download left those sheets out as `no_coverage`.
+- **The PL-2000 sheets of the columns 1 to 9 of a zone are found by an area.** GUGiK writes the column with two digits
+  (`6.181.09.05`); Kartograf computed `6.181.9.05`, did not find it in the index and said that there is no data, "e.g. sea,
+  area abroad", in 0.7.0 to 0.15.1. Only a code typed with the zero worked. Now both forms are one sheet, and the code, the
+  path and the file name have two digits; files stored before keep their place. **Download again** an area taken in PL-2000
+  sheets (NMT, NMPT, orthophoto) at eastings below 412 000 of the zone 6, 7 or 8.
 - **A geometry file whose datum PROJ cannot transform is refused (`unsupported`, `transform_unavailable`).** Its area was
-  placed without the datum shift, up to hundreds of metres away, without a word; so was a file in S-JTSK (EPSG:5514) far from
-  Czechia, by up to about 200 m, in `sheet find`, `soil` and the archive formats. It is now shifted, to within about 15 m of
-  the operation Kartograf uses for a `--bbox` in S-JTSK; nearer to Czechia nothing changes. A system without a named datum on
-  the ellipsoid of ETRS89 or WGS 84 works as before. The `computation_version` of `soil hsg` is 4, because its result for such
-  a file changes; a stored HSG raster of version 3 is computed again at the next request.
+  placed without the datum shift, up to hundreds of metres away, without a word. A system without a named datum on the
+  ellipsoid of ETRS89 or WGS 84 works as before.
+- **A geometry file in S-JTSK (EPSG:5514 and its relatives) goes by the Czech operation everywhere, as a `--bbox` does.** Far
+  from Czechia PROJ chose another one or none: the area lay up to about 200 m away. In Czechia and at its border nothing
+  changes. The `computation_version` of `soil hsg` is 4, because its result for such a file changes; a stored HSG raster of
+  version 3 is computed again at the next request.
+- **A SoilGrids raster with some cells of 0 says that they are areas without data**, not a measurement: the warning
+  `some_nodata` and `extra.zero_pixels` of the sidecar. Only a raster of nothing but zeros was reported. In `cfvo` 0 is a value.
 - The sidecar of an ASC file with `dx` and `dy` in its header names its NoData value; it said `null`.
 - **A geometry file whose coordinates do not fit its coordinate system is refused**, such as a GeoJSON in metres without a
   `crs` member. `soil download --check` planned a file `inf_inf_inf_inf.tif`, and `landcover download` ended with an internal
   error.
 - `landcover download --product bdot10k --teryt 9999` is refused before any request, as `--product bdoo` did: no voivodeship
-  has that code. `--check` planned the file and ended with 0. A county that does not exist in a real voivodeship, such as
-  0299, is still planned; its download ends with HTTP 404.
+  has that code. `--check` planned the file and ended with 0. For a county that is not stored `--check` now also asks GUGiK
+  whether its package exists (one `HEAD`): a code such as 0299 ends with `no_data`, exit code 14.
 - `hsg_from_rasters` refuses a `crs` that is not a projected one in metres: `pixel_m=250` in EPSG:4326 gave one empty cell of
   250 degrees.
 - `--scale` with a Czech sheet or area is refused, as `--sheet-system` is; it was ignored.
 - A point of a GeoPackage with an invalid byte order is refused; it gave coordinates of nothing.
+- **`--force` and `--upgrade` replace a stored file that was damaged without a change of its size.** The file fetched again
+  was compared with the sha256 of the sidecar, not with the stored file, so the run said `unchanged` and kept the damaged one,
+  also in 0.15.2. `--upgrade` finds it only when it fetches the file; a download without these options and `--check` still
+  compare the size alone.
 - **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
   good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
   the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in
