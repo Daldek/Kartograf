@@ -207,6 +207,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the library) before any request and names the directory; `--check` says the same, for one of
   several files as `check_failed`. `--force` and `--upgrade` fetch the file and write the version again. The bytes are not
   compared, only the size.
+- Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
+  other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
 - `--force` and `--upgrade` also write a sidecar again that cannot be read; they reported success and left it.
 - `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
   of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
