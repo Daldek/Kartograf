@@ -5,6 +5,30 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Who should download again:** those who downloaded an **area** (`--bbox`, `--geometry`) in PL-2000 sheets
+(`--sheet-system 2000`), or a sheet typed without the zero (`--sheet 6.181.9.05`), with 0.7.0 to 0.15.1 near the western
+border of a zone.
+
+- **Where:** eastings below 412 000 in a zone, that is below 6 412 000 (zone 6), 7 412 000 (zone 7) and 8 412 000
+  (zone 8): the strips west of about 16.7, 19.7 and 22.7 degrees E up to the border of the zone, at most about 43 km wide.
+  In zone 5 this strip lies outside Poland.
+- **What:** sheets of NMT, NMPT and the orthophoto. Not LAZ, not a cutout (`--cutout`) and not PL-1992 sheets.
+- **How to tell:** the run warned "GUGiK has no data for ... sheets" and named codes whose third part has one digit, such as
+  `6.181.9.05` (`summary.no_coverage` of `--json`), or it ended with exit code 14. The other sheets of the area are right.
+- **What to do:** run the same command again; with `--check` it lists the sheets that are missing as "to download". Not every
+  place has PL-2000 sheets: a sheet that this version does not find either is not at GUGiK.
+
+### Fixed
+
+- **The PL-2000 sheets of the columns 1 to 9 of a zone are found by an area.** GUGiK writes the column with two digits
+  (`6.181.09.05`); Kartograf computed `6.181.9.05`, did not find it in the index and said that there is no data, "e.g. sea,
+  area abroad". Only a code typed with the zero worked. Now both forms are one sheet, and the code, the path and the file name
+  have two digits; files stored before keep their place. A program that compares codes as text now gets the longer form.
+- Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
+  other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
+
 ## [0.15.1] - 2026-12-25
 
 A patch for two faults that the earlier releases have too: a damaged file of the store was reported as good, and
