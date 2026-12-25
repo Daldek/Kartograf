@@ -28,10 +28,10 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the browser page use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.3"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.3"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3" kartograf-mcp
-uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
+uv tool install "kartograf[gui] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -4366,7 +4366,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4386,8 +4386,8 @@ claude mcp add kartograf -- kartograf-mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4406,7 +4406,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.3", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and

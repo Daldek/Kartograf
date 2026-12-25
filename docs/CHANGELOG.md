@@ -5,7 +5,7 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.4] - 2026-12-25
 
 A patch for Polish cutouts of heights. A cutout called 1 m could hold GUGiK's 5 m terrain, and cells of 0 m in the middle of
 high ground, and nothing said so.
@@ -6097,7 +6097,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.3...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.4...HEAD
+[0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
