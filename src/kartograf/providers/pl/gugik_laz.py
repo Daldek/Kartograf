@@ -54,7 +54,7 @@ from kartograf.core.coverage import (
     rectangle,
     uncovered_pieces,
 )
-from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.exceptions import DownloadError, ValidationError, YearRangeError
 from kartograf.messages import message
 from kartograf.providers.base import DataSourceProvider
 from kartograf.providers.pl.skorowidz_wfs import (
@@ -838,9 +838,10 @@ class GugikLazProvider(DataSourceProvider):
             If ``bbox`` is not in EPSG:2180, the year bounds are invalid, or
             ``year`` is combined with ``min_year``/``max_year``.
         DownloadError
-            WFS discovery failure or a range without a year in the service.
+            WFS discovery failure.
         YearRangeError
-            The requested years leave some reference tile area uncovered.
+            The service has no such year (``sheets`` empty: no tile was asked for),
+            or the requested years leave some reference tile area uncovered.
         """
         # Local import: the kartograf.download package imports manager -> providers.pl
         from kartograf.download.campaigns import (
@@ -870,13 +871,16 @@ class GugikLazProvider(DataSourceProvider):
         available_years = self._get_available_years(vcrs, timeout)
         # `--year Y` reaches the provider as [Y, Y] (CLI): same wording as year=
         if lo is not None and lo == hi and lo not in available_years:
-            raise DownloadError(
+            raise YearRangeError(
                 message(
                     "providers.vintage_not_in_service",
                     lo=lo,
                     vcrs=vcrs,
                     years=", ".join(map(str, available_years)),
-                )
+                ),
+                sheets={},
+                min_year=lo,
+                max_year=hi,
             )
         has_range = lo is not None or hi is not None
         if has_range and not any(in_year_range(y, lo, hi) for y in available_years):
@@ -885,13 +889,16 @@ class GugikLazProvider(DataSourceProvider):
                 if lo is not None and hi is not None
                 else year_range_label(lo, hi)
             )
-            raise DownloadError(
+            raise YearRangeError(
                 message(
                     "providers.range_no_vintage",
                     label=label,
                     vcrs=vcrs,
                     years=", ".join(map(str, available_years)),
-                )
+                ),
+                sheets={},
+                min_year=lo,
+                max_year=hi,
             )
         found: list[LazTile] = []
         below: list[LazTile] = []

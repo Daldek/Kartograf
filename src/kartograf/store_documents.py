@@ -17,9 +17,10 @@ Raises
 ------
 ValidationError
     A wrong argument (``option``: ``segment``, ``units``, ``limit``).
+NotFoundError
+    ``root`` does not exist (a missing store is not an empty one).
 OSError
-    ``root`` is missing or cannot be listed (a missing store is not an
-    empty one).
+    ``root`` cannot be listed.
 InvalidSidecarError
     ``read_store_sidecar``: the sidecar is missing, unreadable or of another
     schema (``path`` attribute).
@@ -32,7 +33,7 @@ from pathlib import Path
 
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
-from kartograf.exceptions import ValidationError, missing_file
+from kartograf.exceptions import NotFoundError, ValidationError, missing_file
 from kartograf.messages import message
 from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
@@ -140,12 +141,27 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
 
     Raises
     ------
+    NotFoundError
+        ``root`` does not exist.
     OSError
         ``root`` cannot be listed.
     """
-    store = resolve_root(root)
+    store = _existing(resolve_root(root))
     segments = tuple(describe_segment(name) for name in list_segments(store))
     return StoreOverview(store, segments)
+
+
+def _existing(root: Path) -> Path:
+    """Return the store root, which has to exist."""
+    if not root.exists():
+        raise NotFoundError(
+            message("store.root_missing", root=root),
+            reason="path_missing",
+            path=root,
+            option="root",
+            hint=message("store.root_missing_hint"),
+        )
+    return root
 
 
 def list_store_entries(
@@ -179,11 +195,26 @@ def list_store_entries(
     Raises
     ------
     ValidationError
-        ``segment`` not a ``<product>/<variant>`` string, ``units`` a string, a
-        malformed or reserved unit, ``limit`` not an integer >= 1.
+        ``segment`` or ``limit`` missing, ``segment`` not a ``<product>/<variant>``
+        string, ``units`` a string, a malformed or reserved unit, ``limit`` not an
+        integer >= 1.
+    NotFoundError
+        ``root`` does not exist.
     OSError
         ``root`` cannot be listed.
     """
+    missing = [
+        name
+        for name, value in (("segment", segment), ("limit", limit))
+        if value is None
+    ]
+    if missing:
+        raise ValidationError(
+            message("store.list_options_required", options=missing),
+            option=missing[0] if len(missing) == 1 else None,
+            options=missing if len(missing) > 1 else None,
+            reason="missing_option",
+        )
     require_int(limit, "limit")
     if limit < 1:
         raise ValidationError(
@@ -197,7 +228,7 @@ def list_store_entries(
         )
     # A string is passed through unchanged: iter_store rejects it by name.
     scoped = units if units is None or isinstance(units, str) else tuple(units)
-    store = resolve_root(root)
+    store = _existing(resolve_root(root))
     found = tuple(islice(iter_store(store, segment=segment, units=scoped), limit + 1))
     return StoreEntries(
         store,

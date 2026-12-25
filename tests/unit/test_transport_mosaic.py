@@ -14,7 +14,13 @@ from rasterio.transform import from_origin
 
 from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import ValidationError
-from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
+from kartograf.transport import mosaic
+from kartograf.transport.mosaic import (
+    check_source_grid,
+    coarse_share,
+    mosaic_and_crop,
+    void_gaps,
+)
 
 
 def _write_tile(
@@ -507,3 +513,51 @@ def test_has_valid_pixels_finds_only_valid_pixel_in_last_block(tmp_path):
     ) as dst:
         dst.write(data, 1)
     assert has_valid_pixels(path, -9999.0) is True
+
+
+def _write_heights(path, values):
+    height, width = values.shape
+    with rasterio.open(
+        path, "w", driver="GTiff", width=width, height=height, count=1,
+        dtype="float32", nodata=-9999.0, transform=from_origin(0.5, 99.5, 1, 1),
+    ) as target:  # fmt: skip
+        target.write(values.astype("float32"), 1)
+    return path
+
+
+@pytest.mark.parametrize("rows", [1, 3, 100])
+def test_void_gaps_takes_zeros_between_high_ground_alone(tmp_path, monkeypatch, rows):
+    """A slanted seam and a hole go; zeros by low ground or by nothing stay."""
+    values = np.full((12, 16), 262.0)
+    for row in range(12):  # two cells wide, a step to the east every four rows
+        values[row, 3 + row // 4 : 5 + row // 4] = 0.0
+    values[2:5, 12:15] = 0.0  # a hole
+    values[7:11, 9:15] = 0.0  # a hollow with one low neighbour in each of its rows
+    values[7:11, 15] = 0.4
+    values[0, 8] = -9999.0
+    monkeypatch.setattr(mosaic, "_GAP_STRIP_PX", rows * 16)
+    path = _write_heights(tmp_path / "heights.tif", values)
+
+    assert void_gaps(path, -9999.0) == 24 + 9
+
+    expected = np.where(values == 0.0, -9999.0, values)
+    expected[7:11, 9:15] = 0.0
+    with rasterio.open(path) as source:
+        np.testing.assert_array_equal(source.read(1), expected.astype("float32"))
+    only_zeros = _write_heights(tmp_path / "zeros.tif", np.zeros((4, 4)))
+    assert void_gaps(only_zeros, -9999.0) == 0
+
+
+def test_coarse_share_tells_a_repeated_grid_from_lakes_and_finer_heights(tmp_path):
+    rows, cols = np.mgrid[0:60, 0:80]
+    fine = 100 + rows / 7 + cols / 9
+    squares = 100 + (rows + 2) // 5 + (cols + 3) // 5 / 100
+    lakes = np.where(cols < 30, 98.5, np.where(cols < 60, 97.0, fine))
+    half = np.where(cols < 40, squares, fine)
+
+    def share(values):
+        return coarse_share(_write_heights(tmp_path / "a.tif", values), -9999.0)
+
+    assert share(squares) == 1.0
+    assert share(fine) == share(lakes) == share(np.full((60, 80), 5.0)) == 0.0
+    assert 0.3 < share(half) < 0.5

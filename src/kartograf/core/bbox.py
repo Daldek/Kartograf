@@ -63,16 +63,21 @@ def _norm_label(crs: str) -> str:
 def _transformer(src: str, dst: str) -> Transformer:
     """Return the transformer of a CRS pair, built once per process.
 
-    Never PROJ's ballpark operation where it would skip a datum shift: it puts
-    S-JTSK up to 200 m away in Poland. Between two datums on the ellipsoid of ETRS89
-    and WGS 84 there is no shift to skip, so there it may serve. Thread-safe since
-    pyproj 3.1.
+    S-JTSK goes by the pinned Czech operation where PROJ offers it for the pair, as a
+    bbox does (ADR-024). Never PROJ's ballpark operation where it would skip a datum
+    shift; between two datums on the ellipsoid of ETRS89 and WGS 84 there is no shift
+    to skip, so there it may serve. Thread-safe since pyproj 3.1.
 
     Raises
     ------
     UnsupportedError
         PROJ has no operation for the datum of one of them.
     """
+    from kartograf.transform.crs import pinned_datum_transformer
+
+    pinned = pinned_datum_transformer(src, dst)
+    if pinned is not None:
+        return pinned
     try:
         return Transformer.from_crs(src, dst, always_xy=True, allow_ballpark=False)
     except ProjError as e:

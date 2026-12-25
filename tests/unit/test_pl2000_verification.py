@@ -25,6 +25,7 @@ from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
 from kartograf.providers.pl.skorowidz_wfs import index_records, sheet_query_bbox
+from kartograf.sources.registry import ORTO_INDEX
 from kartograf.sources.variants import ProductVariant, source_format, variants
 
 # =========================================================================
@@ -469,7 +470,6 @@ def _live_records(provider: GugikProvider, endpoint: str, sheet: str) -> list:
 
 @pytest.mark.live
 @pytest.mark.real_wfs_types
-@pytest.mark.real_wms_layers
 class TestLiveGugikIndex:
     """The live GUGiK index: types, sheet selection, no coverage, geometry.
 
@@ -496,21 +496,15 @@ class TestLiveGugikIndex:
         if rotates:
             assert years[0] >= datetime.date.today().year - 1, types
 
-    def test_orto_wms_layers_match_pattern_and_rotate(self):
-        """Orthophoto stays on WMS: layers from LAYER_PATTERN, yearly
-        descending, ONE aggregate layer at the end, a current/last-year layer."""
+    def test_orto_wfs_types_are_yearly_and_rotate(self):
+        """The orthophoto index: one yearly type per year, a current/last-year one."""
         provider = GugikOrtoProvider(color="RGB")
-        layers = provider._layers(GugikOrtoProvider.WMS_INDEX_ENDPOINT)
+        types = provider._layers(ORTO_INDEX.endpoint)[0].split(",")
 
-        assert layers
-        matches = [provider.LAYER_PATTERN.fullmatch(name) for name in layers]
-        assert all(matches), layers
-        years = [int(m.group(1)) for m in matches if m and m.group(1)]
-        cumulative = [n for n, m in zip(layers, matches, strict=True) if m and m[2]]
-        assert years == sorted(years, reverse=True), layers
-        assert len(set(years)) == len(years), layers
-        assert len(cumulative) == 1 and layers[-1] == cumulative[0], layers
-        assert years[0] >= datetime.date.today().year - 1, layers
+        prefix = ORTO_INDEX.layer_prefix
+        years = [int(name.rsplit(prefix, 1)[1]) for name in types]
+        assert years == sorted(set(years), reverse=True), types
+        assert years[0] >= datetime.date.today().year - 1, types
 
     def test_land_sheet_resolves_to_matching_asc(self):
         """D4 live: the selected record is a 5 m ASC record of the sheet from

@@ -16,7 +16,7 @@ Profile: `tool` (DEV §1). What it is for: [README.md](README.md); scope: [docs/
 - A key comes from a key file, never from a variable that holds it (DEV-13.1): the keys of the server's clients, `keys/kartograf-front.key` or the file of `KARTOGRAF_FRONT_KEY_FILE`, are read with Tuga (`config.client_keys`). CLMS credentials (`keys/kartograf-clms-credentials.key` or the file of `CLMS_CREDENTIALS_FILE`, `config.credential_source`) are read only by the Auth Proxy subprocess (`kartograf.auth.proxy`), never by the main process (DEV-13.1).
 - Every HTTP request has a timeout and goes through `transport/http.py` (`download_to`, `get_with_retry`, `head_signal`: retries, backoff, atomic writes); providers have no retry loops of their own (DEV-13.2).
 - UTF-8, LF, final newline (DEV-14.1). `docs/DECISIONS.md` is LF too.
-- Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`), the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`) and `interface/`, the snapshot of the public interfaces of Nogat AGI-4.5 (`uv run scripts/generate_interface.py`, with Nogat's `scripts/nogat_interface.py` copied byte for byte: never edit it). After a change of the catalog, the CLI, the server, the GUI's routes, `kartograf.__all__`, the settings, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
+- Generated files are never edited by hand: `AGENTS.md` and `llms.txt` (`kartograf commands guide --format agents|llms`), `src/kartograf/_errors.py` (`scripts/generate_errors.py`), `src/kartograf/_output_schema.py` (`scripts/generate_output_schema.py`), the tables of `docs/USAGE.md` 8.3 and 8.6 (`scripts/generate_docs.py`) and `interface/`, the snapshot of the public interfaces of Nogat AGI-4.5 (`uv run scripts/generate_interface.py`, with Nogat's `scripts/nogat_interface.py` copied byte for byte: never edit it). After a change of the catalog, the CLI, the server, `kartograf.__all__`, the settings, the error registry or a template in `src/kartograf/_data/agents/`, regenerate them; contract tests compare them byte for byte.
 - A decision with alternatives is an ADR (`docs/decisions/NNNN-slug.md`, indexed in `docs/DECISIONS.md`). The change goes into `docs/CHANGELOG.md` in the same commit (DOC-7.2); the progress note, kept outside the repository (ECO-116), is updated at the end of a session (DEV-17.3).
 
 ## Rules for code
@@ -41,8 +41,6 @@ uv run kartograf commands list --json     # run the CLI (python -m kartograf wor
 uv run scripts/generate_interface.py      # interface/ (AGI-4.5); --check: stale?
 uv run python -m scripts.generate_formulas   # docs/FORMULAS.md, formulas/ from scripts/formula_specs.py, soil_formulas.py
 ```
-
-With Playwright Chromium installed and a local `kartograf gui serve` running with the default base maps, remake the USAGE screenshots with `uv run --no-sync python scripts/guide_images.py http://127.0.0.1:8065/`.
 
 Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS_FILE`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
 
@@ -85,12 +83,11 @@ bounds.py          what one call of the server may use (sheets, requests, time);
 cache/  auth/      metadata cache (SQLite WAL); CLMS Auth Proxy
 mcp_server.py      MCP server on the catalog (extra mcp); guide.py generates AGENTS.md, llms.txt
 server/            kartograf server (extra server): the read-only REST API /api/v1 of the catalog, OpenAPI,
-                   problem documents, limits, nogat-log/1 logs, daily totals (ADR-063); keys, hosts, the request
+                   problem documents, limits, nogat-log/1 logs (ADR-063); keys, hosts, the request
                    limit, /health and nogat-server/1 are Tuga's layer: what every server shares belongs there;
                    nogat_logging.py is
-                   Nogat's reference module, copied byte for byte: never edit it
-gui/               kartograf gui serve (extra gui): the page of plans and scripts (web/: ES modules, Nogat's kit
-                   and MapLibre copied byte for byte, never edited) with the server's API in one process (ADR-063)
+                   Nogat's reference module, copied byte for byte: never edit it. The web page is
+                   Latarnik's, a client of this server (ADR-070)
 exceptions.py  error_report.py  envelope.py  notices.py  serialization.py  config.py
 attribution.py     provider lines of Nogat DEV §20 (_data/provider_lines.json; the products of G and Z in
                    _data/line_products.json; the citations of CAMELS-PL's L in _data/release_citations.json):

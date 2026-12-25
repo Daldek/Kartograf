@@ -71,7 +71,6 @@ def client(tmp_path) -> Iterator[TestClient]:
         hosts=("testserver",),
         cache_path=directory / "metadata.db",
         log_dir=directory / "logs",
-        stats_path=directory / "stats.jsonl",
     )
     with TestClient(create_app(settings), client=("127.0.0.1", 50000)) as opened:
         yield opened

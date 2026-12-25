@@ -1770,12 +1770,13 @@ class TestIndexAreaCache:
         cache.close()
 
     def test_expired_entry_is_a_miss_and_pruned(self, tmp_path):
+        """An entry as old as the TTL is expired for the reader and for the cleaning."""
         cache = MetadataCache(tmp_path / "cache.db", ttl_seconds=60)
-        cache.set_index_area(self.KEY, self.PAYLOAD)
-        cache.set_index_area("prg|1,2,3,4", {"country": [], "water": []})
-        later = time.time() + 61
+        with patch("time.time", return_value=1000.0):
+            cache.set_index_area(self.KEY, self.PAYLOAD)
+            cache.set_index_area("prg|1,2,3,4", {"country": [], "water": []})
 
-        with patch("time.time", return_value=later):
+        with patch("time.time", return_value=1060.0):
             assert cache.get_index_area(self.KEY) is None
             assert cache.prune_expired() == 1  # the second entry
         assert cache.stats()["index_area_count"] == 0

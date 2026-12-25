@@ -3837,37 +3837,32 @@ class TestFormatSheetPL2000:
         assert "pas: 179" in output
         assert "slup: 12" in output
 
-    def test_format_pl2000_shows_strefa(self):
-        """PL-2000 output should include Strefa line."""
-        output = format_sheet(describe_sheet("6.179.12"))
+    def test_format_pl2000_names_the_zone_once_and_the_crs_above_the_parts(self):
+        """The native CRS is no part of the code; the zone is the first part."""
+        lines = format_sheet(describe_sheet("6.179.12")).splitlines()
 
-        assert "Strefa: 6" in output
-
-    def test_format_pl2000_shows_native_crs(self):
-        """PL-2000 output should include native CRS."""
-        output = format_sheet(describe_sheet("6.179.12"))
-
-        assert "Natywny CRS: EPSG:2177" in output
+        assert [line for line in lines if "strefa" in line.lower()] == ["  strefa: 6"]
+        assert lines.index("Natywny CRS: EPSG:2177") < lines.index("Człony:")
 
     def test_format_pl2000_zone5(self):
         """Zone 5 shows EPSG:2176."""
         output = format_sheet(describe_sheet("5.100.10"))
 
-        assert "Strefa: 5" in output
+        assert "strefa: 5" in output
         assert "Natywny CRS: EPSG:2176" in output
 
     def test_format_pl2000_zone8(self):
         """Zone 8 shows EPSG:2179."""
         output = format_sheet(describe_sheet("8.100.10"))
 
-        assert "Strefa: 8" in output
+        assert "strefa: 8" in output
         assert "Natywny CRS: EPSG:2179" in output
 
     def test_format_pl1992_no_strefa(self):
         """PL-1992 sheet should NOT show Strefa or Natywny CRS."""
         output = format_sheet(describe_sheet("N-34-130-D"))
 
-        assert "Strefa:" not in output
+        assert "strefa:" not in output
         assert "Natywny CRS:" not in output
 
 
@@ -3890,7 +3885,7 @@ class TestParsePL2000Command:
 
         assert result == 0
         captured = capsys.readouterr()
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
         assert "Natywny CRS: EPSG:2177" in captured.out
 
     def test_parse_pl2000_finer_scale(self, capsys):
@@ -3900,7 +3895,7 @@ class TestParsePL2000Command:
         assert result == 0
         captured = capsys.readouterr()
         assert "1:2000" in captured.out
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
 
     def test_parse_pl2000_invalid(self, capsys):
         """Invalid PL-2000 sheet returns error."""
@@ -10484,7 +10479,7 @@ class TestListMessagesUx:
     def test_all_no_coverage_list_prints_real_hints(
         self, mock_manager_class, capsys, tmp_path
     ):
-        """O-6/O-7: real `hints` -> `Info:` per sheet code; no 'Downloaded 0'."""
+        """O-6/O-7: real `hints` -> one `Info:` of its kind; no 'Downloaded 0'."""
         errors = {g: self._real_error(g) for g in ("7.173.21", "7.173.22")}
         result = DownloadResult(
             failed=list(errors),
@@ -10500,8 +10495,7 @@ class TestListMessagesUx:
         assert "nie ma danych dla żadnego z 2 arkuszy" in captured.err
         info = [x for x in captured.err.splitlines() if x.startswith("Info:")]
         assert info == [
-            "Info: Dostępny potomek 7.173.21.01 - użyj --scale 1:2000",
-            "Info: Dostępny potomek 7.173.22.01 - użyj --scale 1:2000",
+            "Info: Dostępny potomek 7.173.21.01 - użyj --scale 1:2000 (arkuszy: 2)",
         ]
         assert "Downloaded 0" not in captured.out
 
@@ -10520,27 +10514,27 @@ class TestListMessagesUx:
         err = capsys.readouterr().err
         return [x for x in err.splitlines() if x.startswith("Info:")]
 
-    def test_pl1992_hints_with_different_sheet_are_all_kept(self, capsys, tmp_path):
-        """Different sheet codes in hints (PL-1992) are not merged into one."""
+    def test_hints_that_differ_by_a_sheet_code_are_one_line(self, capsys, tmp_path):
+        """A hint of every sheet of an area is one line with their number."""
         h = "Skorowidz ma ten obszar w PL-1992: {g} (1:10000) - uzyj tego godla"
         lines = self._info_lines(
             {
-                "S1": (h.format(g="M-34-63-A-c-2-1"),),
-                "S2": (h.format(g="M-34-63-A-c-2-2"),),
+                "S1": (h.format(g="M-34-63-A-c-2-1"), "rada A"),
+                "S2": (h.format(g="M-34-63-A-c-2-2"), h.format(g="M-34-63-A-c-2-3")),
             },
             capsys,
             tmp_path,
         )
-        assert lines == [
-            "Info: " + h.format(g="M-34-63-A-c-2-1"),
-            "Info: " + h.format(g="M-34-63-A-c-2-2"),
+        assert sorted(lines) == [
+            f"Info: {h.format(g='M-34-63-A-c-2-1')} (arkuszy: 2)",
+            "Info: rada A",
         ]
 
     def test_literal_duplicate_hint_printed_once(self, capsys, tmp_path):
         lines = self._info_lines(
             {"S1": ("rada A",), "S2": ("rada A",)}, capsys, tmp_path
         )
-        assert lines == ["Info: rada A"]
+        assert lines == ["Info: rada A (arkuszy: 2)"]
 
     def test_seven_hints_capped_at_five_plus_summary(self, capsys, tmp_path):
         hints = {f"S{i}": (f"rada {i}",) for i in range(7)}
