@@ -54,8 +54,12 @@ def _agreed(args: argparse.Namespace) -> bool:
             message("cli.clear_needs_yes"), option="yes", reason="missing_option"
         )
     question = message("cli.clear_question", path=get_cache_path().path)
-    answer = input(f"{localized(question)} ").strip().lower()
-    return answer in ("y", "yes", "t", "tak")
+    try:
+        answer = input(f"{localized(question)} ")
+    except EOFError:  # Ctrl-D: no answer is a no
+        print()
+        return False
+    return answer.strip().lower() in ("y", "yes", "t", "tak")
 
 
 def cmd_cache(args: argparse.Namespace, action: str) -> int:

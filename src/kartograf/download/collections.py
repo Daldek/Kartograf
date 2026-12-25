@@ -57,6 +57,7 @@ package (``UnitPackageParams.class_pattern``).
 
 import contextlib
 import functools
+import heapq
 import logging
 import re
 import shutil
@@ -4436,6 +4437,8 @@ def announce_country(
     growth: float,
     at_most: bool = False,
     target: Path | None = None,
+    scratch: float = 0.0,
+    workers: int = 1,
     sessions: Callable[[], requests.Session] | None = None,
 ) -> list[UnitJob]:
     """Announce a whole country made of unit packages (ADR-071).
@@ -4447,12 +4450,15 @@ def announce_country(
     that is an upper bound (only chosen layers are kept). The jobs are returned with
     the sizes asked. ``target``: the directory a run writes into, whose free space is
     compared with the need before the first transfer; ``None``: a plan. A package
-    without a known size counts as the mean of the others.
+    without a known size counts as the mean of the others. ``scratch``: the bytes in
+    the temporary directory per byte of a package while it is merged; the largest
+    packages of ``workers`` threads must fit there at one time.
 
     Raises
     ------
     ValidationError
-        Less free space at ``target`` than the files need (not with ``at_most``).
+        Less free space at ``target`` than the files need, or in the temporary
+        directory than the merges need (not with ``at_most``).
     """
     todo = _transfers(jobs, update, planned)
     if not todo:
@@ -4504,17 +4510,22 @@ def announce_country(
     probe = target
     while not probe.exists():
         probe = probe.parent
-    free = shutil.disk_usage(probe).free
-    if free < need:
-        raise ValidationError(
-            message(
-                "collections.country_disk_space_low",
-                product=product,
-                disk=_bytes_text(need),
-                free=_bytes_text(free),
-                probe=probe,
+    merging = round(sum(heapq.nlargest(workers, known)) * scratch)
+    for text, place, size_bytes in (
+        ("collections.country_disk_space_low", probe, need),
+        ("collections.country_scratch_space_low", Path(tempfile.gettempdir()), merging),
+    ):
+        free = shutil.disk_usage(place).free
+        if free < size_bytes:
+            raise ValidationError(
+                message(
+                    text,
+                    product=product,
+                    disk=_bytes_text(size_bytes),
+                    free=_bytes_text(free),
+                    probe=place,
+                )
             )
-        )
     return jobs
 
 

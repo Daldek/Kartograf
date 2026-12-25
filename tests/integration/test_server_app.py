@@ -550,6 +550,15 @@ def test_an_old_option_of_a_query_works_and_warns(client):
     assert old["result"] == new["result"]
 
 
+def test_a_line_that_asks_for_the_version_is_a_validation_error(client):
+    """It was a bare 500: the parser ended the process, as in a terminal."""
+    line = {"line": "elevation download --version"}
+    response = client.get("/api/v1/commands/parse", params=line)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "validation_error"
+
+
 def test_query_name_given_twice_is_validation_error(client):
     response = client.get(f"/api/v1/sheet/parse?sheet={SHEET}&sheet=N-34-130-D")
 
