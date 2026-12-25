@@ -8,14 +8,15 @@ of its cutout channels) gives the index endpoint and layers, the sheet
 systems and the PL-1992 sheet level, the view directions of an oblique image
 and the segment of the store - one code for the orthophotomap, the intensity
 images, the true orthophotomap and the oblique orthophotomap (plan E1, no
-copy of the provider). ``GugikOrtoProvider`` is the orthophotomap: its
-yearly index layers come from GetCapabilities and it adds the colour
+copy of the provider). ``GugikOrtoProvider`` is the orthophotomap: its sheets
+come from the WFS index (``ORTO_INDEX``; an answer of the WMS one holds at
+most 20 records of a point and drops the newest) and it adds the colour
 variants (RGB, CIR, B/W published under the same sheet; exactly one variant,
 explicit ``color``).
 
 Unlike NMT/NMPT, images:
 - Have no vertical CRS (2D imagery)
-- Use a single WMS index endpoint per product (no KRON86/EVRF2007 split)
+- Use a single index per product (no KRON86/EVRF2007 split)
 - Download as TIF (not ASC)
 
 WCS: the orthophotomap ``download_bbox`` without ``coverage`` is the raw
@@ -51,6 +52,7 @@ from kartograf.providers.pl.skorowidz import (
     coverage_hints,
     no_coverage_error,
 )
+from kartograf.providers.pl.skorowidz_wfs import WfsSkorowidzLayersMixin
 from kartograf.providers.pl.wcs import GugikWcsMixin
 from kartograf.sources.descriptor import (
     AccessChannel,
@@ -58,7 +60,7 @@ from kartograf.sources.descriptor import (
     SourceDescriptor,
     WcsCutoutParams,
 )
-from kartograf.sources.registry import get_source, sources_for
+from kartograf.sources.registry import ORTO_INDEX, get_source, sources_for
 from kartograf.sources.variants import parse_resolution, resolution_label
 from kartograf.transport.chunks import GridSpec
 from kartograf.transport.http import (
@@ -499,14 +501,11 @@ class GugikImageProvider(SkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
     def _layers(self, endpoint: str, timeout: float | None = None) -> list[str]:
         """Return the index layers.
 
-        The layer of the direction, the fixed layers of the
-        descriptor, or (none fixed) the yearly layers of GetCapabilities.
+        The layer of the direction or the fixed layers of the descriptor.
         """
         if self._direction is not None:
             return [dict(self._index.directions)[self._direction]]
-        if self._index.layers:
-            return list(self._index.layers)
-        return super()._layers(endpoint, timeout)
+        return list(self._index.layers)
 
     def _skorowidz_query(self, parser: SheetParser) -> SkorowidzQuery:
         """Cache key per product and direction; the direction as a hard filter."""
@@ -648,12 +647,12 @@ class GugikImageProvider(SkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
         return self._cutout.endpoint, _params(self._cutout).coverage_id
 
 
-class GugikOrtoProvider(GugikImageProvider):
+class GugikOrtoProvider(WfsSkorowidzLayersMixin, GugikImageProvider):
     """
     Provider for downloading Orthophotomap data from GUGiK.
 
     Supports two download modes:
-    - By sheet code: downloads from OpenData as TIF
+    - By sheet code: downloads from OpenData as TIF (the record of the WFS index)
     - By bbox (bounding box): downloads from WCS as GeoTIFF (raw Standard
       request, or the cutout grid of ``coverage``/``resolution``)
 
@@ -680,21 +679,19 @@ class GugikOrtoProvider(GugikImageProvider):
 
     DOWNLOAD_LABEL = "Ortofoto OpenData"
 
-    # The index of the registry channel (``SheetIndexParams`` of pl.gugik.orto).
+    # The WMS index of the registry channel, for a reader of one point; the sheets
+    # are resolved by ``ORTO_INDEX`` (an answer of this one holds 20 records).
     WMS_INDEX_ENDPOINT = sheet_index_channel(ORTO_KEY).endpoint
 
-    # Index layer names: group 1 = year, group 2 = aggregate layer without a
-    # year ("Starsze" — GUGiK merged the 2023..2018 layers into one). Layers
-    # "SkorowidzeOrtofotomapyZasiegi*" (extents, no URLs) do not match the pattern.
-    LAYER_PATTERN = re.compile(r"^SkorowidzeOrtofotomapy(?:(\d{4})|(Starsze))$")
-    LAYER_FAMILY = re.compile(r"^SkorowidzeOrtofotomapy(?!Zasiegi)")
+    _index_refs = {ORTO_INDEX.endpoint: ORTO_INDEX}
 
     # RGB uses the original unsuffixed storage segment.
     DEFAULT_COLOR = "RGB"
 
     # record_cache key: the resolution slot carries the colour variant (orto has no
-    # resolution flag, and RGB and CIR of the same sheet are different files)
-    _CACHE_PRODUCT = "orto"
+    # resolution flag, and RGB and CIR of the same sheet are different files). Not
+    # "orto": those entries hold the answers of the WMS index, cut at 20 records.
+    _CACHE_PRODUCT = "orto-wfs"
 
     def __init__(
         self,
@@ -775,7 +772,7 @@ class GugikOrtoProvider(GugikImageProvider):
         """Cache key per colour variant; hard CRS + colour filter."""
         return SkorowidzQuery(
             cache_key=(self._CACHE_PRODUCT, self._color, "none", parser.sheet),
-            endpoint=self._index_channel.endpoint,
+            endpoint=ORTO_INDEX.endpoint,
             # Pixel size is not a filter: orto has no resolution flag.
             predicate=lambda record: record.raw.get("kolor") == self._color,
             source_extra={"color": self._color},

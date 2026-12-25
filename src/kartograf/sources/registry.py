@@ -735,6 +735,14 @@ _CZ_HYNET = SourceDescriptor(
 # 2026-10-15).
 _ORTO_WCS = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS"
 _ORTO_PIXELS = ("0.1", "0.25", "0.5", "1")
+# The WFS sheet index of the orthophotomap: a feature type per year (1957-2026, read
+# 2026-12-25). The sheets are resolved by it, not by the WMS index of the channel:
+# that one gives at most 20 records of a point (FEATURE_COUNT changes nothing) and
+# drops the newest of its layer of older years.
+ORTO_INDEX = IndexRef(
+    endpoint=f"{_PZGIK}/ORTO/WFS/Skorowidze",
+    layer_prefix="SkorowidzOrtofomapy",  # as published, without the second "to"
+)
 
 
 def _orto_wcs(

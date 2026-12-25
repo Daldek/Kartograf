@@ -1,6 +1,7 @@
 """A stored file of another size than its sidecar says is not reported as good."""
 
 import json
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -176,3 +177,24 @@ def test_a_repair_that_fails_half_way_does_not_make_the_file_look_good(tmp_path)
     assert read_version(data.parent, data.name) is None
     assert _commit(tmp_path, b"whole", "2026-12-01").path == data
     assert data.read_bytes() == b"whole" and read_version(data.parent, data.name)
+
+
+def test_a_repair_never_leaves_the_version_without_its_file(tmp_path, monkeypatch):
+    """A process that repairs the same version at that moment always finds a file."""
+    data = _commit(tmp_path, b"whole", "2026-12-01").path
+    data.write_bytes(b"cut")
+    link, there = os.link, []
+
+    def watched(source, target):
+        there.append(data.exists())
+        link(source, target)
+
+    monkeypatch.setattr(os, "link", watched)
+
+    assert _commit(tmp_path, b"whole", "2026-12-01").status == "new"
+    assert there and all(there)
+    assert data.read_bytes() == b"whole"
+    assert sorted(p.name for p in data.parent.iterdir()) == [
+        "a.gpkg",
+        "a.gpkg.meta.json",
+    ]
