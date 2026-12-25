@@ -7,7 +7,8 @@
   "required": [
     "schema",
     "root",
-    "segments"
+    "segments",
+    "replica"
   ],
   "properties": {
     "schema": {
@@ -23,6 +24,10 @@
         "$ref": "#/$defs/SegmentInfo"
       },
       "description": "Every <product>/<variant> directory, sorted, with the registered source and a human name (known=False for a directory no descriptor produces)."
+    },
+    "replica": {
+      "type": "boolean",
+      "description": "True for a read-only copy of a store: nothing writes to it."
     }
   },
   "$defs": {

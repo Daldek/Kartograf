@@ -539,6 +539,13 @@ MESSAGES = {
         "Store {root} ({rows_count} segments):",
         "Magazyn {root} ({rows_count} segmentów):",
     ),
+    "entry_current": Text("  (current)", "  (bieżąca)"),
+    "entry_stale_link": Text(
+        "  (not the current version)", "  (nie jest to bieżąca wersja)"
+    ),
+    "store_replica": Text(
+        "A read-only copy of a store.", "Kopia magazynu tylko do odczytu."
+    ),
     "more_entries_suffix": Text(", there are more", ", są dalsze"),
     "segment_entries_header": Text(
         "Segment {segment}: {entries_count} entries (limit {limit}{more})",

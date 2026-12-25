@@ -71,11 +71,11 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    FailureKind,
     UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
+    failure_kind,
 )
 from kartograf.download.fetch import (
     EditionLookup,
@@ -84,9 +84,9 @@ from kartograf.download.fetch import (
     VersionedFile,
     discard_staging,
     emit_file_notices,
+    has_local,
     inspect_version,
     local_only,
-    local_version,
     memoized_edition,
     new_staging,
     refreshes_cache,
@@ -450,10 +450,7 @@ def _failure(unit: str, country: str, error: DownloadError) -> UnitFailure:
 
     ``no_coverage`` means no data at the source.
     """
-    kind: FailureKind = (
-        "no_coverage" if isinstance(error, NoCoverageError) else "download"
-    )
-    return UnitFailure(unit, country, reason(error), kind)
+    return UnitFailure(unit, country, reason(error), failure_kind(error))
 
 
 def _landcover_report(
@@ -542,7 +539,7 @@ def _transfers(
     """
     if planned is not None:
         return job.key in planned
-    return update == "force" or local_version(job.slot) is None
+    return update == "force" or not has_local(job.slot)
 
 
 _PowiatOutcome = _UnitResult | UnitFailure

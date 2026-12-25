@@ -61,6 +61,7 @@ from kartograf.transport.http import (
     SessionPerThread,
     download_to,
     get_with_retry,
+    make_session,
     reject_error_document,
 )
 
@@ -381,7 +382,7 @@ class SoilGridsProvider(LandCoverProvider):
             (WCS URLs are computed, not looked up), but accepted for
             API consistency with other providers.
         """
-        self._sessions = SessionPerThread(session, factory=requests.Session)
+        self._sessions = SessionPerThread(session, factory=make_session)
         self._cache = cache
         self.descriptor_key = "global.isric.soilgrids"
 

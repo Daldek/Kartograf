@@ -472,7 +472,7 @@ def _store_entry() -> StoreEntry:
 
 
 def _store_overview() -> Document:
-    return StoreOverview(STORE, (describe_segment(SEGMENT),))
+    return StoreOverview(STORE, (describe_segment(SEGMENT),), False)
 
 
 def _store_init() -> Document:
@@ -745,7 +745,7 @@ CONTRACT: dict[str, list[str]] = {
         "credentials",
         "store",
     ],
-    "kartograf-store-overview/1": ["schema", "root", "segments"],
+    "kartograf-store-overview/1": ["schema", "root", "segments", "replica"],
     "kartograf-store-init/1": [
         "schema",
         "root",
@@ -968,6 +968,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "sidecar",
             "problem",
             "skipped",
+            "current",
         ],
     ),
     "Sidecar": (

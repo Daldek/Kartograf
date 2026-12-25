@@ -462,8 +462,8 @@ Notes that are easy to overlook:
   main package at module import, and `sources/sidecar.py`, `download/plan.py`, `marker.py`
   and `catalog/cliparser.py` import `_version.build_version`. `build_version()`,
   `catalog.build` (the version of the catalog documents) and `config.get_config` reach
-  lazily for `kartograf.__version__`; `transport/http.py` does so lazily for the
-  `User-Agent` header.
+  lazily for `kartograf.__version__`; `_version.agent` does so for the
+  `User-Agent` of every request.
 - The edge `download ──> providers` also reaches the CZ track:
   `download/cutout.py`, `download/area.py`, `download/countries.py` and
   `download/collections.py` lazily import the generic
@@ -604,10 +604,11 @@ kartograf/
 ├── transport/           # Shared transport
 │   ├── http.py          # download_to (files of ALL providers; atomic write os.replace)
 │   │                    # and get_with_retry (queries: WMS/WFS sheet index, WFS LAZ, WFS PRG,
-│   │                    # CuzkClient.query) — the only place for retry (network, 429, 5xx;
-│   │                    # Retry-After): is_retryable, retry_wait, backoff_delay;
+│   │                    # CuzkClient.query) — the only place for retry (is_retryable,
+│   │                    # retry_wait, by nogat_http.py); make_session (names the program, DAT-9.3),
 │   │                    # make_gugik_session, SessionPerThread (session per thread)
 │   │                    # fetch_range, require_partial (a range of a file; RANGE_UNSUPPORTED, ADR-062)
+│   ├── nogat_http.py    # Nogat's reference module, copied byte for byte (DEV-15.6); never edited
 │   ├── chunks.py        # GridSpec, ChunkLimits, Chunk; align_bbox, plan_chunks,
 │   │                    # fetch_chunks — shared chunks for CUZK and GUGiK WCS
 │   ├── aaigrid.py       # multipart WCS -> ASC (streaming), grid validation and atomic float32 GeoTIFF
@@ -1631,9 +1632,10 @@ data/
    system, `fsync`, exclusive `os.link` (never overwrites; an existing
    file with a different sha256 = `DownloadError`), version sidecar written exclusively;
    the same content = `unchanged`, the same content with a new campaign label =
-   `relabeled` (a new directory with a hard link). A version without a sidecar is
-   invalid (the next write of the same content repairs it after checking
-   sha256); leftovers older than 24 h are removed. Link: hard
+   `relabeled` (a new directory with a hard link). A version without its data file or a
+   sidecar that fits it is broken: when it may be the current one, the file is `data_error`
+   (`versions.current_version`, [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)); the next write of the same content adds a
+   missing sidecar after checking sha256; leftovers older than 24 h are removed. Link: hard
    link only (no support = `DownloadError`, never a copy or symlink),
    atomic replacement (temporary file + `os.replace`), never backwards ([ADR-028](DECISIONS.md#adr-028-choosing-the-gugik-sheet-index-record-and-extrasource)
    key from the version sidecar). Check: target from `extra.link_target` +
@@ -1884,7 +1886,7 @@ locally by the caller. Public records:
 
 | Record | Fields and semantics |
 |---|---|
-| `StoreEntry` | `kind`: `version`, `link` (standard path), `full_sheet`, `problem`; `segment` (`<product>/<variant>`), `hierarchy` (the slot directory relative to the segment, and for a version and `full_sheet` - relative to `versions/` and `full_sheet/`; `""` for a segment problem), `name`, `path` (built from `root` in the given form), `version_path` (the version pointed to by the link's `extra.link_target`, checked lexically: it lies in the slot of this link; for a version its own path; `None` = unknown), `label` and `sha8` (from the directory name `<label>_<sha8>`; for a link without a known version - from the sidecar), `sidecar` (`Sidecar` or `None`), `problem` (`missing_sidecar`, `invalid_sidecar`, `unknown_segment`, `legacy_campaigns`, `stale_incoming`) and `skipped` (`True` = a version from `skip_versions`, sidecar not read). |
+| `StoreEntry` | `kind`: `version`, `link` (standard path), `full_sheet`, `problem`; `segment` (`<product>/<variant>`), `hierarchy` (the slot directory relative to the segment, and for a version and `full_sheet` - relative to `versions/` and `full_sheet/`; `""` for a segment problem), `name`, `path` (built from `root` in the given form), `version_path` (the version pointed to by the link's `extra.link_target`, checked lexically: it lies in the slot of this link; for a version its own path; `None` = unknown), `label` and `sha8` (from the directory name `<label>_<sha8>`; for a link without a known version - from the sidecar), `sidecar` (`Sidecar` or `None`), `problem` (`missing_sidecar`, `invalid_sidecar`, `unknown_segment`, `legacy_campaigns`, `stale_incoming`) and `skipped` (`True` = a version from `skip_versions`, sidecar not read).; `current` (`with_current`, filled by `store list`: whether it is the current version, of a link whether it holds it; `None` from `iter_store`) |
 | `Sidecar` | Typed fields from 3.2 (`schema`, `producer`, `producer_version`, raw `dataset`, `dataset_key` from the registry or `None`, `country`, `product`, `provider`, `horizontal_crs`, `vertical_crs`, `vertical_source`, `resolution`, `nodata`, `request`, `license`, `downloaded_at`, `kartograf_version`, `transform`, `extra`, `sha256`, `size_bytes`) and the computed fields `data_year`, `data_date`, `campaign`, `survey_work_id`, `edition`, `full_sheet`, `coverage`, `unit`, `raw`. A missing value or a value of an unexpected type is `None`, and the original JSON (`raw`) remains unchanged; `producer` and `producer_version` of a sidecar that has neither are derived (`kartograf` and `kartograf_version`). |
 | `SegmentInfo` | `segment`, `product`, `country`, `dataset_key`, `name`, `known`. The name is human-readable: descriptor name + variant (CRS, vertical CRS, format, vintage, LoD, level); no match in the registry = `known=False`, never a presumed descriptor. |
 | `Footprint` | `native: BBox`, `wgs84: BBox` (EPSG:4326, longitude/latitude), `source` (where the envelope came from): `request`, `sheet`, `header`, `unit`; `unit` (`(kind, code)` of a file of one TERYT unit, `("teryt", 2 or 4 digits)`, or one KU, `("ku", 6 digits)`, whichever source gave the envelope; `None` for an SM5 sheet and every other file) and `outline` (the boundary of `unit` as a GeoJSON `Polygon` or `MultiPolygon` in EPSG:4326: plain lists, coordinates rounded to 7 decimals, exterior rings counter-clockwise like `SheetOutline.outline`, simplified with a tolerance of 10 m; `None` when `unit` is `None`, its boundary is not known or does not fit the file; [ADR-065](decisions/0065-unit-files-are-outlined-by-their-unit.md)). No verified footprint = `None` (including country-wide packages). |
@@ -2532,7 +2534,7 @@ and skipping that service for the rest of the provider's life, never a change of
 a hit in the no-coverage cache (with hints) does not query the network. A layer failure,
 an OGC report or an unexpected template = `DownloadError`, not a silent fallback
 to an older campaign. Queries and downloads have up to 3 attempts with backoff
-(retried: network, 429, 5xx; other 4xx end at the first attempt)
+(retried: network, 408, 429, 5xx; other 4xx end at the first attempt)
 and keep-alive sessions per thread. `MetadataCache` (SQLite WAL, TTL 7 days)
 stores a record `{"source": ...}` or a confirmed `{"no_coverage": true}`;
 the CLI and the library use the same cache (Z6, [ADR-037](DECISIONS.md#adr-037-cli-and-api-consistency)): the parameter

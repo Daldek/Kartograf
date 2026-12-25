@@ -22,7 +22,8 @@ result (ADR-037, ADR-044): ``elevation download`` and ``imagery download`` =
 The store is read without writing to it (ADR-045): ``list_segments``,
 ``list_partitions``, ``iter_store``, ``read_sidecar``, ``describe_segment``,
 ``file_footprint`` (with ``UnitExtent``, the boundaries of TERYT units and KUs:
-ADR-065), ``link_target`` and ``pinned_transform``; ``store_state`` says what
+ADR-065), ``link_target``, ``current_version`` (the one an update keeps, ADR-075) and
+``pinned_transform``; ``store_state`` says what
 a directory is to a write into the store (``marked``, ``layout``, ``new``,
 ``foreign``), the judgement of the writer, for a consumer that reads a store;
 ``command_for_file`` gives the command that selects a stored file again, from its
@@ -223,6 +224,7 @@ from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
 from kartograf.error_report import ErrorReport, error_report
 from kartograf.exceptions import (
+    BrokenVersionError,
     CacheError,
     CommandNotRebuildableError,
     ConfigError,
@@ -264,7 +266,13 @@ from kartograf.landcover.manager import (
     download_landcover,
     download_soil,
 )
-from kartograf.marker import StoreInit, check_store, init_store, store_state
+from kartograf.marker import (
+    REPLICA_MARKER,
+    StoreInit,
+    check_store,
+    init_store,
+    store_state,
+)
 from kartograf.notices import Notice
 from kartograf.providers.base import BaseProvider, LandCoverProvider
 from kartograf.providers.corine import CorineProvider
@@ -301,6 +309,7 @@ from kartograf.store import (
     SegmentInfo,
     Sidecar,
     StoreEntry,
+    current_version,
     describe_segment,
     iter_store,
     link_target,
@@ -473,6 +482,7 @@ __all__ = [
     "iter_store",
     "StoreEntry",
     "read_sidecar",
+    "current_version",
     "Sidecar",
     "describe_segment",
     "SegmentInfo",
@@ -481,6 +491,7 @@ __all__ = [
     "check_store",
     "StoreInit",
     "store_state",
+    "REPLICA_MARKER",
     "StoreOverview",
     "list_store_entries",
     "StoreEntries",
@@ -506,6 +517,7 @@ __all__ = [
     "CacheError",
     "ConfigError",
     "InvalidSidecarError",
+    "BrokenVersionError",
     "InvalidLayoutError",
     "StoreUnavailableError",
     "ConflictError",

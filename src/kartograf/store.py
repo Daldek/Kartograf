@@ -22,7 +22,7 @@ import re
 import stat
 import time
 from collections.abc import Collection, Generator, Iterable, Iterator, Mapping, Set
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path, PurePath
 from typing import Any, Literal
@@ -32,7 +32,15 @@ from kartograf.core import parser_registry
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.campaigns import FULL_SHEET_DIR
 from kartograf.download.links import linked_version
-from kartograf.download.versions import INCOMING_DIR, STALE_AFTER_S, VERSIONS_DIR
+from kartograf.download.versions import (
+    INCOMING_DIR,
+    STALE_AFTER_S,
+    VERSIONS_DIR,
+    BrokenVersion,
+    newest_or_broken,
+    pick_current,
+    scan_versions,
+)
 from kartograf.exceptions import InvalidSidecarError, ValidationError
 from kartograf.messages import message, reason
 from kartograf.sources.descriptor import (
@@ -164,6 +172,11 @@ class StoreEntry:
     skipped : bool
         ``True`` for a version whose directory was listed in
         ``skip_versions``: its sidecar was not read.
+    current : bool or None
+        Whether the entry is the current version of its file (``current_version``); of
+        a link, whether it holds that version. A broken current version is a problem
+        with ``True``. ``None`` where nothing says it: an entry of ``iter_store`` (it
+        reads one directory at a time), a link of ``full_sheet/``, another problem.
 
     Not hashable (the sidecar holds dicts); key by ``path`` (or ``(kind,
     path)``).
@@ -180,6 +193,7 @@ class StoreEntry:
     sidecar: Sidecar | None
     problem: ProblemCode | None
     skipped: bool = False
+    current: bool | None = None
 
     __hash__ = None  # type: ignore[assignment]  # dict fields: explicit, not generated
 
@@ -1872,6 +1886,68 @@ def iter_store(
     if scope is not None:
         return _partition_entries(base, segment, *scope, skip)
     return _segment_entries(base, segment, skip)
+
+
+def _current(root: Path, segment: str, hierarchy: str, name: str) -> Path | None:
+    """Return the directory of the current version of a file, a broken one too."""
+    versions = root / segment / VERSIONS_DIR / hierarchy
+    found = newest_or_broken(*scan_versions(versions, name))
+    if isinstance(found, BrokenVersion):
+        return found.directory
+    return None if found is None else found.path.parent
+
+
+def with_current(root: Path, entries: Iterable[StoreEntry]) -> tuple[StoreEntry, ...]:
+    """Say of each entry of the store at ``root`` whether it is current (DAT-8.2).
+
+    The sidecars of the versions of every file among ``entries`` are read, no data.
+    """
+    known: dict[tuple[str, str, str], Path | None] = {}
+
+    def judged(entry: StoreEntry) -> StoreEntry:
+        key = (entry.segment, entry.hierarchy, entry.name)
+        if entry.kind == "full_sheet" or (entry.kind == "problem" and not entry.sha8):
+            return entry
+        if key not in known:
+            known[key] = _current(root, *key)
+        path = entry.version_path if entry.kind == "link" else entry.path
+        held = None if path is None else path.parent
+        return replace(entry, current=held is not None and held == known[key])
+
+    return tuple(judged(entry) for entry in entries)
+
+
+def current_version(
+    root: str | Path, *, segment: str, hierarchy: str, name: str
+) -> Path | None:
+    """Return the current version of one file of the store (Nogat DAT-8.2).
+
+    The newest version by the date of its label, then by the moment of its download. The
+    link at the standard path is a cache of this answer: compare its
+    ``StoreEntry.version_path`` with it before use.
+
+    Parameters
+    ----------
+    root : str or Path
+        The store root.
+    segment, hierarchy, name : str
+        The file as a ``StoreEntry`` names it: ``nmt/pl_1992_1m_evrf2007``,
+        ``N-34/130/D/d/2/4``, ``N-34-130-D-d-2-4.asc``.
+
+    Returns
+    -------
+    Path or None
+        The data file of the version; ``None`` for a file without a version.
+
+    Raises
+    ------
+    BrokenVersionError
+        The current version is broken (``data_error``, ``broken_version``): an older one
+        is never given in its place.
+    """
+    versions = Path(root) / segment / VERSIONS_DIR / hierarchy
+    found = pick_current(*scan_versions(versions, name))
+    return None if found is None else found.path
 
 
 def link_target(path: str | Path) -> Path | None:

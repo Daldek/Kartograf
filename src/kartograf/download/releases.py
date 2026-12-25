@@ -55,6 +55,7 @@ from kartograf.download.fetch import (
     link_version,
     local_file,
     local_only,
+    local_version,
     new_staging,
     store_file,
 )
@@ -784,9 +785,7 @@ def _item(
         )
     lenient_store(job.slot.root)
     stored = _stored(job)
-    local = stored or newest_version(
-        list_versions(job.slot.versions_root, job.slot.name)
-    )
+    local = stored or local_version(job.slot)
     return PlanItem(
         track=track,
         segment=job.slot.segment,

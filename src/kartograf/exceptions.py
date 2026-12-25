@@ -529,6 +529,32 @@ class ReleaseLayoutError(DownloadError):
         self.member = member
 
 
+class BrokenVersionError(DownloadError):
+    """The current version of a file of the store is broken (Nogat DAT-8.2).
+
+    Its data file or its sidecar is missing or damaged, and an older version is never
+    given in its place without a word. Raised before any request; nothing is written.
+
+    Attributes
+    ----------
+    path : pathlib.Path
+        The directory of the version, ``<segment>/versions/<...>/<label>_<sha8>``.
+    problem : str
+        ``no_data``, ``no_sidecar``, ``invalid_sidecar``, ``sha256_mismatch`` (the
+        sidecar is that of other bytes) or ``size_mismatch`` (the file has another size
+        than its sidecar says).
+    """
+
+    code = "data_error"
+    reason = "broken_version"
+    DETAIL_FIELDS = ("path", "problem")
+
+    def __init__(self, message: str, *, path: Path, problem: str, hint: str):
+        super().__init__(message, hint=hint)
+        self.path = path
+        self.problem = problem
+
+
 class NoTrueAreaError(KartografError):
     """The cells of a raster have no true area on the Earth (``hsg_statistics``).
 
@@ -920,14 +946,14 @@ class ConflictError(KartografError):
 
     Raised before the first byte of a write: an output file that exists (``--force``
     replaces it), two targets of one name, a plain directory that is or lies in a
-    store, a store inside another store, a store root that is not empty. A plan
-    (``--check``) does not raise it: it lists the conflict.
+    store, a store inside another store, a store root that is not empty or is a
+    read-only copy. A plan (``--check``) does not raise it: it lists the conflict.
 
     Attributes
     ----------
     reason : str
         ``output_exists``, ``duplicate_output_name``, ``output_in_store``,
-        ``nested_store`` or ``not_empty`` (``details.reason``).
+        ``nested_store``, ``not_empty`` or ``replica`` (``details.reason``).
     path : Path, optional
         The directory or root the error is about.
     paths : tuple[str, ...], optional
