@@ -236,12 +236,12 @@ def write_laz_sidecar(
     )
 
 
-def _check_selection(
+def _positions(
     selection: LazTileSelection,
     *,
     provider: GugikLazProvider,
     root: str | Path,
-) -> UpdatePlan:
+) -> list[PlanItem]:
     """Inspect selected WFS tiles without downloading any LAZ bytes.
 
     A tile is the bytes of its OpenData URL, unchanged: the ``fetch`` of its position
@@ -251,7 +251,7 @@ def _check_selection(
         root, resolution=None, vertical_crs=provider.vertical_crs, product="laz"
     )
     source = source_of(provider)
-    items = tuple(
+    return [
         inspect_version(
             laz_slot(storage, tile),
             track="laz_tile",
@@ -265,7 +265,17 @@ def _check_selection(
             ),
         )
         for tile in selection.tiles
-    )
+    ]
+
+
+def _check_selection(
+    selection: LazTileSelection,
+    *,
+    provider: GugikLazProvider,
+    root: str | Path,
+) -> UpdatePlan:
+    """Return the plan of the selected tiles, with the size of each to download."""
+    items = _positions(selection, provider=provider, root=root)
     return new_plan(store_id(root), with_sizes(items))
 
 
@@ -303,8 +313,8 @@ def _run_laz_download(
     tiles = selection.tiles
     stale: tuple[PlanItem, ...] = ()
     if update == "upgrade" and plan is not None:
-        fresh = _check_selection(selection, provider=provider, root=root).items
-        todo, excluded = select_planned(plan, list(fresh), "laz_tile")
+        fresh = _positions(selection, provider=provider, root=root)
+        todo, excluded = select_planned(plan, fresh, "laz_tile")
         keys = {(item.segment, item.hierarchy, item.name) for item in todo}
         tiles = tuple(
             tile

@@ -54,6 +54,7 @@ def test_describe_store_lists_segments_with_info(tmp_path):
         "dataset_key",
         "name",
         "known",
+        "name_pl",
     ]
     assert (nmt["product"], nmt["dataset_key"]) == ("nmt", "pl.gugik.nmt_1m")
     assert body["segments"][1]["product"] is None
