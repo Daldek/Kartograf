@@ -290,7 +290,7 @@
     },
     {
       "name": "PlCutoutResult",
-      "signature": "class (file: kartograf.download.fetch.VersionedFile | None, all_nodata: bool = False, masked_pixels: int = 0, zero_pixels: int = 0, stale: tuple[kartograf.download.plan.PlanItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = ())"
+      "signature": "class (file: kartograf.download.fetch.VersionedFile | None, all_nodata: bool = False, masked_pixels: int = 0, zero_pixels: int = 0, stale: tuple[kartograf.download.plan.PlanItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = (), gap_pixels: int = 0)"
     },
     {
       "name": "PlanItem",
@@ -306,7 +306,7 @@
     },
     {
       "name": "ResolutionMismatchError",
-      "signature": "class (message: str, *, sheet: str, campaign: str | None, url: str, declared_m: float, found_m: float, hint: str | None = None)"
+      "signature": "class (message: str, *, sheet: str | None, campaign: str | None, url: str, declared_m: float, found_m: float, hint: str | None = None)"
     },
     {
       "name": "ResultItem",

@@ -13,7 +13,7 @@ import pytest
 import rasterio
 import requests
 
-from kartograf.cli.commands import main
+from kartograf.cli.commands import create_parser, main
 from kartograf.core.sheet_parser import BBox
 from kartograf.download.cutout import (
     _prepare_pl_cutout,
@@ -22,9 +22,14 @@ from kartograf.download.cutout import (
     download_pl_cutout,
 )
 from kartograf.download.plan import UpdatePlan
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    NoCoverageError,
+    ResolutionMismatchError,
+    ValidationError,
+)
 from kartograf.marker import prepare_store
-from kartograf.notices import ALL_NODATA, CUTOUT_SIZE, Notice
+from kartograf.notices import ALL_NODATA, CUTOUT_GAP_ZEROS, CUTOUT_SIZE, Notice
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.prg import LandMask
@@ -734,6 +739,74 @@ def test_cutout_size_notice_absent_for_one_small_chunk(tmp_path):
     assert result.notices == ()
 
 
+def _five_metre_squares(xs, ys):
+    """Heights of a 5 m grid on 1 m cells, as GUGiK's WCS repeats them."""
+    return 200 + (xs - 2.5) // 5 % 100 + (ys - 2.5) // 5 % 100 / 100
+
+
+@pytest.mark.parametrize("target", ["root", "output_dir"])
+def test_a_cutout_of_a_coarser_grid_is_refused_and_nothing_is_written(tmp_path, target):
+    session = _synthetic_session(_five_metre_squares)
+    with (
+        _factory(session),
+        patch(MASK, return_value=ALL_LAND),
+        pytest.raises(ResolutionMismatchError) as caught,
+    ):
+        download_pl_cutout(bbox=BBOX, cache=False, **ARGS, **{target: tmp_path / "a"})
+
+    error = caught.value
+    assert (error.code, error.reason) == ("data_error", "resolution_mismatch")
+    assert (error.declared_m, error.found_m) == (1.0, 5.0)
+    command = str(error.hint).split("kartograf ", 1)[1].split(";")[0]
+    sheets = create_parser().parse_args(command.split())
+    assert (sheets.bbox, sheets.crs) == (
+        "567580,243664,567600,243684",
+        "EPSG:2180",
+    )
+    assert (sheets.resolution, sheets.vertical_crs) == ("1m", "EVRF2007")
+    assert (sheets.sheet_system, sheets.cutout) == ("1992", False)
+    assert not list(tmp_path.rglob("*.tif"))
+
+
+def test_a_gap_between_editions_is_nodata_and_a_polder_stays(tmp_path):
+    def with_gap(xs, ys):
+        gap = (xs > 567590.5) & (xs < 567592.5)
+        return np.where(gap, 0.0, 262 + (xs - 567580) / 7 + (ys - 243664) / 9)
+
+    def polder(xs, ys):
+        ground = 0.3 + (xs - 567580) / 7 + (ys - 243664) / 9
+        return np.where((xs > 567588.5) & (ys < 243675.5), 0.0, ground)
+
+    results = {}
+    for name, heights in (("gap", with_gap), ("polder", polder)):
+        with _factory(_synthetic_session(heights)), patch(MASK, return_value=ALL_LAND):
+            results[name] = download_pl_cutout(
+                bbox=BBOX, root=tmp_path / name, cache=False, **ARGS
+            )
+
+    gap = results["gap"]
+    assert (gap.gap_pixels, gap.zero_pixels) == (40, 0)
+    assert [n.code for n in gap.notices] == [CUTOUT_GAP_ZEROS]
+    assert (
+        "40 cells of 0 m between ground over 10 m are nodata" in gap.notices[0].message
+    )
+    with rasterio.open(gap.file.path) as src:
+        values = src.read(1)
+    assert (values[:, 10:12] == -9999.0).all() and (values != 0.0).all()
+    extra = _meta(gap.file.path)["extra"]
+    assert extra["gap_pixels"] == 40 and "zero_pixels" not in extra
+    assert extra["grid"] == {"cell_m": 1.0, "coarser_percent": 0.0}
+    with patch(MASK):
+        local = download_pl_cutout(
+            bbox=BBOX, root=tmp_path / "gap", cache=False, **ARGS
+        )
+    assert (local.file.status, local.gap_pixels) == ("local", 40)
+
+    kept = results["polder"]
+    assert kept.gap_pixels == 0 and kept.zero_pixels > 100
+    assert kept.notices == ()
+
+
 def test_all_nodata_notice(tmp_path):
     """Land per the mask, but the WCS answers nodata only: the file is stored
     with the warning (the mask alone cannot tell)."""
@@ -1000,6 +1073,21 @@ class TestCli:
         assert err.startswith("Error:") and "w całości poza lądem PL" in err
         session.get.assert_not_called()
         assert not list((tmp_path / "nmt").rglob("*.tif"))
+
+    def test_cli_a_coarser_grid_fails_with_the_command_of_the_sheets(
+        self, tmp_path, capsys
+    ):
+        session = _synthetic_session(_five_metre_squares)
+        rc = self._main(
+            tmp_path,
+            GugikProvider(session=session, vertical_crs="EVRF2007", resolution="1m"),
+        )
+
+        assert rc == 11
+        text = capsys.readouterr().err
+        assert "ma ono oczka 5 m, a nie 1 m" in text
+        assert "--sheet-system 1992 --resolution 1m" in text
+        assert not list(tmp_path.rglob("*.tif"))
 
     def test_cli_no_zero_pixels_info(self, tmp_path, capsys):
         session = _synthetic_session(lambda xs, ys: np.zeros_like(xs + ys))
