@@ -3050,7 +3050,10 @@ for entry in entries:
 `read_sidecar` reads a data file or a `.meta.json` path, keeps the
 raw `dataset` and returns the `dataset_key` recognised in the registry
 (or `None`); `data_year` is not derived from `downloaded_at`, and an
-unreadable sidecar is an `InvalidSidecarError`. `describe_segment`
+unreadable sidecar is an `InvalidSidecarError`. A sidecar with the names of Nogat's data
+model (`provider` `GUGIK`, `release` and `crs` in `request`, a system of heights by its
+key, `attribution` and `terms_notice` as arrays) reads as one with the names Kartograf
+writes; `raw` is the file as it stands. `describe_segment`
 gives the name with variants, `known=False` for an unknown segment. The
 `version_path` of a link comes from its sidecar (without reading the
 data); `link_target` confirms the content — on some SMB shares it forces

@@ -52,6 +52,7 @@ from kartograf.sources.descriptor import (
     ReleaseFilesParams,
     SourceDescriptor,
 )
+from kartograf.stored_names import moment, stored_lines
 
 if TYPE_CHECKING:
     from kartograf.store import Sidecar
@@ -490,11 +491,13 @@ def created_years(sidecar: "Sidecar") -> frozenset[int]:
 def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
     """Return the lines of a file from its sidecar (``kartograf-meta/1``).
 
-    The line of its source (`source_line`) with the years its data were created
-    (`created_years`) and the UTC day of ``downloaded_at``, so a version written before
-    the sources had their lines gets them too; for a source without one, the lines of
-    its ``license.attribution`` (the lines of a CAMELS-PL release, the text of a source
-    the table holds no row for), each in the wording of the standard now: the L that
+    The arrays ``attribution`` and ``terms_notice``, where the sidecar has them
+    (DAT-7.2). In an older one the line of its source (`source_line`) with the years its
+    data were created (`created_years`) and the UTC day of ``downloaded_at``, so a
+    version written before the sources had their lines gets them too; for a source
+    without one, the arrays of ``extra`` (a release of CAMELS-PL, the seas), else the
+    rows of its ``license.attribution`` (a file of Kartograf 0.9, a source the table
+    holds no row for). Each is in the wording of the standard now: the L that
     Kartograf 0.9 wrote is the full L of its release (`_current`, DEV-20.4); none
     without either.
 
@@ -506,16 +509,20 @@ def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
     from kartograf.sources.registry import get_source
     from kartograf.store import _typed  # the store imports the download layer
 
+    if (lines := stored_lines(meta)) is not None:
+        return tuple(_current(row) for row in lines)
     sidecar = _typed(dict(meta), None)
     if sidecar.dataset_key is not None:
-        day = (sidecar.downloaded_at or "")[:10]
+        downloaded = moment(sidecar.downloaded_at)
         line = source_line(
             get_source(sidecar.dataset_key),
             years=created_years(sidecar),
-            days=(day,) if _DAY.fullmatch(day) else (),
+            days=() if downloaded is None else (downloaded.date().isoformat(),),
         )
         if line is not None:
             return (line,)
+    if (lines := stored_lines(sidecar.extra or {})) is not None:
+        return tuple(_current(row) for row in lines)
     text = (sidecar.license or {}).get("attribution")
     if not isinstance(text, str):
         return ()

@@ -382,6 +382,15 @@ def _world_bbox(world: Path, width: int, height: int, crs: str) -> BBox | None:
         return None
 
 
+def _horizontal(crs: Any) -> str:
+    """Return the CRS of a raster without its system of heights (``EPSG:2180+9651``)."""
+    parts = CRS.from_user_input(crs).sub_crs_list
+    if not parts:
+        return str(crs.to_string())
+    authority = parts[0].to_authority()
+    return ":".join(authority) if authority else parts[0].to_wkt()
+
+
 def _raster_bbox(path: Path, crs: str | None, world: Path | None = None) -> BBox | None:
     import rasterio
 
@@ -401,7 +410,7 @@ def _raster_bbox(path: Path, crs: str | None, world: Path | None = None) -> BBox
                     if crs
                     else None
                 )
-            file_crs = raster.crs.to_string() if raster.crs is not None else crs
+            file_crs = _horizontal(raster.crs) if raster.crs is not None else crs
             if file_crs is None or raster.transform.is_identity:
                 return None
             b = raster.bounds

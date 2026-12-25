@@ -49,6 +49,7 @@ from kartograf.sources.descriptor import (
 from kartograf.sources.registry import all_sources, get_source
 from kartograf.sources.sea import BATHYMETRY_KEY, COASTLINE_KEY, segment_tokens
 from kartograf.sources.variants import parse_resolution
+from kartograf.stored_names import in_old_names
 
 EntryKind = Literal["version", "link", "full_sheet", "problem"]
 ProblemCode = Literal[
@@ -403,8 +404,11 @@ def _dataset_key(dataset: str) -> str | None:
 def _typed(raw: dict[str, Any], stem: str | None) -> Sidecar:
     """Return the typed view of a ``kartograf-meta/1`` object; raw stays untouched.
 
-    ``stem`` is the stem of the data file the sidecar belongs to.
+    ``stem`` is the stem of the data file the sidecar belongs to. The present names of
+    the data model are read as the ones Kartograf writes (``stored_names``).
     """
+    stored = raw
+    raw = dict(in_old_names(stored))
     extra = _normalized_extra(_dict(raw.get("extra")))
     request = _renamed(_dict(raw.get("request")), _REQUEST_KEYS)
     extra_data = extra or {}
@@ -495,7 +499,7 @@ def _typed(raw: dict[str, Any], stem: str | None) -> Sidecar:
         full_sheet=full_sheet,
         coverage=_number(extra_data.get("coverage")),
         unit=_unit(request, source, extra_data.get("tile_sheet"), country, stem),
-        raw=raw,
+        raw=stored,
     )
 
 
