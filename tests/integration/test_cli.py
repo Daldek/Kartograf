@@ -3837,37 +3837,32 @@ class TestFormatSheetPL2000:
         assert "pas: 179" in output
         assert "slup: 12" in output
 
-    def test_format_pl2000_shows_strefa(self):
-        """PL-2000 output should include Strefa line."""
-        output = format_sheet(describe_sheet("6.179.12"))
+    def test_format_pl2000_names_the_zone_once_and_the_crs_above_the_parts(self):
+        """The native CRS is no part of the code; the zone is the first part."""
+        lines = format_sheet(describe_sheet("6.179.12")).splitlines()
 
-        assert "Strefa: 6" in output
-
-    def test_format_pl2000_shows_native_crs(self):
-        """PL-2000 output should include native CRS."""
-        output = format_sheet(describe_sheet("6.179.12"))
-
-        assert "Natywny CRS: EPSG:2177" in output
+        assert [line for line in lines if "strefa" in line.lower()] == ["  strefa: 6"]
+        assert lines.index("Natywny CRS: EPSG:2177") < lines.index("Człony:")
 
     def test_format_pl2000_zone5(self):
         """Zone 5 shows EPSG:2176."""
         output = format_sheet(describe_sheet("5.100.10"))
 
-        assert "Strefa: 5" in output
+        assert "strefa: 5" in output
         assert "Natywny CRS: EPSG:2176" in output
 
     def test_format_pl2000_zone8(self):
         """Zone 8 shows EPSG:2179."""
         output = format_sheet(describe_sheet("8.100.10"))
 
-        assert "Strefa: 8" in output
+        assert "strefa: 8" in output
         assert "Natywny CRS: EPSG:2179" in output
 
     def test_format_pl1992_no_strefa(self):
         """PL-1992 sheet should NOT show Strefa or Natywny CRS."""
         output = format_sheet(describe_sheet("N-34-130-D"))
 
-        assert "Strefa:" not in output
+        assert "strefa:" not in output
         assert "Natywny CRS:" not in output
 
 
@@ -3890,7 +3885,7 @@ class TestParsePL2000Command:
 
         assert result == 0
         captured = capsys.readouterr()
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
         assert "Natywny CRS: EPSG:2177" in captured.out
 
     def test_parse_pl2000_finer_scale(self, capsys):
@@ -3900,7 +3895,7 @@ class TestParsePL2000Command:
         assert result == 0
         captured = capsys.readouterr()
         assert "1:2000" in captured.out
-        assert "Strefa: 6" in captured.out
+        assert "strefa: 6" in captured.out
 
     def test_parse_pl2000_invalid(self, capsys):
         """Invalid PL-2000 sheet returns error."""

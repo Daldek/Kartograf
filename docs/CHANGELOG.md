@@ -240,6 +240,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   tag of a release that did not exist.
 - `store list` without `--segment` or `--limit` names the missing options (`missing_option`); it
   said that `limit` must be an integer, got `None`.
+- `sheet parse` of a PL-2000 code names the zone once and gives the native CRS above the parts of
+  the code, not among them.
 
 ### Documentation
 
