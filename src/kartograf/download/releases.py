@@ -75,6 +75,7 @@ from kartograf.download.versions import (
     VersionRef,
     list_versions,
     newest_version,
+    require_whole,
 )
 from kartograf.exceptions import DownloadError, ReleaseLayoutError, ValidationError
 from kartograf.marker import lenient_store
@@ -305,7 +306,13 @@ def run_release(
     for job in jobs:
         if planned is not None and job.key not in planned:
             outcomes[job.key] = local_only(job.slot)
-        elif write is None and update != "force" and (stored := _stored(job)):
+        elif (
+            write is None
+            and update != "force"
+            and (stored := _stored(job))
+            and (stored.whole or update is None)
+        ):
+            require_whole(stored)
             link_version(job.slot.std, stored, refresh=False)
             outcomes[job.key] = local_file(job.slot.std, stored)
         else:
@@ -790,6 +797,8 @@ def _item(
     local = stored or newest_version(
         list_versions(job.slot.versions_root, job.slot.name)
     )
+    if local is not None:
+        require_whole(local)
     return PlanItem(
         track=track,
         segment=job.slot.segment,
