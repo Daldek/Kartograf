@@ -245,6 +245,29 @@ def test_too_little_disk_space_is_said_before_the_first_transfer(
     assert gugik.asked("GET") == [] and not root.exists()
 
 
+@pytest.mark.parametrize(("workers", "need"), [(1, 6_000_000), (2, 12_000_000)])
+def test_too_little_room_for_the_merges_is_said_before_the_first_transfer(
+    gugik, tmp_path, monkeypatch, workers, need
+):
+    """Without it every county was downloaded whole and then failed."""
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(collections.tempfile, "gettempdir", lambda: str(work))
+    monkeypatch.setattr(
+        shutil,
+        "disk_usage",
+        lambda path: SimpleNamespace(free=need - 1 if path == work else 10**12),
+    )
+    choice = {"product": "bdot10k", "whole_country": True, "root": tmp_path / "store"}
+
+    with pytest.raises(ValidationError, match="temporary files") as refused:
+        download_landcover(**choice, workers=workers)
+
+    assert str(work) in str(refused.value) and "TMPDIR" in str(refused.value)
+    assert gugik.asked("GET") == []
+    assert download_landcover(**choice, format="SHP", workers=workers).ok
+
+
 def test_a_re_run_needs_the_space_of_the_missing_counties_only(
     gugik, tmp_path, monkeypatch
 ):

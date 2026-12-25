@@ -32,7 +32,29 @@ from kartograf.core.geometry import (
     resolve_layer,
 )
 from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
-from kartograf.exceptions import ValidationError  # noqa: I001
+from kartograf.exceptions import NotFoundError, ValidationError  # noqa: I001
+
+
+@pytest.mark.parametrize("name", ["none.shp", "none.gpkg", "none.geojson"])
+@pytest.mark.parametrize(
+    "read",
+    [
+        get_overall_bbox,
+        read_feature_areas,
+        read_source_crs,
+        lambda path: find_sheets_for_geometry(path, "1:10000", sheet_system="1992"),
+    ],
+    ids=["bbox", "areas", "crs", "sheets"],
+)
+def test_a_file_that_does_not_exist_is_not_found_and_not_made(tmp_path, read, name):
+    path = tmp_path / name
+
+    with pytest.raises(NotFoundError) as caught:
+        read(path)
+
+    assert (caught.value.reason, caught.value.path) == ("path_missing", path)
+    assert not list(tmp_path.iterdir())
+
 
 # =========================================================================
 # Fixtures — SHP

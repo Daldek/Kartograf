@@ -92,6 +92,7 @@ class _Parser(argparse.ArgumentParser):
         self,
         *args: Any,
         usage_errors: bool = False,
+        given_only: bool = False,
         lang: Lang = DEFAULT_LANG,
         **kwargs: Any,
     ) -> None:
@@ -100,6 +101,7 @@ class _Parser(argparse.ArgumentParser):
         kwargs["add_help"] = False  # added below, in the language of the parser
         super().__init__(*args, **kwargs)
         self.usage_errors = usage_errors
+        self.given_only = given_only
         self.lang = lang
         self._optionals.title = _text(message("catalog.section_options"), lang)
         self.general = self.add_argument_group(
@@ -124,6 +126,25 @@ class _Parser(argparse.ArgumentParser):
         if isinstance(formatter, _HelpFormatter):
             formatter.lang = self.lang
         return formatter
+
+    def refuse_exit(self) -> None:
+        """Refuse a flag that prints and exits in a line read as a call.
+
+        Only the CLI may print and end the process: a server and the library read the
+        lines of others (``given_only``).
+        """
+        if self.given_only:
+            self.fail(
+                UsageError(
+                    message("commands.help_version_not_a_call"),
+                    command=self.get_default("_command_id"),
+                )
+            )
+
+    def print_help(self, file: Any = None) -> None:
+        """Print the help, but not of a line read as a call (``refuse_exit``)."""
+        self.refuse_exit()
+        super().print_help(file)
 
     def _check_value(self, action: argparse.Action, value: Any) -> None:
         """Refuse a command or a value outside the choices, with its reason."""
@@ -322,6 +343,7 @@ class _LazyVersionAction(argparse.Action):
         values: str | Sequence[Any] | None,
         option_string: str | None = None,
     ) -> NoReturn:
+        cast(_Parser, parser).refuse_exit()
         sys.stdout.write(f"{parser.prog.partition(' ')[0]} {build_version()}\n")
         parser.exit()
 
@@ -490,6 +512,37 @@ def _unknown(
     return UsageError(text, command=named, flag=flag, reason="unknown_option")
 
 
+def _refuse_version_value(root: argparse.ArgumentParser, line: Sequence[str]) -> None:
+    """Refuse a command with ``--version`` and a value: a release is ``--release``.
+
+    ``--version`` alone would print the program's version and end with 0, as if the
+    command had run.
+    """
+    for index, flag in enumerate(line[:-1]):
+        if index < 2 or flag not in ("--version", "-V") or line[index + 1][:1] == "-":
+            continue
+        group, name = line[:2]
+        place = argparse.Namespace(**{"command": group, f"{group}_command": name})
+        command = cast(_Parser, _command_parser(root, place))
+        if (named := command.get_default("_command_id")) is None:
+            return  # no such command: the parser says so
+        release = "--release" in command._option_string_actions
+        hint = message("catalog.hint_release" if release else "catalog.hint_version")
+        command.fail(
+            UsageError(
+                message(
+                    "catalog.unknown_option_hint",
+                    flag=f"{flag} {line[index + 1]}",
+                    hint=hint,
+                    prog=command.prog,
+                ),
+                command=named,
+                flag=flag,
+                reason="unknown_option",
+            )
+        )
+
+
 def _general_last(argv: Sequence[str]) -> list[str]:
     """Move the flags before the command behind it: they work in both places.
 
@@ -527,7 +580,9 @@ def parse_command_line(
     (``landcover download --product``, ``soil download --product``, ...); a flag of
     one value given twice is refused with its parameter (``_Value``).
     """
-    parsed, extras = parser.parse_known_args(_join_bbox_values(_general_last(argv)))
+    line = _general_last(argv)
+    _refuse_version_value(parser, line)
+    parsed, extras = parser.parse_known_args(_join_bbox_values(line))
     command = cast(_Parser, _command_parser(parser, parsed))
     if extras:
         command.fail(_unknown(parser, command, extras))
@@ -812,6 +867,7 @@ def _add_command(
         description=_text(resolve(command.description), lang) or None,
         epilog=_epilog(command, lang),
         usage_errors=usage_errors,
+        given_only=given_only,
         lang=lang,
     )
     parser.set_defaults(_command_id=command.id)
@@ -845,8 +901,8 @@ def build_parser(
     given_only : bool
         The flags have no defaults: a parsed line has an attribute for each flag
         that was written and for no other (``parse_command`` tells a flag given
-        with its default value from one that was not given). The help differs
-        from the CLI's only in that it shows no defaults.
+        with its default value from one that was not given). The line is a call:
+        ``--help`` and ``--version`` are a usage error, never printed.
     lang : {"en", "pl"}
         The language of the help and of the usage errors a parser prints (the
         error document stays English); English for the API.
@@ -856,6 +912,7 @@ def build_parser(
         description=_text(message("catalog.parser_description"), lang),
         epilog=_text(message("catalog.parser_epilog"), lang),
         usage_errors=usage_errors,
+        given_only=given_only,
         lang=lang,
     )
     _add_general(parser, lang)
@@ -869,6 +926,7 @@ def build_parser(
             description=_text(group.description, lang),
             epilog=_group_epilog(commands, group, lang),
             usage_errors=usage_errors,
+            given_only=given_only,
             lang=lang,
         )
         _add_general(group_parser, lang)

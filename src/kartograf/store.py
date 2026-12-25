@@ -547,6 +547,13 @@ def _load(side: str | Path) -> Sidecar:
     return _typed(raw, name.removesuffix(_META_SUFFIX).split(".", 1)[0])
 
 
+def sidecar_path(path: Path) -> Path:
+    """Return the sidecar of a data file; the path of a sidecar is its own."""
+    if path.name.endswith(_META_SUFFIX):
+        return path
+    return path.with_name(path.name + _META_SUFFIX)
+
+
 def read_sidecar(path: str | Path) -> Sidecar:
     """Read the sidecar of a store file, tolerating older releases.
 
@@ -570,13 +577,7 @@ def read_sidecar(path: str | Path) -> Sidecar:
         The sidecar is missing, unreadable, not a JSON object or of another
         schema (``path`` attribute = the sidecar path).
     """
-    given = Path(path)
-    side = (
-        given
-        if given.name.endswith(_META_SUFFIX)
-        else given.with_name(given.name + _META_SUFFIX)
-    )
-    return _load(side)
+    return _load(sidecar_path(Path(path)))
 
 
 def _descriptor_bases(descriptor: SourceDescriptor) -> Iterator[tuple[str, str]]:

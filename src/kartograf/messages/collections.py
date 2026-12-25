@@ -479,6 +479,14 @@ MESSAGES = {
         "{free} w {probe}. Niczego nie pobrano: zwolnij miejsce albo zapisz na innym "
         "dysku",
     ),
+    "country_scratch_space_low": Text(
+        "{product}: not enough space for the temporary files of the merges: {disk} "
+        "needed, {free} free in {probe}. Nothing was downloaded: set TMPDIR to a "
+        "larger directory or lower --workers",
+        "{product}: za mało miejsca na pliki tymczasowe scalania: potrzeba {disk}, "
+        "wolne {free} w {probe}. Niczego nie pobrano: wskaż w TMPDIR większy katalog "
+        "albo zmniejsz --workers",
+    ),
     "volume_limit_exceeded": Text(
         "{product}: the area yields {count} {count:plural(file|files)} to download, "
         "{size} - the limit of one task is {max_files} files and {max_gb} GB. Narrow "

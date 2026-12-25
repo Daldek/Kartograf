@@ -118,25 +118,33 @@ def _old_options_of(command: str, names: frozenset[str]) -> dict[str, tuple[str,
 def _renamed(
     old: Mapping[str, tuple[str, ...]], given: Mapping[str, Any]
 ) -> tuple[dict[str, Any], tuple[Notice, ...]]:
-    """Return ``given`` by the new names, with a notice for each old one."""
+    """Return ``given`` by the new names, with a notice for each old one.
+
+    A name with ``None``, or a new one with ``False``, is not given: it neither
+    excludes the other name nor takes the place of its value, in either order.
+    """
     named: dict[str, Any] = {}
     notices: list[Notice] = []
     bounds: dict[str, object] = {}
     for name, value in given.items():
         if name not in old:
-            named[name] = value
+            if value is None or value is False:
+                named.setdefault(name, value)
+            else:
+                named[name] = value
             continue
         new = old[name]
         notices.append(old_name(name, " / ".join(new)))
+        if value is None:
+            continue
         for other in new:
-            if given.get(other) not in (None, False):
+            beside = given.get(other)
+            if beside is not None and beside is not False:
                 raise ValidationError(
                     message("renames.both_names", old=name, new=other),
                     options=(name, other),
                     reason="exclusive_options",
                 )
-        if value is None:
-            continue
         if name in _YEAR_BOUNDS:
             bounds[name] = value
         elif name != _UPDATE:
