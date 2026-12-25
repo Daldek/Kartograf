@@ -30,6 +30,7 @@ _HEIGHTS: Final[Mapping[str, str]] = {
     "EVRF2007": "EPSG:9651",
     "PL-KRON86-NH": "EPSG:9650",
     "KRON86": "EPSG:9650",
+    "Kronsztad86": "EPSG:9650",
     "Bpv": "EPSG:8357",
     "LAT": "EPSG:5861",
     "MSL": "EPSG:5714",
