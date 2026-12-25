@@ -153,8 +153,8 @@ def test_unknown_flag_is_reported_by_the_command_with_its_owners(capsys):
     assert err.startswith("użycie: kartograf elevation download")
     assert (
         "kartograf elevation download: error: nieznana opcja --teryt (mają ją: "
-        "boundaries, cadastre, geodesy, landcover, models3d download). Opcje: "
-        "kartograf elevation download --help"
+        "boundaries, cadastre, geodesy, landcover, models3d download; landcover, "
+        "models3d availability). Opcje: kartograf elevation download --help"
     ) in err
     # UX-08: landcover chose its data with --source until 0.8.0
     for flag in ("--source", "-s"):
