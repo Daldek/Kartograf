@@ -5,8 +5,9 @@ A sidecar is read by the names it was written with and by the present ones: the 
 provider beside its display name (DAT-2.3), ``release`` for ``version`` and ``crs`` for
 ``bbox_crs`` in ``request`` (DAT-2.4, DAT-5.1), the key of a system of heights beside
 its older spellings (DAT-5.2) and the provider's lines as arrays (DAT-7.2). Where both
-stand the present one counts. ``in_old_names`` gives a sidecar in the names Kartograf still
-writes, so every reader behind it knows one form. A stored file is never rewritten.
+stand the present one counts. ``in_old_names`` gives a sidecar in the names Kartograf
+still writes, so every reader behind it knows one form. A stored file is never
+rewritten.
 """
 
 from collections.abc import Mapping

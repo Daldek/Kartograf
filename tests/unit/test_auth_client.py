@@ -145,6 +145,7 @@ class TestStartProxy:
         mock_proc = Mock()
         mock_proc.stdout.readline.side_effect = lambda: time.sleep(5) or ""
         mock_proc.stderr = io.StringIO("")
+        mock_proc.wait.side_effect = [subprocess.TimeoutExpired("proc", 1), None]
         mock_popen.return_value = mock_proc
 
         with patch("kartograf.auth.client.PROXY_STARTUP_TIMEOUT", 0.2):
@@ -154,6 +155,7 @@ class TestStartProxy:
 
         assert result is False
         assert elapsed < 2.0
+        assert client.last_error == "the CLMS auth proxy did not answer within 0.2 s"
         mock_proc.terminate.assert_called_once()
         assert AuthProxyClient._proxy_process is None
 
@@ -184,13 +186,15 @@ class TestStartProxy:
         mock_proc = Mock()
         mock_proc.stdout.readline.return_value = ""  # no port -> _fail_proxy
         mock_proc.stderr = io.StringIO("")
-        mock_proc.wait.side_effect = [subprocess.TimeoutExpired("proc", 5), None]
+        # it still runs when asked, does not stop on terminate() and ends on kill()
+        running = subprocess.TimeoutExpired("proc", 5)
+        mock_proc.wait.side_effect = [running, running, None]
         mock_popen.return_value = mock_proc
 
         assert client._start_proxy() is False
 
         mock_proc.kill.assert_called_once()
-        assert mock_proc.wait.call_count == 2
+        assert mock_proc.wait.call_count == 3
 
     @patch("kartograf.auth.client.atexit")
     @patch("kartograf.auth.client.subprocess.Popen", side_effect=OSError("fail"))

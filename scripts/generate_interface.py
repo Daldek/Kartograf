@@ -7,7 +7,8 @@ DEV-15.6):
 
 * ``catalog.json``: every command of ``kartograf commands schema --command``, unchanged;
 * ``cli.json``: the trees of ``kartograf`` (with ``kartograf server``, parsed outside
-  the catalog's parser) and ``kartograf-mcp``;
+  the catalog's parser) and ``kartograf-mcp``, with the old names of
+  ``kartograf.renames``, which a line loses before it is parsed;
 * ``mcp.json``: the tools an in-memory MCP client lists of the server with its
   defaults (no metadata cache);
 * ``openapi.json`` and ``routes.json``: the OpenAPI document of ``kartograf server``
@@ -32,6 +33,7 @@ Usage::
 
 import argparse
 import contextlib
+import copy
 import filecmp
 import importlib
 import importlib.util
@@ -95,18 +97,41 @@ def _run(argv: list[str]) -> str:
     return stdout.getvalue()
 
 
+def _with_old_names(root: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """Declare the old flags of each command for the reader, which marks them."""
+    from kartograf.catalog.cliparser import _subparsers
+    from kartograf.catalog.commands import declared_commands
+    from kartograf.renames import OLD_COMMANDS, old_names_of
+
+    for name, command in declared_commands().items():
+        parser = root
+        for word in name.split():
+            parser = _subparsers(parser).choices[word]
+        for old, new in old_names_of(command):
+            if old in OLD_COMMANDS:
+                continue
+            action: Any = copy.copy(parser._option_string_actions[new])
+            action.option_strings = [old]
+            action.old_names = {old: new}
+            parser._actions.append(action)
+    return root
+
+
 def _cli(reference: ModuleType) -> dict[str, Any]:
     """Read ``kartograf`` (with ``server`` and ``mcp``) and ``kartograf-mcp``."""
     from kartograf.cli._parser import create_parser
     from kartograf.cli.server_cmd import server_parser
     from kartograf.mcp_server import _parser as mcp_parser
+    from kartograf.renames import OLD_COMMANDS, REMOVED_IN
 
     snapshot: dict[str, Any] = reference.read_cli(
         "kartograf",
         argparse_programs={
-            "kartograf": create_parser(lang="en"),
+            "kartograf": _with_old_names(create_parser(lang="en")),
             "kartograf-mcp": mcp_parser(),
         },
+        old_commands={"kartograf": OLD_COMMANDS},
+        removed_in=REMOVED_IN,
     )
     kartograf = next(p for p in snapshot["programs"] if p["name"] == "kartograf")
     for name, parser in (("server", server_parser()), ("mcp", mcp_parser())):

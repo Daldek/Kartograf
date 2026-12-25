@@ -44,6 +44,7 @@ from kartograf.store import (
     iter_store,
     list_segments,
     read_sidecar,
+    sidecar_path,
 )
 
 
@@ -225,11 +226,12 @@ def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
     Raises
     ------
     NotFoundError
-        ``data_file`` does not exist.
+        Neither ``data_file`` nor its sidecar exists.
     InvalidSidecarError
         The sidecar is missing, unreadable or of another schema (``path``).
     """
     path = Path(data_file)
-    if not path.exists():
+    # the sidecar outlives its data file: it is what remains of a deleted version
+    if not path.exists() and not sidecar_path(path).exists():
         raise missing_file(path, "data_file")
     return StoreSidecar(path, read_sidecar(path))
