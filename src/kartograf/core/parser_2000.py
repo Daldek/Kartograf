@@ -69,7 +69,8 @@ class Parser2000:
     Attributes
     ----------
     sheet : str
-        Normalized sheet code (e.g. "6.179.12")
+        Normalized sheet code (e.g. "6.179.12"), the column in two digits
+        ("6.179.8" is "6.179.08")
     scale : str
         Map scale (e.g. "1:10000")
     system : str
@@ -155,6 +156,7 @@ class Parser2000:
         self._scale = self._determine_scale()
         self._components = self._parse_components()
         self._validate_components()
+        self._sheet = self._canonical_sheet()
 
     def _determine_scale(self) -> str:
         """
@@ -195,6 +197,18 @@ class Parser2000:
 
         names = self._COMPONENT_NAMES[self._scale]
         return dict(zip(names, match.groups(), strict=True))
+
+    def _canonical_sheet(self) -> str:
+        """
+        Return the code as the GUGiK indexes write it: a column of two digits.
+
+        ``7.124.7.24`` and ``7.124.07.24`` are one sheet; the index and the names of
+        the files have only the second form (columns 7 to 9, the western edge of
+        every zone), so a code computed from an area has to have it too.
+        """
+        zone, row, column, *rest = self._sheet.split(".")
+        column = self._components["slup"] = column.zfill(2)
+        return ".".join((zone, row, column, *rest))
 
     def _validate_components(self) -> None:
         """

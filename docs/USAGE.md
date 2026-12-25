@@ -359,7 +359,9 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   (`.geojson`, or `.json` holding a GeoJSON FeatureCollection, Feature or geometry; read
   by GDAL: RFC 7946 coordinates are WGS84 longitude and latitude, a legacy `crs` member
   such as a QGIS export in EPSG:2180 is honoured; other JSON is refused with `Not a
-  GeoJSON ...`). A GeoJSON or a SHP has one layer (`--layer` does not apply); a file
+  GeoJSON ...`). A file whose coordinates do not fit its coordinate system (metres in a
+  GeoJSON without `crs`), or whose datum has no transformation, is refused.
+  A GeoJSON or a SHP has one layer (`--layer` does not apply); a file
   without features is refused. `--layer` selects a GPKG layer. Without this flag a GPKG with several layers
   uses the first; the library emits one `Notice`
   `geometry_layer_default` with the selected layer, the list of the others

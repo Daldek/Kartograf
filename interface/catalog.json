@@ -8243,7 +8243,7 @@
     },
     {
       "check": "soil hsg",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Fetches the clay, sand and silt layers (statistic `mean`) of one depth, or of 0-100 cm with `depth_rule`, for an area and computes the groups A-D for the SCS-CN method. Inputs and the HSG raster are stored as versions; the HSG is recomputed only for new inputs or a newer computation. With `output_dir` only the HSG raster is written, as a plain file. For one SoilGrids layer use `soil download`.",
       "effects": {
         "destructive": false,

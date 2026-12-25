@@ -96,10 +96,11 @@ class TestParser2000Parsing:
         assert p.components["pas"] == "1"
 
     def test_parse_single_digit_slup(self):
-        """Test parsing with a single-digit slup."""
+        """A single-digit slup gets the leading zero of the GUGiK index."""
         p = Parser2000("6.100.1")
         assert p.scale == "1:10000"
-        assert p.components["slup"] == "1"
+        assert p.sheet == "6.100.01"
+        assert p.components["slup"] == "01"
 
     def test_components_returns_copy(self):
         """Test that components returns a copy."""
@@ -827,7 +828,7 @@ class TestParser2000GetParent:
         """get_parent works correctly for different zones."""
         p = Parser2000("8.100.5.15")
         parent = p.get_parent()
-        assert parent.sheet == "8.100.5"
+        assert parent.sheet == "8.100.05"
         assert parent.zone == 8
 
 

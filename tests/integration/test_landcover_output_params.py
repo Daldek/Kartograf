@@ -558,6 +558,13 @@ class TestBdot10kStore:
         assert [i.unit for i in area.items] == ["1465"]
         assert packages.calls == ["1465"]
 
+    def test_check_refuses_a_county_of_no_voivodeship(self, tmp_path):
+        """TERYT 9999 was planned as a file to download."""
+        manager = _bdot(tmp_path, FakePackages())
+        with pytest.raises(ValidationError, match="no voivodeship with code 99") as e:
+            manager.check(teryt="9999")
+        assert e.value.option == "teryt"
+
     def test_bdot_one_county_failure_others_downloaded_ok_false(self, tmp_path):
         packages = FakePackages(fail={"0224"})
         area = _bdot(tmp_path, packages, ["0208", "0224", "0261"]).download(bbox=BBOX)
