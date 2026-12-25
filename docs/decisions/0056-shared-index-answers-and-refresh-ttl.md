@@ -84,3 +84,28 @@ before the plan window showed, each check job 1.7-2.1 s, of which the requests w
   instead of 39 KB); a cached report parses it again.
 - Not covered: the CZ part (one `HEAD` per file and the CUZK sheet index have their own entries) and
   the run of a plan, which refreshes (`--upgrade`) unless its caller sets the TTL too.
+
+**Erratum 1 (2026-12-25, a first plan of about 90 sheets):** a plan asked the index for one sheet after
+another, so an area of 324 km² took 70 to 101 s before anything of it was in the cache: about 0.45 s a request
+on an idle host, and a commit of the cache that waited for the disk for each sheet (0.3 s on a busy hard
+disk).
+
+- `asked_together` (`WfsSkorowidzLayersMixin`, entered by `inspect_sheets` and `check_year_range`): the first
+  sheet that the cache does not hold asks for every sheet of its 10 km cell, with one `GetFeature` for the
+  envelope of the squares they would be asked with, and each sheet reads from the answer what meets its own
+  square: its records, its hints, its errors and its cache entry stay as they were. The service of the other
+  height system is asked the same way. A cell that is not answered at the first attempt leaves its sheets to
+  their own queries, with their retries. The answer lives as long as the call, not in the cache.
+- A check resolves four sheets at a time (`CHECK_WORKERS`), as a download does by default. This is what an
+  image product gains, whose WMS index answers for one point only.
+- The Czech orthophoto of an area (`check_cz_orto_sheets`) confirms the service feed of all sheets, 23.7 MB,
+  once a run (`FeedIndexes`); a check without a TTL read it whole again for each sheet, and with one it sent a
+  conditional request and read and wrote the whole index in the cache for each.
+- The metadata cache commits with `synchronous=NORMAL`: in WAL mode a commit no longer waits for the disk, and
+  a power cut may lose its last entries, which are then asked for again.
+- Measured on one loaded host, fresh cache, the same plan before and after byte for byte: NMT 1 m 78 sheets 70
+  s and 86 requests, now 10 s and 9; 90 sheets 101 s and 91, now 9 s and 9; orthophoto 81 sheets 71 s, now 12
+  s, 163 requests in both.
+- Rejected: one request with every layer of the orthophoto index (faster by half, but a record would not name
+  its layer, which its sidecar keeps); the whole area in one request (above 1000 features the server's pages
+  of several types repeat and omit, so each type is asked on its own).

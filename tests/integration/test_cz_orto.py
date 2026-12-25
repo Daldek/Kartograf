@@ -428,6 +428,26 @@ def test_cz_orto_area_uses_sm5_index(tmp_path, cuzk, area):
     assert _members("CTES86")[".jpg"] == report.files[3].file.path.read_bytes()
 
 
+@pytest.mark.parametrize("cached", [False, True])
+def test_cz_orto_area_check_asks_the_service_feed_once(tmp_path, cuzk, cache, cached):
+    """The feed of all sheets is 23.7 MB; each sheet has a small feed of its own."""
+    plan = check_data(
+        product="orto",
+        country="cz",
+        bbox=AREA,
+        root=tmp_path / "store",
+        cache=cache if cached else False,
+    )
+
+    assert [(i.unit, i.status) for i in plan.items] == [
+        (sheet, "missing") for sheet in ("CTES86", "CTES96") for _ in SUFFIXES
+    ]
+    assert cuzk.calls.count(SERVICE) == 1
+    assert sorted(url for url in cuzk.calls if url.startswith(FEEDS)) == [
+        f"{FEEDS}WRTO24.2024.{sheet}.xml" for sheet in ("CTES86", "CTES96")
+    ]
+
+
 def test_cz_orto_area_plan_downloads_planned_sheets(tmp_path, cuzk):
     """A plan of an area executes its missing sheet only."""
     selection = {
