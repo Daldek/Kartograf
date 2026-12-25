@@ -42,6 +42,7 @@ from kartograf.providers.pl.skorowidz_wfs import GUGIK_NS, parse_index_feature
 from kartograf.sources.variants import source_format, variants
 from tests.conftest import (
     WFS_FIXTURES,
+    orto_wfs_answer,
     render_wfs_body,
     wfs_endpoint,
     wfs_fixture,
@@ -59,40 +60,14 @@ EMPTY = (
 ).read_text(encoding="utf-8")
 
 
-def _response(body: str) -> Mock:
-    response = Mock(spec=requests.Response)
-    response.status_code = 200
-    response.text = body
-    response.raise_for_status = Mock()
-    return response
-
-
-def _layer_of(url: str) -> str:
-    return parse_qs(urlparse(url).query)["LAYERS"][0]
-
-
-def routed_session(path_for_layer) -> Mock:
-    """A session that returns the raw body of a given layer on GetFeatureInfo.
-
-    ``path_for_layer(layer)`` returns the file path or None (empty response).
-    """
-    session = Mock(spec=requests.Session)
-
-    def get(url, **kwargs):
-        path = path_for_layer(_layer_of(url))
-        body = path.read_text(encoding="utf-8") if path else EMPTY
-        return _response(body)
-
-    session.get = Mock(side_effect=get)
-    return session
-
-
 def orto_session(sheet: str) -> Mock:
-    def path_for_layer(layer):
-        path = REAL / "orto" / f"{sheet}_{layer}.html"
-        return path if path.exists() else None
-
-    return routed_session(path_for_layer)
+    """A session of the orthophoto index with the recorded records of a sheet."""
+    bodies = sorted((REAL / "orto").glob(f"{sheet}_*.html"))
+    assert bodies
+    answer = orto_wfs_answer(*(path.read_text(encoding="utf-8") for path in bodies))
+    session = Mock(spec=requests.Session)
+    session.get = Mock(return_value=wfs_response(answer))
+    return session
 
 
 def layer_records(path: Path, layer: str):
@@ -713,7 +688,7 @@ class TestOrtoRecordSelectionOnRealBodies:
         provider = GugikOrtoProvider(session=orto_session(self.SHEET), color="CIR")
         record = provider._resolve_sheet(self.SHEET)
         assert file_id(record.url) == "81434_1416956"
-        assert record.layer == "SkorowidzeOrtofotomapy2024"
+        assert record.layer == "SkorowidzOrtofomapy2024"
         assert record.resolution_m == 0.25
         assert provider.source_info(self.SHEET)["color"] == "CIR"
 
@@ -721,7 +696,7 @@ class TestOrtoRecordSelectionOnRealBodies:
         provider = GugikOrtoProvider(session=orto_session(self.SHEET), color="RGB")
         record = provider._resolve_sheet(self.SHEET)
         assert file_id(record.url) == "83235_1485417"
-        assert record.layer == "SkorowidzeOrtofotomapy2025"
+        assert record.layer == "SkorowidzOrtofomapy2025"
         assert record.resolution_m == 0.05
         assert provider.source_info(self.SHEET)["color"] == "RGB"
 
@@ -772,7 +747,7 @@ class TestOrtoRecordSelectionOnRealBodies:
         record = provider._resolve_sheet(sheet)
         assert file_id(record.url) == "84466_1602825"
         assert record.full_sheet is False
-        assert record.layer == "SkorowidzeOrtofotomapy2026"
+        assert record.layer == "SkorowidzOrtofomapy2026"
         assert provider.source_info(sheet)["full_sheet"] is False
 
     def test_c12_pl2000_sheet_takes_own_record_not_descendants(self):

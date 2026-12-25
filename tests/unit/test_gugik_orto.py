@@ -2,18 +2,22 @@
 Unit tests for the gugik_orto provider module.
 
 GugikOrtoProvider consumes the shared index (skorowidz) module (K5, D4, D5):
-- download → index (layers from the newest) → OpenData (TIF)
+- download → WFS index (every year in one answer) → OpenData (TIF)
 - file selection: the sheet code as a whole token, CRS from the sheet code
   format, colour variant (RGB by default) as a hard filter, then the newest
   `aktualnosc` (acquisition date)
 - download_bbox(bbox) → WCS (GeoTIFF/PNG/JPEG)
 
-Samples in ``tests/fixtures/gugik_skorowidz/``: ``orto_2024.html`` (a raw
-GUGiK response: CIR before RGB) and ``orto_starsze.html`` (a collective layer,
-records ascending by date, PL-1992 and PL-2000 sheet codes, a parent sheet).
+Samples in ``tests/fixtures/gugik_skorowidz/``: the records of ``orto_2024.html``
+(CIR before RGB) and ``orto_starsze.html`` (records ascending by date, PL-1992 and
+PL-2000 sheet codes, a parent sheet) as answers of the WFS index
+(``orto_wfs_answer``); ``tests/fixtures/gugik_wfs/orto_2026_12_25/``: one sheet as
+both indexes give it.
 """
 
+import gzip
 import threading
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -25,16 +29,12 @@ from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
 from kartograf.providers.pl.skorowidz import parse_skorowidz_records
-from tests.conftest import render_gfi_body
+from kartograf.providers.pl.skorowidz_wfs import parse_feature_types
+from kartograf.sources.registry import ORTO_INDEX
+from tests.conftest import ORTO_TYPES, orto_wfs_answer, orto_wfs_body, wfs_requests
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "gugik_skorowidz"
-ENDPOINT = GugikOrtoProvider.WMS_INDEX_ENDPOINT
-LAYERS = [
-    "SkorowidzeOrtofotomapy2026",
-    "SkorowidzeOrtofotomapy2025",
-    "SkorowidzeOrtofotomapy2024",
-    "SkorowidzeOrtofotomapyStarsze",
-]
+RECORDED = FIXTURES.parent / "gugik_wfs" / "orto_2026_12_25"
 SHEET = "M-34-76-A-a-1-1"
 RGB_2024 = "https://opendata.geoportal.gov.pl/ortofotomapa/81423/81423_1371958_M-34-76-A-a-1-1.tif"
 CIR_2024 = "https://opendata.geoportal.gov.pl/ortofotomapa/81422/81422_1368112_M-34-76-A-a-1-1.tif"
@@ -43,6 +43,14 @@ SESSION_FACTORY = "kartograf.transport.http.make_gugik_session"
 
 def sample(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+ORTO_2024 = orto_wfs_answer(sample("orto_2024.html"))
+ORTO_ALL = orto_wfs_answer(sample("orto_2024.html"), sample("orto_starsze.html"))
+
+
+def recorded(name: str) -> str:
+    return gzip.decompress((RECORDED / name).read_bytes()).decode("utf-8")
 
 
 def orto_record(
@@ -75,15 +83,12 @@ def orto_record(
     return record
 
 
-def orto_body(records: list[dict]) -> str:
-    return render_gfi_body(records, var="skorDo5cm")
-
-
-def gfi_response(body: str) -> Mock:
-    """Fake HTTP 200 index response (GetFeatureInfo / GetCapabilities)."""
+def index_response(body: str) -> Mock:
+    """Fake HTTP 200 response of the index."""
     response = Mock(spec=requests.Response)
     response.status_code = 200
     response.text = body
+    response.content = body.encode("utf-8")
     response.raise_for_status = Mock()
     return response
 
@@ -97,16 +102,6 @@ def file_response(chunks: list[bytes] | None = None) -> Mock:
         return_value=chunks or [b"II*\x00TIFF header data\x00"]
     )
     return response
-
-
-def queried_layers(session: Mock) -> list[str]:
-    from urllib.parse import parse_qs, urlparse
-
-    return [
-        parse_qs(urlparse(call.args[0]).query)["LAYERS"][0]
-        for call in session.get.call_args_list
-        if "GetFeatureInfo" in call.args[0]
-    ]
 
 
 class TestGugikOrtoProviderProperties:
@@ -145,11 +140,9 @@ class TestGugikOrtoProviderDownload:
 
     @pytest.fixture
     def session(self):
-        """Session: the 2026 layer has the sheet (CIR before RGB), then the file."""
+        """Session: the index has the sheet (CIR before RGB), then the file."""
         session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=[gfi_response(sample("orto_2024.html")), file_response()]
-        )
+        session.get = Mock(side_effect=[index_response(ORTO_2024), file_response()])
         return session
 
     def test_download_success(self, tmp_path, session):
@@ -162,7 +155,7 @@ class TestGugikOrtoProviderDownload:
         assert result == output_path
         assert output_path.exists()
         first_call_url = session.get.call_args_list[0][0][0]
-        assert "GetFeatureInfo" in first_call_url
+        assert first_call_url.startswith(ORTO_INDEX.endpoint)
         assert session.get.call_args_list[1][0][0] == RGB_2024
 
     def test_download_creates_directory(self, tmp_path, session):
@@ -187,7 +180,7 @@ class TestGugikOrtoProviderDownload:
     def test_no_coverage_leaves_no_directory(self, tmp_path):
         """N1: a sheet without data leaves no empty directory."""
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(orto_body([])))
+        session.get = Mock(return_value=index_response(orto_wfs_body([])))
         output = tmp_path / "not-created" / "sheet.tif"
 
         with pytest.raises(NoCoverageError):
@@ -202,51 +195,68 @@ class TestGugikOrtoProviderSelection:
     @staticmethod
     def provider_with(*bodies: str) -> tuple[GugikOrtoProvider, Mock]:
         session = Mock(spec=requests.Session)
-        session.get = Mock(side_effect=[gfi_response(body) for body in bodies])
+        session.get = Mock(side_effect=[index_response(body) for body in bodies])
         return GugikOrtoProvider(session=session, color="RGB"), session
 
     def test_picks_rgb_not_first_record(self):
         """A raw GUGiK response (CIR before RGB) -> the RGB URL, not the first one."""
-        provider, session = self.provider_with(sample("orto_2024.html"))
+        provider, session = self.provider_with(ORTO_2024)
 
         assert provider._resolve_sheet(SHEET).url == RGB_2024
         assert session.get.call_count == 1
 
     def test_source_info_carries_color_and_campaign(self):
         """extra.source (D5): url, layer, acquisition date, pixel and file colour."""
-        provider, _ = self.provider_with(sample("orto_2024.html"))
+        provider, _ = self.provider_with(ORTO_2024)
         provider._resolve_sheet(SHEET)
 
         source = provider.source_info(SHEET)
         assert source["url"] == RGB_2024
         assert source["color"] == "RGB"
         assert source["acquisition_date"] == "2024-06-21"
-        assert source["layer"] == "SkorowidzeOrtofotomapy2026"
+        assert source["layer"] == "SkorowidzOrtofomapy2024"
         assert source["resolution_m"] == 0.25
         assert source["declared_crs"] == "PL-1992"
-        assert source["index_url"] == ENDPOINT
+        assert source["index_url"] == ORTO_INDEX.endpoint
+        assert source["survey_work_id"] == "DFT.7201.014.2024"
 
-    def test_starsze_picks_newest_rgb_not_oldest(self):
-        """A collective layer ascending by date -> the newest RGB, not 1997/2003 B-W."""
-        empty = orto_body([])
-        provider, session = self.provider_with(
-            empty, empty, empty, sample("orto_starsze.html")
-        )
+    def test_picks_newest_rgb_not_oldest(self):
+        """Records ascending by date -> the newest RGB, not 1997/2003 B-W."""
+        provider, _ = self.provider_with(orto_wfs_answer(sample("orto_starsze.html")))
 
         url = provider._resolve_sheet(SHEET).url
 
         assert url.endswith("76530_1087101_M-34-76-A-a-1-1.tif")
-        assert queried_layers(session) == LAYERS
         assert provider.source_info(SHEET)["acquisition_date"] == "2022-06-03"
 
-    def test_pl2000_sheet_gets_pl2000_record(self):
-        """A PL-2000 code gets a PL-2000 record, not the first layer's PL-1992 CIR."""
-        provider, _ = self.provider_with(
-            sample("orto_2024.html"),
-            orto_body([]),
-            orto_body([]),
-            sample("orto_starsze.html"),
+    def test_newest_flight_beyond_the_20_records_of_the_wms_index(self):
+        """Poznan 2026-12-25: the WMS index gives 20 records of the point, all
+        before 2023; the sheet has a flight of 2023 (Kartograf took 2017)."""
+        sheet = "6.177.11.10"
+        cut = parse_skorowidz_records(
+            recorded(f"{sheet}_wms_older.html.gz"), "Skorowidze"
         )
+        assert len(cut) == 20
+        assert max(r.aktualnosc for r in cut if r.sheet == sheet)[:4] == "2017"
+        provider, session = self.provider_with(recorded(f"{sheet}.xml.gz"))
+
+        record = provider._resolve_sheet(sheet)
+
+        assert record.url.endswith("79084_1314117_6.177.11.10.tif")
+        assert (record.aktualnosc[:4], record.resolution_m) == ("2023", 0.2)
+        (asked,) = wfs_requests(session, ORTO_INDEX.endpoint)
+        assert asked["TYPENAMES"].split(",") == list(ORTO_TYPES)
+
+    def test_types_of_the_recorded_capabilities(self):
+        root = ET.fromstring(recorded("caps.xml.gz"))
+        types = parse_feature_types(root, ORTO_INDEX.layer_prefix)
+
+        years = [int(name[-4:]) for name in types]
+        assert (years[0], years[-1], len(years)) == (2026, 1957, 49)
+
+    def test_pl2000_sheet_gets_pl2000_record(self):
+        """A PL-2000 code gets a PL-2000 record, not the newer PL-1992 CIR."""
+        provider, _ = self.provider_with(ORTO_ALL)
 
         url = provider._resolve_sheet("7.124.07.24").url
 
@@ -255,7 +265,7 @@ class TestGugikOrtoProviderSelection:
 
     def test_pl1992_sheet_never_takes_pl2000_or_parent_sheet(self):
         """A parent sheet (M-34-76-A-a-1) or a PL-2000 record never stands in."""
-        body = orto_body(
+        body = orto_wfs_body(
             [
                 orto_record(
                     "M-34-76-A-a-1",
@@ -270,7 +280,7 @@ class TestGugikOrtoProviderSelection:
                 ),
             ]
         )
-        provider, _ = self.provider_with(*[body] * 4)
+        provider, _ = self.provider_with(body)
 
         with pytest.raises(NoCoverageError) as exc:
             provider._resolve_sheet(SHEET)
@@ -281,13 +291,13 @@ class TestGugikOrtoProviderSelection:
 
     def test_only_cir_and_bw_raises_no_coverage_with_variants(self):
         """Only CIR/B-W = NoCoverageError with a list of variants (colour + date)."""
-        body = orto_body(
+        body = orto_wfs_body(
             [
                 orto_record(kolor="B/W", aktualnosc="2003-01-01"),
                 orto_record(kolor="CIR", aktualnosc="2024-06-21", url=CIR_2024),
             ]
         )
-        provider, _ = self.provider_with(*[body] * 4)
+        provider, _ = self.provider_with(body)
 
         with pytest.raises(NoCoverageError, match="Available variants") as exc:
             provider._resolve_sheet(SHEET)
@@ -299,66 +309,36 @@ class TestGugikOrtoProviderSelection:
     def test_color_kwarg_selects_other_variant(self):
         """color="CIR" downloads CIR - colour is a hard filter, not a preference."""
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
 
         provider = GugikOrtoProvider(session=session, color="CIR")
 
         assert provider._resolve_sheet(SHEET).url == CIR_2024
         assert provider.source_info(SHEET)["color"] == "CIR"
 
-    def test_stops_at_first_layer_with_matching_variant(self):
-        """P2: a record in a yearly layer ends the loop — older layers not queried."""
-        provider, session = self.provider_with(
-            orto_body([]),
-            orto_body([orto_record(aktualnosc="2025-07-02")]),
-        )
-
-        provider._resolve_sheet(SHEET)
-
-        assert queried_layers(session) == LAYERS[:2]
-
-    def test_continues_past_layer_with_only_other_variant(self):
-        """A layer with CIR only does not end the RGB search in older layers."""
+    def test_newer_flight_of_another_colour_does_not_hide_rgb(self):
         rgb_2025 = orto_record(aktualnosc="2025-07-02")
-        provider, session = self.provider_with(
-            orto_body([orto_record(kolor="CIR", aktualnosc="2026-05-01")]),
-            orto_body([rgb_2025]),
+        provider, _ = self.provider_with(
+            orto_wfs_body([orto_record(kolor="CIR", aktualnosc="2026-05-01"), rgb_2025])
         )
 
         assert provider._resolve_sheet(SHEET).url == rgb_2025["url"]
-        assert queried_layers(session) == LAYERS[:2]
 
-    def test_all_layers_empty_is_no_coverage(self):
-        """Empty responses from all layers = NoCoverageError in Polish."""
-        provider, session = self.provider_with(*[orto_body([])] * 4)
+    def test_empty_answer_is_no_coverage(self):
+        provider, _ = self.provider_with(orto_wfs_body([]))
 
         with pytest.raises(NoCoverageError, match="No RGB orthophoto"):
             provider._resolve_sheet(SHEET)
 
-        assert queried_layers(session) == LAYERS
-
-    def test_newer_layer_failure_is_error_not_older_campaign(self):
-        """K3 for orto: a broken layer = DownloadError, not a URL from an older one."""
-        session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=[requests.ConnectionError("reset")] * 3
-            + [gfi_response(sample("orto_2024.html"))]
-        )
-        provider = GugikOrtoProvider(session=session, color="RGB")
-
-        with patch("time.sleep") as sleep, pytest.raises(DownloadError) as exc:
-            provider._resolve_sheet(SHEET)
-
-        assert not isinstance(exc.value, NoCoverageError)
-        assert "SkorowidzeOrtofotomapy2026" in str(exc.value)
-        assert session.get.call_count == 3
-        assert sleep.call_count == 2
-
     def test_ogc_exception_is_error_not_no_coverage(self):
-        """An OGC exception report (e.g. a wrong layer) is not a lack of coverage."""
-        provider, session = self.provider_with(sample("ogc_exception.body"))
+        """An OGC exception report (e.g. a wrong type) is not a lack of coverage."""
+        report = (
+            '<ExceptionReport xmlns="http://www.opengis.net/ows/1.1"><Exception>'
+            "<ExceptionText>wrong type</ExceptionText></Exception></ExceptionReport>"
+        )
+        provider, session = self.provider_with(report)
 
-        with pytest.raises(DownloadError) as exc:
+        with pytest.raises(DownloadError, match="wrong type") as exc:
             provider._resolve_sheet(SHEET)
 
         assert not isinstance(exc.value, NoCoverageError)
@@ -366,7 +346,7 @@ class TestGugikOrtoProviderSelection:
 
 
 class TestGugikOrtoProviderCache:
-    """MetadataCache: key (orto, <colour>, none, sheet); payload source/no_coverage."""
+    """MetadataCache: key (orto-wfs, <colour>, none, sheet); source/no_coverage."""
 
     @pytest.fixture
     def cache(self, tmp_path):
@@ -377,7 +357,7 @@ class TestGugikOrtoProviderCache:
     @pytest.fixture
     def source(self):
         provider = GugikOrtoProvider(
-            session=Mock(get=Mock(return_value=gfi_response(sample("orto_2024.html")))),
+            session=Mock(get=Mock(return_value=index_response(ORTO_2024))),
             color="RGB",
         )
         provider._resolve_sheet(SHEET)
@@ -385,7 +365,7 @@ class TestGugikOrtoProviderCache:
 
     def test_cache_hit_source_skips_network(self, cache, source):
         """A `source` hit = no network; URL and source_info from the payload."""
-        cache.set_record("orto", "RGB", "none", SHEET, {"source": source})
+        cache.set_record("orto-wfs", "RGB", "none", SHEET, {"source": source})
         session = Mock(spec=requests.Session)
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
@@ -394,7 +374,7 @@ class TestGugikOrtoProviderCache:
         assert provider.source_info(SHEET) == source
 
     def test_cache_hit_no_coverage_raises_without_network(self, cache):
-        cache.set_record("orto", "RGB", "none", SHEET, {"no_coverage": True})
+        cache.set_record("orto-wfs", "RGB", "none", SHEET, {"no_coverage": True})
         session = Mock(spec=requests.Session)
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
@@ -418,23 +398,23 @@ class TestGugikOrtoProviderCache:
         option. Such an entry is refreshed from the index; its texts never
         surface."""
         old = {"no_coverage": True, "message": "Brak danych", "hints": [hint]}
-        cache.set_record("orto", "RGB", "none", SHEET, old)
+        cache.set_record("orto-wfs", "RGB", "none", SHEET, old)
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
         assert provider._resolve_sheet(SHEET).url == RGB_2024
         session.get.assert_called()
-        assert cache.get_record("orto", "RGB", "none", SHEET)["source"]["url"] == (
+        assert cache.get_record("orto-wfs", "RGB", "none", SHEET)["source"]["url"] == (
             RGB_2024
         )
 
     def test_negative_cache_preserves_variant_hint(self, cache):
-        body = orto_body(
+        body = orto_wfs_body(
             [orto_record(kolor="CIR", aktualnosc="2024-06-21", url=CIR_2024)]
         )
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(body))
+        session.get = Mock(return_value=index_response(body))
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
         with pytest.raises(NoCoverageError) as first:
@@ -448,41 +428,41 @@ class TestGugikOrtoProviderCache:
 
     def test_cache_miss_stores_source_with_color(self, cache):
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
         assert provider._resolve_sheet(SHEET).url == RGB_2024
 
-        cached = cache.get_record("orto", "RGB", "none", SHEET)
+        cached = cache.get_record("orto-wfs", "RGB", "none", SHEET)
         assert cached["source"]["url"] == RGB_2024
         assert cached["source"]["color"] == "RGB"
-        assert cached["source"]["layer"] == "SkorowidzeOrtofotomapy2026"
+        assert cached["source"]["layer"] == "SkorowidzOrtofomapy2024"
         assert provider.source_info(SHEET) == cached["source"]
 
     def test_cache_key_distinguishes_color(self, cache, source):
         """An RGB entry does not serve a CIR provider - other file, other key."""
-        cache.set_record("orto", "RGB", "none", SHEET, {"source": source})
+        cache.set_record("orto-wfs", "RGB", "none", SHEET, {"source": source})
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
         provider = GugikOrtoProvider(session=session, cache=cache, color="CIR")
 
         assert provider._resolve_sheet(SHEET).url == CIR_2024
 
         assert session.get.call_count == 1
-        assert cache.get_record("orto", "CIR", "none", SHEET)["source"]["url"] == (
+        assert cache.get_record("orto-wfs", "CIR", "none", SHEET)["source"]["url"] == (
             CIR_2024
         )
-        assert cache.get_record("orto", "RGB", "none", SHEET) == {"source": source}
+        assert cache.get_record("orto-wfs", "RGB", "none", SHEET) == {"source": source}
 
-    def test_all_layers_empty_stores_no_coverage(self, cache):
+    def test_empty_answer_stores_no_coverage(self, cache):
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(orto_body([])))
+        session.get = Mock(return_value=index_response(orto_wfs_body([])))
         provider = GugikOrtoProvider(session=session, cache=cache, color="RGB")
 
         with pytest.raises(NoCoverageError) as exc:
             provider._resolve_sheet(SHEET)
 
-        assert cache.get_record("orto", "RGB", "none", SHEET) == {
+        assert cache.get_record("orto-wfs", "RGB", "none", SHEET) == {
             "no_coverage": True,
             "message": str(exc.value),
         }
@@ -496,12 +476,12 @@ class TestGugikOrtoProviderCache:
         with patch("time.sleep"), pytest.raises(DownloadError):
             provider._resolve_sheet(SHEET)
 
-        assert cache.get_record("orto", "RGB", "none", SHEET) is None
+        assert cache.get_record("orto-wfs", "RGB", "none", SHEET) is None
 
     def test_no_cache_backward_compat(self):
         """cache=None: the same resolution, without writing."""
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
 
         assert (
             GugikOrtoProvider(session=session, color="RGB")._resolve_sheet(SHEET).url
@@ -509,79 +489,19 @@ class TestGugikOrtoProviderCache:
         )
 
 
-ORTO_WMS_XML = """\
-<?xml version="1.0" encoding="UTF-8"?>
-<WMS_Capabilities xmlns="http://www.opengis.net/wms" version="1.3.0">
-  <Capability><Layer><Layer>
-    <Name>SkorowidzeOrtofotomapy2024</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapyStarsze</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapy2026</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapy2025</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapyZasiegi2026</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapyZasiegiStarsze</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeNMT2026</Name>
-  </Layer></Layer></Capability>
-</WMS_Capabilities>
-"""
+@pytest.mark.real_wfs_types
+def test_failed_capabilities_are_an_error_with_the_provider_timeout():
+    """GetCapabilities fails after 3 attempts (60 s each) = no "no coverage"."""
+    session = Mock(spec=requests.Session)
+    session.get = Mock(side_effect=requests.ConnectionError("reset"))
+    provider = GugikOrtoProvider(session=session, color="RGB")
 
+    with patch("time.sleep"), pytest.raises(DownloadError) as exc:
+        provider._resolve_sheet(SHEET)
 
-@pytest.mark.real_wms_layers
-class TestGugikOrtoLayerDiscovery:
-    """GetCapabilities via the thread session, LAYER_PATTERN filter, no fixed list."""
-
-    def test_fetch_orto_layers_sorts_and_excludes_zasiegi(self):
-        """Yearly descending, Starsze last; Zasiegi and other products skipped."""
-        session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(ORTO_WMS_XML))
-
-        result = GugikOrtoProvider(session=session, color="RGB")._fetch_wms_layers(
-            ENDPOINT
-        )
-
-        assert result == LAYERS
-        assert "GetCapabilities" in session.get.call_args.args[0]
-
-    def test_no_matching_layers_raises_download_error(self):
-        xml = ORTO_WMS_XML.replace("SkorowidzeOrtofotomapy", "SkorowidzeInne")
-        session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(xml))
-
-        with pytest.raises(DownloadError, match="does not publish sheet index layers"):
-            GugikOrtoProvider(session=session, color="RGB")._fetch_wms_layers(ENDPOINT)
-
-    def test_resolve_sheet_fails_before_get_feature_info(self):
-        """GetCapabilities fails after 3 attempts = DownloadError, no GetFeatureInfo."""
-        session = Mock(spec=requests.Session)
-        session.get = Mock(side_effect=requests.ConnectionError("reset"))
-        provider = GugikOrtoProvider(session=session, color="RGB")
-
-        with patch("time.sleep"), pytest.raises(DownloadError) as exc:
-            provider._resolve_sheet(SHEET)
-
-        assert not isinstance(exc.value, NoCoverageError)
-        assert session.get.call_count == 3
-        assert queried_layers(session) == []
-
-    def test_layers_memoizes_success_only(self):
-        session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=[requests.ConnectionError("reset")] * 3
-            + [gfi_response(ORTO_WMS_XML)]
-        )
-        provider = GugikOrtoProvider(session=session, color="RGB")
-
-        with patch("time.sleep"), pytest.raises(DownloadError):
-            provider._layers(ENDPOINT)
-        assert provider._layers(ENDPOINT) == LAYERS
-        assert provider._layers(ENDPOINT) == LAYERS
-
-        assert session.get.call_count == 4
+    assert not isinstance(exc.value, NoCoverageError)
+    assert [call.kwargs["timeout"] for call in session.get.call_args_list] == [60] * 3
+    assert wfs_requests(session) == []
 
 
 class TestGugikOrtoProviderSession:
@@ -589,9 +509,7 @@ class TestGugikOrtoProviderSession:
 
     def test_uses_provided_session_for_index_and_file(self, tmp_path):
         session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=[gfi_response(sample("orto_2024.html")), file_response()]
-        )
+        session.get = Mock(side_effect=[index_response(ORTO_2024), file_response()])
 
         with patch(SESSION_FACTORY) as factory:
             GugikOrtoProvider(session=session, color="RGB").download(
@@ -604,7 +522,7 @@ class TestGugikOrtoProviderSession:
 
     def test_one_session_per_thread(self):
         session = Mock(spec=requests.Session)
-        session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+        session.get = Mock(return_value=index_response(ORTO_2024))
 
         with patch(SESSION_FACTORY, return_value=session) as factory:
             provider = GugikOrtoProvider(color="RGB")
@@ -621,7 +539,7 @@ class TestGugikOrtoProviderSession:
 
         def new_session():
             session = Mock(spec=requests.Session)
-            session.get = Mock(return_value=gfi_response(sample("orto_2024.html")))
+            session.get = Mock(return_value=index_response(ORTO_2024))
             sessions.append(session)
             return session
 
@@ -751,7 +669,7 @@ class TestGugikOrtoProviderRetry:
         session = Mock(spec=requests.Session)
         session.get = Mock(
             side_effect=[
-                gfi_response(sample("orto_2024.html")),
+                index_response(ORTO_2024),
                 self.failing_response(),
                 file_response(),
             ]
@@ -769,8 +687,7 @@ class TestGugikOrtoProviderRetry:
         """Test the DownloadError after all attempts are exhausted."""
         session = Mock(spec=requests.Session)
         session.get = Mock(
-            side_effect=[gfi_response(sample("orto_2024.html"))]
-            + [self.failing_response()] * 3
+            side_effect=[index_response(ORTO_2024)] + [self.failing_response()] * 3
         )
         provider = GugikOrtoProvider(session=session, color="RGB")
 
@@ -781,8 +698,7 @@ class TestGugikOrtoProviderRetry:
         """Test exponential backoff — waits of [2, 4] seconds."""
         session = Mock(spec=requests.Session)
         session.get = Mock(
-            side_effect=[gfi_response(sample("orto_2024.html"))]
-            + [self.failing_response()] * 3
+            side_effect=[index_response(ORTO_2024)] + [self.failing_response()] * 3
         )
         provider = GugikOrtoProvider(session=session, color="RGB")
 
@@ -834,7 +750,7 @@ class TestOrtoVariantStorage:
         session = Mock(spec=requests.Session)
         session.get = Mock(
             side_effect=[
-                gfi_response(sample("orto_2024.html")),
+                index_response(ORTO_2024),
                 file_response([content]),
             ]
         )
@@ -894,9 +810,7 @@ class TestForceRefreshesRecordCache:
         from kartograf.cli.commands import main
 
         session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=[gfi_response(sample("orto_2024.html")), file_response()]
-        )
+        session.get = Mock(side_effect=[index_response(ORTO_2024), file_response()])
         with patch(SESSION_FACTORY, return_value=session):
             rc = main(
                 [
@@ -917,11 +831,11 @@ class TestForceRefreshesRecordCache:
         from kartograf.cache.defaults import open_cache
 
         monkeypatch.chdir(tmp_path)
-        key = ("orto", "RGB", "none", SHEET)
+        key = ("orto-wfs", "RGB", "none", SHEET)
 
         stale_source = {
             "url": self.STALE,
-            "layer": "SkorowidzeOrtofotomapyStarsze",
+            "layer": "SkorowidzOrtofomapy2020",
             "sheet": SHEET,
             "acquisition_date": "2020-01-01",
             "color": "RGB",

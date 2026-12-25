@@ -7,17 +7,13 @@ Tests of GUGiK index (skorowidz) layer discovery.
   type, comma-joined). A discovery failure fails the sheet query before any
   GetFeature (``DownloadError``, never no coverage). Parsing of the WFS
   capabilities: ``tests/unit/test_skorowidz_wfs.py``.
-- Orthophoto (``SkorowidzLayersMixin``, WMS GetCapabilities): the
-  ``SkorowidzeOrtofotomapy*`` layers on a real recording and the provider
-  timeout; the rest of its discovery is in ``tests/unit/test_gugik_orto.py``.
+- Orthophoto: the same class, in ``tests/unit/test_gugik_orto.py``.
 
-GetCapabilities gets the provider timeout (N3: 30 s NMT/NMPT, 60 s ortho).
+GetCapabilities gets the provider timeout (N3: 30 s NMT/NMPT).
 """
 
-import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
@@ -26,10 +22,8 @@ import requests
 from kartograf.exceptions import DownloadError, NoCoverageError
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
-from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
 from tests.conftest import (
     make_provider,
-    render_gfi_body,
     render_wfs_body,
     wfs_endpoint,
     wfs_fixture,
@@ -38,7 +32,6 @@ from tests.conftest import (
     wfs_types,
 )
 
-ENDPOINT = "https://example.com/wms"
 SHEET = "N-34-130-D-d-2-4"
 OTHER_SHEET = "N-34-130-D-d-2-3"
 NMT_EVRF2007 = wfs_endpoint("nmt_evrf2007")
@@ -228,83 +221,3 @@ class TestWfsFeatureTypes:
         for tag in (own, other):
             calls = _caps_calls(session, wfs_endpoint(tag))
             assert [call.kwargs.get("timeout") for call in calls] == [30]
-
-
-# ===========================================================================
-# Orthophoto: WMS GetCapabilities
-# ===========================================================================
-
-ORTO_CAPS = """\
-<?xml version="1.0" encoding="UTF-8"?>
-<WMS_Capabilities xmlns="http://www.opengis.net/wms" version="1.3.0">
-  <Capability><Layer><Layer>
-    <Name>SkorowidzeOrtofotomapy2025</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapy2024</Name>
-  </Layer><Layer>
-    <Name>SkorowidzeOrtofotomapyStarsze</Name>
-  </Layer></Layer></Capability>
-</WMS_Capabilities>
-"""
-
-
-@pytest.mark.real_wms_layers
-class TestOrtoCapabilitiesTimeout:
-    """N3: the orthophoto GetCapabilities gets the provider timeout (60 s)."""
-
-    def test_capabilities_use_provider_timeout(self, tmp_path):
-        caps = _make_mock_response(ORTO_CAPS)
-        empty = _make_mock_response(render_gfi_body([]))
-        session = Mock(spec=requests.Session)
-        session.get = Mock(
-            side_effect=lambda url, **kw: caps if "GetCapabilities" in url else empty
-        )
-        provider = GugikOrtoProvider(session=session, color="RGB")
-
-        with pytest.raises(NoCoverageError):
-            provider.download(SHEET, tmp_path / "x")
-
-        own = GugikOrtoProvider.WMS_INDEX_ENDPOINT
-        timeouts = [call.kwargs.get("timeout") for call in _caps_calls(session, own)]
-        assert timeouts == [60]
-
-    def test_layers_default_timeout_is_provider_timeout(self):
-        session = _make_session(_make_mock_response(ORTO_CAPS))
-
-        GugikOrtoProvider(session=session, color="RGB")._layers(ENDPOINT)
-
-        assert session.get.call_args.kwargs["timeout"] == 60
-
-
-# ===========================================================================
-# ADR-030: orthophoto layer name family on a real GetCapabilities
-# ===========================================================================
-
-CAPS = (
-    Path(__file__).parent.parent
-    / "fixtures"
-    / "gugik_skorowidz"
-    / "real_2026_10_06"
-    / "caps"
-)
-
-
-def _caps(name: str) -> str:
-    return (CAPS / name).read_text(encoding="utf-8")
-
-
-@pytest.mark.real_wms_layers
-def test_real_caps_orto_skips_default_wms_and_zasiegi_without_warning(caplog):
-    session = _make_session(
-        _make_mock_response(_caps("ORTO_WMS_SkorowidzeWgAktualnosci.xml"))
-    )
-    provider = GugikOrtoProvider(session=session, color="RGB")
-    with caplog.at_level(logging.WARNING):
-        layers = provider._fetch_wms_layers(ENDPOINT, timeout=10)
-    assert layers == [
-        "SkorowidzeOrtofotomapy2026",
-        "SkorowidzeOrtofotomapy2025",
-        "SkorowidzeOrtofotomapy2024",
-        "SkorowidzeOrtofotomapyStarsze",
-    ]
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
