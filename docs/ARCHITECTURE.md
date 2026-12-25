@@ -161,12 +161,12 @@ kartograf ──> core, download, providers, landcover, hydrology, cache,
         sources, transport, notices, store, store_geometry,
         transform, catalog, commands, error_report, sheet_info,
         source_info, cache_info, store_documents,
-        stored_command, config, marker, envelope, guide, script,
-        gui  # re-export of the public API
+        stored_command, config, marker, envelope, guide,
+        script  # re-export of the public API
 __main__ ──> cli
 cli ──> catalog, error_report, sheet_info, source_info, cache_info,
         store_documents, download, landcover, hydrology, notices, sources,
-        interrupt, config, marker, output, envelope, guide, server, script, gui
+        interrupt, config, marker, output, envelope, guide, server, script
 mcp_server ──> catalog, commands, error_report, download, cache, config,
         envelope, script, kartograf
         # SDK `mcp`, `anyio`, `jsonschema`: lazily only, inside functions
@@ -175,16 +175,12 @@ server ──> catalog, commands, script, download, cache, config, error_report,
         envelope, _errors, _output_schema, _version
         # Starlette and uvicorn: server.app at module level, server.serving
         # lazily inside serve; the rest of server imports neither
-gui ──> server, download, config, kartograf (_clock)
-        # Starlette: gui.app at module level, imported by serve_gui inside the
-        # function; gui/__init__, site, basemaps and terms import neither
 script ──> catalog, commands, download, cache, attribution, source_info, notices,
         _version, kartograf (l)
 commands ──> catalog, data_commands, download, cache, notices, envelope,
         output, kartograf (l)
 catalog ──> sources, download, landcover, hydrology, providers, core,
-        _version, _output_schema, server (`server.serving`: the defaults of
-        `gui serve`), error_report (l), guide (l), kartograf (l)
+        _version, _output_schema, error_report (l), guide (l), kartograf (l)
 error_report ──> transform, interrupt, _errors, catalog (l)
 envelope ──> download, landcover, hydrology, notices, _errors, attribution, kartograf (l)
 guide ──> catalog, commands, error_report, kartograf (l)
@@ -257,7 +253,9 @@ Notes that are easy to overlook:
   they use the write rules of `download` (`links.linked_version`, the constants
   `versions`) and the `sources` registry, without `DownloadManager`; no download
   module imports `store`.
-- `core` imports nothing outside `core`, `exceptions`, `messages` and `serialization` — also lazily.
+- `core` imports nothing outside `core`, `exceptions`, `messages` and `serialization` — also lazily —
+  but `transform.crs`, which `core.bbox` asks lazily for the pinned operation of S-JTSK (a geometry file);
+  `transform.crs` imports only `exceptions` and `messages`.
   The direction is the opposite: `providers.cuzk.sheets`
   and `core.parser_tm33` import the CZ sheet system patterns from `core.parser_registry`.
   The pinned operation ([ADR-024](DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) enters `core.bbox.transform_bbox`
@@ -383,15 +381,13 @@ Notes that are easy to overlook:
   helpers): `import kartograf` and `import
   kartograf.mcp_server` work without `mcp`. Tools as data are provided by
   `catalog.tools` (without `mcp`), execution by `commands`, errors by `error_report`.
-- `server` (`kartograf server`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)) and `gui` (`kartograf gui serve`) are the only
-  packages that touch Starlette and uvicorn (the extras `server` and `gui`): `server.app` and
-  `gui.app` import Starlette, `server.serving` imports uvicorn and the app lazily inside
-  `serve`, and `serve_gui` imports `gui.app` inside the function, so `cli.server_cmd`,
-  `cli.gui_cmd` and `import kartograf` work without the extras. Routes are read from
+- `server` (`kartograf server`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md)) is the only
+  package that touches Starlette and uvicorn (the extra `server`): `server.app` imports
+  Starlette, and `server.serving` imports uvicorn and the app lazily inside `serve`, so
+  `cli.server_cmd` and `import kartograf` work without the extra. Routes are read from
   `catalog`, calls run through `commands` (`validate_command`, `check_command(...,
-  detached=True)`, `run_command`), errors are written by `error_report`; besides `cli`, only
-  `gui` (`run_app`, `create_app` with a `Page`) and `catalog` (`DEFAULT_HOST`, `DEFAULT_PORT`
-  of `server.serving`) import `server`.
+  detached=True)`, `run_command`), errors are written by `error_report`; only `cli` imports
+  `server`.
 - `transport ──> transform`: `transport/mosaic.py` wraps the mosaic sources
   in a VRT through `transform.raster` (`vrt_xml`, `VRT_TYPES`; module-level
   import). `transform` reaches for `transport` and `sources` only under
@@ -637,14 +633,14 @@ kartograf/
 │   │                    # index_sheets — archive sheets from the sheet index), gugik_nmpt.py,
 │   │                    # gugik_orto.py (GugikImageProvider: image sheets from the WMS
 │   │                    # sheet index described by SheetIndexParams - orthophoto (GugikOrtoProvider,
-│   │                    # colour), intensity, true orthophoto, oblique orthophoto (provider per
+│   │                    # colour; its sheets from the WFS index ORTO_INDEX), intensity, true orthophoto, oblique orthophoto (provider per
 │   │                    # direction, storage_suffix); WCS cutout from registry channels:
 │   │                    # coverage_choices, cutout_resolution_labels, wcs_cutout_channels),
 │   │                    # gugik_laz.py (select_tiles, select_all_intersecting;
 │   │                    # WfsIndex transport), bdot10k.py,
 │   │                    # skorowidz.py (SkorowidzRecord, ADR-028 selection,
-│   │                    # SkorowidzLayersMixin: WMS GetCapabilities/GetFeatureInfo layers
-│   │                    # for orthophoto, resolve_campaigns/download_record/
+│   │                    # SkorowidzLayersMixin: sheets over the layers of an index,
+│   │                    # resolve_campaigns/download_record/
 │   │                    # record_source/available_years; select_campaign_records,
 │   │                    # coverage_hints/no_coverage_error),
 │   │                    # skorowidz_wfs.py (WfsIndex — GetCapabilities/GetFeature of the
@@ -700,33 +696,17 @@ kartograf/
 │   │                    # touch Starlette and uvicorn
 │   ├── routes.py        # served_commands (catalog `rest` != null), local_commands (`not_served`),
 │   │                    # query_options (a GET query in the JSON form of the options)
-│   ├── calls.py         # ServerState (settings, metadata cache, limiters, totals), prepare -> Call:
+│   ├── calls.py         # ServerState (settings, metadata cache, limiters), prepare -> Call:
 │   │                    # refusals, validate_command, the detached plan or run_command, plan_max_units
 │   ├── problems.py      # problem(): RFC 9457 application/problem+json, errors[] pointers, Accept-Language
 │   ├── openapi.py       # openapi_document (OpenAPI 3.1 from the catalog), service_of (what nogat-server/1 says)
 │   ├── app.py           # create_app: Tuga's layer (clients' keys, hosts, request limit, proxy, /health,
-│   │                    # nogat-server/1) around the Starlette routes, the API page /api/v1/docs/, the
-│   │                    # visitors (_Visits) and the 404/405/500 handlers
+│   │                    # nogat-server/1) around the Starlette routes, the API page /api/v1/docs/ and
+│   │                    # the 404/405/500 handlers
 │   ├── serving.py       # serve: bind, uvicorn with Nogat's ServerLog/AccessLog, graceful stop
 │   ├── settings.py      # ServerSettings.from_config: the limits, hosts, trusted_proxies, the clients' keys, the files
-│   ├── stats.py         # DailyStats: the daily totals stats.jsonl (DEV-15.11)
 │   ├── nogat_logging.py # Nogat's reference module, copied byte for byte (DEV-12.9); never edited
 │   └── nogat/           # Nogat's API page nogat-api-docs.html, .js, .css (kit 1.6.0), byte for byte
-├── gui/                 # kartograf gui serve (extra `gui`, ADR-063 decision 9, section 4.11): the page
-│   │                    # of plans and scripts with the server's /api/v1 in one process
-│   ├── __init__.py      # serve_gui -> GuiServed (kartograf-gui/1): settings first, run_app, browser
-│   ├── app.py           # create_gui_app: create_app with a Page (web/ at /, site.json, /terms.html,
-│   │                    # the CSP and security headers, counted pages); the only gui module on Starlette
-│   ├── site.py          # GuiSite.from_config: base maps, [nogat.gui] app menu and the start page's
-│   │                    # og:url/og:image (preview_tags), [nogat.operator] terms
-│   ├── basemaps.py      # deployment_basemaps: basemaps, basemap_mirrors, basemap_extra of the kit catalogue
-│   ├── terms.py         # build_terms: the kit's nogat-terms.html filled for a public GUI (DEV-15.7)
-│   └── web/             # the static page, ES modules without a build step (DEV-15.1): index.html,
-│                        # src/ (api.js: the base from GET /api/v1/server; form.js: <nogat-command-form>,
-│                        # commands format/parse; area.js, sheets.js, projection.js: the area and the
-│                        # footprints; plan.js: the plan table; outputs.js: (a), (b), (c); map.js,
-│                        # i18n.js, main.js), css/, nogat/ (Nogat's kit, copied byte for byte, recorded in
-│                        # nogat.json), vendor/ (MapLibre GL JS 6.14.0, Noto Sans glyphs; vendor.json)
 ├── guide.py             # guide for agents from the catalog (AGI 8): agent_guide -> AgentGuide
 │                        # (kartograf-guide/1), inject_block; templates in _data/agents/*.md
 ├── testing.py           # Offline fixtures of the written formats for consumers: build_fixture_store
@@ -874,7 +854,6 @@ kartograf/
                          # overview/entries/sidecar/init: store_documents, marker), script_cmd.py
                          # (script generate: generate_script, the plan file of --plan),
                          # server_cmd.py (kartograf server: outside the catalog, server.serving),
-                         # gui_cmd.py (gui serve: serve_gui),
                          # commands.py (main entry point: exceptions -> error_report, the exit codes of the registry)
 ```
 
@@ -947,7 +926,8 @@ are subject to the naming convention (section 3.3, rule 10; [ADR-044](DECISIONS.
 
 The sheet channel of every PL NMT/NMPT descriptor is `WFS` (`sheet_files`,
 signal `index`; the GUGiK WFS sheet index (Polish skorowidz), since 0.8.0 instead of `WMS_SHEET_INDEX`,
-which remains only for orthophoto). The WCS `bbox_raster` channel for both vertical
+which remains only for the images; the sheets of the orthophoto are resolved by its
+WFS index too, `ORTO_INDEX`, ADR-041 erratum 6). The WCS `bbox_raster` channel for both vertical
 CRSs (`EPSG:9650` KRON86, `EPSG:9651` EVRF2007) is held exclusively by
 `pl.gugik.nmt_1m` and `pl.gugik.nmpt` (1 m); the other resolutions
 and archives do not have it (hence the NMT/NMPT cutout is 1 m only, section 4.3).
@@ -1306,7 +1286,10 @@ the choice of the newest sheet according to [ADR-028](DECISIONS.md#adr-028-choos
 `PlCutoutResult.masked_pixels` is counted
 on the EPSG:2180 download grid, before any warp. `extra.zero_pixels`
 is written only when the number of zero pixels on land is > 0 (zeros remain
-data); `extra.all_nodata` and `PlCutoutResult.all_nodata` are true when
+data), `extra.gap_pixels` when gaps of 0.0 between ground over 10 m became nodata
+(`transport.mosaic.void_gaps`). `extra.grid` = `{"cell_m": 1.0, "coarser_percent": 0.0}` is
+the grid as measured in the heights (`coarse_share`): the share of the source that
+repeats a 5 m grid, below 1 since a cutout with more is refused (erratum 4 of [ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask)); `extra.all_nodata` and `PlCutoutResult.all_nodata` are true when
 the whole result is nodata. `extra.parent_request` is created only when
 `parent_request=` is passed (in the CLI: the original task, section 3.4).
 
@@ -2195,7 +2178,6 @@ schema, and that every `result_schema` of the catalog is in the registry.
 | `kartograf-guide/1` | `AgentGuide` | `guide` | `format, text` |
 | `kartograf-command-line/1` | `CommandLine` | `commands` | `command, options, run, line` |
 | `kartograf-script/1` | `ScriptResult` | `script` | `shell, kind, text, files, left_out, notices` |
-| `kartograf-gui/1` | `GuiServed` | `gui` | `url, started_at, stopped_at` |
 | `kartograf-store-overview/1` | `StoreOverview` | `store_documents` | `root, segments` |
 | `kartograf-store-entries/1` | `StoreEntries` | `store_documents` | `root, segment, units, limit, truncated, entries` |
 | `kartograf-store-sidecar/1` | `StoreSidecar` | `store_documents` | `path, sidecar` |
@@ -2776,7 +2758,7 @@ size_bytes, version_path, newer, unverified, same_as)`; `LazDownloadResult.files
 `CzLazResult.files`, `CzSheetResult`/`CzCutoutResult`/`PlCutoutResult.file`
 (`None` only with `plan=`, when the plan does not perform the file and there is no local
 version) and `stale`. The fields of a local version result (`all_nodata`, `masked_pixels`,
-`zero_pixels`) come from the version sidecar, without reading the raster.
+`zero_pixels`, `gap_pixels`) come from the version sidecar, without reading the raster.
 
 The CLI prints one line per file: `<sheet_code>: nowa wersja <label>_<sha8>`,
 `nowa etykieta <label> (plik identyczny z <label>)` (the newest
@@ -3018,7 +3000,7 @@ Preparation (validation without network) and execution are internal steps
    the masked result goes atomically through `os.replace` to the file;
    for EPSG:5514/3045 `warp_to_grid` with the pinned operation, nodata
    and target grid performs a local reprojection. `PlCutoutResult`
-   gives `masked_pixels`, `zero_pixels` counted before the warp and
+   gives `masked_pixels`, `zero_pixels` and `gap_pixels` counted before the warp and
    `all_nodata`. `all_nodata` with a `Warning:` (code 0) remains only for WCS
    without data on land.
 4. The result is in `nmt/pl_1992_1m_<vcrs>/bbox/` or
@@ -3607,7 +3589,7 @@ true orthophoto). The SoilGrids sidecar has `extra.units` = `{mapped, convention
 divisor}` (ISRIC units: value in the file / `divisor` = conventional unit;
 `uncertainty` is the quotient `10 x (Q0.95 - Q0.05) / Q0.5`),
 and a raster of only zeros (apart from `cfvo`) `extra.all_nodata` and a `Warning`
-`all_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
+`all_nodata`, one with some zeros `extra.zero_pixels` (their number) and a `Warning` `some_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
 a window smaller than a pixel is extended to one pixel (`PIXEL_DEGREES`; the WCS answers in
 EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour from ISRIC's 250 m grid).
 
@@ -4540,7 +4522,7 @@ rationale: [ADR-046](DECISIONS.md#adr-046-interface-for-ai-agents-json-documents
 **Command catalog (`src/kartograf/catalog/`).** The declarations (`catalog/spec.py`: `Command`, `Param`,
 `Constraint`, `Example`, `Group`) live in `catalog/commands/<module>.py`, one module per
 CLI group (`MODULE_ORDER`: elevation, imagery, landcover, soil, boundaries, cadastre,
-models3d, hydro, names, maps, geodesy, sea, script, misc, config, gui); `declared()` finds the modules by
+models3d, hydro, names, maps, geodesy, sea, script, misc, config); `declared()` finds the modules by
 name, so a new group is one new file. `Param` carries the name, kind (`str`, `int`,
 `flag`, `bbox`, `bbox_crs`, `path`, `per_country`, `str_list`, `plan`, `json`: a JSON object, its text on the
 CLI), the CLI flag,
@@ -4564,7 +4546,7 @@ for the parser only (`dest`, `metavar`...). The declarations produce:
   `i18n.pl` (the Polish `description`, `section` and the meaning of each allowed value: the catalog messages
   rendered with `localize`, the meanings from `messages/meanings.py`); its page may have 50,000 characters.
   `build.rest(command)` derives the route on `kartograf server` of every entry and list row (decision 2):
-  `null` for the groups `store`, `cache`, `config` and `gui`, `POST` with `key` for a data command, `POST`
+  `null` for the groups `store`, `cache` and `config`, `POST` with `key` for a data command, `POST`
   for a read-only command with an option of type `object`, `GET` for another read-only command, `null` for a
   command that writes; the path `/api/v1/<group>/<verb>`. The exit code and error tables:
   `error_report.EXIT_CODES`, `ERROR_CODES` ([USAGE 8.3](USAGE.md#83-exit-codes-and-error-codes)); the 13 data commands: kind `data`
@@ -4677,24 +4659,20 @@ option kinds from the declaration), `routes.local_commands()` the others, whose 
 declarations (`servers` `../v1`, so the document reads right behind Latarnik's
 `/kartograf/v1/`). Beside the API, `GET /health` answers an uptime monitor (Nogat AGI-6.11,
 standard 1.11), from Tuga's layer: `{"status", "app", "version"}`, `Cache-Control: no-store`,
-no read of the cache or of anything else; step 1 neither limits nor
-counts it, and it is not in the OpenAPI document. `create_app` also serves Nogat's API page
+no read of the cache or of anything else; step 1 does not limit
+it, and it is not in the OpenAPI document. `create_app` also serves Nogat's API page
 (Nogat AGI-6.12, standard 1.11): the kit's `nogat-api-docs.html`, `.js` and `.css` from
 `server/nogat/` (kit 1.6.0, byte for byte), read once with `importlib.resources`, at
 `/api/v1/docs/` with `Cache-Control: no-cache`, an `ETag` and their own Content-Security-Policy
-(`default-src 'self'`); `/api/v1/docs` is a `308` to `docs/`. Under `gui serve` the routes come
-before the GUI's mount of `/`, and `_Headers` adds the GUI's headers only where an answer carries
-none of its own, so the page keeps its policy. The flow of a request:
+(`default-src 'self'`); `/api/v1/docs` is a `308` to `docs/`. The flow of a request:
 
-1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), of a GUI `_Headers`, then
+1. `AccessLog` (Nogat's middleware, outermost, so a `429` is logged too), then
    `tuga.Layer` (Nogat AGI-6.9, AGI-6.13; the dependency `tuga`, which imports the standard library only). With
    `ServerSettings.clients` (the key file, `config.client_keys`) a request needs a client's key
    (`401`), else a `Host` of the server and no other site behind a write (`403`, `invalid_host`,
    `cross_site`); then the type of a body (`400`, `content_type`) and the request limit (`429`). It
    answers `/health` and `/api/v1/server` itself; its refusals are Tuga's problem documents. The client it
-   found, a key, an IPv4 address or an IPv6 /64, is `tuga.caller(scope).client`. Then `_Visits`: the
-   visitor of the daily totals and, of a GUI, whose page asks for many files at once and which the layer
-   does not limit, the request limit of the API and the HTML pages.
+   found, a key, an IPv4 address or an IPv6 /64, is `tuga.caller(scope).client`.
 2. Starlette's routing: no route is `404 not_found`, another method `405 method_not_allowed`
    with `Allow` (`app._http_error`).
 3. The endpoint reads the options: the query of a `GET` (`routes.query_options`), the JSON body
@@ -4711,44 +4689,26 @@ none of its own, so the page keeps its policy. The flow of a request:
    `run_command`; a plan or direct script of more than `plan_max_units` units is
    `too_many_units`. The server's `MetadataCache` has `refresh_ttl_seconds` = `index_max_age`, so
    an index answer younger than that is reused.
-6. The answer: the envelope `kartograf-result/1` (`Content-Language: en`), and `analyses_run`
-   counts a plan or a script; any `KartografError` is a problem document (`problems.problem`,
+6. The answer: the envelope `kartograf-result/1` (`Content-Language: en`); any
+   `KartografError` is a problem document (`problems.problem`,
    texts in the language of `Accept-Language`, `errors[]` pointing into `/query/` or `/body/`);
    another exception is `500 internal_error` with a fixed text, its cause in the app log.
 
 `serving.serve` binds the socket itself (`port_in_use` is a `ConflictError` before uvicorn
 starts), runs uvicorn with `log_config=None`, `access_log=False` and no proxy headers, writes the
 lifecycle records `start` and `stop` of `ServerLog` and stops on `SIGINT` or `SIGTERM` without
-raising, so the command ends with 0. The lifespan of the app writes `stats.jsonl` every 300 s
-and at shutdown and closes the metadata cache. Tests: `tests/integration/test_server_app.py`
+raising, so the command ends with 0. The lifespan of the app closes the metadata cache at
+shutdown. Tests: `tests/integration/test_server_app.py`
 (TestClient), `tests/contract/test_server_contract.py` (the OpenAPI document against the OAS 3.1
 schema and the catalog, `nogat-server/1`, `result-1`), `tests/contract/test_parity_rest.py`
 (REST = API = CLI: every served `GET` example, `script generate`, and the detached LAZ plan
 against recorded WFS answers), `tests/contract/test_server_cli.py`,
-`tests/unit/test_server_stats.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
+`tests/unit/test_tuga_layer.py`. Usage: [USAGE 8.8](USAGE.md#88-http-server-kartograf-server).
 
-**GUI (`src/kartograf/gui/`, [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 9).** `kartograf gui serve` is a catalog command
-(group `gui`, `rest` `null`, no MCP tool; `cli/gui_cmd.py` -> `serve_gui` -> `GuiServed`,
-`kartograf-gui/1`). `serve_gui` reads the deployment's settings first (`GuiSite.from_config`:
-the base maps of the kit's catalogue, the app menu of `[nogat.gui]`, the regulamin of
-`[nogat.operator]`; a wrong base map setting is `invalid_config` before anything listens), then
-runs `create_gui_app` through the server's `serving.run_app`: the application of `kartograf
-server` with a `Page`, whose routes (`web/` at `/`, the start page answered from memory with its
-Open Graph tags filled by `GuiSite.preview_tags`, `site.json`, `/terms.html` and the `308` of the
-former `/regulamin.html`) come after
-the API's, whose headers (the CSP naming only the base maps' origins) go on every answer and
-whose HTML pages count in the request limit and the daily totals (`page_views`); `gui` and
-`terms` join its entry in `nogat-server/1`. The page is static ES modules (`web/src/`): it finds
-its API as its tool's entry in `GET /api/v1/server`, builds the form with the kit's
-`<nogat-command-form>` from `commands schema --form`, writes and reads the line through
-`commands format` and `commands parse`, checks the plan with `POST <group>/download?check=true`
-and asks `POST script/generate` for (b) and (c); it holds no data logic of its own beyond the
-footprints of PL-1992 sheets, computed from the code as `core/sheet_parser.py` does. The kit
-files and the vendored MapLibre are copied byte for byte and pinned by hash
-(`tests/contract/test_gui_kit.py`). Tests: `tests/unit/test_gui_app.py`,
-`tests/contract/test_parity_gui.py` and the browser tests `tests/e2e/test_gui_flow.py`
-(Playwright, marker `e2e`, plans recorded in `tests/fixtures/gui/real_2026_11_25/`). Usage:
-[USAGE 1.16](USAGE.md#116-the-gui-plans-and-scripts-in-a-browser-gui-serve).
+Kartograf's page is Latarnik's ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)): a client of this
+server that builds its form from `commands schema --form`, writes and reads the line through
+`commands format` and `commands parse`, checks the plan with `POST <group>/download?check=true` and asks
+`POST script/generate` for the scripts.
 
 **New command through the catalog.** Six steps:
 

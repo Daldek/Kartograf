@@ -62,7 +62,13 @@ from kartograf.download.storage import bbox_cutout_path, bbox_slot
 from kartograf.download.versions import ContentDigest, VersionRef, read_version
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.messages import message
-from kartograf.notices import ALL_NODATA, CUTOUT_SIZE, Notice, NoticeSink
+from kartograf.notices import (
+    ALL_NODATA,
+    CUTOUT_GAP_ZEROS,
+    CUTOUT_SIZE,
+    Notice,
+    NoticeSink,
+)
 from kartograf.output import plain_of, preflight, writing
 from kartograf.sources.descriptor import TransportKind
 from kartograf.sources.registry import channel_signal, get_source
@@ -159,6 +165,7 @@ class PlCutout:
 class PlCutoutResult:
     """Versioned cutout file, its PRG mask counts and data notices.
 
+    ``gap_pixels`` counts the gaps the WCS filled with 0.0 and the file has as nodata.
     ``file`` is ``None`` only when a plan skips this cutout and nothing is
     available locally. Otherwise the file points to the standard bbox link.
     ``notices`` holds the cutout size and all-nodata messages (Z3).
@@ -170,6 +177,7 @@ class PlCutoutResult:
     zero_pixels: int = 0
     stale: tuple[PlanItem, ...] = ()
     notices: tuple[Notice, ...] = ()
+    gap_pixels: int = 0
 
 
 def _prepare_pl_cutout(
@@ -367,13 +375,18 @@ def write_pl_wcs_cutout_sidecar(
     parent_request: dict[str, Any] | None = None,
     masked_pixels: int = 0,
     zero_pixels: int = 0,
+    gap_pixels: int = 0,
+    coarser_share: float | None = None,
     all_nodata: bool = False,
 ) -> None:
     """Write the mandatory, exclusive sidecar of a WCS cutout version.
 
     ``extra.source`` names the WCS request and its server flight composition.
     ``extra.mask`` describes the PRG mask and ``masked_pixels``;
-    ``extra.zero_pixels`` counts 0.0 pixels kept on land (when positive);
+    ``extra.zero_pixels`` counts 0.0 pixels kept on land (when positive),
+    ``extra.gap_pixels`` those made nodata (``void_gaps``, when positive);
+    ``extra.grid`` is the grid of the heights as measured: ``cell_m``, and in
+    ``coarser_percent`` the share of the source that repeats a coarser one;
     ``extra.all_nodata`` is set when no pixel is valid. The version, digest
     and HTTP signal are stored by the same sidecar contract as other tracks.
     """
@@ -398,8 +411,13 @@ def write_pl_wcs_cutout_sidecar(
         "layers": list(LAND_MASK_LAYERS),
         "masked_pixels": masked_pixels,
     }
+    if coarser_share is not None:
+        percent = round(coarser_share * 100, 2)
+        extra["grid"] = {"cell_m": cutout.pixel_size, "coarser_percent": percent}
     if zero_pixels:
         extra["zero_pixels"] = zero_pixels
+    if gap_pixels:
+        extra["gap_pixels"] = gap_pixels
     if all_nodata:
         extra["all_nodata"] = True
     if http is not None:
@@ -492,23 +510,24 @@ def _cutout_result(
     file: VersionedFile | None,
     *,
     stale: tuple[PlanItem, ...] = (),
-    measured: tuple[int, int, bool] | None = None,
+    measured: tuple[int, int, int, bool] | None = None,
 ) -> PlCutoutResult:
     """Read mask counts from the immutable version sidecar, never from the raster.
 
     A plain file has no sidecar: ``measured`` are the counts the run took (masked
-    pixels, zero pixels, no valid pixel).
+    pixels, zero pixels, gap pixels, no valid pixel).
     """
     if file is None:
         return PlCutoutResult(None, stale=stale)
     if measured is not None:
-        masked, zero, empty = measured
+        masked, zero, gaps, empty = measured
         return PlCutoutResult(
             file=file,
             all_nodata=empty,
             masked_pixels=masked,
             zero_pixels=zero,
             stale=stale,
+            gap_pixels=gaps,
         )
     version = read_version(file.version_path.parent, file.version_path.name)
     if version is None:
@@ -522,6 +541,7 @@ def _cutout_result(
         masked_pixels=int((extra.get("mask") or {}).get("masked_pixels", 0)),
         zero_pixels=int(extra.get("zero_pixels", 0)),
         stale=stale,
+        gap_pixels=int(extra.get("gap_pixels", 0)),
     )
 
 
@@ -539,8 +559,9 @@ def _run_pl_wcs_cutout(
 
     On a download (ADR-035), check disk space, get the PRG land mask before
     WCS, request the source on its 1 m sheet grid, mask pixels outside
-    ``A00 - W02 - W03`` to -9999 (on-land zeroes stay data), then move the
-    result or warp it with the pinned operation onto ``bbox_target``. All
+    ``A00 - W02 - W03`` to -9999 (on-land zeroes stay data, but the gaps of
+    0.0 between high ground become -9999 too), then move the result or warp
+    it with the pinned operation onto ``bbox_target``. All
     work happens inside the private ``versions/.incoming/`` directory.
     ``now`` supplies the UTC ``downloaded`` version label.
 
@@ -549,7 +570,7 @@ def _run_pl_wcs_cutout(
     or removed positions are skipped. Without a local version, a skipped
     position has ``file=None``. ``sink`` receives the ``CUTOUT_SIZE`` notice
     right before the first request of a download that needs several WCS
-    chunks or at least 1 GiB.
+    chunks or at least 1 GiB, and ``CUTOUT_GAP_ZEROS`` of the gaps.
     """
     validate_update(update)
     if provider is not None:
@@ -576,14 +597,20 @@ def _run_pl_wcs_cutout(
 
     from kartograf.providers.pl.prg import fetch_land_mask
     from kartograf.transport.chunks import align_bbox
-    from kartograf.transport.mosaic import has_valid_pixels
+    from kartograf.transport.mosaic import (
+        coarse_share,
+        has_valid_pixels,
+        void_gaps,
+    )
 
     selected_provider = provider
-    masked_pixels = zero_pixels = 0
+    masked_pixels = zero_pixels = gap_pixels = 0
+    coarser_share = 0.0
     all_nodata = False
 
     def fetch(staged: Path) -> None:
         nonlocal selected_provider, masked_pixels, zero_pixels, all_nodata
+        nonlocal gap_pixels, coarser_share
         if selected_provider is None:
             selected_provider = _wcs_cutout_provider(cutout)
         chunks = len(selected_provider.plan_wcs_chunks(cutout.bbox_source_2180))
@@ -629,6 +656,13 @@ def _run_pl_wcs_cutout(
         try:
             selected_provider._download_wcs(b, work, "GTiff", timeout, description)
             masked_pixels, zero_pixels = mask.apply(work, PL_NODATA)
+            coarser_share = coarse_share(work, PL_NODATA)
+            if zero_pixels:
+                gap_pixels = void_gaps(work, PL_NODATA)
+                zero_pixels -= gap_pixels
+            if gap_pixels and sink is not None:
+                text = message("cutouts.cutout_gap_zeros", cells=gap_pixels)
+                sink.emit("warning", CUTOUT_GAP_ZEROS, text)
             if cutout.pinned is None:
                 os.replace(work, staged)
             else:
@@ -666,6 +700,8 @@ def _run_pl_wcs_cutout(
             parent_request=parent_request,
             masked_pixels=masked_pixels,
             zero_pixels=zero_pixels,
+            gap_pixels=gap_pixels,
+            coarser_share=coarser_share,
             all_nodata=all_nodata,
         )
 
@@ -681,7 +717,9 @@ def _run_pl_wcs_cutout(
     return _cutout_result(
         file,
         stale=stale,
-        measured=(masked_pixels, zero_pixels, all_nodata) if plain else None,
+        measured=(masked_pixels, zero_pixels, gap_pixels, all_nodata)
+        if plain
+        else None,
     )
 
 
@@ -703,7 +741,10 @@ def download_pl_cutout(
 
     ADR-035: the source on the 1 m sheet grid, the server's flight
     composition (not the newest flight per ADR-028), nodata -9999 outside PL
-    land (PRG mask; 0.0 on land stays data). The undated standard bbox path
+    land (PRG mask; 0.0 on land stays data, except the gaps between high ground
+    that the WCS leaves where two editions meet: nodata, ``CUTOUT_GAP_ZEROS``).
+    Where the newest edition is the 5 m one the WCS repeats its cells, and the
+    cutout is refused: the sheets have the 1 m one. The undated standard bbox path
     links to an immutable version. Default and ``update="upgrade"`` use a
     local version without PRG or WCS requests; ``update="force"`` downloads
     again. ``plan`` (from ``check_pl_cutout``) downloads only its missing
@@ -728,9 +769,10 @@ def download_pl_cutout(
     -------
     PlCutoutResult
         ``file`` — standard link and version status; ``masked_pixels`` and
-        ``zero_pixels`` — land mask counts; ``all_nodata`` — no valid pixel
-        (WCS without data on land); ``notices`` — ``CUTOUT_SIZE`` (before
-        the first WCS request) and ``ALL_NODATA``.
+        ``zero_pixels`` — land mask counts; ``gap_pixels`` — gaps of 0.0 made
+        nodata; ``all_nodata`` — no valid pixel (WCS without data on land);
+        ``notices`` — ``CUTOUT_SIZE`` (before the first WCS request),
+        ``CUTOUT_GAP_ZEROS`` and ``ALL_NODATA``.
 
     Raises
     ------
@@ -743,6 +785,8 @@ def download_pl_cutout(
     NoCoverageError
         The area lies entirely off PL land (PRG mask; before any WCS
         request); no version is stored.
+    ResolutionMismatchError
+        The heights repeat a coarser grid than 1 m; nothing is written.
     DownloadError
         PRG or WCS failure; no new version is committed.
     """

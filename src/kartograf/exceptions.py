@@ -407,7 +407,8 @@ class YearRangeError(DownloadError):
     ----------
     sheets : dict[str, tuple[int, ...]]
         Sheet code (LAZ: tile sheet code) -> every year the source has for it
-        (ascending); only the conflicting sheets.
+        (ascending); only the conflicting sheets. Empty when the whole LAZ service
+        has no such year: the message lists the years it has.
     min_year, max_year : int or None
         The requested range (closed; ``None`` = open side).
     hints : tuple[str, ...]
@@ -446,12 +447,14 @@ class ResolutionMismatchError(DownloadError):
     Nothing is written for the flight: no version, no link, no sidecar, no plain
     file. A data state of the source, so ``data_error``, not ``source_unavailable``:
     retrying the same flight does not help, another flight (``--year``,
-    ``--max-year``) does.
+    ``--max-year``) does. A PL cutout (``--cutout``) raises it too, when the heights
+    of GUGiK's WCS repeat a coarser grid than the one asked for: ``declared_m`` is the
+    grid asked for, and the sheets of the area are the way to it.
 
     Attributes
     ----------
-    sheet : str
-        The sheet code of the file.
+    sheet : str or None
+        The sheet code of the file; ``None`` for a cutout.
     campaign : str or None
         The flight as the store names it (``<date>_<id>``); ``None`` when the record
         does not give it.
@@ -471,7 +474,7 @@ class ResolutionMismatchError(DownloadError):
         self,
         message: str,
         *,
-        sheet: str,
+        sheet: str | None,
         campaign: str | None,
         url: str,
         declared_m: float,
@@ -664,10 +667,10 @@ class UnsupportedError(KartografError):
 
     The request is well formed, but this combination is outside what Kartograf
     supports; ``reason`` says which (``details.reason``): ``script generate`` cannot pin
-    a development version in a script that installs Kartograf
-    (``development_version``), no file of the plan has a URL a direct script can
-    download (``no_direct_files``; ADR-063 decision 5), or the product of
-    ``whole_country`` is not offered for a whole country (``no_whole_country``;
+    a development version whose commit is not known (``development_version``), no file
+    of the plan has a URL a direct script can download (``no_direct_files``; ADR-063
+    decision 5), or the product of ``whole_country`` is not offered for a whole country
+    (``no_whole_country``;
     ADR-071).
 
     Attributes
@@ -769,7 +772,7 @@ class NotFoundError(KartografError):
     """
     What a request names does not exist (ERR registry ``not_found``).
 
-    A file given to a call (``path_missing``: a geometry, a plan, a file of the store)
+    A file given to a call, or the store it reads (``path_missing``: a geometry, a plan)
     or, of ``kartograf server``, a route (``unknown_route``).
 
     Attributes

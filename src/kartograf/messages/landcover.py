@@ -145,6 +145,12 @@ MESSAGES = {
         "BDOT10k: area does not intersect any county (PRG)",
         "BDOT10k: obszar nie przecina żadnego powiatu (PRG)",
     ),
+    "no_county_package": Text(
+        "BDOT10k: GUGiK has no package of the county {teryt} (HTTP 404: {url}); check "
+        "the TERYT code",
+        "BDOT10k: GUGiK nie ma paczki powiatu {teryt} (HTTP 404: {url}); sprawdź kod "
+        "TERYT",
+    ),
     "area_counties_prg": Text(
         "{product}: counties of the area per PRG ({county_count}): {county_names}",
         "{product}: powiaty obszaru wg PRG ({county_count}): {county_names}",
@@ -158,6 +164,14 @@ MESSAGES = {
         "data (sea, water, built-up areas, rocks, ice); check --bbox",
         "{raster_path}: raster w całości zerowy - SoilGrids daje 0 w obszarach bez "
         "danych (morze, woda, zabudowa, skały, lód); sprawdź --bbox",
+    ),
+    "raster_some_nodata": Text(
+        "{raster_path}: {zeros} of {pixels} cells are 0 - the value SoilGrids gives "
+        "areas without data (sea, water, built-up areas, rocks, ice), not a "
+        "measurement; leave them out of a mean",
+        "{raster_path}: {zeros} z {pixels} komórek ma 0 - tę wartość SoilGrids daje "
+        "obszarom bez danych (morze, woda, zabudowa, skały, lód), to nie pomiar; "
+        "pomiń je w średniej",
     ),
     "classes_absent_in_package": Text(
         "{product} PL {teryt}: package has no files for classes {absent} (no such "

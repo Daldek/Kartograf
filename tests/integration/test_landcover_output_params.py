@@ -10,6 +10,7 @@ download date.
 
 import json
 import os
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,7 +20,7 @@ import rasterio
 from kartograf.core.sheet_parser import BBox
 from kartograf.download.plan import UpdatePlan
 from kartograf.download.versions import VersionRef, list_versions
-from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
 from kartograf.notices import UNVERIFIED_LOCAL, Notice
 from kartograf.providers.corine import CorineProvider
@@ -376,7 +377,18 @@ class FakePackages:
 
     def __init__(self, fail: set[str] | None = None):
         self.calls: list[str] = []
+        self.heads: list[str] = []
         self.fail = fail or set()
+
+    def head(self, _session, url, **_options):
+        """``HEAD`` of a package: 404 for the county 0299, 500 for ``fail``."""
+        code = re.search(r"/(\d{4})_", url).group(1)
+        self.heads.append(code)
+        if code == "0299":
+            raise DownloadError("HTTP 404", status_code=404)
+        if code in self.fail:
+            raise DownloadError("HTTP 500", status_code=500)
+        return {"etag": None, "last_modified": None, "content_length": 10}
 
     def __call__(
         self,
@@ -410,6 +422,7 @@ def _bdot(tmp_path, packages: FakePackages, teryts=("1465",)):
     provider = Bdot10kProvider()
     patch.object(provider, "download_package", side_effect=packages).start()
     patch.object(provider, "teryts_for_area", return_value=list(teryts)).start()
+    patch("kartograf.landcover.manager.head_signal", side_effect=packages.head).start()
     return LandCoverManager(provider, root=tmp_path)
 
 
@@ -564,6 +577,18 @@ class TestBdot10kStore:
         with pytest.raises(ValidationError, match="no voivodeship with code 99") as e:
             manager.check(teryt="9999")
         assert e.value.option == "teryt"
+
+    def test_check_asks_for_the_package_of_a_county_that_is_not_stored(self, tmp_path):
+        """0299 is in a real voivodeship; only GUGiK tells that it does not exist."""
+        packages = FakePackages(fail={"0224"})
+        manager = _bdot(tmp_path, packages)
+        with pytest.raises(NoCoverageError, match="0299"):
+            manager.check(teryt="0299")
+        (item,) = manager.check(teryt="0224").items  # no answer: the plan stays
+        assert item.status == "missing"
+        manager.download(teryt="1465")
+        manager.check(teryt="1465")
+        assert packages.heads == ["0299", "0224"]
 
     def test_bdot_one_county_failure_others_downloaded_ok_false(self, tmp_path):
         packages = FakePackages(fail={"0224"})

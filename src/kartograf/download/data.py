@@ -38,6 +38,7 @@ SHEET_CRS_MISMATCH     warning  sheet file CRS differs from the sheet code
 INCOMPLETE_CAMPAIGN    warning  newest campaign declares an incomplete sheet
 UNVERIFIED_LOCAL       info     ``upgrade``: local version without a signal
 CUTOUT_SIZE            info     (PL cutouts) several WCS requests or >= 1 GiB
+CUTOUT_GAP_ZEROS       warning  (NMT/NMPT cutouts, PL) gaps of 0.0 made nodata
 ALL_NODATA             warning  (NMT/NMPT cutouts, CZ sheet) raster without data
 LAZ_SUPERSEDED         info     (download_laz_area) skipped LAZ tiles
 CACHE_DISABLED         warning  (open_cache) metadata cache unusable
@@ -52,6 +53,7 @@ download), a ``TransformError`` (no safe pinned operation) or a
 ``ok=False`` unless ``auto`` partial success applies).
 """
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -185,6 +187,9 @@ FailureKind = Literal[
 MAX_HINT_LINES = 5
 CHECK_WORKERS = 4
 """How many sheets a check asks the index about at a time (as a download by default)."""
+
+# A PL sheet code inside the text of a provider hint (PL-1992 or PL-2000).
+_SHEET_CODE = re.compile(r"\b(?:[A-Z]-\d\d-[\w-]+|\d\.\d{3}\.\d{1,2}(?:\.\d+)*)")
 
 # ``kartograf-download/1``: the schema of the five command reports (``DataReport``,
 # ``CollectionReport``, ``LandCoverReport``, ``SoilReport``, ``HsgReport``; spec
@@ -2025,10 +2030,21 @@ def _no_coverage_warning(
 def _coverage_hints(run: _Run, hints_by_sheet: Mapping[str, Sequence[str]]) -> None:
     """Report provider hints for sheets without data.
 
-    ``NO_COVERAGE_HINT``: provider hints without duplicates, at most
-    ``MAX_HINT_LINES`` (full list: ``DownloadResult.no_coverage_hints``).
+    ``NO_COVERAGE_HINT``: a line per kind of hint, at most ``MAX_HINT_LINES`` (full
+    list: ``DownloadResult.no_coverage_hints``). Hints that differ only by a sheet
+    code are one kind: the first of them and the number of sheets it holds for.
     """
-    hints = list(dict.fromkeys(h for hs in hints_by_sheet.values() for h in hs))
+    kinds: dict[str, list[str]] = {}
+    for hs in hints_by_sheet.values():
+        # one hint per kind and sheet: a sheet may have several descendants
+        for kind, hint in {_SHEET_CODE.sub("", h): h for h in reversed(hs)}.items():
+            kinds.setdefault(kind, []).append(hint)
+    hints = [
+        found[0]
+        if len(found) == 1
+        else message("download.no_coverage_hint", hint=found[0], count=len(found))
+        for found in kinds.values()
+    ]
     # the view directions of one oblique request share their hints
     shown = {n.message for n in run.sink.notices if n.code == NO_COVERAGE_HINT}
     hints = [hint for hint in hints if hint not in shown]
@@ -2358,7 +2374,9 @@ def _download_pl_cutout(
             )
     except DownloadError as e:
         # a cutout entirely off PL land (PRG mask) is "no data", like a sheet
-        return run.fail("PL", "PL", _error_text(e), failure_kind(e), e)
+        mismatch = isinstance(e, ResolutionMismatchError)
+        text = failure_text(e) if mismatch else _error_text(e)
+        return run.fail("PL", "PL", text, failure_kind(e), e)
     if result.file is not None:
         run.add(_cutout_unit(result.file.path), "PL", result.file)
     return run.add_stale(result.stale)

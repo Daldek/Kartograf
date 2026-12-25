@@ -59,9 +59,19 @@ def test_describe_store_lists_segments_with_info(tmp_path):
     assert body["segments"][1]["product"] is None
 
 
-def test_describe_store_missing_root_is_oserror(tmp_path):
-    with pytest.raises(OSError):
-        describe_store(tmp_path / "brak")
+@pytest.mark.parametrize(
+    "read",
+    [describe_store, lambda root: list_store_entries(root, segment=SEGMENT, limit=1)],
+    ids=["overview", "list"],
+)
+def test_a_missing_store_is_not_found_and_not_an_empty_one(tmp_path, read):
+    root = tmp_path / "brak"
+
+    with pytest.raises(NotFoundError) as caught:
+        read(root)
+
+    assert (caught.value.reason, caught.value.option) == ("path_missing", "root")
+    assert caught.value.path == root
 
 
 def test_entries_limit_and_truncated(tmp_path):
@@ -98,9 +108,15 @@ def test_entries_require_segment_and_a_positive_limit(tmp_path):
     assert (none.value.option, bad.value.option) == ("segment", "segment")
 
 
-def test_entries_of_a_missing_store_is_oserror(tmp_path):
-    with pytest.raises(OSError):
-        list_store_entries(tmp_path / "brak", segment=SEGMENT, limit=1)
+def test_entries_name_every_missing_option(tmp_path):
+    with pytest.raises(ValidationError) as one:
+        list_store_entries(tmp_path, segment=SEGMENT, limit=None)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as both:
+        list_store_entries(tmp_path, segment=None, limit=None)  # type: ignore[arg-type]
+
+    assert (one.value.reason, one.value.option) == ("missing_option", "limit")
+    assert str(both.value) == "store list requires segment and limit"
+    assert both.value.options == ("segment", "limit")
 
 
 def test_unit_of_a_sidecar_selects_the_same_unit_again(tmp_path):

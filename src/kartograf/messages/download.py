@@ -214,6 +214,10 @@ MESSAGES = {
         "GUGiK nie ma tych arkuszy dla wybranego produktu i rozdzielczości, np. "
         "morze, obszar za granicą, brak NMT 5 m w części kraju); {outcome}",
     ),
+    "no_coverage_hint": Text(
+        "{hint} ({count} sheets)",
+        "{hint} (arkuszy: {count})",
+    ),
     "no_coverage_more_hints": Text(
         "... and {rest} more hints (full list: DownloadResult.no_coverage_hints)",
         "... i {rest} innych podpowiedzi (pełna lista: "

@@ -19,7 +19,7 @@ from kartograf.download.laz import (
     write_laz_sidecar,
 )
 from kartograf.download.versions import read_content
-from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.exceptions import ValidationError, YearRangeError
 from kartograf.providers.pl.gugik_laz import GugikLazProvider
 
 REAL_LAZ = Path(__file__).parent.parent / "fixtures" / "gugik_laz" / "real_2026_10_10"
@@ -114,12 +114,13 @@ def test_min_year_applies_to_newest_too():
 def test_min_year_above_service_years_rejected_without_get_feature():
     session = laz_session()
     with pytest.raises(
-        DownloadError, match=("range.*2099.*no vintage in service EVRF2007")
-    ):
+        YearRangeError, match=("range.*2099.*no vintage in service EVRF2007")
+    ) as caught:
         GugikLazProvider(session=session, vertical_crs="EVRF2007").select_tiles(
             W2_BBOX, all_campaigns=True, min_year=2099
         )
     assert feature_years(session) == []
+    assert (caught.value.code, caught.value.min_year) == ("no_data", 2099)
 
 
 @pytest.mark.parametrize(

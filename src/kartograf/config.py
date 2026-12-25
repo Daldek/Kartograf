@@ -45,8 +45,8 @@ The settings are:
   believes (AGI-6.9; ``unix``: every peer of a Unix socket), a TOML list or the
   addresses joined by ``,`` in the variable, default ``127.0.0.1``;
 - ``allowed_hosts``, the names and addresses the server answers to beside
-  ``localhost``, the loopback addresses, the address of ``--host`` and the hosts of
-  ``[nogat] gui``, a list written the same way, default none.
+  ``localhost``, the loopback addresses and the address of ``--host``, a list written
+  the same way, default none.
 
 The command-line options of a call (there are none for these keys yet) go
 before every layer here; ``get_config`` reports what the environment and the
@@ -69,7 +69,6 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
-from urllib.parse import urlsplit
 
 import platformdirs
 
@@ -706,23 +705,11 @@ def trusted_proxies() -> tuple[str, ...]:
 def served_hosts() -> tuple[str, ...]:
     """Return what ``kartograf server`` answers to beside this computer's own names.
 
-    The addresses of ``[nogat] gui`` that name a host (another may be a path of the
-    same origin) and the entries of ``allowed_hosts``, as Tuga's layer takes them.
+    The entries of ``allowed_hosts``, as Tuga's layer takes them.
     """
-    table = config_file().sections.get(APP, {}).get("gui")
-    addresses = table.values() if isinstance(table, Mapping) else ()
-    named = [a for a in addresses if isinstance(a, str) and _names_a_host(a)]
     allowed = resolve("allowed_hosts").value
     assert isinstance(allowed, tuple)  # LIST_KEYS resolve to tuples
-    return (*named, *(host for host in allowed if host))
-
-
-def _names_a_host(address: str) -> bool:
-    """Say whether an address of a page has a host (``https://gamma.example/``)."""
-    try:
-        return bool(urlsplit(address.strip()).hostname)
-    except ValueError:
-        return False
+    return tuple(host for host in allowed if host)
 
 
 @contextlib.contextmanager
