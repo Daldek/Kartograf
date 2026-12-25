@@ -5,6 +5,28 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.1] - 2026-12-25
+
+A patch for two faults that the earlier releases have too: a damaged file of the store was reported as good, and
+Data50 of an area could not be downloaded.
+
+**After the upgrade:** a download may end with `broken_version` where it succeeded before. The named file was damaged
+already: restore its directory, or run the command with `--force`.
+
+### Fixed
+
+- `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
+  of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
+  the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
+  `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
+  `--force`. The national file (`--whole-country`) was not affected.
+- **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
+  good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
+  the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in
+  the library) before any request and names the directory; `--check` says the same, for one of several files as `check_failed`. `--force` and
+  `--upgrade` fetch the file and write the version again. The bytes are not compared, only the size.
+- `--force` and `--upgrade` also write a sidecar again that cannot be read; they reported success and left it.
+
 ## [0.15.0] - 2026-12-25
 
 A minor release: the server can stand behind a front, and the soil groups change. Breaking changes:
@@ -5962,7 +5984,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0

@@ -30,7 +30,12 @@ from kartograf import (
 from kartograf.core.bbox import BBox
 from kartograf.download.plan import Fetch, item_lines
 from kartograf.download.sea import check_sea, download_sea, validate_sea_request
-from kartograf.exceptions import DownloadError, ReleaseLayoutError, ValidationError
+from kartograf.exceptions import (
+    BrokenVersionError,
+    DownloadError,
+    ReleaseLayoutError,
+    ValidationError,
+)
 from kartograf.messages import message
 from kartograf.notices import CUTOUT_SIZE, DOWNLOAD_SIZE, size_text
 from kartograf.sources.sea import COASTLINE_RELEASES, DTM_RELEASES, read_releases
@@ -272,6 +277,22 @@ def test_repeated_cutout_is_the_stored_version_without_a_request(tmp_path, monke
         ("unchanged", stored)
     ]
     assert server.asked == [Asked("GET", CUTOUT_URL, None)]
+
+
+def test_a_damaged_cutout_is_an_error_until_it_is_forced(tmp_path, monkeypatch):
+    server = serve(monkeypatch, EmodnetServer(cutout_files()))
+    stored = download_sea(**CUTOUT, root=tmp_path).files[0].file.version_path
+    good = stored.read_bytes()
+    stored.write_bytes(good[:-1])
+    server.asked.clear()
+
+    with pytest.raises(BrokenVersionError):
+        download_sea(**CUTOUT, root=tmp_path)
+    assert server.asked == []
+    (again,) = download_sea(**CUTOUT, root=tmp_path, update="force").files
+
+    assert (again.file.status, again.file.version_path) == ("new", stored)
+    assert stored.read_bytes() == good == again.file.path.read_bytes()
 
 
 _FIVE_COLUMNS = BBox(12.7001, 55.5501, 12.7049, 55.5529, "EPSG:4326")

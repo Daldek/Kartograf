@@ -223,6 +223,7 @@ from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
 from kartograf.error_report import ErrorReport, error_report
 from kartograf.exceptions import (
+    BrokenVersionError,
     CacheError,
     CommandNotRebuildableError,
     ConfigError,
@@ -331,7 +332,7 @@ from kartograf.transport.http import (
 )
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.15.0"
+__version__ = "0.15.1"
 
 __all__ = [
     # Cache
@@ -497,6 +498,7 @@ __all__ = [
     "ParseError",
     "ValidationError",
     "UsageError",
+    "BrokenVersionError",
     "DownloadError",
     "NoCoverageError",
     "YearRangeError",
