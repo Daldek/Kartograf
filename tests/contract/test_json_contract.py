@@ -598,6 +598,7 @@ def _full_option() -> OptionEntry:
         examples=(["0-5cm"],),
         one_of="area",
         path_role="input",
+        label="Depth in the soil",
         section="Product parameters",
         requires=("property",),
         excludes=("depth_rule",),
@@ -605,6 +606,7 @@ def _full_option() -> OptionEntry:
         required_when={"stat": True},
         i18n=OptionI18nEntry(
             OptionPolishTexts(
+                "Głębokość w glebie",
                 "Przedzialy głębokości.",
                 "Parametry produktu",
                 {"0-5cm": "Przedział głębokości 0-5cm poniżej powierzchni."},
@@ -1070,6 +1072,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "min",
             "max",
             "examples",
+            "label",
             "description",
             "one_of",
             "path_role",
@@ -1084,7 +1087,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     "OptionI18nEntry": (lambda: _full_option().i18n, ["pl"]),
     "OptionPolishTexts": (
         lambda: _full_option().i18n.pl,  # type: ignore[union-attr]
-        ["description", "section", "enum"],
+        ["label", "description", "section", "enum"],
     ),
     "EnumValue": (lambda: _full_option().enum[0], ["value", "meaning"]),  # type: ignore[index]
     "ResultEntry": (lambda: _command_entry().result, ["schema", "cardinality"]),  # type: ignore[attr-defined]

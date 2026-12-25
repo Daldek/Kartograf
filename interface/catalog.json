@@ -1873,7 +1873,7 @@
         },
         {
           "default": false,
-          "description": "Also give each option its section and its Polish texts (`section`, `i18n.pl`: the description, the section and the meaning of each allowed value), what a form of the command reads; a longer page.",
+          "description": "Also give each option its label, its section and its Polish texts (`label`, `section`, `i18n.pl`: the label, the description, the section and the meaning of each allowed value), what a form of the command reads; a longer page.",
           "name": "form",
           "required": false,
           "type": "boolean"
