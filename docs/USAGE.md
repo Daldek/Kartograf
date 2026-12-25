@@ -456,7 +456,10 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   `<segment>/bbox/<coords>.tif`. Before the WCS request,
   the PRG land mask (`A00 - W02 - W03`) is downloaded: sea
   and the area outside Poland are nodata `-9999`, **0.0 on land remains
-  data**. A result that is entirely nodata gives `Warning:` and code 0. On the
+  data**, except the gaps between ground over 10 m that the WCS leaves where two
+  editions meet: they are nodata, and the `Warning:` `cutout_gap_zeros` counts them
+  (a gap beside lower ground cannot be told from a polder and stays 0.0;
+  `extra.zero_pixels` of the sidecar counts what stays). A result that is entirely nodata gives `Warning:` and code 0. On the
   coast (measurement 2026-10-11: Gdynia, Hel, Mierzeja Wiślana) water with a WCS height of approx. 0–0.3 m remains outside the
   mask; the PRG line does not cut off
   land higher than 5 m, but a narrow strip of shore and quays (up to approx. 2 m)
@@ -466,7 +469,12 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   locally reprojected with a pinned operation. WCS shows
   the server composition (the latest flight of the area without filling in with
   older ones); a cutout may show a different flight than the downloaded
-  sheets of exactly 1 m. Over a 0.5 m flight the 1 m result is
+  sheets of exactly 1 m. **Where the latest flight has the 5 m grid only, there is no
+  1 m cutout:** the WCS would repeat each value on 5 x 5 cells, so the download ends
+  at the first request that shows it: a failed unit with code `data_error` and reason
+  `resolution_mismatch` (`ResolutionMismatchError` of `download_pl_cutout`), nothing
+  written, and in its message the command for the newest 1 m sheets of the area. `elevation availability` shows such places before a download
+  (the newest combination is `5m`), `--check` does not. Over a 0.5 m flight the 1 m result is
   decimation, not averaging.
 - The result is a hard link `<segment>/bbox/<coords>.tif` (without a date) to a
   version in `<segment>/versions/bbox/<YYYY-MM-DD>_<sha8>/`. By default
@@ -3173,9 +3181,8 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
-| `cutout_coarser` | warning | PL cutout of heights: the share of it where GUGiK's WCS repeats a coarser grid, each value on 5 x 5 cells. The service gives the newest edition of a place; the finer, older one is in the sheets. Said by the download, not kept with the file | `--cutout` (PL) |
-| `cutout_gap_zeros` | warning | PL cutout of heights: cells of 0 m beside ground over 10 m, a gap of the service where two editions meet. They stay in the file | `--cutout` (PL) |
 | `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
+| `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
@@ -3217,7 +3224,7 @@ update plan items, `notices` data notices also passed through
 `full_links`, `full_link_outside_range` and `without_full` remain (sections 4.1 and 4.2).
 
 - `PlCutoutResult` (WCS cutout): `file` (`VersionedFile`),
-  `masked_pixels`, `zero_pixels`, `all_nodata`, `stale`, `notices`.
+  `masked_pixels`, `zero_pixels`, `gap_pixels`, `all_nodata`, `stale`, `notices`.
 - `CzCutoutResult` (CZ cutout, `download_cz_cutout`) and `CzSheetResult`
   (CZ sheet, `download_cz_sheet`): `file`, `all_nodata`, `stale`, `notices`.
 - `CzLazResult` (`download_cz_laz`): `sheets`, `files` (a version per
@@ -4232,7 +4239,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `store_unavailable` | - | `StoreUnavailableError` | 8 | the store root has the layout of a store but no kartograf-store.json (reason no_marker: kartograf store init verifies the layout and writes it) |
 | `data_error` | `invalid_sidecar` | `InvalidSidecarError` | 7 | the kartograf-meta/1 sidecar is missing, unreadable or of another schema, or a field command_for_file reads has a value of a wrong form |
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
-| `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --years) may have the declared grid |
+| `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --years) may have the declared grid. Also a PL cutout where GUGiK's WCS repeats a coarser grid: take the sheets |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
 | `data_error` | `broken_version` | `BrokenVersionError` | 7 | the current version of a file of the store is broken (details.path, details.problem): an older one is never used in its place; restore the directory it names or run the command again with --force |
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
@@ -4288,7 +4295,7 @@ it after the current calls).
 `failed[].kind` in `kartograf-download/1` uses the names of the data reasons: `no_coverage`
 (the source has no data: sheet, tiles, cutout), `year_out_of_range` (data exists but outside
 the year range), `resolution_mismatch` (the downloaded grid has another cell size than its
-index record declares; code `data_error`, nothing written, [ADR-060](decisions/0060-grid-cell-size-against-the-index-record.md)), `download` (network,
+index record declares, or a PL cutout would repeat a coarser grid; code `data_error`, nothing written, [ADR-060](decisions/0060-grid-cell-size-against-the-index-record.md)), `download` (network,
 server) and `country` (part of `--country auto` failed for another reason). The same state
 of the data that the library reports as an exception (`NoCoverageError`, `YearRangeError`,
 `ResolutionMismatchError`, for example in `check_data` or LAZ `--sheet`) is the `kind` of the

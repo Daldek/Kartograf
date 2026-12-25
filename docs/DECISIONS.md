@@ -2639,6 +2639,24 @@ in the version label, by default the local version (no PRG and WCS queries),
 `--force` downloads again. Implemented in 0.8.0 (plan 2/3 of the store);
 `<coords>_<YYYYMMDD>.tif` files from 0.7.x are not recognised (D10).
 
+**Erratum 4 (2026-12-25, the grid behind a cutout and the gaps of 0.0):** the server composition
+is the newest edition of each place, and since 2024 that is in many places the 5 m one.
+The WCS repeats its values on 5 x 5 cells of the 1 m grid asked for, bit for bit
+the 5 m sheet, so the file looked like 1 m. The service has one coverage per
+vertical CRS, without a time or an edition (GetCapabilities and DescribeCoverage of
+2026-12-25), so there is nothing to choose. Considered: a notice with the file written, and the
+newest 1 m edition put together from sheets in its place; both rejected for the reasons of
+[ADR-060](decisions/0060-grid-cell-size-against-the-index-record.md), options (a) and (c). Decision, as there: `ResolutionMismatchError`, nothing
+written, and a hint with the command of the 1 m sheets. The heights decide, not the index:
+the WCS does not always follow the index, so the index can warn but not prove. Each chunk
+is measured when it comes (`coarse_share`, refused from 1 % on), so a large cutout ends at
+the first chunk that shows it. A chunk below 1 % passes, and the sidecar gives the share of
+the whole. The same holds for `download_bbox` of NMT and NMPT.
+Where two editions meet the WCS leaves cells of 0.0. Option C stays rejected, but a cell of 0.0 whose
+first other heights to the left, right, up and down are all over 10 m becomes nodata
+(`void_gaps`). A gap beside lower ground stays 0.0: nothing in the raster
+tells it from a polder.
+
 ---
 
 ## ADR-036: Versioned store

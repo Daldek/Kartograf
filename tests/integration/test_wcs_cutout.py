@@ -14,7 +14,7 @@ import pytest
 import rasterio
 import requests
 
-from kartograf.cli.commands import main
+from kartograf.cli.commands import create_parser, main
 from kartograf.core.sheet_parser import BBox
 from kartograf.download.cutout import (
     _prepare_pl_cutout,
@@ -23,11 +23,15 @@ from kartograf.download.cutout import (
     download_pl_cutout,
 )
 from kartograf.download.plan import UpdatePlan
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    NoCoverageError,
+    ResolutionMismatchError,
+    ValidationError,
+)
 from kartograf.marker import prepare_store
 from kartograf.notices import (
     ALL_NODATA,
-    CUTOUT_COARSER,
     CUTOUT_GAP_ZEROS,
     CUTOUT_PARTS,
     CUTOUT_SIZE,
@@ -744,35 +748,6 @@ def test_cutout_size_notice_absent_for_one_small_chunk(tmp_path):
     assert result.notices == ()
 
 
-def _notices_of(heights, root):
-    with _factory(_synthetic_session(heights)), patch(MASK, return_value=ALL_LAND):
-        result = download_pl_cutout(bbox=BBOX, root=root, cache=False, **ARGS)
-    return {n.code: n.message for n in result.notices}
-
-
-def test_a_coarser_grid_and_a_gap_at_zero_are_told(tmp_path):
-    def two_editions(xs, ys):
-        """5 m squares, two columns of 0 and then 1 m heights, from west to east."""
-        squares = 200 + (xs - 2.5) // 5 % 100 + (ys - 2.5) // 5 % 100 / 100
-        fine = 200 + (xs - 567580) / 7 + (ys - 243664) / 9
-        gap = (xs > 567597.5) & (xs < 567599.5)
-        return np.where(gap, 0.0, np.where(xs < 567598, squares, fine))
-
-    told = _notices_of(two_editions, tmp_path / "a")
-    assert set(told) == {CUTOUT_COARSER, CUTOUT_GAP_ZEROS}
-    assert "a grid of 5 m" in told[CUTOUT_COARSER]
-    rows = round(BBOX.max_y + 0.4 - 243664.5)
-    assert told[CUTOUT_GAP_ZEROS].startswith(f"{2 * rows} cells of 0 m")
-
-    def lowland(xs, ys):
-        """1 m heights with a lake of one height and a polder at 0 m."""
-        ground = 1 + (xs - 567580) / 7 + (ys - 243664) / 9
-        polder = np.where(ys < 243670, 0.0, ground)
-        return np.where(xs < 567588, 1.2, polder)
-
-    assert _notices_of(lowland, tmp_path / "b") == {}
-
-
 def _breaking_session(broken_at: int | None) -> Mock:
     """Heights for every request, but the one numbered ``broken_at`` is refused."""
     session = _synthetic_session(lambda xs, ys: xs - 567000 + (ys - 243000) / 1000)
@@ -833,6 +808,99 @@ def test_old_parts_and_a_forced_download_are_fetched_again(tmp_path, how):
     session = _breaking_session(None)
     _in_four_parts(session, tmp_path, update="force" if how == "force" else None)
     assert session.get.call_count == 4
+
+
+def _five_metre_squares(xs, ys):
+    """Heights of a 5 m grid on 1 m cells, as GUGiK's WCS repeats them."""
+    return 200 + (xs - 2.5) // 5 % 100 + (ys - 2.5) // 5 % 100 / 100
+
+
+@pytest.mark.parametrize("target", ["root", "output_dir"])
+def test_a_cutout_of_a_coarser_grid_is_refused_and_nothing_is_written(tmp_path, target):
+    session = _synthetic_session(_five_metre_squares)
+    with (
+        _factory(session),
+        patch(MASK, return_value=ALL_LAND),
+        pytest.raises(ResolutionMismatchError) as caught,
+    ):
+        download_pl_cutout(bbox=BBOX, cache=False, **ARGS, **{target: tmp_path / "a"})
+
+    error = caught.value
+    assert (error.code, error.reason) == ("data_error", "resolution_mismatch")
+    assert (error.declared_m, error.found_m) == (1.0, 5.0)
+    command = str(error.hint).split("kartograf ", 1)[1].split(";")[0]
+    sheets = create_parser().parse_args(command.split())
+    assert (sheets.bbox, sheets.crs) == (
+        "567580,243664,567600,243684",
+        "EPSG:2180",
+    )
+    assert (sheets.resolution, sheets.vertical_crs) == ("1m", "EVRF2007")
+    assert (sheets.sheet_system, sheets.cutout) == ("1992", False)
+    assert not list(tmp_path.rglob("*.tif"))
+
+
+def test_a_refused_cutout_keeps_no_parts(tmp_path):
+    """The next run would only be refused again."""
+
+    def coarse_in_the_south(xs, ys):
+        fine = 200 + (xs - 567580) / 7 + (ys - 243664) / 9
+        return np.where(ys < 243684.5, _five_metre_squares(xs, ys), fine)
+
+    session, told = _synthetic_session(coarse_in_the_south), []
+    limits = ChunkLimits(20, 20, 400)
+    area = BBox(567580.6, 243664.7, 567620.4, 243704.3, "EPSG:2180")
+    with (
+        _factory(session),
+        patch.object(GugikProvider, "WCS_CHUNK_LIMITS_AAIGRID", limits),
+        patch(MASK, return_value=ALL_LAND),
+        pytest.raises(ResolutionMismatchError),
+    ):
+        download_pl_cutout(
+            bbox=area, root=tmp_path, cache=False, on_notice=told.append, **ARGS
+        )
+
+    assert session.get.call_count == 3
+    assert CUTOUT_PARTS not in [notice.code for notice in told]
+    assert not parts_dir().exists() or list(parts_dir().iterdir()) == []
+
+
+def test_a_gap_between_editions_is_nodata_and_a_polder_stays(tmp_path):
+    def with_gap(xs, ys):
+        gap = (xs > 567590.5) & (xs < 567592.5)
+        return np.where(gap, 0.0, 262 + (xs - 567580) / 7 + (ys - 243664) / 9)
+
+    def polder(xs, ys):
+        ground = 0.3 + (xs - 567580) / 7 + (ys - 243664) / 9
+        return np.where((xs > 567588.5) & (ys < 243675.5), 0.0, ground)
+
+    results = {}
+    for name, heights in (("gap", with_gap), ("polder", polder)):
+        with _factory(_synthetic_session(heights)), patch(MASK, return_value=ALL_LAND):
+            results[name] = download_pl_cutout(
+                bbox=BBOX, root=tmp_path / name, cache=False, **ARGS
+            )
+
+    gap = results["gap"]
+    assert (gap.gap_pixels, gap.zero_pixels) == (40, 0)
+    assert [n.code for n in gap.notices] == [CUTOUT_GAP_ZEROS]
+    assert (
+        "40 cells of 0 m between ground over 10 m are nodata" in gap.notices[0].message
+    )
+    with rasterio.open(gap.file.path) as src:
+        values = src.read(1)
+    assert (values[:, 10:12] == -9999.0).all() and (values != 0.0).all()
+    extra = _meta(gap.file.path)["extra"]
+    assert extra["gap_pixels"] == 40 and "zero_pixels" not in extra
+    assert extra["grid"] == {"cell_m": 1.0, "coarser_percent": 0.0}
+    with patch(MASK):
+        local = download_pl_cutout(
+            bbox=BBOX, root=tmp_path / "gap", cache=False, **ARGS
+        )
+    assert (local.file.status, local.gap_pixels) == ("local", 40)
+
+    kept = results["polder"]
+    assert kept.gap_pixels == 0 and kept.zero_pixels > 100
+    assert kept.notices == ()
 
 
 def test_all_nodata_notice(tmp_path):
@@ -1101,6 +1169,21 @@ class TestCli:
         assert err.startswith("Error:") and "w całości poza lądem PL" in err
         session.get.assert_not_called()
         assert not list((tmp_path / "nmt").rglob("*.tif"))
+
+    def test_cli_a_coarser_grid_fails_with_the_command_of_the_sheets(
+        self, tmp_path, capsys
+    ):
+        session = _synthetic_session(_five_metre_squares)
+        rc = self._main(
+            tmp_path,
+            GugikProvider(session=session, vertical_crs="EVRF2007", resolution="1m"),
+        )
+
+        assert rc == 11
+        text = capsys.readouterr().err
+        assert "ma ono oczka 5 m, a nie 1 m" in text
+        assert "--sheet-system 1992 --resolution 1m" in text
+        assert not list(tmp_path.rglob("*.tif"))
 
     def test_cli_no_zero_pixels_info(self, tmp_path, capsys):
         session = _synthetic_session(lambda xs, ys: np.zeros_like(xs + ys))

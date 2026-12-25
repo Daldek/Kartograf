@@ -324,19 +324,20 @@ def mosaic_and_crop(
     return output_path
 
 
-def coarse_share(path: Path, nodata: float, cells: int = 5) -> float:
+def coarse_share(path: Path, nodata: float | None = None, cells: int = 5) -> float:
     """Return the share of a raster of heights that repeats a coarser grid.
 
     A coarser grid served on this one stands in squares of ``cells`` x ``cells`` equal
     cells, each with another value than the next. The place of the squares is that
     where most values change. A square counts when it and its neighbours in the row are
     of one value each and both neighbours differ from it: the squares of a lake have one
-    value too, but the same one, and its shore has a neighbour of many.
+    value too, but the same one, and its shore has a neighbour of many. Level squares
+    are left out of the share.
     """
     coarse = seen = 0
     with rasterio.open(path) as src:
-        for row in range(0, src.height, 100 * cells):
-            rows = min(100 * cells, src.height - row)
+        for row in range(0, src.height, _SQUARE_ROWS * cells):
+            rows = min(_SQUARE_ROWS * cells, src.height - row)
             data = src.read(1, window=Window(0, row, src.width, rows))
             top, left = (_square_start(data, axis, cells) for axis in (0, 1))
             down, across = (rows - top) // cells, (src.width - left) // cells
@@ -346,14 +347,18 @@ def coarse_share(path: Path, nodata: float, cells: int = 5) -> float:
             squares = squares.reshape(down, cells, across, cells)
             first = squares[:, 0, :, 0]
             single = (squares == squares[:, :1, :, :1]).all(axis=(1, 3))
-            known = first != nodata
-            known = known[:, :-2] & known[:, 1:-1] & known[:, 2:]
+            if nodata is not None:
+                single &= first != nodata
             single = single[:, :-2] & single[:, 1:-1] & single[:, 2:]
-            west, east = np.diff(first, axis=1)[:, :-1], np.diff(first, axis=1)[:, 1:]
-            level = single & (west == 0) & (east == 0)
-            coarse += int(np.count_nonzero(known & single & (west != 0) & (east != 0)))
-            seen += int(np.count_nonzero(known & ~level))
+            differs = first[:, 1:] != first[:, :-1]
+            west, east = differs[:, :-1], differs[:, 1:]
+            coarse += int(np.count_nonzero(single & west & east))
+            seen += int(np.count_nonzero(~(single & ~west & ~east)))
     return coarse / seen if seen else 0.0
+
+
+# Rows of squares ``coarse_share`` reads at a time.
+_SQUARE_ROWS = 100
 
 
 def _square_start(data: np.ndarray, axis: int, cells: int) -> int:
@@ -362,18 +367,82 @@ def _square_start(data: np.ndarray, axis: int, cells: int) -> int:
     return max(range(cells), key=lambda k: int(changes[(k - 1) % cells :: cells].sum()))
 
 
-def sunk_zeros(path: Path, limit_m: float = 10.0) -> int:
-    """Count the cells of 0.0 that touch, along a row, a height over ``limit_m``."""
+def void_gaps(path: Path, nodata: float, limit_m: float = 10.0) -> int:
+    """Set the gaps a service filled with 0.0 to ``nodata``, in place; count them.
+
+    0.0 is a height too (the polders of Żuławy), so a cell of 0.0 is a gap only when
+    the first other height to its left, right, up and down is over ``limit_m`` wherever
+    there is one before nodata or the edge of the raster, and there is one at least. The
+    rows are read in strips, down and then up, and the candidates between the two are
+    kept as bits.
+    """
     found = 0
-    with rasterio.open(path) as src:
-        for _, window in src.block_windows(1):
-            data = src.read(1, window=window)
-            zero, high = data == 0, data > limit_m
-            beside = np.zeros(data.shape, dtype=bool)
-            beside[:, 1:] |= high[:, :-1]
-            beside[:, :-1] |= high[:, 1:]
-            found += int(np.count_nonzero(zero & beside))
+    kept: list[tuple[Window, np.ndarray, np.ndarray]] = []
+    with rasterio.open(path, "r+") as raster:
+        rows = max(1, _GAP_STRIP_PX // raster.width)
+        windows = [
+            Window(0, row, raster.width, min(rows, raster.height - row))
+            for row in range(0, raster.height, rows)
+        ]
+        above = np.full(raster.width, np.nan, dtype=np.float32)
+        for window in windows:
+            data = _heights(raster, window, nodata)
+            up = _last_height(np.vstack([above, data]), 0)
+            above = up[-1]
+            left = _last_height(data, 1)
+            right = _last_height(data[:, ::-1], 1)[:, ::-1]
+            low, known = _beside((left, right, up[1:]), limit_m)
+            candidate = (data == 0) & ~low
+            kept.append((window, np.packbits(candidate), np.packbits(known)))
+        below = np.full(raster.width, np.nan, dtype=np.float32)
+        for window, candidates, sides in reversed(kept):
+            data = _heights(raster, window, nodata)
+            down = _last_height(np.vstack([data, below])[::-1], 0)[::-1]
+            below = down[0]
+            low, known = _beside((down[:-1],), limit_m)
+            known |= _bits(sides, data.shape)
+            gap = _bits(candidates, data.shape) & ~low & known
+            if gap.any():
+                found += int(np.count_nonzero(gap))
+                values = raster.read(1, window=window)
+                values[gap] = nodata
+                raster.write(values, 1, window=window)
     return found
+
+
+# Cells ``void_gaps`` reads at a time.
+_GAP_STRIP_PX = 4_000_000
+
+
+def _heights(raster: Any, window: Window, nodata: float) -> np.ndarray:
+    """Return the heights of a window, ``nodata`` as NaN."""
+    data: np.ndarray = raster.read(1, window=window).astype(np.float32, copy=False)
+    data[data == nodata] = np.nan
+    return data
+
+
+def _last_height(data: np.ndarray, axis: int) -> np.ndarray:
+    """Return the last value other than 0.0 up to each cell; NaN for none or nodata."""
+    along = np.arange(data.shape[axis], dtype=np.int32)
+    index = along[:, None] if axis == 0 else along[None, :]
+    last = np.maximum.accumulate(np.where(data != 0, index, 0), axis=axis)
+    values = np.take_along_axis(data, last, axis=axis)
+    return np.where(values == 0, np.nan, values)
+
+
+def _beside(
+    sides: Sequence[np.ndarray], limit_m: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Whether a side has a height up to ``limit_m``, and whether any has a height."""
+    low = np.logical_or.reduce([side <= limit_m for side in sides])
+    known = np.logical_or.reduce([~np.isnan(side) for side in sides])
+    return low, known
+
+
+def _bits(packed: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+    """Return the cells ``np.packbits`` packed."""
+    count = shape[0] * shape[1]
+    return np.unpackbits(packed, count=count).reshape(shape).astype(bool)
 
 
 def has_valid_pixels(path: Path, nodata: float | None) -> bool:

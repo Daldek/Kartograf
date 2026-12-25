@@ -181,7 +181,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         7,
         "a downloaded grid has another cell size than its index record declares "
         "(details.declared_m, details.found_m): nothing is written; another flight "
-        "of the sheet (--year, --years) may have the declared grid",
+        "of the sheet (--year, --years) may have the declared grid. Also a PL "
+        "cutout where GUGiK's WCS repeats a coarser grid: take the sheets",
     ),
     ErrorCodeSpec(
         "ReleaseLayoutError",

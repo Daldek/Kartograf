@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from kartograf.core.bbox import BBox
+from kartograf.exceptions import ResolutionMismatchError
 from kartograf.transport.aaigrid import ASC_MEDIA_TYPE, save_multipart_asc
 from kartograf.transport.chunks import (
     Chunk,
@@ -108,6 +109,11 @@ class GugikWcsMixin:
         scale = self.WCS_NATIVE_STEP / self.WCS_GRID.step
         return None if scale == 1 else scale
 
+    def _verify_wcs_grid(
+        self, path: Path, step: float, area: BBox, url: str, name: str
+    ) -> None:
+        """Check the grid of a downloaded chunk; the providers of heights do."""
+
     def _construct_wcs_url(
         self, bbox: BBox, format: str, scale: float | None = None
     ) -> str:
@@ -191,11 +197,12 @@ class GugikWcsMixin:
         served only as ASC (``_wcs_height_format``) are requested as
         ``image/x-aaigrid`` (with ``SCALEFACTOR`` when the coverage step differs
         from the grid) and each chunk becomes a float32 GeoTIFF in EPSG:2180
-        after its size and corner are checked. Otherwise one request with the
-        bbox as given. An OGC exception report (XML/HTML) is never saved as the
+        after its size and corner are checked. A chunk of heights that repeats a
+        coarser grid ends the download (``_verify_wcs_grid``). Otherwise one request
+        with the bbox as given. An OGC exception report (XML/HTML) is never saved as the
         result. ``parts`` gives the chunks an earlier run left and takes those of a
-        run that fails; ``on_part`` hears of each chunk that is there (number, of how
-        many).
+        run that fails, but not of a refused grid; ``on_part`` hears of each chunk that
+        is there (number, of how many).
         """
         session = self._sessions.get()
         validate = reject_error_document("WCS")
@@ -226,7 +233,10 @@ class GugikWcsMixin:
         def url(chunk: Chunk) -> str:
             return self._construct_wcs_url(chunk.bbox, request_format, scale)
 
+        refused = False
+
         def fetch(chunk: Chunk, path: Path) -> None:
+            nonlocal refused
             index = chunks.index(chunk) + 1
             label = description if count == 1 else f"{description} [{index}/{count}]"
             if parts is None or not parts.take(url(chunk), path):
@@ -240,11 +250,16 @@ class GugikWcsMixin:
                     save=save_multipart_asc(chunk) if asc else None,
                     description=label,
                 )
+            try:
+                self._verify_wcs_grid(path, grid.step, aligned, url(chunk), label)
+            except ResolutionMismatchError:
+                refused = True
+                raise
             if on_part is not None:
                 on_part(index, count)
 
         def keep(finished: dict[Chunk, Path]) -> None:
-            if parts is not None:
+            if parts is not None and not refused:
                 parts.keep({url(chunk): path for chunk, path in finished.items()})
 
         # WCS declares no nodata (report point 3); the chunks cover the aligned
