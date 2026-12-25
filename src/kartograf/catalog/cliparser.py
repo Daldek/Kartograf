@@ -37,7 +37,6 @@ from kartograf.catalog.shared import GENERAL
 from kartograf.catalog.spec import Command, Group, Param, resolve, sorted_groups
 from kartograf.exceptions import UsageError, ValidationError
 from kartograf.messages import DEFAULT_LANG, Lang, Message, localize, message, reason
-from kartograf.renames import REMOVED_IN, old_names_of
 
 _NORMALIZERS: dict[str, Callable[[str], str]] = {
     "lower": str.lower,
@@ -701,6 +700,7 @@ def parsed_options(
                     ),
                     option=crs.name,
                     options=(param.name, crs.name),
+                    reason="missing_option",
                 )
             box = parse_bbox_arg(str(value), str(given_crs))
             options[param.name] = [box.min_x, box.min_y, box.max_x, box.max_y]
@@ -730,18 +730,12 @@ def _help(text: str, lang: Lang) -> str:
 
 
 def _epilog(command: Command, lang: Lang) -> str:
-    """Return the old names of the command, then ``Examples:`` with a line for each.
+    """Return ``Examples:`` of the command, a line for each.
 
     The help formatter keeps the lines unwrapped, ready to copy.
     """
-    blocks = []
-    if old := old_names_of(command):
-        lines = [message("renames.help_header", release=REMOVED_IN)]
-        lines += [message("renames.help_line", old=a, new=b) for a, b in old]
-        blocks.append("\n".join(_text(line, lang) for line in lines))
     examples = [example_command_line(command, e) for e in command.examples]
-    blocks.append(_examples(examples or [f"kartograf {command.id}"], lang))
-    return "\n\n".join(blocks)
+    return _examples(examples or [f"kartograf {command.id}"], lang)
 
 
 def _examples(lines: Iterable[str], lang: Lang) -> str:

@@ -141,8 +141,7 @@ from kartograf.providers.pl.skorowidz_wfs import (
     time_position,
     type_year,
 )
-from kartograf.renames import old_keywords
-from kartograf.serialization import Document
+from kartograf.serialization import Document, utc_text
 from kartograf.sources.descriptor import TransportKind
 from kartograf.sources.registry import (
     CZ_SYSTEM_CRS,
@@ -479,7 +478,6 @@ class _Missing:
     campaigns: dict[str, int]
 
 
-@old_keywords("year", "years")
 def check_availability(
     *,
     product: str | None,
@@ -571,7 +569,7 @@ def check_availability(
         sink.emit("warning", CHECK_FAILED, ascii_text(text))
     return AvailabilityReport(
         request=_request_payload(request, layer_name),
-        checked_at=_clock.now().isoformat(timespec="seconds"),
+        checked_at=utc_text(_clock.now()),
         areas=tuple(areas),
         combinations=tuple(combinations),
         failed=tuple(
@@ -778,7 +776,7 @@ def _request_payload(request: _Request, layer_name: str | None) -> dict[str, Any
         payload["sheet"] = request.cz_sheet
     elif request.bbox is not None:
         payload["bbox"] = bbox_coords(request.bbox)
-        payload["bbox_crs"] = request.bbox.crs
+        payload["crs"] = request.bbox.crs
     else:
         payload["geometry"] = str(request.geometry)
         payload["layer"] = layer_name

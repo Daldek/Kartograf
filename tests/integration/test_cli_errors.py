@@ -21,7 +21,6 @@ from kartograf.cli._json import emit_result
 from kartograf.cli.commands import main
 from kartograf.commands import parse_command
 from kartograf.download.data import DataReport, UnitFailure
-from kartograf.download.plan import new_plan
 from kartograf.exceptions import DownloadError, UsageError, ValidationError
 from kartograf.source_info import SourceList
 from kartograf.transform.crs import TransformError, TransformUnavailableError
@@ -368,25 +367,21 @@ def test_sigterm_is_143_with_one_error_line_in_text_mode(capsys, sigterm_during_
 
 
 def test_oserror_is_io_error_in_json_mode(capsys, tmp_path):
-    """The plan cannot be written (the write fails with an ``OSError``): the
-    failure of the store, not a mistake of the command line - code 9,
-    ``io_error``. (A directory in place of the plan file is rejected before
-    any work: ``test_plan_file_that_is_a_directory_is_one_error_line``.)"""
-    plan_file = tmp_path / "plan.json"
-    checked = new_plan(tmp_path, [])
+    """A file system that fails is no mistake of the command line: code 9,
+    ``io_error``."""
+    failure = IsADirectoryError(21, "Is a directory", str(tmp_path / "x"))
     argv = [*ELEVATION, "--root", str(tmp_path), "--check", "--json"]
-    failure = IsADirectoryError(21, "Is a directory", str(plan_file))
-    with (
-        patch("kartograf.cli.download_cmd.check_data", return_value=checked),
-        patch("pathlib.Path.write_text", side_effect=failure),
-    ):
-        code, out, err = _run(capsys, [*argv, "--plan", str(plan_file)])
+    with patch("kartograf.cli.download_cmd.check_data", side_effect=failure):
+        code, out, err = _run(capsys, argv)
 
     document = error_document(err)
     assert code == 9 and out == ""
     assert document["code"] == "io_error"
     assert document["exit_code"] == 9
-    assert document["details"] == {"errno": "EISDIR", "path": plan_file.as_posix()}
+    assert document["details"] == {
+        "errno": "EISDIR",
+        "path": (tmp_path / "x").as_posix(),
+    }
 
 
 def test_internal_error_in_json_mode_and_debug_reraises(capsys, monkeypatch):

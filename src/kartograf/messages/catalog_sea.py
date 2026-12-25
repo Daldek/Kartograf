@@ -86,8 +86,8 @@ MESSAGES = {
     ),
     "plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (kartograf-plan/1); z "
-        "--upgrade: wykonaj plan (pozycje zmienione od planu = błąd)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (pozycje "
+        "zmienione od planu = błąd)",
     ),
     "rule_one_of": Text(
         "Give exactly one choice: --bbox, --geometry, --tile (bathymetry) or --region "

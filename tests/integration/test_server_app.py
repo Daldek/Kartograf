@@ -537,19 +537,6 @@ def test_query_bbox_joined_by_commas_is_four_numbers(client):
     assert result["count"] > 0
 
 
-def test_an_old_option_of_a_query_works_and_warns(client):
-    query = {**BBOX_QUERY, "bbox_crs": BBOX_QUERY["crs"]}
-    del query["crs"]
-
-    new = client.get("/api/v1/sheet/find", params=BBOX_QUERY).json()
-    old = client.get("/api/v1/sheet/find", params=query).json()
-
-    (notice,) = old["notices"]
-    assert notice["code"] == "deprecated" and new["notices"] == []
-    assert "bbox_crs is now crs;" in notice["message"]
-    assert old["result"] == new["result"]
-
-
 def test_a_line_that_asks_for_the_version_is_a_validation_error(client):
     """It was a bare 500: the parser ended the process, as in a terminal."""
     line = {"line": "elevation download --version"}

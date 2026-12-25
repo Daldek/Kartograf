@@ -454,7 +454,7 @@ def _write_sidecar(
         extra["http"] = http
     request: dict[str, Any] = {
         "bbox": bbox_coords(cutout.grid),
-        "bbox_crs": ORTO_CUTOUT_CRS,
+        "crs": ORTO_CUTOUT_CRS,
     }
     if cutout.coverage is not None:
         request["coverage"] = cutout.coverage

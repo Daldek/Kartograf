@@ -387,9 +387,8 @@ class Config(Document):
         and the keys of ``[kartograf]`` that nothing reads.
     keys : Mapping of str to Setting
         Every setting (``root``, ``data_dir``, ``cache_dir``, ``lang``,
-        ``debug``, ...) with its value, ``source`` and ``name``.
-        The JSON has them twice: ``settings``, a list whose rows have their
-        ``key``, and ``keys``, this mapping, until 0.18.0.
+        ``debug``, ...) with its value, ``source`` and ``name``. The JSON has them
+        as ``settings``, a list whose rows have their ``key``.
     credentials : tuple of Credential
         Each credential with where it comes from; the value is never given.
     store : StoreInfo
@@ -402,7 +401,6 @@ class Config(Document):
         "version",
         "config_file",
         "settings",
-        "keys",
         "credentials",
         "store",
     )

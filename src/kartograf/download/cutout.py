@@ -65,7 +65,12 @@ from kartograf.messages import message
 from kartograf.notices import ALL_NODATA, CUTOUT_SIZE, Notice, NoticeSink
 from kartograf.output import plain_of, preflight, writing
 from kartograf.sources.descriptor import TransportKind
-from kartograf.sources.registry import channel_signal, get_source
+from kartograf.sources.registry import (
+    channel_for,
+    channel_signal,
+    get_source,
+    resolve_vertical_crs,
+)
 from kartograf.sources.variants import ProductVariant, variants
 from kartograf.transform.crs import CONTENT_POLICY, WARP_MARGIN_PX, PinnedTransform
 
@@ -410,7 +415,7 @@ def write_pl_wcs_cutout_sidecar(
         path,
         request={
             "bbox": bbox_coords(b),
-            "bbox_crs": cutout.horizontal_crs,
+            "crs": cutout.horizontal_crs,
         },
         vertical_crs=cutout.vertical_crs,
         horizontal_crs=cutout.horizontal_crs,
@@ -578,6 +583,10 @@ def _run_pl_wcs_cutout(
     from kartograf.transport.chunks import align_bbox
     from kartograf.transport.mosaic import has_valid_pixels
 
+    vertical = resolve_vertical_crs(
+        cutout.vertical_crs,
+        channel_for(key, TransportKind.WCS).vertical_crs_options,
+    )
     selected_provider = provider
     masked_pixels = zero_pixels = 0
     all_nodata = False
@@ -629,11 +638,11 @@ def _run_pl_wcs_cutout(
         try:
             selected_provider._download_wcs(b, work, "GTiff", timeout, description)
             masked_pixels, zero_pixels = mask.apply(work, PL_NODATA)
+            from kartograf.transform.raster import warp_to_grid, with_heights
+
             if cutout.pinned is None:
                 os.replace(work, staged)
             else:
-                from kartograf.transform.raster import warp_to_grid
-
                 warp_to_grid(
                     work,
                     staged,
@@ -643,6 +652,7 @@ def _run_pl_wcs_cutout(
                     src_crs="EPSG:2180",
                     nodata=PL_NODATA,
                 )
+            with_heights(staged, cutout.horizontal_crs, vertical)
         finally:
             work.unlink(missing_ok=True)
 

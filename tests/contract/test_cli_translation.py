@@ -4,6 +4,7 @@
 ``download_collection``."""
 
 import ast
+import json
 import shlex
 from pathlib import Path
 from unittest.mock import patch
@@ -212,8 +213,7 @@ def test_level_per_country_syntax(tmp_path, capsys):
     assert line.startswith("Error: --level: nieprawidłowa wartość 'pl=gmina,de=obec'")
 
 
-def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
-    plan_file = tmp_path / "plan.json"
+def test_check_calls_check_data_and_prints_the_plan(tmp_path, capsys):
     plan = new_plan(tmp_path, [])
     with patch(_CHECK, return_value=plan) as check, patch(_DOWNLOAD) as download:
         rc = main(
@@ -225,8 +225,7 @@ def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
                 "--sheet",
                 "N-34-139-C-a-3-1",
                 "--check",
-                "--plan",
-                str(plan_file),
+                "--json",
                 "--root",
                 str(tmp_path),
             ]
@@ -235,7 +234,7 @@ def test_check_calls_check_data_and_writes_plan(tmp_path, capsys):
     download.assert_not_called()
     assert check.call_args.kwargs["sheet"] == "N-34-139-C-a-3-1"
     assert "upgrade" not in check.call_args.kwargs
-    assert plan_file.read_text(encoding="utf-8") == plan.to_json()
+    assert json.loads(capsys.readouterr().out)["result"] == plan.to_dict()
 
 
 def test_report_ok_false_exit_1(tmp_path, capsys):

@@ -314,10 +314,10 @@ def test_new_plan_lists_each_source_once_in_the_order_of_its_first_position(
 
     assert [source.key for source in plan.sources] == [LAZ, NMT]
     nmt = get_source(NMT)
-    assert plan.sources[1] == PlanSource(NMT, nmt.provider_name, nmt.license, nmt.auth)
+    assert plan.sources[1] == PlanSource(NMT, nmt.provider, nmt.license, nmt.auth)
     assert plan.to_dict()["sources"][1] == {
         "key": NMT,
-        "provider": "GUGiK",
+        "provider": "GUGIK",
         "license": {
             "id": nmt.license.id,
             "attribution": nmt.license.attribution,

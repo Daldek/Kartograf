@@ -148,7 +148,6 @@ from kartograf.providers.soilgrids import (
     is_empty,
     units_for,
 )
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     AccessChannel,
@@ -488,7 +487,7 @@ class _Job:
     """One file of a request: slot, selection, signal and its version label.
 
     ``selection`` is the sidecar ``request`` of the file without content
-    parameters (``teryt``, ``bbox``/``bbox_crs`` or ``sheet``); ``bbox`` /
+    parameters (``teryt``, ``bbox``/``crs`` or ``sheet``); ``bbox`` /
     ``sheet`` the raster download selection. ``source`` and ``fetch`` are what its
     plan position says of where the file comes from (``fetch`` ``None``: built).
     """
@@ -1787,7 +1786,7 @@ class LandCoverManager:
         if bbox is not None:
             request: dict[str, Any] = {
                 "bbox": bbox_coords(bbox),
-                "bbox_crs": bbox.crs,
+                "crs": bbox.crs,
             }
         else:
             request = {"sheet": unit}
@@ -1878,7 +1877,7 @@ class LandCoverManager:
             return whole, get_country("PL").extent_wgs84
         parent = {
             "bbox": bbox_coords(bbox),
-            "bbox_crs": bbox.crs,
+            "crs": bbox.crs,
             "countries": ["PL"],
         }
         return parent, bbox
@@ -2250,7 +2249,6 @@ def _soil_manager(
     return LandCoverManager("soilgrids", root=root, output_dir=output_dir, cache=cache)
 
 
-@old_keywords("upgrade", "force")
 def download_landcover(
     *,
     product: str | None,
@@ -2471,7 +2469,6 @@ def validate_landcover_request(
     )
 
 
-@old_keywords("upgrade", "force")
 def download_soil(
     *,
     root: str | Path | None = None,

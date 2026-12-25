@@ -53,7 +53,7 @@ from tests.support.interrupt_fakes import FirstThenTransfer
 LAZ_FIXTURES = Path(__file__).parent.parent / "fixtures" / "gugik_laz"
 REAL_LAZ = LAZ_FIXTURES / "real_2026_10_06"
 W2_AREA = BBox(637400, 487000, 637450, 487050, "EPSG:2180")
-PARENT = {"bbox": [637400, 487000, 637450, 487050], "bbox_crs": "EPSG:2180",
+PARENT = {"bbox": [637400, 487000, 637450, 487050], "crs": "EPSG:2180",
           "countries": ["PL"]}  # fmt: skip
 # recorded area -> (directory, file prefix, query window N,E in EPSG:2180)
 _WINDOWS = {
@@ -964,7 +964,7 @@ class TestCliOnRealWfs:
         extra = json.loads(sidecar.read_text("utf-8"))["extra"]
         assert extra["parent_request"] == {
             "bbox": [637400.0, 487000.0, 637450.0, 487050.0],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "countries": ["PL"],
         }
 
@@ -982,7 +982,7 @@ class TestCliOnRealWfs:
             p for p in tmp_path.rglob("*.meta.json") if "versions" not in p.parts
         )
         parent = json.loads(sidecar.read_text("utf-8"))["extra"]["parent_request"]
-        assert parent["bbox_crs"] == "EPSG:4326"
+        assert parent["crs"] == "EPSG:4326"
         assert parent["bbox"] == [float(v) for v in bbox.split(",")]
         assert parent["countries"] == ["PL"]
 

@@ -182,7 +182,7 @@ def test_world_bbox_outside_poland_and_national_file(tmp_path, monkeypatch):
     meta = json.loads(
         Path(f"{report.files[0].file.version_path}.meta.json").read_text()
     )
-    assert meta["request"]["bbox_crs"] == "OGC:CRS84"
+    assert meta["request"]["crs"] == "OGC:CRS84"
     assert session.gets(f"{url}/collections/PolskaNazwaGeograficznaSwiata/items") == 1
     with pytest.raises(ValidationError, match="available only for PL"):
         check_collection(product="world", country="cz", bbox=bbox, root=tmp_path)

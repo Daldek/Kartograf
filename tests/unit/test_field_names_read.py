@@ -1,7 +1,7 @@
 """A stored file is read by the old and by the present names (DAT-1.1, DAT-10.1).
 
-Each pair is one file: as Kartograf writes it, and with the names and values of Nogat's
-data model. Both give the same view, the same lines, the same command and the same order
+Each pair is one file: as Kartograf 0.17 wrote it, and as Kartograf writes it now. Both
+give the same view, the same lines, the same command and the same order
 of versions; the raw sidecar stays as it was written.
 """
 
@@ -19,9 +19,9 @@ from kartograf.attribution import file_lines
 from kartograf.download.plan import UpdatePlan
 from kartograf.download.versions import LocalVersion, newest_version
 from kartograf.hydrology.hsg import _request_area
-from kartograf.sources.registry import _VERTICAL_CRS_CODES, all_sources
+from kartograf.sources.registry import all_sources
 from kartograf.store_geometry import _raster_bbox
-from kartograf.stored_names import _HEIGHTS, _PROVIDERS, moment, provider_name
+from kartograf.stored_names import _HEIGHTS, _PROVIDERS, moment, provider_id
 
 ROOT = Path(__file__).parents[2]
 SHEET = "N-34-130-D-d-2-4"
@@ -98,6 +98,7 @@ def _view(sidecar):
     view = dict(vars(sidecar))
     view.pop("raw")
     view["downloaded_at"] = moment(view["downloaded_at"])
+    view["license"] = view["license"]["id"]  # its text is what the file has
     return view
 
 
@@ -125,59 +126,54 @@ def test_where_both_names_stand_the_present_one_counts(tmp_path):
 
     sidecar = _read(tmp_path, both)
 
-    assert sidecar.request["bbox_crs"] == "EPSG:2180"
-    assert sidecar.request["version"] == "2"
-    assert sidecar.license["attribution"] == "of the array"
+    assert sidecar.request["bbox_crs"] == sidecar.request["crs"] == "EPSG:2180"
+    assert sidecar.request["version"] == sidecar.request["release"] == "2"
+    assert file_lines(both) == ("of the array",)
 
 
 @pytest.mark.parametrize(
-    ("written", "code"),
+    ("written", "key"),
     [
         ("EPSG:9651", "EPSG:9651"),
         ("PL-EVRF2007-NH", "EPSG:9651"),
         ("EVRF2007", "EPSG:9651"),
         ("KRON86", "EPSG:9650"),
         ("Bpv", "EPSG:8357"),
-        ("LAT", "EPSG:5861"),
+        ("LAT", "LAT"),
+        ("EPSG:5861", "LAT"),
+        ("EPSG:5714", "MSL"),
+        ("EPSG:5872", "EPSG:5872"),
         ("EPSG:7837", "EPSG:7837"),
     ],
 )
 def test_a_system_of_heights_is_read_by_its_key_or_an_older_spelling(
-    tmp_path, written, code
+    tmp_path, written, key
 ):
-    assert _read(tmp_path, {**SHEET_OLD, "vertical_crs": written}).vertical_crs == code
+    assert _read(tmp_path, {**SHEET_OLD, "vertical_crs": written}).vertical_crs == key
 
 
 def test_the_spellings_are_those_of_the_vocabulary():
-    """The table of the package follows ``height_systems`` for its own systems."""
+    """Of its own systems the package knows every key and every older spelling."""
     systems = json.loads(
         (ROOT / "schemas" / "nogat" / "vocabulary.json").read_text(encoding="utf-8")
     )["height_systems"]
     ours = {
-        code
+        key
         for source in all_sources()
         for channel in source.channels
-        for code in channel.vertical_crs_options or ()
+        for key in channel.vertical_crs_options or ()
     }
-    expected = {
-        old: system["key"]
-        for system in systems
-        for old in system["old"]
-        if system["key"] in ours
-    }
-    names = {s["key"] for s in systems if ":" not in s["key"]}
-    expected |= {n: c for n, c in _VERTICAL_CRS_CODES.items() if n in names}
+    old = {name: s["key"] for s in systems for name in s["old"] if s["key"] in ours}
 
-    assert dict(_HEIGHTS) == expected
+    assert ours - {s["key"] for s in systems} == {"EPSG:5872"}  # HAT, a height of EPSG
+    assert dict(_HEIGHTS) == old | {"EPSG:5861": "LAT", "EPSG:5714": "MSL"}
 
 
-def test_every_provider_has_an_id_of_capitals():
-    names = {source.provider_name for source in all_sources()}
+def test_the_id_of_a_provider_is_that_of_its_datasets():
+    ids = {source.provider_name: source.provider for source in all_sources()}
 
-    assert set(_PROVIDERS.values()) == {n for n in names if not n.isupper()} | {
-        "CAMELS-PL"
-    }
-    assert {provider_name(name) for name in names} == names
+    assert {name: provider_id(name) for name in ids} == ids
+    assert {name: i for name, i in ids.items() if name != i} == dict(_PROVIDERS)
 
 
 def test_the_lines_come_from_the_arrays_else_from_the_dataset(tmp_path):
@@ -238,10 +234,11 @@ def test_a_raster_with_both_systems_has_the_extent_in_its_horizontal_one(tmp_pat
     assert boxes[1] == boxes[0]
 
 
-def test_a_plan_names_a_provider_by_either_form():
+@pytest.mark.parametrize("name", ["GUGIK", "GUGiK"])
+def test_a_plan_names_a_provider_by_either_form(name):
     source = {
         "key": "pl.gugik.nmt_1m",
-        "provider": "GUGIK",
+        "provider": name,
         "license": {"id": "PL-PGiK-40a", "attribution": "a", "url": "u"},
         "auth": "none",
     }
@@ -256,4 +253,4 @@ def test_a_plan_names_a_provider_by_either_form():
 
     (read,) = UpdatePlan.from_dict(plan).sources
 
-    assert read.provider == "GUGiK"
+    assert read.provider == "GUGIK"

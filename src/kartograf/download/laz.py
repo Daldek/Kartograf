@@ -190,7 +190,7 @@ def write_laz_sidecar(
 
     request: dict[str, Any] = {
         "bbox": bbox_coords(bbox),
-        "bbox_crs": bbox.crs,
+        "crs": bbox.crs,
     }
     if year is not None or (min_year is not None and min_year == max_year):
         request["year"] = year if year is not None else min_year

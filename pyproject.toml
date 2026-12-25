@@ -71,6 +71,7 @@ kartograf = [
     "_data/texture_hsg.csv",
     "_data/rawls_1982_ksat.csv",
     "gui/web/**/*",
+    "schemas/*.json",
     "server/nogat/*",
 ]
 

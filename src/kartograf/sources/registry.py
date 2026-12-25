@@ -46,17 +46,18 @@ from kartograf.sources.variants import (
     parse_resolution,
 )
 
-# Mapping of vertical CRS names used in the CLI to EPSG codes.
+# The vertical CRS names of the CLI with their keys (DAT-5.2): EPSG codes, or a name.
 _VERTICAL_CRS_CODES = {
     "KRON86": "EPSG:9650",  # PL-KRON86-NH (unchanged)
     "EVRF2007": "EPSG:5621",  # pan-European EVRF2007 (decision 2026-08-11)
     "EVRF2007-PL": "EPSG:9651",  # Polish realization PL-EVRF2007-NH
     "Bpv": "EPSG:8357",  # Baltic 1957 (CZ)
-    # The vertical references EMODnet names (ADR-067): EPSG has LAT only as a depth
-    # (5861), MSL and HAT as heights (5714, 5872); EMODnet's grids are elevations
-    # (positive up) relative to LAT or MSL, its coastlines the lines of a level.
-    "LAT": "EPSG:5861",
-    "MSL": "EPSG:5714",
+    # The vertical references EMODnet names (ADR-067), each by its key of DAT-5.2: EPSG
+    # has LAT only as a depth, and MSL without the years that define it. EMODnet's grids
+    # are elevations (positive up) relative to LAT or MSL, its coastlines the lines of
+    # a level.
+    "LAT": "LAT",
+    "MSL": "MSL",
     "HAT": "EPSG:5872",
 }
 

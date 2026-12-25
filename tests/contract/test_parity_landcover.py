@@ -12,8 +12,8 @@ from unittest.mock import patch
 import pytest
 
 from kartograf import calculate_hsg, check_soil, download_landcover, download_soil
+from kartograf.cli.download_cmd import read_plan_file
 from kartograf.core.bbox import BBox
-from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.landcover.manager import LandCoverManager
@@ -340,19 +340,20 @@ def test_hsg_depth_rule(tmp_path):
 
 
 def test_check_plan_upgrade(tmp_path):
-    """``--check --plan`` = ``check``; ``--upgrade --plan`` =
+    """``--check --json`` = ``check``; ``--upgrade --plan`` =
     ``download(update="upgrade", plan=...)`` - same plan and store."""
     plan_file = tmp_path / "plan.json"
     soil = _providers(soilgrids=lambda: SoilGridsProvider(session=FakeSoilGrids()))
     args = ["--bbox", BBOX_ARG, "--crs", "EPSG:2180", *CLAY_ARGS]
     with soil:
         checked = run_both(
-            ["soil", "download", *args, "--check", "--plan", str(plan_file)],
+            ["soil", "download", *args, "--check", "--json"],
             lambda out: check_soil(root=out, bbox=BBOX, **CLAY),
             tmp_path,
         )
         api_plan = checked.api_result
-        cli_plan = UpdatePlan.from_json(plan_file.read_text(encoding="utf-8"))
+        plan_file.write_text(checked.cli_stdout, encoding="utf-8")
+        cli_plan = read_plan_file(str(plan_file))
         assert cli_plan.items == api_plan.items
         upgraded = run_both(
             ["soil", "download", *args, "--upgrade", "--plan", str(plan_file)],

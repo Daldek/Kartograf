@@ -11,7 +11,7 @@ ranges out of the stand-in ZIP of the release, ``--check --plan`` + ``--upgrade
 
 import pytest
 
-from kartograf.download.plan import UpdatePlan
+from kartograf.cli.download_cmd import read_plan_file
 from kartograf.download.sea import check_sea, download_sea
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import ValidationError
@@ -122,11 +122,12 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
     plan_file = tmp_path / "plan.json"
 
     checked = run_both(
-        [*CUTOUT_ARGV, "--check", "--plan", str(plan_file)],
+        [*CUTOUT_ARGV, "--check", "--json"],
         lambda out: check_sea(root=out, **CUTOUT),
         tmp_path,
     )
-    cli_plan = UpdatePlan.from_json(plan_file.read_text(encoding="utf-8"))
+    plan_file.write_text(checked.cli_stdout, encoding="utf-8")
+    cli_plan = read_plan_file(str(plan_file))
     api_plan = checked.api_result
     upgraded = run_both(
         [*CUTOUT_ARGV, "--upgrade", "--plan", str(plan_file)],

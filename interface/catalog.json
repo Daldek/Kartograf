@@ -1906,24 +1906,26 @@
         {
           "call": "kartograf config show --json",
           "result": {
-            "credentials": {
-              "KARTOGRAF_FRONT_KEY": {
+            "credentials": [
+              {
                 "files": [
                   "keys/kartograf-front.key",
                   "KARTOGRAF_FRONT_KEY_FILE"
                 ],
                 "hidden": false,
+                "name": "KARTOGRAF_FRONT_KEY",
                 "source": null,
                 "state": "missing"
               }
-            },
-            "keys": {
-              "lang": {
+            ],
+            "schema": "kartograf-config/1",
+            "settings": [
+              {
+                "key": "lang",
                 "source": "default",
                 "value": "pl"
               }
-            },
-            "schema": "kartograf-config/1",
+            ],
             "tool": "kartograf",
             "version": "0.8.0"
           },

@@ -200,7 +200,6 @@ from kartograf.output import (
 )
 from kartograf.providers.pl.bdot10k import WOJEWODZTWO_NAMES
 from kartograf.providers.pl.prg import discover_teryts_for_bbox
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     FILE_SUFFIX,
@@ -1608,7 +1607,7 @@ def _release_content(
             allowed=(crs,),
         )
     release = choose_release(params, version, product=product)
-    choice: dict[str, Any] = {"version": release.version}
+    choice: dict[str, Any] = {"release": release.version}
     if horizontal_crs is not None:
         choice["horizontal_crs"] = horizontal_crs
     return CollectionPart(
@@ -1953,7 +1952,6 @@ def _codes_example(descriptors: Mapping[str, SourceDescriptor]) -> str:
     return "['ADJA', 'PTWP']"
 
 
-@old_keywords("release")
 def validate_collection_request(
     *,
     product: str | None,
@@ -2580,7 +2578,7 @@ def _feature_job(root: Path, part: CollectionPart) -> UnitJob:
         slot=slot,
         request={
             "bbox": bbox_coords(part.area),
-            "bbox_crs": part.area.crs,
+            "crs": part.area.crs,
             **part.choice,
         },
         parent=part.parent,
@@ -3750,7 +3748,7 @@ def _fetch_features(
             requested = f"--sheet {parent['sheet']}"
         elif "bbox" in parent:
             coords = ",".join(str(value) for value in parent["bbox"])
-            requested = f"{coords} w {parent['bbox_crs']}"
+            requested = f"{coords} w {parent['crs']}"
         else:  # the unit is the requested bbox itself
             raise
         raise NoCoverageError(
@@ -4086,7 +4084,6 @@ _CHOICE_NAMES = (
 )
 
 
-@old_keywords("release", "upgrade", "force")
 def download_collection(
     *,
     product: str | None,
@@ -4870,7 +4867,6 @@ def plan_request(
     return new_plan(request.root, items)
 
 
-@old_keywords("release")
 def check_collection(
     *,
     product: str | None,

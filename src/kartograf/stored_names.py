@@ -1,13 +1,13 @@
 """
-The present names of the data model in what Kartograf stored (Nogat DAT-1.1, DAT-10.1).
+The names of the data model in what Kartograf stored (Nogat DAT-1.1, DAT-10.1).
 
-A sidecar is read by the names it was written with and by the present ones: the id of a
-provider beside its display name (DAT-2.3), ``release`` for ``version`` and ``crs`` for
-``bbox_crs`` in ``request`` (DAT-2.4, DAT-5.1), the key of a system of heights beside
-its older spellings (DAT-5.2) and the provider's lines as arrays (DAT-7.2). Where both
-stand the present one counts. ``in_old_names`` gives a sidecar in the names Kartograf
-still writes, so every reader behind it knows one form. A stored file is never
-rewritten.
+Kartograf writes the names of Nogat's data model: the id of a provider (DAT-2.3),
+``release`` and ``crs`` in ``request`` (DAT-2.4, DAT-5.1), the key of a system of
+heights (DAT-5.2) and the provider's lines as arrays (DAT-7.2). A stored file is never
+rewritten (DAT-1.2), so a sidecar of Kartograf 0.17 and older keeps its display name of
+the provider, ``version`` and ``bbox_crs``, its codes and the joined text of its lines.
+``in_present_names`` gives each of them in the present names, and the reader behind it
+knows one form. Where both names stand the present one counts.
 """
 
 from collections.abc import Mapping
@@ -15,14 +15,14 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 _PROVIDERS: Final[Mapping[str, str]] = {
-    "CAMELS": "CAMELS-PL",
-    "CLMS": "Copernicus CLMS",
-    "EMODNET": "EMODnet",
-    "GUGIK": "GUGiK",
-    "MARU": "MaRu",
-    "PGW": "PGW Wody Polskie",
+    "CAMELS-PL": "CAMELS",
+    "Copernicus CLMS": "CLMS",
+    "EMODnet": "EMODNET",
+    "GUGiK": "GUGIK",
+    "MaRu": "MARU",
+    "PGW Wody Polskie": "PGW",
 }
-"""The display name by the id of a provider, where they differ."""
+"""The id by the display name of a provider, where they differ."""
 
 _HEIGHTS: Final[Mapping[str, str]] = {
     "PL-EVRF2007-NH": "EPSG:9651",
@@ -31,17 +31,17 @@ _HEIGHTS: Final[Mapping[str, str]] = {
     "PL-KRON86-NH": "EPSG:9650",
     "KRON86": "EPSG:9650",
     "Bpv": "EPSG:8357",
-    "LAT": "EPSG:5861",
-    "MSL": "EPSG:5714",
+    "EPSG:5861": "LAT",  # in EPSG a depth, in EMODnet's files a height
+    "EPSG:5714": "MSL",
 }
-"""The code Kartograf writes by the other spellings of a system of heights."""
+"""The key of a system of heights by its older spellings and codes."""
 
-_REQUEST: Final[Mapping[str, str]] = {"release": "version", "crs": "bbox_crs"}
-"""The present names in ``request`` with the ones Kartograf writes."""
+OLD_REQUEST_NAMES: Final[Mapping[str, str]] = {"version": "release", "bbox_crs": "crs"}
+"""The former names in ``request`` with the present ones."""
 
 
-def provider_name(provider: str) -> str:
-    """Return the display name of a provider given by it or by its id."""
+def provider_id(provider: str) -> str:
+    """Return the id of a provider given by it or by its display name."""
     return _PROVIDERS.get(provider, provider)
 
 
@@ -57,25 +57,22 @@ def stored_lines(meta: Mapping[str, Any]) -> tuple[str, ...] | None:
     return tuple(row for row in rows if isinstance(row, str) and row.strip())
 
 
-def in_old_names(meta: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return a copy of a sidecar in the names Kartograf writes."""
+def in_present_names(meta: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Return a copy of a sidecar in the names of the data model."""
     changed: dict[str, Any] = {}
     if isinstance(provider := meta.get("provider"), str):
-        changed["provider"] = provider_name(provider)
+        changed["provider"] = provider_id(provider)
     if isinstance(height := meta.get("vertical_crs"), str):
         changed["vertical_crs"] = _HEIGHTS.get(height, height)
     request = meta.get("request")
-    if isinstance(request, dict) and not _REQUEST.keys().isdisjoint(request):
-        renamed = {k: v for k, v in request.items() if k not in _REQUEST}
-        changed["request"] = renamed | {
-            old: request[new] for new, old in _REQUEST.items() if new in request
+    if isinstance(request, dict) and not OLD_REQUEST_NAMES.keys().isdisjoint(request):
+        present = {k: v for k, v in request.items() if k not in OLD_REQUEST_NAMES}
+        former = {
+            new: request[old]
+            for old, new in OLD_REQUEST_NAMES.items()
+            if old in request
         }
-    if (lines := stored_lines(meta)) is not None:
-        license = meta.get("license")
-        changed["license"] = {
-            **(license if isinstance(license, dict) else {}),
-            "attribution": "\n".join(lines),
-        }
+        changed["request"] = former | present
     return {**meta, **changed}
 
 

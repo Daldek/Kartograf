@@ -263,7 +263,7 @@ def test_generate_script_names_the_shells_and_the_data_commands_it_takes():
     with pytest.raises(ValidationError) as shell:
         generate_script(shell="cmd", command=LINE)
     with pytest.raises(ValidationError) as command:
-        generate_script(shell="bash", command="sheet parse N-34-130-D")
+        generate_script(shell="bash", command="sheet parse --sheet N-34-130-D")
 
     assert tuple(shell.value.allowed) == ("bash", "powershell")
     assert "elevation download" in command.value.allowed

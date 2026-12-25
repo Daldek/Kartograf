@@ -34,7 +34,6 @@ from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
 from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
     SegmentInfo,
@@ -209,7 +208,6 @@ def list_store_entries(
     )
 
 
-@old_keywords("data_file")
 def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
     """Read the sidecar of one store file (all fields, with the raw JSON).
 

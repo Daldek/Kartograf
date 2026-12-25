@@ -128,7 +128,7 @@ def test_decimal_is_string_and_datetime_is_utc_seconds():
     aware = datetime(
         2026, 10, 18, 12, 30, 5, 987654, tzinfo=timezone(timedelta(hours=2))
     )
-    assert encode(aware) == "2026-10-18T10:30:05+00:00"
+    assert encode(aware) == "2026-10-18T10:30:05Z"
     with pytest.raises(ValueError, match="time zone"):
         encode(datetime(2026, 10, 18, 12, 30, 5))
 

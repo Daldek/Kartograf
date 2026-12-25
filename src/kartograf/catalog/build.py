@@ -56,7 +56,6 @@ from kartograf.catalog.spec import (
 from kartograf.download.arguments import require_bool
 from kartograf.exceptions import ValidationError
 from kartograf.messages import localize, message
-from kartograf.renames import new_command
 
 TOOL = "kartograf"
 
@@ -630,7 +629,6 @@ def command_schema(command: str, *, form: bool = False) -> CommandCatalog:
     entries = _entries(form)
     found = None
     if isinstance(command, str):
-        command, _ = new_command(command)
         found = next((e for e in entries if command in (e.name, e.operation_id)), None)
     if found is None:
         raise unknown_command(command)

@@ -61,11 +61,11 @@ from kartograf.marker import store_refusal
 from kartograf.messages import message, reason
 from kartograf.notices import Notice
 from kartograf.output import Action, Mode, Staging, plain_of, wrapping
-from kartograf.serialization import Document, EncodeContext
+from kartograf.serialization import Document, EncodeContext, utc_text
 from kartograf.sources.descriptor import LicenseInfo, ReleaseFilesParams
 from kartograf.sources.registry import get_source
 from kartograf.sources.sea import release_lines as sea_release_lines
-from kartograf.stored_names import provider_name
+from kartograf.stored_names import provider_id
 
 PLAN_SCHEMA = "kartograf-plan/1"
 ItemStatus = Literal["current", "newer", "missing", "unverifiable", "check_failed"]
@@ -446,7 +446,7 @@ def _source(raw: Mapping[str, Any]) -> PlanSource:
     license = raw["license"]
     return PlanSource(
         key=str(raw["key"]),
-        provider=provider_name(str(raw["provider"])),
+        provider=provider_id(str(raw["provider"])),
         license=LicenseInfo(
             str(license["id"]), str(license["attribution"]), str(license["url"])
         ),
@@ -503,9 +503,7 @@ def plan_sources(items: Iterable[PlanItem]) -> tuple[PlanSource, ...]:
 
 def _plan_source(key: str) -> PlanSource:
     descriptor = get_source(key)
-    return PlanSource(
-        key, descriptor.provider_name, descriptor.license, descriptor.auth
-    )
+    return PlanSource(key, descriptor.provider, descriptor.license, descriptor.auth)
 
 
 def store_id(root: str | Path) -> str:
@@ -702,7 +700,7 @@ def new_plan(
     return UpdatePlan(
         root=None if root is None else store_id(root),
         output_dir=None if output_dir is None else store_id(output_dir),
-        checked_at=_clock.now().isoformat(timespec="seconds"),
+        checked_at=utc_text(_clock.now()),
         kartograf_version=build_version(),
         items=listed,
         sources=plan_sources(listed),

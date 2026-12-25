@@ -40,12 +40,12 @@ from unittest.mock import Mock, patch
 import pytest
 import requests
 
+from kartograf.cli.download_cmd import read_plan_file
 from kartograf.core.bbox import BBox
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download import cz_orto
 from kartograf.download.cutout import PlCutoutResult
 from kartograf.download.data import check_data, download_data
-from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import ValidationError
 from kartograf.notices import AUTO_CLIPPED
@@ -401,7 +401,7 @@ def test_cz_laz_area(tmp_path):
     assert file.read_bytes() == zip_member(CTES96_URL)
     assert (
         sidecar(run.api_result.files[0].file.version_path)["extra"]["parent_request"][
-            "bbox_crs"
+            "crs"
         ]
         == "EPSG:5514"
     )
@@ -601,7 +601,7 @@ def test_laz_sheet(tmp_path):
 
 @pytest.mark.usefixtures("frozen_clock")
 def test_check_plan_upgrade(tmp_path):
-    """``--check --plan`` = ``check_data``; ``--upgrade --plan`` =
+    """``--check --json`` = ``check_data``; ``--upgrade --plan`` =
     ``download_data(update="upgrade", plan=...)`` - same plan items and store."""
     fake = FakeCampaignProvider(C14)
     sheet_args = ["--sheet", G, "--resolution", "1m", "--vertical-crs", "EVRF2007"]
@@ -624,15 +624,13 @@ def test_check_plan_upgrade(tmp_path):
                 "nmt",
                 *sheet_args,
                 "--check",
-                "--plan",
-                str(plan_file),
+                "--json",
             ],
             lambda out: check_data(root=out, **selection),
             tmp_path,
         )
-        from kartograf.download.plan import UpdatePlan
-
-        cli_plan = UpdatePlan.from_json(plan_file.read_text(encoding="utf-8"))
+        plan_file.write_text(checked.cli_stdout, encoding="utf-8")
+        cli_plan = read_plan_file(str(plan_file))
         api_plan = checked.api_result
         assert cli_plan.items == api_plan.items
         upgraded = run_both(
@@ -1013,7 +1011,7 @@ def test_orto_cutout(tmp_path):
 @pytest.mark.usefixtures("frozen_clock")
 def test_cz_orto_check_plan_upgrade(tmp_path, monkeypatch):
     """Track ``cz_orto``: a new release of the sheet in the feed gives the
-    same plan (``--check --plan`` = ``check_data``) and the same
+    same plan (``--check --json`` = ``check_data``) and the same
     store after ``--upgrade --plan`` (world files relabeled, a new JPEG)."""
     fake = FakeCuzk()
     monkeypatch.setattr(cz_orto, "_session", lambda: fake)
@@ -1027,13 +1025,14 @@ def test_cz_orto_check_plan_upgrade(tmp_path, monkeypatch):
     fake.release("CTES96", "2025", "2026-03-02T08:00:00+02:00", image)
     plan_file = tmp_path / "plan.json"
     checked = run_both(
-        [*CZ_ORTO_ARGS, "--check", "--plan", str(plan_file)],
+        [*CZ_ORTO_ARGS, "--check", "--json"],
         lambda out: check_data(root=out, **CZ_ORTO),
         tmp_path,
     )
     assert checked.cli_code == 0
     api_plan = checked.api_result
-    cli_plan = UpdatePlan.from_json(plan_file.read_text(encoding="utf-8"))
+    plan_file.write_text(checked.cli_stdout, encoding="utf-8")
+    cli_plan = read_plan_file(str(plan_file))
     assert cli_plan.items == api_plan.items
     assert [(i.track, i.status) for i in api_plan.items] == [("cz_orto", "newer")] * 4
     upgraded = run_both(
@@ -1120,10 +1119,11 @@ def test_upgrade_with_stale_plan(tmp_path):
     with _pl_store(fake):
         checked = run_both(
             ["elevation", "download", "--product", "nmt", *sheet, "--check"]
-            + ["--plan", str(plan_file)],
+            + ["--json"],
             lambda out: check_data(product="nmt", root=out, sheet=G, **PL_SHEET_KW),
             tmp_path,
         )
+        plan_file.write_text(checked.cli_stdout, encoding="utf-8")
         fake.records = C14
         upgraded = run_both(
             ["elevation", "download", "--product", "nmt", *sheet, "--upgrade"]

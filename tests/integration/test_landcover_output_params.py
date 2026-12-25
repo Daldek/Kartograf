@@ -591,7 +591,7 @@ class TestBdot10kStore:
             .file
         )
         assert file.path.name == "0208.gpkg"
-        assert _sidecar(file.version_path)["extra"]["parent_request"]["bbox_crs"] == (
+        assert _sidecar(file.version_path)["extra"]["parent_request"]["crs"] == (
             "EPSG:4326"
         )
 
@@ -644,7 +644,7 @@ class TestCommandLevel:
         assert first.file.path == second.file.path
         assert first.file.path.parent.name == "bbox"
         assert second.file.status == "local"
-        assert _sidecar(first.file.version_path)["request"]["bbox_crs"] == "EPSG:2180"
+        assert _sidecar(first.file.version_path)["request"]["crs"] == "EPSG:2180"
 
     def test_geometry_envelope_selection(self, tmp_path):
         """``geometry`` = the EPSG:2180 envelope of the file (get_overall_bbox)."""
