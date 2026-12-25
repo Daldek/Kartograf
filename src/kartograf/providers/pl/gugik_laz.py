@@ -122,6 +122,9 @@ class LazTile:
         ``czy_ark_wypelniony`` (``TAK``/``NIE``). A tile with ``False`` does
         not "cover" the area during tile selection: its footprint is the sheet
         frame, and the data fills it only partially.
+    survey_work_id : str, optional
+        Number of the survey work the tile comes from (``nr_zglosz``), the campaign of
+        the availability report.
     """
 
     sheet: str
@@ -136,6 +139,7 @@ class LazTile:
     footprint: tuple[tuple[float, float], ...] | None = None
     date: str | None = None
     full_sheet: bool | None = None
+    survey_work_id: str | None = None
 
     @property
     def filename(self) -> str:
@@ -606,6 +610,7 @@ def laz_tile(elem: ET.Element) -> LazTile | None:
         footprint=feature_footprint(elem),
         date=time_position(elem, "akt_data"),
         full_sheet=full_sheet,
+        survey_work_id=feature_text(elem, "nr_zglosz"),
     )
 
 

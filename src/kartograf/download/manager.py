@@ -1302,6 +1302,7 @@ class DownloadManager:
         YearRangeError
             A sheet has data only outside the year bounds.
         """
+        from kartograf.download.plan_sizes import with_sizes
         from kartograf.download.updates import _items
 
         if not self._is_plain():
@@ -1347,7 +1348,7 @@ class DownloadManager:
             if inspection.sheet not in no_data and inspection.incomplete is None
             for item in _items(self, inspection)
         ]
-        return new_plan(self._storage.root, items)
+        return new_plan(self._storage.root, with_sizes(items))
 
     def _download_planned(
         self,
