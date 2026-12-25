@@ -213,6 +213,7 @@ _PATTERNS: Final[tuple[tuple[frozenset[str], re.Pattern[str], str], ...]] = (
         "meanings.version",
     ),
     (frozenset({"release"}), re.compile(r"[0-9]{4}"), "meanings.version_year"),
+    (frozenset({"release"}), re.compile(r"[0-9]{8}"), "meanings.version_record"),
     (frozenset({"tile"}), re.compile(r"[A-H][1-8]"), "meanings.tile"),
 )
 

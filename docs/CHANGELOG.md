@@ -9,6 +9,15 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The catchments of ČHMÚ's gauges:
+  `kartograf hydro download --product camels --country cz --whole-country`**
+  ([USAGE 1.14](USAGE.md#114-camels-pl-catchments-and-gauging-stations-poland),
+  [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)). The shapefile of CAMELS-CZ, read out of its ZIP on Zenodo
+  (40 MB of 707). Its five files are one version: `extra.companions` of the sidecar of the `.shp` names the
+  others. The licence is CC BY-NC 4.0: no commercial use.
+- **CAMELS-PL 2.2.0** (Zenodo record 24725254) is read by `hydro download --product camels`, and is the release
+  without `--release`. Its catchments and gauging stations are those of 2.0.0 and 2.1.0, so a stored version stays
+  the current one without a request ([ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) erratum 3).
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
   codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
   checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and

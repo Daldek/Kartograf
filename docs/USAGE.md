@@ -94,7 +94,7 @@ Commands are grouped by data type (`kartograf <group> <command>`, [ADR-039](DECI
 | `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ), and national state territories (EE, FI, LT, LV, SK); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
 | `cadastre` | `download`, `list-sources` | cadastral map (`map`): EGiB — parcels and buildings (PL), cadastral map (CZ, `--ku`); RCN real estate prices (`prices`, PL) |
 | `models3d` | `download`, `list-sources` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
-| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release; section 1.14) |
+| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release) and catchment boundaries of CAMELS-CZ (`camels`, CZ: a shapefile, no commercial use; section 1.14) |
 | `names` | `download`, `list-sources` | geographic names (`geographic`): PRNG RP (PL), Geonames (CZ); Polish names of the world (`world`, PL) |
 | `maps` | `download`, `list-sources` | topographic maps (`topographic`): BDOT10k visualisations (PL), ZTM (CZ) |
 | `geodesy` | `download`, `list-sources` | geodetic control networks (`control`): PL (GUGiK) and CZ (Bodove pole); quasi-geoids (`geoid`): PL-geoid2021 and QGZU-2013 |
@@ -2157,9 +2157,9 @@ IMGW-PIB and are nested (a catchment holds those of the gauges upstream). The re
 signatures, forcing, simulations) is not Kartograf's: in the ecosystem it belongs to Obserwator (provider `CAMELS`).
 
 ```bash
-# the newest release Kartograf reads (2.1.0): 96 MB of GeoPackages read from the ZIP of 1.67 GB by range requests
+# the newest release Kartograf reads (2.2.0): 96 MB of GeoPackages read from the ZIP of 1.55 GB by range requests
 kartograf hydro download --product camels --country pl --whole-country --root ~/kartograf-data
-#   Warning: camels PL: CAMELS-PL 2.1.0 (rekord Zenodo 23275336): 2 pliki, 95899648 B (ok. 96 MB), czytane z ZIP 1670805350 B (ok. 1671 MB) pod https://zenodo.org/api/records/23275336/files/CAMELS_PL_2.1.zip/content zapytaniami o zakres - 55507931 B (ok. 56 MB) do przesłania
+#   Warning: camels PL: CAMELS-PL 2.2.0 (rekord Zenodo 24725254): 2 pliki, 95899648 B (ok. 96 MB), czytane z ZIP 1550532098 B (ok. 1551 MB) pod https://zenodo.org/api/records/24725254/files/CAMELS_PL_2.2.0.zip/content zapytaniami o zakres - 55507931 B (ok. 56 MB) do przesłania
 #   -> hydro/pl_camels/country/pl_catchments.gpkg (wersja 2026-10-07_dadc37e0)
 #   -> hydro/pl_camels/country/pl_gauging-stations.gpkg (wersja 2026-10-07_a0616fc6)
 # release 2.0.0 holds the same bytes: the versions above, without a request
@@ -2182,15 +2182,15 @@ from kartograf import download_collection, read_sidecar
 # = hydro download --product camels --country pl --whole-country (--release 2.0.0: release="2.0.0")
 report = download_collection(product="camels", country="pl", whole_country=True, root=out)
 meta = read_sidecar(report.files[0].file.path)  # hydro/pl_camels/country/pl_catchments.gpkg
-meta.request                  # {"whole_country": True, "release": "2.1.0", ...}: the release read
+meta.request                  # {"whole_country": True, "release": "2.2.0", ...}: the release read
 meta.raw["attribution"]       # the provider lines S, P and L
 meta.raw["terms_notice"]      # ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]
-meta.extra["releases"]        # every release with these bytes: 2.0.0 and 2.1.0
+meta.extra["releases"]        # every release with these bytes: 2.0.0, 2.1.0 and 2.2.0
 ```
 
-**Releases.** Kartograf reads the releases it checked: 2.0.0 (Zenodo record 23102156, 2026-10-07) and 2.1.0
-(record 23275336, 2026-10-11), the default. Both hold the same two files, so they make one version, labelled by the
-date of the first release with these bytes, `2026-10-07`. `--release 1.0.0` is an `Error:` (code 2) that says why:
+**Releases.** Kartograf reads the releases it checked: 2.0.0 (Zenodo record 23102156, 2026-10-07), 2.1.0
+(record 23275336, 2026-10-11) and 2.2.0 (record 24725254, 2026-12-01), the default. They hold the same two files, so
+they make one version, labelled by the date of the first release with these bytes, `2026-10-07`. `--release 1.0.0` is an `Error:` (code 2) that says why:
 its 354 catchments are another file under another root, other files are named otherwise, and its record licenses
 it under CC BY-NC 4.0; a version Kartograf does not know is the same error, and `--release` with another product
 too. A newer release on Zenodo is read by the Kartograf release that adds it after checking its layout: until then
@@ -2208,7 +2208,7 @@ Polygon and 24 MultiPolygon features, 3 of them invalid geometries) and `pl_gaug
 written it checks the length of the ZIP, that each file is found once, the size, CRC and method of each member and,
 after unpacking, its SHA-256 against the values it knows for the release: a difference is `data_error` (exit 7,
 `details.reason` `release_layout`, `ReleaseLayoutError`, the hint names the DOI of the release) and nothing is
-written. When the server does not answer range requests, the whole ZIP (1.67 GB) is downloaded, with the `Warning:`
+written. When the server does not answer range requests, the whole ZIP (1.55 GB) is downloaded, with the `Warning:`
 `whole_archive`, and the members are read from it under the same checks (`extra.source.read` `archive`).
 
 **Versions and freshness.** A stored version with the bytes of the release is used without a request; `--force`
@@ -2219,7 +2219,7 @@ release, `nowsza` when the store holds other bytes only, and `do pobrania` witho
 read from the ZIP on every run. `ATTRIBUTION.txt` is that of every plain write (section 1.12, *Provider lines*):
 the lines below are merged into it, none removed, and `--check` lists it when they would change it.
 
-**Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`attribution` and
+**Rights.** CC BY 4.0, the licence of the records of 2.0.0 to 2.2.0. The sidecar (`attribution` and
 `terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
 P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation that the data description of the
 release read asks for (its authors, year, title, version and DOI; Nogat standard 1.6, ECO-100); and after them RD,
@@ -2229,7 +2229,7 @@ the terms line of IMGW-PIB (DEV-20.7), since CC BY 4.0 of CAMELS-PL does not lif
 ```text
 Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy
 Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone
-Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.2.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.24725254, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations
 ```
 
@@ -2239,6 +2239,26 @@ the release its DOI names, so the report of a download and the `ATTRIBUTION.txt`
 full (DEV-20.4). The GeoPackages stay as published (their bytes are pinned), so their layer descriptions are
 CAMELS-PL's own. Pass the lines on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and
 ČÚZK files carry their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
+
+**CAMELS-CZ: the catchments of ČHMÚ's gauges** ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)). `--country cz` reads
+the catchment boundaries of CAMELS-CZ, the data set ČHMÚ publishes on Zenodo (concept DOI 10.5281/zenodo.17338510), in
+the same way:
+
+```bash
+kartograf hydro download --product camels --country cz --whole-country --root ~/kartograf-data
+#   Warning: camels CZ: CAMELS-CZ 17769325 (rekord Zenodo 17769325): 5 plików, 53407215 B (ok. 53 MB), czytane z ZIP 706970757 B (ok. 707 MB) pod https://zenodo.org/api/records/17769325/files/CAMELS-CZ.zip/content zapytaniami o zakres - 40166205 B (ok. 40 MB) do przesłania
+#   hydro/cz_camels_chmu/country/cz_catchments.shp: nowa wersja 2025-11-30_92d9fb80
+```
+
+- The file is a shapefile in EPSG:4326: 249 catchments with `gauge_id`, `id` (the number of ČHMÚ's station: `001000` is
+  `0-203-1-001000`), `ID_FEWS` and `BasinArea` (m²). Two of them have the `id` `216000` (Žatec). There is no layer of gauges.
+- Its `.shx`, `.dbf`, `.prj` and `.cpg` stand beside the `.shp`, in the version and at the standard path; copy all five.
+  They have no sidecar: that of the `.shp` names each with its size and SHA-256 (`extra.companions`), and `store list` has
+  one entry. With `-o DIR` the plan and the report list every file.
+- The release is named by its Zenodo record, since it has no version: `--release 17769325`. Record 17593968 (1.1) is an
+  `Error:` that says why.
+- **Rights: CC BY-NC 4.0, no commercial use.** The record names CC BY 4.0 and the licence file in the ZIP CC BY-NC 4.0;
+  Kartograf takes the stricter. The lines are C and CP of ČHMÚ and the citation of CAMELS-CZ (LC).
 
 ### 1.15 Scripts for another machine (`script generate`)
 
@@ -2771,7 +2791,7 @@ pgw = download_collection(product="pgw", country="pl", layers=["PGW_WP"], root=o
 # pgw.inputs = the national archive (downloaded once), pgw.files = the GeoPackage
 # = hydro download --product camels --country pl --whole-country [--release 2.0.0] (section 1.14)
 camels = download_collection(product="camels", country="pl", whole_country=True, root=out,
-                             on_notice=show)  # the newest release Kartograf reads: 2.1.0
+                             on_notice=show)  # the newest release Kartograf reads: 2.2.0
 # camels.files = pl_catchments.gpkg and pl_gauging-stations.gpkg; release="2.0.0" chooses a release
 ```
 
@@ -2988,7 +3008,7 @@ an area by more than an edge sliver, and `SessionPerThread` holds one session pe
 **The public module `kartograf.testing` (Nogat AGI-7.1).** Offline fixtures of the formats
 Kartograf writes, for the tests of a project that reads them: `build_fixture_store` (a small
 store with sidecars and versions, also defective ones), `make_sidecar`, `build_pgw_store` and
-`build_camels_store` with their archives. They come from the real writers, without the network
+`build_camels_store` with their archives, and `build_camels_cz_store` for CAMELS-CZ. They come from the real writers, without the network
 and byte-identical at each build. `import kartograf` does not load the module. Every module
 that is neither the top level nor this one is private.
 
@@ -3456,6 +3476,7 @@ query the sheet index for the file selection (sheet index records from the cache
 | national RUIAN and HY-NET files, CZ cadastral map packages | `ETag`/`Last-Modified` (`http`) | like SM5 sheets |
 | PGW geodatabase archive and the GeoPackage of an area (`hydro --product pgw`) | none (`none`) | label = edition (`2023-09-15`); a local version without a request; `--check` = `nie da się sprawdzić bez pobrania` for the archive, `aktualne` for a GeoPackage written from the local archive; `--force` downloads the archive again (section 1.13) |
 | catchments and gauging stations of CAMELS-PL (`hydro --product camels`) | the bytes the registry pins for the release (`metadata`) | label = the date of the first release with these bytes (`2026-10-07`); a version with them is used without a request; `--check` = `aktualne` or `nowsza` without a transfer, and the record of the concept DOI tells of a newer release (`Info:` `newer_release`); `--force` reads the files again (section 1.14) |
+| catchments of CAMELS-CZ (`hydro --product camels --country cz`) | as those of CAMELS-PL | label = the date of the release (`2025-11-30`) |
 | national ZABAGED, Data50 and Data250 files | release from the ATOM feed (`metadata`) | label = release date (`2026-10-04`); like CZ orthophoto |
 | PRNG/Geonames areas, PRNG country | none (`none`) | `--force` to check for new content; PRNG RP has two national packages |
 | Geonames country, QGZU-2013 (`geodesy --product geoid --country cz`) | ATOM feed release (`metadata`) | `--check` compares the release date without downloading the ZIP |
@@ -3837,7 +3858,7 @@ proxy).
   store, each time with `-o DIR`); the area GeoPackage has the 25 spatial layers only, not the 34
   attribute tables; `--check` cannot see a newer edition (the source has no validators); the portal
   names no licence (section 1.13).
-- CAMELS-PL (`hydro --product camels`): only the releases Kartograf checked are read (2.0.0, 2.1.0); a newer
+- CAMELS-PL (`hydro --product camels`): only the releases Kartograf checked are read (2.0.0, 2.1.0, 2.2.0); a newer
   release waits for the Kartograf release that adds it (`newer_release`), and a ZIP that differs from what Kartograf
   knows is `data_error` with nothing written. The files keep the 3 invalid geometries of the published catchments
   (section 1.14).

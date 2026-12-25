@@ -116,10 +116,12 @@ MESSAGES = {
         "Geobaza IIaPGW planów gospodarowania wodami (PGW); PL.",
     ),
     "product_camels": Text(
-        "CAMELS-PL catchment boundaries and gauging stations of the gauges of "
-        "IMGW-PIB, as published on Zenodo; PL.",
-        "Granice zlewni i stacje wodowskazowe IMGW-PIB z CAMELS-PL, jak opublikowano "
-        "je w Zenodo; PL.",
+        "Catchment boundaries of river gauges, as published on Zenodo: CAMELS-PL with "
+        "the gauging stations of IMGW-PIB (PL), CAMELS-CZ of CHMU, no commercial use "
+        "(CZ).",
+        "Granice zlewni wodowskazów, jak opublikowano je w Zenodo: CAMELS-PL ze "
+        "stacjami wodowskazowymi IMGW-PIB (PL), CAMELS-CZ CHMU, bez użycia "
+        "komercyjnego (CZ).",
     ),
     "product_geographic": Text(
         "Geographic names: PRNG (PL), Geonames (CZ).",
@@ -470,6 +472,10 @@ MESSAGES = {
         "numbers it.",
         "Wydanie {value} opublikowanego zbioru danych (CAMELS-PL), w numeracji "
         "wydawcy.",
+    ),
+    "version_record": Text(
+        "The release of CAMELS-CZ in the Zenodo record {value}, which has no version.",
+        "Wydanie CAMELS-CZ z rekordu Zenodo {value}, który nie ma wersji.",
     ),
     "version_year": Text(
         "Release {value} of an EMODnet product (DTM 2024, coastline 2022), as "

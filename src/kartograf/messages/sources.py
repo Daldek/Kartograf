@@ -167,6 +167,26 @@ MESSAGES = {
         "inne nazwy, a jego rekord podaje licencję CC BY-NC 4.0, nie CC BY 4.0, "
         "którą podaje linia dostawcy L",
     ),
+    "camels_cz_name": Text(
+        "CAMELS-CZ - catchment boundaries of CHMU gauges",
+        "CAMELS-CZ - granice zlewni wodowskazów CHMU",
+    ),
+    "camels_cz_note": Text(
+        "the shapefile of the catchments (EPSG:4326) of a CAMELS-CZ release, five "
+        "files read from its ZIP on Zenodo by HTTP range requests (the whole ZIP when "
+        "the server does not answer them) and stored as published, only with "
+        "--whole-country; CC BY-NC 4.0: no commercial use",
+        "shapefile zlewni (EPSG:4326) wydania CAMELS-CZ, pięć plików czytanych z jego "
+        "ZIP w Zenodo zapytaniami o zakres HTTP (cały ZIP, gdy serwer na nie nie "
+        "odpowiada) i zapisywanych 1:1, tylko z --whole-country; CC BY-NC 4.0: bez "
+        "użycia komercyjnego",
+    ),
+    "camels_cz_1_1_refused": Text(
+        "its data (version 1.1) are a .tgz archive, from which one file cannot be read "
+        "by range requests, and a newer record replaced it",
+        "jego dane (wersja 1.1) to archiwum .tgz, z którego nie da się przeczytać "
+        "jednego pliku zapytaniami o zakres, a zastąpił je nowszy rekord",
+    ),
     "cz_dmr5g_name": Text(
         "DMR 5G - Digitalni model reliefu 5. generace (2 m, ImageServer: TM33 tile "
         "and cutout)",

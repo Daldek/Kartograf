@@ -355,7 +355,7 @@
               "type": "null"
             }
           ],
-          "description": "missing_sidecar, invalid_sidecar (unreadable, another schema, or a version sidecar not matching its directory), unknown_segment (a segment the registry cannot produce), legacy_campaigns (0.7.x kampanie/), stale_incoming (staging older than 24 h) or size_mismatch (a version whose file has another size than its sidecar says; store list compares it, iter_store does not)."
+          "description": "missing_sidecar, invalid_sidecar (unreadable, another schema, or a version sidecar not matching its directory), unknown_segment (a segment the registry cannot produce), legacy_campaigns (0.7.x kampanie/), stale_incoming (staging older than 24 h) or size_mismatch (a version whose file has another size than its sidecar says, or a companion of it has or is missing; store list compares it, iter_store does not)."
         },
         "skipped": {
           "type": "boolean",

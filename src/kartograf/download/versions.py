@@ -24,7 +24,7 @@ import socket
 import stat
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -100,6 +100,35 @@ class ContentDigest:
 
 
 @dataclass(frozen=True)
+class Companion:
+    """A file of a version that makes one whole with its data file (ADR-076).
+
+    The ``.dbf`` of a shapefile: it stands beside the data file, has no sidecar of its
+    own and is named, with its size and SHA-256, in ``extra.companions`` of the data
+    file's.
+    """
+
+    name: str
+    size_bytes: int
+    sha256: str
+
+
+def companions_of(meta: Mapping[str, Any]) -> tuple[Companion, ...]:
+    """Return the companions a sidecar names; none in most.
+
+    Raises
+    ------
+    ValueError, KeyError, TypeError
+        ``extra.companions`` is not a list of files beside the data file.
+    """
+    rows = (meta.get("extra") or {}).get("companions") or ()
+    found = tuple(Companion(r["name"], r["size_bytes"], r["sha256"]) for r in rows)
+    if any(os.path.basename(item.name) != item.name for item in found):
+        raise ValueError("a companion outside the directory of its data file")
+    return found
+
+
+@dataclass(frozen=True)
 class LocalVersion:
     """A valid local version: data file plus a readable version sidecar."""
 
@@ -116,6 +145,11 @@ class LocalVersion:
         if isinstance(size, int) and not isinstance(size, bool) and size >= 0:
             return size
         return self.path.stat().st_size
+
+    @property
+    def companions(self) -> tuple[Companion, ...]:
+        """The files that stand beside the data file and belong to it."""
+        return companions_of(self.meta)
 
 
 @dataclass(frozen=True)
@@ -268,6 +302,7 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
         sha256 = meta["sha256"]
         version = meta["extra"]["version"]
         label, label_source = version["label"], version["label_source"]
+        companions = companions_of(meta)
     except (OSError, ValueError, KeyError, TypeError):
         return BrokenVersion(directory, "invalid_sidecar")
     if not isinstance(sha256, str) or not sha256.startswith(match.group(1)):
@@ -276,6 +311,13 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
         return BrokenVersion(directory, "no_data")
     if isinstance(meta.get("size_bytes"), int) and meta["size_bytes"] != size:
         return BrokenVersion(directory, "size_mismatch")
+    for companion in companions:
+        try:
+            held = (directory / companion.name).stat().st_size
+        except OSError:
+            return BrokenVersion(directory, "no_data")
+        if held != companion.size_bytes:
+            return BrokenVersion(directory, "size_mismatch")
     return LocalVersion(data, str(label), str(label_source), sha256, meta)
 
 
@@ -290,10 +332,11 @@ def scan_versions(
 ) -> tuple[list[LocalVersion], list[BrokenVersion]]:
     """List the versions of ``name`` in one hierarchy directory, and the broken ones.
 
-    A directory is a version only with both the data file and a readable version
-    sidecar whose sha256 matches the ``_<sha8>`` suffix and whose size is that of the
-    file; one with either of them alone, or with a sidecar that does not fit, is broken.
-    The bytes of the file are not read. Both by directory name.
+    A directory is a version only with both the data file and a readable version sidecar
+    whose sha256 matches the ``_<sha8>`` suffix and whose size is that of the file, its
+    companions there too with their sizes; one with either of them alone, or with a
+    sidecar that does not fit, is broken. The bytes of the file are not read. Both by
+    directory name.
     """
     root = Path(versions_root)
     try:
@@ -515,6 +558,35 @@ def same_http_signal(
     ):
         return bool(local["last_modified"] == remote["last_modified"])
     return None
+
+
+def publish_companions(
+    staged: Path, data: Path, companions: Iterable[Companion]
+) -> list[Path]:
+    """Link the companions from the staging directory beside the version file ``data``.
+
+    Called before the sidecar is written, so a version with a sidecar has them all. A
+    file already there with the wanted bytes stays; one with other bytes is of a broken
+    version, whose repair this is, and is replaced. Returns the files this call created.
+    """
+    created: list[Path] = []
+    try:
+        for companion in companions:
+            source, target = staged / companion.name, data.with_name(companion.name)
+            _fsync(source)
+            try:
+                os.link(source, target)
+            except FileExistsError:
+                if file_digest(target)[0] == companion.sha256:
+                    continue
+                target.unlink()
+                os.link(source, target)
+            created.append(target)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
+    return created
 
 
 def commit_version(

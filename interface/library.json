@@ -801,6 +801,14 @@
     {
       "exports": [
         {
+          "name": "CAMELS_CZ_DATASET",
+          "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CAMELS_CZ_SEGMENT",
+          "signature": "constant: builtins.str"
+        },
+        {
           "name": "CAMELS_DATASET",
           "signature": "constant: builtins.str"
         },
@@ -815,6 +823,10 @@
         {
           "name": "CZ_SHEET",
           "signature": "constant: builtins.str"
+        },
+        {
+          "name": "CamelsCzFixture",
+          "signature": "class (root: pathlib.Path, release: str, catchments: kartograf.testing.FixtureFile)"
         },
         {
           "name": "CamelsFixture",
@@ -871,6 +883,14 @@
         {
           "name": "build_camels_archive",
           "signature": "(path: str | pathlib.Path, *, version: str | None = None) -> pathlib.Path"
+        },
+        {
+          "name": "build_camels_cz_archive",
+          "signature": "(path: str | pathlib.Path) -> pathlib.Path"
+        },
+        {
+          "name": "build_camels_cz_store",
+          "signature": "(root: str | pathlib.Path) -> kartograf.testing.CamelsCzFixture"
         },
         {
           "name": "build_camels_store",

@@ -273,7 +273,13 @@ def plain_file(result: FileResult, lines: tuple[str, ...] = ()) -> VersionedFile
 def link_version(std: Path, version: LocalVersion, *, refresh: bool) -> None:
     """``ensure_link`` of the standard path; ``OSError`` -> ``DownloadError``."""
     try:
-        ensure_link(std, version.path, version_key(version), refresh=refresh)
+        ensure_link(
+            std,
+            version.path,
+            version_key(version),
+            refresh=refresh,
+            companions=[item.name for item in version.companions],
+        )
     except OSError as e:
         raise DownloadError(
             message("download.link_version_failed", std=std, error=reason(e))

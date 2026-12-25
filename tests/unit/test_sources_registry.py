@@ -138,7 +138,12 @@ _CAMELS_ANSWERS = json.loads(
     (_CAMELS_FIXTURES / "answers.json").read_text(encoding="utf-8")
 )
 _CAMELS_RECORD = json.loads(
-    (_CAMELS_FIXTURES / "record_23275336.json").read_text(encoding="utf-8")
+    (_CAMELS_FIXTURES / "record_24725254.json").read_text(encoding="utf-8")
+)
+_CAMELS_CZ_RECORD = json.loads(
+    (_CAMELS_FIXTURES.parents[1] / "cz/camels/record_17769325.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 
@@ -996,9 +1001,10 @@ class TestCollectionChannels:
 
     def test_camels_releases_are_the_checked_ones(self):
         """CAMELS-PL (ADR-062): the releases checked on 2026-11-23 from the central
-        directories of their ZIPs - 1.0.0 refused, 2.0.0 and 2.1.0 with the same two
-        members below their roots, the newest the default - and the recorded record
-        of 2.1.0, which names its ZIP, its size and the concept DOI."""
+        directories of their ZIPs (2.2.0 on 2026-12-25) - 1.0.0 refused, 2.0.0, 2.1.0
+        and 2.2.0 with the same two members below their roots, the newest the
+        default - and the recorded record of 2.2.0, which names its ZIP, its
+        size and the concept DOI."""
         d = get_source("pl.camels.camels")
         (channel,) = d.channels
         params = channel.params
@@ -1046,11 +1052,21 @@ class TestCollectionChannels:
                 f"{records}/23275336/files/CAMELS_PL_2.1.zip/content",
                 1_670_805_350,
             ),
+            (
+                "2.2.0",
+                "24725254",
+                "10.5281/zenodo.24725254",
+                "2026-12-01",
+                f"{records}/24725254/files/CAMELS_PL_2.2.0.zip/content",
+                1_550_532_098,
+            ),
         ]
         refused, *supported = params.releases
         assert (refused.refusal is not None, refused.members) == (True, ())
         for release, root in zip(
-            supported, ("CAMELS_PL_2.0", "CAMELS_PL_2.1"), strict=True
+            supported,
+            ("CAMELS_PL_2.0", "CAMELS_PL_2.1", "CAMELS_PL_2.2.0"),
+            strict=True,
         ):
             assert release.refusal is None
             assert release.members == (
@@ -1081,12 +1097,12 @@ class TestCollectionChannels:
             "10.5281/zenodo.20133182",
             ("S", "P", "L", "RD"),
         )
-        assert choose_release(params, None, product="camels").version == "2.1.0"
+        assert choose_release(params, None, product="camels").version == "2.2.0"
         with pytest.raises(ValidationError) as raised:
             choose_release(params, "1.0.0", product="camels")
         assert (raised.value.option, raised.value.allowed) == (
             "release",
-            ("2.0.0", "2.1.0"),
+            ("2.0.0", "2.1.0", "2.2.0"),
         )
         newest = params.releases[-1]
         record = _CAMELS_RECORD
@@ -1109,6 +1125,46 @@ class TestCollectionChannels:
         content_range = _CAMELS_ANSWERS["range"]["headers"]["content-range"]
         assert _CAMELS_ANSWERS["range"]["url"] == newest.url
         assert content_range.endswith(f"/{newest.size}")
+
+    def test_camels_cz_release_is_the_recorded_one(self):
+        """CAMELS-CZ (ADR-076): the release of the recorded record, whose shapefile is
+        one member with four companions; record 1.1, a ``.tgz``, is refused."""
+        d = get_source("cz.camelschmu.camels")
+        (channel,) = d.channels
+        params = channel.params
+        assert isinstance(params, ReleaseFilesParams)
+        assert (d.provider, d.license.id, channel.horizontal_crs) == (
+            "CAMELSCHMU",
+            "CC-BY-NC-4.0",
+            "EPSG:4326",
+        )
+        refused, release = params.releases
+        assert (refused.version, refused.refusal is None) == ("17593968", False)
+        record = _CAMELS_CZ_RECORD
+        (archive,) = [f for f in record["files"] if f["key"] == "CAMELS-CZ.zip"]
+        assert (
+            str(record["id"]),
+            record["doi"],
+            record["conceptdoi"],
+            record["metadata"]["publication_date"],
+            archive["links"]["self"],
+            archive["size"],
+        ) == (
+            release.version,
+            release.doi,
+            params.concept_doi,
+            release.published,
+            release.url,
+            release.size,
+        )
+        (main,) = release.members
+        root = "CAMELS-CZ/shapefiles/camelscz/camelscz_basin_shapes"
+        assert re.search(params.files[0].pattern, main.path)
+        assert [m.path for m in (main, *main.companions)] == [
+            f"{root}{extension}"
+            for extension in (".shp", ".shx", ".dbf", ".prj", ".cpg")
+        ]
+        assert all(re.fullmatch("[0-9a-f]{64}", digest) for digest in main.digests)
 
     def test_bdot10k_archive_is_channel_of_bdot10k(self):
         d = get_source("pl.gugik.bdot10k")
@@ -1260,18 +1316,20 @@ class TestNamingConvention:
 
     def test_keys_name_country_provider_and_storage_path(self):
         """``<country>.<provider>.<name>``: the country of the descriptor, a word
-        of its provider (words split on whitespace and ``-``: ``camels`` of
-        ``CAMELS-PL``), and a name made of whole words of its ``data/`` path - the
-        directory or the dataset token, fixed tokens of the descriptor
-        (``nmt_tbd_25m``, ``zabaged_contours_shp``) - never another name of
-        the same data (``orto_true`` for ``true-orto/``, ``hy_net`` for
+        of its provider or two joined (words split on whitespace, ``-`` and brackets:
+        ``camels`` of ``CAMELS-PL``, ``camelschmu`` of ``CAMELS-CZ (CHMU)``), and a name
+        made of whole words of its ``data/`` path - the directory or the dataset token,
+        fixed tokens of the descriptor (``nmt_tbd_25m``, ``zabaged_contours_shp``) -
+        never another name of the same data (``orto_true`` for ``true-orto/``,
+        ``hy_net`` for
         ``cz_hynet``)."""
         for d in all_sources():
             match = _KEY.fullmatch(d.key)
             assert match is not None, d.key
             assert match["country"] == d.country.lower(), d.key
-            words = re.split(r"[\s-]+", d.provider_name.lower())
-            assert match["provider"] in words, d.key
+            words = re.findall(r"[^\s()-]+", d.provider_name.lower())
+            pairs = ["".join(pair) for pair in itertools.combinations(words, 2)]
+            assert match["provider"] in (*words, *pairs), d.key
             assert _composed(match["name"], _key_tokens(d)), (d.key, d.storage_subdir)
 
     def test_directory_is_product_or_group(self):
