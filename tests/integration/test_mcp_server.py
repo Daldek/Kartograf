@@ -1886,27 +1886,3 @@ def test_stdio_stdout_has_only_protocol_frames(monkeypatch):
         "kartograf-command-list/1"
     )
     assert by_id[3]["isError"] is False
-
-
-def test_an_old_tool_and_an_old_argument_work_and_warn(tmp_path):
-    """ADR-072: until the release that removes them; ``tools/list`` has the new ones."""
-    listed = call(
-        "kartograf_store_entries",
-        {"root": str(tmp_path), "segment": "nmt/pl_1992_1m_evrf2007", "limit": 1},
-    )
-    found = call(
-        "kartograf_sheet_find",
-        {
-            "bbox": [565000, 242000, 566000, 243000],
-            "bbox_crs": "EPSG:2180",
-            "scale": "1:10000",
-            "sheet_system": "1992",
-        },
-    )
-
-    for result, new in ((listed, "kartograf_store_list"), (found, "crs")):
-        document = result.structured_content
-        assert result.is_error is False, document
-        (notice,) = document["notices"]
-        assert notice["code"] == "deprecated"
-        assert f"is now {new};" in notice["message"]

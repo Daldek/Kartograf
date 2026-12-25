@@ -552,7 +552,7 @@ class TestHSGCalculatorCalculateFull:
         unit = selection_unit(bbox=transform_bbox(wgs, "EPSG:2180"))
         assert result.files[0].unit == unit
         assert result.files[0].file.path == tmp_path / HSG_SEG / "bbox" / f"{unit}.tif"
-        assert _meta(result.files[0].file)["request"]["bbox_crs"] == "EPSG:2180"
+        assert _meta(result.files[0].file)["request"]["crs"] == "EPSG:2180"
 
     def test_check_hsg_items(self, tmp_path):
         calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
@@ -658,7 +658,7 @@ class TestHSGCalculatorCalculateFull:
         assert meta["horizontal_crs"] == "EPSG:2180" and meta["nodata"] == 0
         assert meta["request"] == {
             "bbox": [450000, 550000, 460000, 560000],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
         }
         assert meta["extra"]["derived"] == "hsg"
         assert (meta["extra"]["depth"], meta["extra"]["stat"]) == ("0-5cm", "mean")
@@ -969,7 +969,7 @@ class TestHSGCalculatorCalculateFull:
         _create_test_raster(hsg_path, data, transform=transform)
         # 300 x 300 m = 9 ha in the plane, cutting every edge cell in half; the true
         # areas are 1.0014 of the plane's there (the scale of EPSG:2180 is 0.9993)
-        request = {"bbox": [450050, 550050, 450350, 550350], "bbox_crs": "EPSG:2180"}
+        request = {"bbox": [450050, 550050, 450350, 550350], "crs": "EPSG:2180"}
         Path(f"{hsg_path}.meta.json").write_text(json.dumps({"request": request}))
 
         stats = hsg_statistics(hsg_path)

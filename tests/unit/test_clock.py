@@ -6,6 +6,7 @@ import pytest
 
 from kartograf.download.plan import new_plan
 from kartograf.download.versions import VersionRef
+from kartograf.serialization import utc_text
 from kartograf.sources.registry import get_source
 from kartograf.sources.sidecar import build_metadata, write_sidecar
 from tests.support.parity import assert_same_store, run_both
@@ -15,11 +16,9 @@ def test_frozen_clock_fixes_downloaded_at_label_and_checked_at(tmp_path, frozen_
     metadata = build_metadata(
         get_source("pl.gugik.orto"), request={"sheet": "N-34-130-D-d-2-4"}
     )
-    assert metadata.downloaded_at == frozen_clock.isoformat(timespec="microseconds")
+    assert metadata.downloaded_at == utc_text(frozen_clock, "microseconds")
     assert VersionRef.downloaded().label == frozen_clock.date().isoformat()
-    assert new_plan(tmp_path, ()).checked_at == frozen_clock.isoformat(
-        timespec="seconds"
-    )
+    assert new_plan(tmp_path, ()).checked_at == utc_text(frozen_clock)
 
 
 def test_two_runs_same_instant_byte_identical_sidecar(tmp_path, frozen_clock):
@@ -38,9 +37,8 @@ def test_two_runs_same_instant_byte_identical_sidecar(tmp_path, frozen_clock):
         )
     assert_same_store(tmp_path / "first", tmp_path / "second")
     first = tmp_path / "first" / "sheet.tif.meta.json"
-    assert json.loads(first.read_text())["downloaded_at"] == frozen_clock.isoformat(
-        timespec="microseconds"
-    )
+    stored = json.loads(first.read_text())["downloaded_at"]
+    assert stored == "2026-10-12T08:30:45.123456Z"
 
 
 def test_assert_same_store_reports_first_difference(tmp_path):

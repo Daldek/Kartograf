@@ -964,7 +964,7 @@ def _request_footprint(meta: Sidecar | None) -> Footprint | None:
     request = meta.request if meta is not None else None
     if request is None or _is_tile(meta):
         return None
-    bbox = _valid_bbox(request.get("bbox"), request.get("bbox_crs"))
+    bbox = _valid_bbox(request.get("bbox"), request.get("crs"))
     return None if bbox is None else _footprint(bbox, "request")
 
 
@@ -1005,7 +1005,7 @@ def file_footprint(
 ) -> Footprint | None:
     """Extent of a store file from the first trustworthy source, with its unit.
 
-    Order: the request bbox (``request.bbox`` + ``bbox_crs``; not for a LAZ
+    Order: the request bbox (``request.bbox`` + ``crs``; not for a LAZ
     tile selected for an area - its ``request.bbox`` is that area and the
     extent of the tile is its header), a computable sheet code (PL-1992,
     PL-2000, TM33), the file header (GeoTIFF, ASC, JPEG + world file, GPKG,

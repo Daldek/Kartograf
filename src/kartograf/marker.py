@@ -32,7 +32,7 @@ import json
 import os
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -45,7 +45,7 @@ from kartograf.exceptions import (
     ValidationError,
 )
 from kartograf.messages import message
-from kartograf.serialization import Document
+from kartograf.serialization import Document, utc_text
 
 if TYPE_CHECKING:
     from kartograf.download.plan import UpdatePlan
@@ -102,7 +102,7 @@ class StoreInit(Document):
     tool : str
         ``kartograf``.
     created_at : str
-        When the marker was written (UTC, ISO 8601 with offset).
+        When the marker was written (UTC, ISO 8601 with ``Z``).
     producer_version : str
         The version of Kartograf that wrote the marker.
     """
@@ -377,7 +377,7 @@ def _timestamp(moment: datetime | None) -> str:
     stamp = moment or _clock.now()
     if stamp.tzinfo is None:
         raise ValidationError(message("marker.naive_time"), option="created_at")
-    return stamp.astimezone(UTC).isoformat(timespec="seconds")
+    return utc_text(stamp)
 
 
 def _write_marker(path: Path, created_at: datetime | None) -> bool:

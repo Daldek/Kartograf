@@ -68,9 +68,6 @@ CZ_SERVICE_ONLY = "cz_service_only"
 # for lack of land to cover.
 NO_LAND = "no_land"
 
-# An old name of a command or an option was used (``kartograf.renames``, AGI-3.20).
-DEPRECATED = "deprecated"
-
 # A file above this size is announced (``DOWNLOAD_SIZE``) before its transfer
 # (K9): collection units and the image sheets of ``download_data``.
 LARGE_FILE_BYTES = 100 * 1024 * 1024

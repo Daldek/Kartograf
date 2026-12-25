@@ -1226,11 +1226,11 @@ when the area extends beyond the index sheets — and
     "product": "nmt",
     "country": "pl",
     "bbox": [565000.0, 242000.0, 569000.0, 246000.0],
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "min_year": null,
     "max_year": null
   },
-  "checked_at": "2026-10-15T20:50:50+00:00",
+  "checked_at": "2026-10-15T20:50:50Z",
   "areas": [
     {"country": "PL", "crs": "EPSG:2180", "bounds": [565000.0, 242000.0, 569000.0, 246000.0],
      "area_m2": 16000000.0, "land_m2": 16000000.0}
@@ -2174,9 +2174,9 @@ from kartograf import download_collection, read_sidecar
 # = hydro download --product camels --country pl --whole-country (--release 2.0.0: release="2.0.0")
 report = download_collection(product="camels", country="pl", whole_country=True, root=out)
 meta = read_sidecar(report.files[0].file.path)  # hydro/pl_camels/country/pl_catchments.gpkg
-meta.request                  # {"whole_country": True, "version": "2.1.0"}: the release read
-meta.license["attribution"]   # the provider lines S, P and L and the terms line RD, one per line
-meta.extra["terms_notice"]    # ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]
+meta.request                  # {"whole_country": True, "release": "2.1.0", ...}: the release read
+meta.raw["attribution"]       # the provider lines S, P and L
+meta.raw["terms_notice"]      # ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]
 meta.extra["releases"]        # every release with these bytes: 2.0.0 and 2.1.0
 ```
 
@@ -2211,12 +2211,12 @@ release, `nowsza` when the store holds other bytes only, and `do pobrania` witho
 read from the ZIP on every run. `ATTRIBUTION.txt` is that of every plain write (section 1.12, *Provider lines*):
 the lines below are merged into it, none removed, and `--check` lists it when they would change it.
 
-**Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`license.attribution`,
-`extra.attribution` and `extra.terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
+**Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`attribution` and
+`terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
 P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation that the data description of the
 release read asks for (its authors, year, title, version and DOI; Nogat standard 1.6, ECO-100); and after them RD,
 the terms line of IMGW-PIB (DEV-20.7), since CC BY 4.0 of CAMELS-PL does not lift IMGW-PIB's terms
-(`extra.terms_notice` holds it alone):
+(`terms_notice` holds it alone):
 
 ```text
 Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy
@@ -2466,7 +2466,7 @@ report = download_sea(
     root=out,
 )
 meta = read_sidecar(report.files[0].file.path)
-meta.vertical_crs                     # "EPSG:5861"
+meta.vertical_crs                     # "LAT"
 meta.extra["vertical_reference"]      # {"name": "LAT", "note": "Elevations in metres relative to ..."}
 meta.extra["release"]                 # {"version": "2024", "record": ..., "doi": "10.12770/cf51df64-...", "published": "2024-12-31"}
 ```
@@ -2485,8 +2485,8 @@ says `aktualne` for it and `do pobrania` without it, and `--force` reads the fil
 the request into the cutout's `history`, so a cutout read again is a new version. The Caribbean tile (another grid
 with its own citation) and the OSM-derived coastline (ODbL by its origin) are not offered.
 
-**Vertical reference.** The sidecar's `vertical_crs` is EPSG:5861 for LAT (EPSG has the Lowest Astronomical Tide
-only as a depth; the values are elevations, negative below it), EPSG:5714 for MSL and EPSG:5872 for HAT, and
+**Vertical reference.** The sidecar's `vertical_crs` is `LAT` (EPSG has the Lowest Astronomical Tide
+only as a depth; the values are elevations, negative below it), `MSL`, or `EPSG:5872` for HAT, and
 `extra.vertical_reference` gives `name` and a `note`. The note of the bathymetry in LAT says that its source grids
 keep the datum each provider states, in the Baltic mostly the Baltic Sea Chart Datum 2000, close to mean sea level;
 that in MSL says that EMODnet added the LAT-MSL difference of Deltares' GTSM tide model to its LAT grid, so where a
@@ -2514,8 +2514,8 @@ transfer and the ZIP).
   file: `DownloadError` (`RANGE_UNSUPPORTED`), never the whole ZIP for one member; an ERDDAP answer that is not
   NetCDF of the cells asked for, or a tile ZIP without its file: `DownloadError`.
 
-**Rights.** CC BY 4.0, EMODnet's terms of use; not for navigation. The sidecar (`license.attribution`,
-`extra.attribution`), the plans, the reports and `ATTRIBUTION.txt` of a plain write carry two lines: the citation
+**Rights.** CC BY 4.0, EMODnet's terms of use; not for navigation. The sidecar
+(`attribution`), the plans, the reports and `ATTRIBUTION.txt` of a plain write carry two lines: the citation
 of the release EMODnet asks for and its acknowledgement of data products (Nogat DEV §20 has no EMODnet line yet):
 
 ```text
@@ -3051,10 +3051,10 @@ for entry in entries:
 `read_sidecar` reads a data file or a `.meta.json` path, keeps the
 raw `dataset` and returns the `dataset_key` recognised in the registry
 (or `None`); `data_year` is not derived from `downloaded_at`, and an
-unreadable sidecar is an `InvalidSidecarError`. A sidecar with the names of Nogat's data
-model (`provider` `GUGIK`, `release` and `crs` in `request`, a system of heights by its
-key, `attribution` and `terms_notice` as arrays) reads as one with the names Kartograf
-writes; `raw` is the file as it stands. `describe_segment`
+unreadable sidecar is an `InvalidSidecarError`. A sidecar of
+0.17 or older reads in the names of today (`provider` `GUGIK`, `release` and `crs` in
+`request`), and `request` also has their former names (`version`, `bbox_crs`); `raw` is the
+file as it stands. `describe_segment`
 gives the name with variants, `known=False` for an unknown segment. The
 `version_path` of a link comes from its sidecar (without reading the
 data); `link_target` confirms the content — on some SMB shares it forces
@@ -3183,8 +3183,8 @@ linking the files of one task. Full table of fields: [ARCHITECTURE 3.2](ARCHITEC
 A direct call to a provider (e.g. `CuzkRasterProvider` from the library) writes
 only the data file, without a sidecar.
 
-**Provider lines in the sidecar (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).** `license` is
-`{id, attribution, url}`. The `license.attribution` of a GUGiK file is its line G,
+**Provider lines in the sidecar (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).** The lines
+are in the arrays `attribution` and `terms_notice`, and joined in `license.attribution`; those of a GUGiK file are its line G,
 of a SoilGrids file and the HSG raster SG, of a ČÚZK file Z:
 
 ```text
@@ -3464,8 +3464,8 @@ the items of each track.
 (`kartograf-plan/1`): keep it with `> plan.json`, and `--upgrade --plan plan.json` executes it later —
 an item whose source has changed since the plan ends with `Error:` without
 a download, and items removed from the file are not executed. `--plan` reads the whole output or the
-plan alone; a file that does not exist is `not_found` (exit code 3). `--check --plan FILE` still writes the plan
-into the file until 0.18.0, with the warning `deprecated`. An `--upgrade --plan` that executed no item (all
+plan alone; a file that does not exist is `not_found` (exit code 3). `--plan` goes with `--upgrade` alone.
+An `--upgrade --plan` that executed no item (all
 up to date or already executed) says so with an `Info:` line (not in `--json`).
 `--force` downloads
 again and refreshes the metadata cache, but does not overwrite: the same content =
@@ -3964,8 +3964,8 @@ Common rules of the documents:
 - the first key is `schema`, then keys in a fixed order; a key is
   always present (a missing value is `null`, no elements `[]`; left out when empty: `code`, `reason` and `message` of an item of the envelope, `hint` and `command` of `kartograf-error/1`);
 - paths are absolute strings with `/`; time is ISO 8601 UTC
-  (`2026-10-18T12:00:00+00:00`), data dates `YYYY-MM-DD`; `bbox` is
-  `[min_x, min_y, max_x, max_y]` next to a key with the CRS (`bbox_crs`, `crs`);
+  (`2026-10-18T12:00:00Z`), data dates `YYYY-MM-DD`; `bbox` is
+  `[min_x, min_y, max_x, max_y]` next to `crs`;
 - notices (`Info:` and `Warning:` of the text mode) are in the `notices` array as
   `{level, code, message}` (the text key is `message`, as in an error), with `i18n` `{"pl": …}` beside the
   English `message` when it is a catalog message, in the document of the command and in the envelope;
@@ -3973,7 +3973,9 @@ Common rules of the documents:
   documents `-download/1` and `-plan/1`: the provider lines of Nogat DEV §20 of the files of
   the document and the terms lines (DEV-20.6, DEV-20.7; [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)), `[]` when no file has one.
   Show them with the data and carry them on;
-- `ok` is present in the documents `-download/1`, `-plan/1` and `-availability/1`.
+- `ok` is present in the documents `-download/1`, `-plan/1` and `-availability/1`;
+- the JSON Schema of each document, and of the sidecar (`kartograf-meta-1.schema.json`), is in the package:
+  `importlib.resources.files("kartograf") / "schemas"`. An unknown field is allowed in all of them.
   `ok: false` is a **result** (units in
   `failed`, stale positions in `stale`, a `check_failed` position), not an error: the
   status of the envelope is `partial` or `failed` and the CLI exits with 10 or 11. An error
@@ -4383,27 +4385,10 @@ print(format_command(call.command, call.options))
 plan = check_command(call.command, call.options, root="/dane/kartograf")  # network
 ```
 
-**Old names.** The names of the left column work until 0.18.0, which removes them
-([ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)). A call with one does the same as with the new name and has the
-warning `deprecated`, which names both: in `notices` of the envelope, on stderr of a run in text or of a failed one, and
-in `--help` of the command. In MCP and REST an option has the same name without the dashes (`bbox_crs`, `min_year`), as a
-keyword of a library function, which warns with `DeprecationWarning`. An old name beside its new one is `validation_error`.
-
-| Old | New | Where |
-|---|---|---|
-| `store entries` | `store list` | the command, its MCP tool |
-| `--bbox-crs` | `--crs` | every command with `--bbox` |
-| `--bbox` without a CRS (EPSG:2180) | `--bbox` with `--crs` | the CLI |
-| `--min-year`, `--max-year` | `--years 2018-2022` | `elevation download`, `imagery download`, `elevation availability` |
-| `--min-density` | `--min-points-per-m2` | `elevation download` |
-| `--version` | `--release` | `hydro download`, `sea download` |
-| `--path` | `--data-file` | `store sidecar` |
-| `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
-| `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
-| `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
-| `--details` | `--verbose` | `elevation availability` |
-| `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
-| `keys` of `config show --json` | `settings`, a list whose rows have `key` | the document `kartograf-config/1`, without a warning |
+**Names that are gone.** The old names of 0.17 (`store entries`, `--bbox-crs`, `--bbox` without `--crs`, `--min-year`,
+`--max-year`, `--min-density`, `--version` of a release, `--path`, `update`, five short flags, `--details`, `sheet parse CODE`,
+`--check --plan`) ended with it ([ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md)): they are unknown now. The table with the new ones is in the
+[CHANGELOG](CHANGELOG.md).
 
 ### 8.6 MCP server
 
@@ -5002,8 +4987,7 @@ value and source, where each credential comes from, and the store root with its 
 }
 ```
 
-(`settings` and `credentials` are shortened here: the real document has every one. Until 0.18.0 it also has `keys`,
-the settings as an object by their key. `source` of a setting is
+(`settings` and `credentials` are shortened here: the real document has every one. `source` of a setting is
 `default`, `env` or `file`; `name` is the variable or the table. A credential (Nogat DEV-18.6) has its `state`,
 `present` or `missing`, its two places in their order, the one it comes from and whether the key file hides the one
 the variable names.) `config_file.ignored` lists the keys of

@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 import kartograf
 from kartograf.cache_info import CacheEntries, CacheInfo
@@ -83,6 +84,7 @@ from kartograf.sources.descriptor import LicenseInfo
 from kartograf.store import Sidecar, StoreEntry, describe_segment
 from kartograf.store_documents import StoreEntries, StoreOverview, StoreSidecar
 
+FOLDER = Path(__file__).parents[2] / "src" / "kartograf" / "schemas"
 STORE = Path("/srv/dane/kartograf")
 SHA256 = "10be475e6b5c43d54b8dc832ab9816367e3dad4c1bd59bbba25c2b296a2824c6"
 SHEET = "N-34-130-D-d-2-4"
@@ -126,7 +128,7 @@ def _archive() -> ArchiveMember:
 def _plan_source() -> PlanSource:
     return PlanSource(
         "pl.gugik.nmt_1m",
-        "GUGiK",
+        "GUGIK",
         LicenseInfo("pl-gugik", "Dane GUGiK", "https://example.org/licencja"),
         "none",
     )
@@ -235,7 +237,7 @@ def _error_document() -> Document:
 def _plan() -> Document:
     return UpdatePlan(
         root=STORE.as_posix(),
-        checked_at="2026-10-18T10:15:02+00:00",
+        checked_at="2026-10-18T10:15:02Z",
         kartograf_version="0.8.0",
         items=(_plan_item(),),
         notices=(_notice(),),
@@ -252,7 +254,7 @@ def _availability() -> Document:
             "min_year": None,
             "max_year": None,
         },
-        checked_at="2026-10-18T10:15:02+00:00",
+        checked_at="2026-10-18T10:15:02Z",
         areas=(_area(),),
         combinations=(_combination(),),
         failed=(_unit_failure(),),
@@ -331,7 +333,7 @@ def _source() -> SourceInfo:
         key="pl.gugik.nmt_1m",
         name="Numeryczny Model Terenu 1 m",
         country="PL",
-        provider="GUGiK",
+        provider="GUGIK",
         product="nmt",
         directory="nmt/<crs>_1m_<vertical-crs>",
         select={
@@ -427,7 +429,7 @@ def _sidecar() -> Sidecar:
         dataset_key="pl.gugik.nmt_1m",
         country="PL",
         product="nmt",
-        provider="GUGiK",
+        provider="GUGIK",
         horizontal_crs="EPSG:2180",
         vertical_crs="EVRF2007",
         vertical_source="geoid",
@@ -435,7 +437,7 @@ def _sidecar() -> Sidecar:
         nodata=-9999.0,
         request={"sheet": SHEET},
         license={"id": "pl-gugik"},
-        downloaded_at="2026-10-18T10:20:30+00:00",
+        downloaded_at="2026-10-18T10:20:30Z",
         kartograf_version="0.8.0",
         transform={"pipeline": "x"},
         extra={"version": {"label": "2022"}},
@@ -479,7 +481,7 @@ def _store_init() -> Document:
         STORE / "kartograf-store.json",
         True,
         "kartograf",
-        "2026-10-25T10:00:00+00:00",
+        "2026-10-25T10:00:00Z",
         "0.8.0",
     )
 
@@ -740,7 +742,6 @@ CONTRACT: dict[str, list[str]] = {
         "version",
         "config_file",
         "settings",
-        "keys",
         "credentials",
         "store",
     ],
@@ -1008,7 +1009,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     "SheetDescendants": (_sheet_descendants, ["scale", "count", "sheets"]),
     "SheetRequest": (
         _sheet_request,
-        ["scale", "sheet_system", "bbox", "bbox_crs", "geometry", "layer"],
+        ["scale", "sheet_system", "bbox", "crs", "geometry", "layer"],
     ),
     "GroupRow": (
         lambda: list_commands().groups[0],
@@ -1120,6 +1121,9 @@ def test_document_keys_and_their_order(schema, build):
     assert document.schema == schema
     assert list(data) == CONTRACT[schema]
     assert data["schema"] == schema
+    published = FOLDER / f"{schema.replace('/', '-')}.schema.json"
+    if published.exists():  # the others are Nogat's (test_schemas.py)
+        Draft202012Validator(json.loads(published.read_text("utf-8"))).validate(data)
 
 
 @pytest.mark.parametrize("name", sorted(NESTED))

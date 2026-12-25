@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-guide-1.schema.json",
+  "title": "kartograf-guide/1",
+  "description": "The guide for AI agents. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "format",
+    "text"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-guide/1"
+    },
+    "format": {
+      "type": "string",
+      "description": "agents, llms or agents-md-block."
+    },
+    "text": {
+      "type": "string",
+      "description": "The Markdown of the guide, ending with a newline."
+    }
+  }
+}

@@ -422,7 +422,7 @@ def test_cz_orto_area_uses_sm5_index(tmp_path, cuzk, area):
     for unit_file in report.files:
         assert _meta(unit_file.file)["extra"]["parent_request"] == {
             "bbox": bbox_coords(area),
-            "bbox_crs": area.crs,
+            "crs": area.crs,
             "countries": ["CZ"],
         }
     assert _members("CTES86")[".jpg"] == report.files[3].file.path.read_bytes()
@@ -535,7 +535,7 @@ def test_auto_orto_both_countries(tmp_path, cuzk):
     ] * 4
     parent = {
         "bbox": bbox_coords(AREA),
-        "bbox_crs": "EPSG:5514",
+        "crs": "EPSG:5514",
         "countries": ["CZ", "PL"],
     }
     assert pl_parent == parent

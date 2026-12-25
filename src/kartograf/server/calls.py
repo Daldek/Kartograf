@@ -35,7 +35,7 @@ address or an IPv6 /64 network.
 import contextlib
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, Final
 
 import anyio
@@ -57,7 +57,6 @@ from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import CommandResult
 from kartograf.exceptions import ForbiddenError, RateLimitedError, ValidationError
 from kartograf.messages import message
-from kartograf.renames import renamed_options
 from kartograf.script import PLANNED_LINES, ScriptResult
 from kartograf.serialization import Document
 from kartograf.server.routes import ServedCommand
@@ -498,12 +497,7 @@ def prepare(
     """
     if served.plans and state.settings.clients is not None:
         _refuse_run(served, options, check=check, state=state)  # whatever it asks
-    options, notices = renamed_options(served.command, options)
     _refuse_paths(served, options)
     if served.plans:
-        call = _plan_call(served, options, check=check, state=state)
-    else:
-        call = _query_call(served, options, state=state)
-    if not notices:
-        return call
-    return replace(call, run=lambda: call.run().noting(notices))
+        return _plan_call(served, options, check=check, state=state)
+    return _query_call(served, options, state=state)

@@ -457,7 +457,7 @@ class TestDownloadArchive:
         assert meta["dataset"] == "pl.gugik.nmt_tbd_25m"
         assert meta["extra"]["parent_request"] == {
             "bbox": [bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "countries": ["PL"],
         }
 
@@ -539,7 +539,7 @@ class TestDownloadArchive:
 
     @pytest.mark.parametrize(
         ("resolution", "years", "label"),
-        [("15m", {}, ""), ("25m", {"max_year": 2009}, " up to 2009")],
+        [("15m", {}, ""), ("25m", {"years": "-2009"}, " up to 2009")],
         ids=["no-15m-record", "25m-only-in-2010"],
     )
     def test_no_record_of_the_variant_is_no_coverage(

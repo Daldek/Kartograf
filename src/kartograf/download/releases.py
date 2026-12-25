@@ -43,7 +43,7 @@ from typing import Any
 
 import requests
 
-from kartograf.attribution import release_lines, split_terms
+from kartograf.attribution import release_lines
 from kartograf.download.data import UnitFile
 from kartograf.download.fetch import (
     FileSlot,
@@ -383,7 +383,6 @@ def _sidecar(
     source: dict[str, Any],
 ) -> WriteSidecar:
     """Return the sidecar writer of one file of ``release`` (module docstring)."""
-    attribution, terms = split_terms(lines)
 
     def write(
         data: Path, ref: VersionRef, digest: ContentDigest, http: dict[str, Any] | None
@@ -395,8 +394,6 @@ def _sidecar(
                 _release_document(other)
                 for other in holders(params, job.file.theme, digest.sha256)
             ],
-            "attribution": list(attribution),
-            "terms_notice": list(terms),
         }
         emit_sidecar(
             descriptor.key,
@@ -408,7 +405,7 @@ def _sidecar(
             digest=(digest.sha256, digest.size_bytes),
             version=ref.to_extra(),
             exclusive=True,
-            attribution="\n".join(lines),
+            lines=lines,
         )
 
     return write

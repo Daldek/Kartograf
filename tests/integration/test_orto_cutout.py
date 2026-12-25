@@ -328,7 +328,7 @@ def test_orto_cutout_slot_and_sidecar(tmp_path, args, bbox, fixture, source):
     assert (meta["horizontal_crs"], meta["vertical_crs"]) == ("EPSG:2180", None)
     assert meta["request"] == {
         "bbox": [bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "coverage": args["coverage"],
         "resolution": args["resolution"],
     }

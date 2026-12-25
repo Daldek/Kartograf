@@ -17,7 +17,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
   `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
   as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
-  ordered by moments, not by their texts. Kartograf writes the names it wrote.
+  ordered by moments, not by their texts.
+- **Every document has a JSON Schema in the package** (`kartograf/schemas/`, AGI-4.1), the sidecar's among them.
 - **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
   soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
   card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
@@ -72,6 +73,24 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   operation.
 
 ### Changed
+
+- **New sidecars and documents have the names of Nogat's data model
+  ([ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md)).** Stored files stay as they are and are read as
+  before. A program that reads a sidecar itself reads both forms; `read_sidecar` gives one, with `bbox_crs` and `version`
+  beside the new names in `request`.
+
+  | Before | Now | Where |
+  |---|---|---|
+  | `"provider": "GUGiK"` | `"GUGIK"` (`PGW`, `CAMELS`, `CLMS`, `EMODNET`, `MARU`) | sidecar, plan, `list-sources` |
+  | `version` | `release` | `request` of a sidecar |
+  | `bbox_crs` | `crs` | `request`, `extra.parent_request`, `sheet find`, `elevation availability` |
+  | `EPSG:5861`, `EPSG:5714` | `LAT`, `MSL` | `vertical_crs` of a sidecar |
+  | `extra.attribution`, `extra.terms_notice` | `attribution`, `terms_notice`, in every sidecar | sidecar |
+  | `2026-10-18T12:00:00+00:00` | `2026-10-18T12:00:00Z` | every document |
+
+- **A new raster of heights has both its systems (`EPSG:2180+9651`).** This holds for the cutouts of GUGiK and every GeoTIFF of ČÚZK;
+  the cells do not change. `to_epsg()` of rasterio gives `None` for such a file: take the horizontal part of the CRS. A raster
+  that `--force` fetches again is a new version once.
 
 - **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
   [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
@@ -205,6 +224,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   both documents with the version.
 - The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
   (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
+
+### Removed
+
+- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
+  and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
+  --json > FILE`), and `config show --json` has `settings` without `keys`.
 
 ### Fixed
 

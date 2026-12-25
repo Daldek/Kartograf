@@ -123,7 +123,7 @@ def test_more_files_than_the_limit_refused_before_any_transfer(tmp_path, router)
     ) in text
     assert f"the limit of one task is {VOLUME_FILES} files and 10 GB" in text
     assert "Narrow the area (--bbox, --sheet, --geometry)" in text
-    assert "--check --plan FILE, then --upgrade --plan FILE" in text
+    assert "--check --json > FILE, then --upgrade --plan FILE" in text
     assert router.gets() == 0
     heads = _heads(router)
     assert len(heads) == 5
@@ -185,7 +185,7 @@ def test_local_files_do_not_count_but_force_counts_all(tmp_path, router):
     assert router.gets() == 5
 
     with pytest.raises(ValidationError, match="the area yields 6 files to download"):
-        _download(tmp_path, bbox=SIX, update="force")
+        _download(tmp_path, bbox=SIX, force=True)
 
 
 def test_plan_of_fewer_positions_is_within_the_limit(tmp_path, router):
@@ -198,7 +198,7 @@ def test_plan_of_fewer_positions_is_within_the_limit(tmp_path, router):
     assert [item.status for item in plan.items] == ["missing"] * 6
     kept = dataclasses.replace(plan, items=plan.items[:4])
 
-    report = _download(tmp_path, bbox=SIX, update="upgrade", plan=kept)
+    report = _download(tmp_path, bbox=SIX, upgrade=True, plan=kept)
 
     assert report.ok, report.failed
     assert sorted(f.unit for f in report.files) == sorted(

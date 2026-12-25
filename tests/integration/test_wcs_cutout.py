@@ -135,7 +135,7 @@ def test_wcs_cutout_2180_corner_on_sheet_grid(tmp_path):
     with rasterio.open(result.file.path) as src:
         assert (src.bounds.left, src.bounds.right) == (WINDOW[0], WINDOW[1])
         assert (src.bounds.bottom, src.bounds.top) == (WINDOW[2], WINDOW[3])
-        assert src.nodata == -9999.0 and src.crs.to_epsg() == 2180
+        assert src.nodata == -9999.0 and src.crs == "EPSG:2180+9651"
         values = src.read(1)
     np.testing.assert_array_equal(
         values, np.load(WCS_FIXTURES / "nmt_evrf2007_20x20_sheet_values.npy")
@@ -206,7 +206,7 @@ def test_wcs_cutout_5514_uses_pinned_warp(tmp_path):
     assert meta["horizontal_crs"] == "EPSG:5514"
     assert meta["transform"]["horizontal"].startswith("pinned: ")
     with rasterio.open(result.file.path) as out:
-        assert out.crs.to_epsg() == 5514
+        assert out.crs == "EPSG:5514+9651"
 
 
 def test_pl_cutout_undated_link_and_version(tmp_path):

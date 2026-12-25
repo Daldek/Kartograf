@@ -451,9 +451,9 @@ def test_pgw_store_holds_the_area_geopackage_the_area_command_writes(tmp_path):
     assert len(layers) == 16 and "zlewnie_jcwp_rzecznych" in layers
     catchments = pyogrio.read_info(version.path, layer="zlewnie_jcwp_rzecznych")
     assert (catchments["features"], catchments["crs"]) == (3, "EPSG:2180")
-    assert meta.request == {
+    assert meta.raw["request"] == {
         "bbox": [380000.0, 540000.0, 390000.0, 550000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "layers": ["PGW_WP"],
     }
     assert meta.extra is not None
@@ -555,7 +555,7 @@ def test_camels_store_holds_both_files_as_the_whole_country_command_stores_them(
         assert again.versions[0].sha256 == version.sha256
         meta = read_sidecar(version.path)
         assert (meta.dataset_key, meta.product) == (CAMELS_DATASET, "camels")
-        assert meta.request == {"whole_country": True, "version": "2.1.0"}
+        assert meta.raw["request"] == {"whole_country": True, "release": "2.1.0"}
         assert meta.extra is not None
         assert meta.extra["source"]["read"] == "range"
         assert [r["version"] for r in meta.extra["releases"]] == ["2.0.0", "2.1.0"]
@@ -581,7 +581,7 @@ def test_make_sidecar_default_is_a_valid_meta_document_of_a_pl_sheet(tmp_path):
         "label": "2025-01-30",
         "label_source": "edition",
     }
-    assert meta["downloaded_at"] == "2026-10-12T08:30:45.123456+00:00"
+    assert meta["downloaded_at"] == "2026-10-12T08:30:45.123456Z"
     assert (meta["horizontal_crs"], meta["nodata"]) == ("EPSG:2180", -9999.0)
     assert meta == make_sidecar()
     # the read API takes it as a sidecar of a file with that content

@@ -497,12 +497,12 @@ def test_json_round_trip_and_order():
     assert text == again.to_json() and text.endswith("}\n")
     payload = json.loads(text)
     assert payload["schema"] == AVAILABILITY_SCHEMA
-    assert payload["checked_at"] == "2026-10-12T08:30:45+00:00"
+    assert payload["checked_at"] == "2026-10-12T08:30:45Z"
     assert payload["request"] == {
         "product": "nmt",
         "country": "pl",
         "bbox": [565000.0, 242000.0, 569000.0, 246000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "min_year": None,
         "max_year": None,
     }

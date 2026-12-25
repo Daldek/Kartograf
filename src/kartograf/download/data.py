@@ -164,7 +164,6 @@ from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_laz import SupersededLazTile
 from kartograf.providers.pl.gugik_orto import image_directions, image_source
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.registry import horizontal_crs_for_sheet, sources_for
 from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
@@ -677,7 +676,6 @@ def _start(
     return run, rc
 
 
-@old_keywords(*_SELECTION, "upgrade", "force")
 def download_data(
     *,
     product: str | None,
@@ -796,7 +794,6 @@ def download_data(
     )
 
 
-@old_keywords(*_SELECTION)
 def check_data(
     *,
     product: str | None,
@@ -861,7 +858,6 @@ def check_data(
     return replace(merged, notices=run.sink.notices)
 
 
-@old_keywords(*_SELECTION)
 def validate_data_request(
     *,
     product: str | None,

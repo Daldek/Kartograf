@@ -346,9 +346,9 @@ MESSAGES = {
     ),
     "download_plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (JSON kartograf-plan/1, "
-        "przy --country auto jeden plan PL i CZ); z --upgrade: wykonaj plan (pozycje "
-        "zmienione od planu = błąd, bez pobrania)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (przy "
+        "--country auto jeden plan PL i CZ; pozycje zmienione od planu = błąd, bez "
+        "pobrania)",
     ),
     "elevation_download_description": Text(
         "Fetches the DTM (NMT), DSM (NMPT), LAZ point clouds or CZ contours of GUGiK "

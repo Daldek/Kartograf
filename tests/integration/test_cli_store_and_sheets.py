@@ -58,7 +58,7 @@ def test_sheet_find_takes_the_bbox_in_another_crs(capsys):
     )  # fmt: skip
 
     assert code == 0
-    assert json.loads(out)["result"]["request"]["bbox_crs"] == "EPSG:4326"
+    assert json.loads(out)["result"]["request"]["crs"] == "EPSG:4326"
 
 
 @pytest.mark.parametrize(

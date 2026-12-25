@@ -225,8 +225,8 @@ def test_sidecar_names_the_release_its_twin_and_the_provider_lines(
             "PL",
             "camels",
         )
-        assert (meta["provider"], meta["horizontal_crs"]) == ("CAMELS-PL", "EPSG:2180")
-        assert meta["request"] == {"whole_country": True, "version": pinned.version}
+        assert (meta["provider"], meta["horizontal_crs"]) == ("CAMELS", "EPSG:2180")
+        assert meta["request"] == {"whole_country": True, "release": pinned.version}
         assert meta["license"] == {
             "id": "CC-BY-4.0",
             "attribution": f"{S}\n{P}\n{line}\n{RD}",
@@ -241,10 +241,9 @@ def test_sidecar_names_the_release_its_twin_and_the_provider_lines(
             },
             "release": release,
             "releases": [RELEASE_20, RELEASE_21],
-            "attribution": [S, P, line],
-            "terms_notice": [RD],
             "version": {"label": "2026-10-07", "label_source": "edition"},
         }
+        assert (meta["attribution"], meta["terms_notice"]) == ([S, P, line], [RD])
         assert (meta["sha256"], meta["size_bytes"]) == (member.sha256, member.size)
         assert member.path.startswith(f"CAMELS_PL_{pinned.version[:3]}/")
 
@@ -355,7 +354,7 @@ def test_release_with_the_same_bytes_makes_no_new_version(
         item.file.version_path.parent.name for item in first.files
     )
     for item in forced.files:
-        assert _meta(item.file.version_path)["request"]["version"] == "2.0.0"
+        assert _meta(item.file.version_path)["request"]["release"] == "2.0.0"
 
 
 def test_version_of_kartograf_0_9_keeps_its_lines_and_its_report_cites_in_full(
@@ -372,7 +371,8 @@ def test_version_of_kartograf_0_9_keeps_its_lines_and_its_report_cites_in_full(
         sidecar = path.with_name(path.name + ".meta.json")
         meta = json.loads(sidecar.read_text("utf-8"))
         meta["license"]["attribution"] = old
-        meta["extra"]["attribution"] = [S, P, OLD_L_21]
+        del meta["attribution"], meta["terms_notice"]
+        meta["extra"] |= {"attribution": [S, P, OLD_L_21], "terms_notice": [RD]}
         sidecar.write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
     server.asked.clear()
 
@@ -423,7 +423,7 @@ def test_refused_or_unknown_version_is_refused_before_any_request(
 
     for call in (download_collection, check_collection):
         with pytest.raises(ValidationError) as raised:
-            call(**CHOICE, root=root, version=version)
+            call(**CHOICE, root=root, release=version)
         assert str(raised.value) == text
         assert (raised.value.option, raised.value.allowed) == (
             "release",

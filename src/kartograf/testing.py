@@ -236,7 +236,7 @@ def _asc(offset: float) -> bytes:
 
 
 def _geotiff() -> bytes:
-    """Build a 4x4 float32 GeoTIFF in S-JTSK / Krovak (EPSG:5514), 5 m cells."""
+    """Build a 4x4 float32 GeoTIFF in EPSG:5514 with heights in Bpv, 5 m cells."""
     import numpy as np  # lazy: heavy, and only the CZ sheet needs a raster
     from rasterio.io import MemoryFile
     from rasterio.transform import from_origin
@@ -249,7 +249,7 @@ def _geotiff() -> bytes:
             height=4,
             count=1,
             dtype="float32",
-            crs="EPSG:5514",
+            crs="EPSG:5514+8357",
             transform=from_origin(-740000.0, -1040000.0, 5.0, 5.0),
             nodata=-9999.0,
         ) as dataset:

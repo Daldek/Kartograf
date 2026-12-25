@@ -2,6 +2,7 @@
 (spec 4.2-4.5)."""
 
 import json
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -15,11 +16,19 @@ from tests.integration.test_cli import _CZ_FACTORY_PATCH, _cz_provider_mock
 from tests.integration.test_laz_download import FakeProvider, _selection, _tile
 from tests.integration.test_manager_campaigns import C14, REC, FakeCampaignProvider
 from tests.support.command_lines import last_of_each
-from tests.support.errors import without_error_document
 
 G = "N-34-139-C-a-3-1"
 # Subject of the status and plan lines: the path below --root (one format).
 G_PATH = f"nmt/pl_1992_1m_evrf2007/N-34/139/C/a/3/1/{G}.asc"
+
+
+def _keep_plan(run, plan, capsys):
+    """Write the output of ``--check --json`` to ``plan``; return the plan of it."""
+    capsys.readouterr()
+    assert run("--check", "--json") == 0
+    text = capsys.readouterr().out
+    plan.write_text(text, encoding="utf-8")
+    return json.loads(text)["result"]
 
 
 def _run(fake, out, *argv):
@@ -74,10 +83,12 @@ def test_check_and_force_plan_a_store_like_check(tmp_path, capsys):
     assert capsys.readouterr().out == planned
 
 
-def test_plan_requires_check_or_upgrade(tmp_path, capsys):
-    rc = _run(FakeCampaignProvider(C14), tmp_path, "--sheet", G, "--plan", "p.json")
-    assert rc == 2
-    assert "Error: --plan wymaga" in capsys.readouterr().err
+@pytest.mark.parametrize("mode", [[], ["--check"]])
+def test_plan_is_the_input_of_upgrade_alone(tmp_path, capsys, mode):
+    argv = ["--sheet", G, *mode, "--plan", str(tmp_path / "p.json")]
+    assert _run(FakeCampaignProvider(C14), tmp_path / "data", *argv) == 2
+    assert "Error: --plan wymaga --upgrade" in capsys.readouterr().err
+    assert not (tmp_path / "p.json").exists()
 
 
 def test_default_reports_newer_upgrade_downloads_it(tmp_path, capsys):
@@ -138,12 +149,11 @@ def test_check_index_failure_names_no_download(tmp_path, capsys):
     assert line.endswith(" - the result would be incomplete")
 
 
-def test_check_writes_plan_file_and_upgrade_executes_it(tmp_path, capsys):
+def test_upgrade_executes_the_kept_output_of_a_check(tmp_path, capsys):
     fake = FakeCampaignProvider(C14)
     plan = tmp_path / "plan.json"
     out = tmp_path / "data"
-    assert _run(fake, out, "--sheet", G, "--check", "--plan", str(plan)) == 0
-    payload = json.loads(plan.read_text(encoding="utf-8"))
+    payload = _keep_plan(partial(_run, fake, out, "--sheet", G), plan, capsys)
     assert payload["schema"] == "kartograf-plan/1"
     assert payload["root"] == out.resolve().as_posix()
     assert [i["status"] for i in payload["items"]] == ["missing"]
@@ -155,49 +165,13 @@ def test_check_writes_plan_file_and_upgrade_executes_it(tmp_path, capsys):
     assert fake.downloads == [REC["84183"].url]
 
 
-def test_plan_file_in_missing_directory_is_one_error_line(tmp_path, capsys):
-    """Live 2026-10-12: a --plan path in a missing directory crashed with
-    ``Error: FileNotFoundError: ...``; live 0.8.0: the error came only after
-    the whole check of the source. Now one Error line before any request."""
-    plan = tmp_path / "missing" / "plan.json"
-    fake = FakeCampaignProvider(C14)
-    rc = _run(
-        fake,
-        tmp_path / "data",
-        "--sheet",
-        G,
-        "--check",
-        "--plan",
-        str(plan),
-    )
-    assert rc == 2
-    err = without_error_document(capsys.readouterr().err)
-    assert err.partition("\n")[2] == (
-        f"Error: --plan {plan}: katalog {plan.parent} nie istnieje - utwórz go "
-        "albo podaj inny plik planu\n"
-    )
-    assert fake.resolve_calls == []  # no index query before the error
-
-
-def test_plan_file_that_is_a_directory_is_one_error_line(tmp_path, capsys):
-    """E2E 0.8.0 P3-8: ``--plan KATALOG`` failed only after the check of the
-    source (``IsADirectoryError``)."""
-    plan = tmp_path / "plany"
-    plan.mkdir()
-    fake = FakeCampaignProvider(C14)
-    args = ["--sheet", G, "--check", "--plan", str(plan)]
-    assert _run(fake, tmp_path / "data", *args) == 2
-    assert f"\nError: --plan {plan}: to katalog" in capsys.readouterr().err
-    assert fake.resolve_calls == []  # no index query before the error
-
-
 def test_upgrade_plan_that_runs_nothing_says_so(tmp_path, capsys):
     """E2E 0.8.0 P3-25: a plan of an up-to-date store (and a plan run twice)
     printed nothing at all."""
     fake = FakeCampaignProvider({"newest": [REC["83233"]]})
     plan, out = tmp_path / "plan.json", tmp_path / "data"
     assert _run(fake, out, "--sheet", G, "-q") == 0  # a local version
-    assert _run(fake, out, "--sheet", G, "--check", "--plan", str(plan)) == 0
+    _keep_plan(partial(_run, fake, out, "--sheet", G), plan, capsys)
     capsys.readouterr()
     assert _run(fake, out, "--sheet", G, "--upgrade", "--plan", str(plan)) == 0
     captured = capsys.readouterr()
@@ -205,7 +179,7 @@ def test_upgrade_plan_that_runs_nothing_says_so(tmp_path, capsys):
     assert f"Info: plan {plan}: brak pozycji do wykonania" in captured.err
 
     fake.records = {"newest": [REC["84183"]]}  # a newer flight: the plan has work
-    assert _run(fake, out, "--sheet", G, "--check", "--plan", str(plan)) == 0
+    _keep_plan(partial(_run, fake, out, "--sheet", G), plan, capsys)
     capsys.readouterr()
     assert _run(fake, out, "--sheet", G, "--upgrade", "--plan", str(plan)) == 0
     executed = capsys.readouterr()
@@ -218,7 +192,7 @@ def test_upgrade_plan_that_runs_nothing_says_so(tmp_path, capsys):
 def test_upgrade_plan_of_other_store_is_error(tmp_path, capsys):
     fake = FakeCampaignProvider(C14)
     plan = tmp_path / "plan.json"
-    _run(fake, tmp_path / "a", "--sheet", G, "--check", "--plan", str(plan))
+    _keep_plan(partial(_run, fake, tmp_path / "a", "--sheet", G), plan, capsys)
     capsys.readouterr()
     rc = _run(fake, tmp_path / "b", "--sheet", G, "--upgrade", "--plan", str(plan))
     assert rc == 2
@@ -327,28 +301,15 @@ def test_update_flags_accepted_for_every_download_track(tmp_path, capsys, track,
         pl_run.assert_not_called()
 
 
-def test_check_auto_writes_merged_plan(tmp_path, capsys):
+def test_check_auto_gives_one_plan(tmp_path, capsys):
     plan = tmp_path / "plan.json"
     out = tmp_path / "out"
     with patch(_CZ_FACTORY_PATCH, return_value=_cz_provider_mock()), _no_pl_wcs():
-        rc = _download(
-            out,
-            *BORDER,
-            *AUTO,
-            "--cutout",
-            "--horizontal-crs",
-            "EPSG:3045",
-            "--check",
-            "--plan",
-            str(plan),
-        )
-    captured = capsys.readouterr()
-    assert rc == 0, captured.err
-    payload = json.loads(plan.read_text(encoding="utf-8"))
+        argv = (*BORDER, *AUTO, "--cutout", "--horizontal-crs", "EPSG:3045")
+        payload = _keep_plan(partial(_download, out, *argv), plan, capsys)
     assert payload["root"] == out.resolve().as_posix()
     assert sorted(i["track"] for i in payload["items"]) == ["cz_cutout", "pl_cutout"]
     assert {i["status"] for i in payload["items"]} == {"missing"}
-    assert captured.err.count("Info: zapisano plan aktualizacji") == 1
 
 
 def test_upgrade_plan_executes_only_planned_tracks(tmp_path, capsys):
@@ -357,8 +318,7 @@ def test_upgrade_plan_executes_only_planned_tracks(tmp_path, capsys):
     cz = _cz_provider_mock()
     argv = (*BORDER, *AUTO, "--cutout", "--horizontal-crs", "EPSG:3045")
     with patch(_CZ_FACTORY_PATCH, return_value=cz), _no_pl_wcs() as prg:
-        _download(out, *argv, "--check", "--plan", str(plan))
-        payload = json.loads(plan.read_text(encoding="utf-8"))
+        payload = _keep_plan(partial(_download, out, *argv), plan, capsys)
         payload["items"] = [i for i in payload["items"] if i["track"] == "cz_cutout"]
         plan.write_text(json.dumps(payload), encoding="utf-8")
         capsys.readouterr()

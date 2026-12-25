@@ -551,6 +551,11 @@ class SourceDescriptor:
     # PL NMT/NMPT one per height system of the (product, format, resolution).
     variants: tuple["ProductVariant", ...] = ()
 
+    @property
+    def provider(self) -> str:
+        """The id of the provider, the second part of the key in capitals (DAT-2.3)."""
+        return self.key.split(".")[1].upper()
+
     def resolve_subdir(
         self, *, system: str | None = None, vertical_crs: str | None = None
     ) -> str:

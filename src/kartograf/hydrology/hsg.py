@@ -56,7 +56,6 @@ from kartograf.output import (
     unit_of,
     writes,
 )
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
@@ -1330,7 +1329,6 @@ def _calculator(
     return HSGCalculator(root=root, output_dir=output_dir, cache=cache)
 
 
-@old_keywords("upgrade", "force")
 def calculate_hsg(
     *,
     root: str | Path | None = None,
@@ -1600,14 +1598,14 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     """Return the request area of an HSG raster from its sidecar.
 
     The request area of an HSG raster from its sidecar: ``request.bbox``
-    in ``request.bbox_crs`` or the frame of ``request.sheet``; ``None``
+    in ``request.crs`` or the frame of ``request.sheet``; ``None``
     without a readable sidecar or area.
     """
     import json
 
     from kartograf.core.bbox import BBox
     from kartograf.core.sheet_parser import SheetParser
-    from kartograf.stored_names import in_old_names
+    from kartograf.stored_names import in_present_names
 
     try:
         meta = json.loads(
@@ -1615,12 +1613,12 @@ def _request_area(hsg_path: Path) -> "BBox | None":
         )
     except (OSError, ValueError):
         return None
-    request = in_old_names(meta).get("request") if isinstance(meta, dict) else None
+    request = in_present_names(meta).get("request") if isinstance(meta, dict) else None
     if not isinstance(request, dict):
         return None
-    if request.get("bbox") and request.get("bbox_crs"):
+    if request.get("bbox") and request.get("crs"):
         min_x, min_y, max_x, max_y = request["bbox"]
-        return BBox(min_x, min_y, max_x, max_y, request["bbox_crs"])
+        return BBox(min_x, min_y, max_x, max_y, request["crs"])
     if request.get("sheet"):
         return SheetParser(request["sheet"]).get_bbox()
     return None
@@ -1713,7 +1711,7 @@ def _write_rasters_sidecar(
         output_path,
         request={
             "bbox": bbox_coords(grid),
-            "bbox_crs": crs,
+            "crs": crs,
         },
         horizontal_crs=crs,
         capability="bbox_raster",
@@ -1738,7 +1736,7 @@ def _bbox_request(bbox: "BBox") -> dict[str, Any]:
 
     return {
         "bbox": bbox_coords(bbox),
-        "bbox_crs": bbox.crs,
+        "crs": bbox.crs,
         "bbox_obj": bbox,
     }
 

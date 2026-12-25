@@ -99,7 +99,7 @@ def parent_request_for(bbox: BBox, countries: Sequence[str]) -> dict[str, Any]:
     """
     return {
         "bbox": bbox_coords(bbox),
-        "bbox_crs": bbox.crs,
+        "crs": bbox.crs,
         "countries": list(countries),
     }
 

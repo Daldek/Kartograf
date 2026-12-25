@@ -123,7 +123,7 @@ class TestPlSheetHorizontalCrs:
         """LAZ tile: hyphenated sheet code, data in PL-2000:S6 - CRS from uklad_xy."""
         meta = build_metadata(
             get_source("pl.gugik.laz"),
-            request={"bbox": [530500, 382500, 531000, 383000], "bbox_crs": "EPSG:2180"},
+            request={"bbox": [530500, 382500, 531000, 383000], "crs": "EPSG:2180"},
             vertical_crs="EVRF2007",
             extra={"tile_sheet": "N-33-131-B-a-1-1-4"},
             horizontal_crs=horizontal_crs_for_system("PL-2000:S6"),
@@ -159,7 +159,7 @@ class TestBuildMetadata:
         assert meta.dataset == "pl.gugik.nmt_1m"
         assert meta.country == "PL"
         assert meta.product == "nmt"
-        assert meta.provider == "GUGiK"
+        assert meta.provider == "GUGIK"
         assert meta.horizontal_crs == "EPSG:2180"
         assert meta.vertical_crs == "EPSG:9651"
         assert meta.vertical_source == "native"
@@ -168,7 +168,7 @@ class TestBuildMetadata:
         assert meta.request == {"sheet": "N-34-130-D-d-2-4"}
         assert meta.license["id"] == "PL-PGiK-40a"
         assert meta.transform is None
-        assert meta.downloaded_at.endswith("+00:00")
+        assert meta.downloaded_at.endswith("Z")
         assert meta.kartograf_version
 
     def test_bbox_request_selects_bbox_channel(self):
@@ -176,13 +176,13 @@ class TestBuildMetadata:
             get_source("pl.gugik.nmt_1m"),
             request={
                 "bbox": [530000.0, 382000.0, 533000.0, 386000.0],
-                "bbox_crs": "EPSG:2180",
+                "crs": "EPSG:2180",
             },
             vertical_crs="EVRF2007",
         )
         assert meta.horizontal_crs == "EPSG:2180"
         assert meta.nodata is None
-        assert meta.request["bbox_crs"] == "EPSG:2180"
+        assert meta.request["crs"] == "EPSG:2180"
 
     def test_no_vertical_for_orto(self):
         meta = build_metadata(
@@ -194,7 +194,7 @@ class TestBuildMetadata:
     def test_extra_fields(self):
         meta = build_metadata(
             get_source("pl.gugik.laz"),
-            request={"bbox": [1, 2, 3, 4], "bbox_crs": "EPSG:2180"},
+            request={"bbox": [1, 2, 3, 4], "crs": "EPSG:2180"},
             vertical_crs="KRON86",
             extra={"tile_sheet": "N-33-131-B-a-1-1-4", "year": 2024},
         )
@@ -292,7 +292,7 @@ class TestBuildMetadataCapabilityAndNodata:
     def test_nodata_param_for_tif(self, tmp_path):
         meta = build_metadata(
             get_source("cz.cuzk.dmr5g"),
-            request={"bbox": [1.0, 2.0, 3.0, 4.0], "bbox_crs": "EPSG:5514"},
+            request={"bbox": [1.0, 2.0, 3.0, 4.0], "crs": "EPSG:5514"},
             nodata=-9999.0,
         )
         assert meta.nodata == -9999.0
@@ -504,7 +504,7 @@ class TestEmitSidecar:
         sidecar = emit_sidecar(
             "cz.cuzk.dmr5g",
             data,
-            request={"bbox": [0, 0, 1, 1], "bbox_crs": "EPSG:2180"},
+            request={"bbox": [0, 0, 1, 1], "crs": "EPSG:2180"},
             vertical_crs="Bpv",
             horizontal_crs="EPSG:2180",
             pinned_transforms={"horizontal": pinned, "vertical": None},
@@ -525,7 +525,7 @@ class TestEmitSidecar:
         sidecar = emit_sidecar(
             "cz.cuzk.dmr5g",
             data,
-            request={"bbox": [0, 0, 1, 1], "bbox_crs": "EPSG:5514"},
+            request={"bbox": [0, 0, 1, 1], "crs": "EPSG:5514"},
             pinned_transforms={"horizontal": None},
         )
         payload = json.loads(sidecar.read_text(encoding="utf-8"))
@@ -542,7 +542,7 @@ class TestEmitSidecar:
         sidecar = emit_sidecar(
             descriptor,
             data,
-            request={"bbox": [0, 0, 1, 1], "bbox_crs": "EPSG:5514"},
+            request={"bbox": [0, 0, 1, 1], "crs": "EPSG:5514"},
             exclusive=descriptor is None,
         )
         assert sidecar is not None

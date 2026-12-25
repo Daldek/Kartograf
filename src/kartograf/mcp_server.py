@@ -43,7 +43,7 @@ import sys
 import threading
 from collections.abc import AsyncGenerator, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -79,8 +79,6 @@ from kartograf.exceptions import (
     UsageError,
     ValidationError,
 )
-from kartograf.notices import Notice
-from kartograf.renames import new_command, renamed_options
 from kartograf.script import PLANNED_LINES
 
 if TYPE_CHECKING:
@@ -231,13 +229,6 @@ class _Plan:
     validate: Callable[[], None] | None
     run: Callable[[Callable[[DownloadProgress], None] | None], CommandResult[Any]]
     progress: bool
-
-    def noting(self, notices: Sequence[Notice]) -> _Plan:
-        """Return the plan whose result has ``notices`` of the call itself too."""
-        if not notices:
-            return self
-        run = self.run
-        return replace(self, run=lambda progress: run(progress).noting(notices))
 
 
 def default_cache_file() -> Path:
@@ -873,18 +864,16 @@ def create_server(
     async def call_tool(
         ctx: ServerRequestContext[_State], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        name, notices = new_command(params.name)
+        name = params.name
         spec = toolbox.specs.get(name)
         if spec is None:
             refusal = toolbox.refusal(name)
             if refusal is None:
                 raise MCPError(types.INVALID_PARAMS, _unknown_tool(name, toolbox.specs))
             return _result(error_report(refusal, command=toolbox.hidden[name]))
+        arguments = params.arguments or {}
         try:
-            arguments, old = renamed_options(
-                declared_commands()[spec.command], params.arguments or {}
-            )
-            plan = toolbox.plan(spec, arguments).noting((*notices, *old))
+            plan = toolbox.plan(spec, arguments)
             return await _execute(ctx, spec, plan)
         except Exception as exc:
             if not isinstance(exc, KartografError | OSError):

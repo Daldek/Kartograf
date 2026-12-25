@@ -33,14 +33,11 @@ import argparse
 import logging
 import sys
 
-from kartograf.catalog.commands import declared_commands
 from kartograf.cli import server_cmd
 from kartograf.cli._handlers import HANDLERS
 from kartograf.cli._json import (
     emit_error,
     json_mode,
-    line_notices,
-    set_line_notices,
     use_utf8,
 )
 from kartograf.cli._language import language_of, localized, set_language
@@ -57,7 +54,6 @@ from kartograf.error_report import error_report
 from kartograf.exceptions import KartografError, UsageError, ValidationError
 from kartograf.interrupt import sigterm_interrupts
 from kartograf.messages import Message, localize, message, reason
-from kartograf.renames import renamed_line
 
 __all__ = [
     "create_parser",
@@ -90,7 +86,7 @@ def _dispatch(parser: argparse.ArgumentParser, parsed_args: argparse.Namespace) 
     if (
         getattr(parsed_args, "plan", None) is not None
         and hasattr(parsed_args, "upgrade")
-        and not (parsed_args.check or parsed_args.upgrade)
+        and not parsed_args.upgrade
     ):
         raise ValidationError(message("cli.plan_needs_mode"), option="plan")
     return HANDLERS[command](parsed_args)
@@ -163,12 +159,6 @@ def _stderr_lines(as_json: bool, args: argparse.Namespace | None = None) -> None
     log.setLevel(level if level < logging.WARNING else logging.NOTSET)
 
 
-def _print_line_notices() -> None:
-    """Print the old names of the line as warnings on stderr, in its language."""
-    for notice in line_notices():
-        print(f"Warning: {localized(notice.message)}", file=sys.stderr)
-
-
 def _fail(
     error: BaseException,
     command: str | None,
@@ -191,7 +181,6 @@ def _fail(
     """
     report = error_report(error, command=command, given=given)
     if as_json:
-        _print_line_notices()  # a run that works has them in the document
         return emit_error(report)
     if isinstance(error, KeyboardInterrupt):
         # versions are committed atomically from .incoming/ staging (a stale
@@ -238,10 +227,6 @@ def main(args: list[str] | None = None) -> int:
 
         return serve_mcp(argv[1:], prog=f"kartograf {_MCP}")
     _stderr_lines(as_json)
-    argv, notices = renamed_line(argv, declared_commands())
-    set_line_notices(notices)
-    if not as_json:
-        _print_line_notices()
     command: str | None = None
     given: dict[str, object] | None = None
     with sigterm_interrupts():

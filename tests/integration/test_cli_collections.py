@@ -3,6 +3,7 @@ the report (ADR-037, ADR-042 D9); the stores they write are compared with the
 library in ``tests/contract/test_parity_collections.py``, the group listing and
 ``list-sources`` in ``tests/integration/test_cli.py::TestCommandGroups``."""
 
+import json
 from unittest.mock import patch
 
 import pytest
@@ -92,8 +93,7 @@ def test_flags_map_to_download_collection_kwargs(tmp_path):
     assert (kwargs["workers"], kwargs["force"], kwargs.get("level")) == (1, False, None)
 
 
-def test_check_calls_check_collection_and_writes_plan(tmp_path):
-    plan_file = tmp_path / "plan.json"
+def test_check_calls_check_collection_and_prints_the_plan(tmp_path, capsys):
     plan = new_plan(tmp_path, [])
     with patch(_CHECK, return_value=plan) as check, patch(_DOWNLOAD) as download:
         rc = main(
@@ -105,8 +105,7 @@ def test_check_calls_check_collection_and_writes_plan(tmp_path):
                 "--teryt",
                 "1261",
                 "--check",
-                "--plan",
-                str(plan_file),
+                "--json",
                 "--root",
                 str(tmp_path),
             ]
@@ -115,7 +114,7 @@ def test_check_calls_check_collection_and_writes_plan(tmp_path):
     download.assert_not_called()
     assert check.call_args.kwargs["teryt"] == "1261"
     assert "upgrade" not in check.call_args.kwargs
-    assert plan_file.read_text(encoding="utf-8") == plan.to_json()
+    assert json.loads(capsys.readouterr().out)["result"] == plan.to_dict()
 
 
 def test_missing_product_names_only_the_group_products(tmp_path, capsys):

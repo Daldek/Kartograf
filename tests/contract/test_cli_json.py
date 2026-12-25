@@ -349,19 +349,6 @@ def test_json_check_plan(tmp_path):
     assert isinstance(run.api_result, UpdatePlan)
 
 
-def test_a_check_with_a_plan_file_still_writes_it_and_warns(tmp_path, capsys):
-    """The old form, for the time of the old names: a check writes nothing now."""
-    plan_file = tmp_path / "plan.json"
-    with _pl_store(FakeCampaignProvider(C14)):
-        argv = [*ELEVATION, "--root", str(tmp_path / "s"), "--check", "--json"]
-        assert main([*argv, "--plan", str(plan_file)]) == 0
-
-    envelope = json.loads(capsys.readouterr().out)
-    assert json.loads(plan_file.read_text(encoding="utf-8")) == envelope["result"]
-    (notice,) = envelope["notices"]
-    assert notice["code"] == "deprecated" and "--check --json" in notice["message"]
-
-
 @pytest.mark.usefixtures("frozen_clock")
 def test_json_plan_file_feeds_the_upgrade(tmp_path):
     """What ``--check --json`` printed is the plan of ``--upgrade --plan``, which

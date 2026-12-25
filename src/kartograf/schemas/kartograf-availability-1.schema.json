@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-availability-1.schema.json",
+  "title": "kartograf-availability/1",
+  "description": "Outcome of check_availability. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "request",
+    "checked_at",
+    "areas",
+    "combinations",
+    "failed",
+    "notices",
+    "ok"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-availability/1"
+    },
+    "request": {
+      "type": "object"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AvailabilityArea"
+      }
+    },
+    "combinations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AvailabilityCombination"
+      }
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFailure"
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      }
+    },
+    "ok": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "AvailabilityArea": {
+      "type": "object",
+      "description": "The area of a report in one country.",
+      "required": [
+        "country",
+        "crs",
+        "bounds",
+        "area_m2",
+        "land_m2"
+      ],
+      "properties": {
+        "country": {
+          "type": "string"
+        },
+        "crs": {
+          "type": "string"
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "area_m2": {
+          "type": "number"
+        },
+        "land_m2": {
+          "type": "number"
+        }
+      }
+    },
+    "AvailabilityCampaign": {
+      "type": "object",
+      "description": "One campaign of a combination on its own (KD-1).",
+      "required": [
+        "campaign",
+        "complete",
+        "full_m2"
+      ],
+      "properties": {
+        "campaign": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "full_m2": {
+          "type": "number"
+        }
+      }
+    },
+    "AvailabilityCombination": {
+      "type": "object",
+      "description": "One downloadable combination of the area.",
+      "required": [
+        "country",
+        "product",
+        "source",
+        "year",
+        "acquisition_dates",
+        "published",
+        "campaigns",
+        "horizontal",
+        "resolution",
+        "vertical_crs",
+        "format",
+        "densities",
+        "complete",
+        "sheets_full",
+        "sheets_partial",
+        "sheets_missing",
+        "uncovered",
+        "uncovered_m2",
+        "size_bytes",
+        "download_hint",
+        "full_m2",
+        "sheet_records",
+        "campaign_coverage"
+      ],
+      "properties": {
+        "country": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "acquisition_dates": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "campaigns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "horizontal": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_crs": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "densities": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "sheets_full": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sheets_partial": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sheets_missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncovered": {
+          "type": "boolean"
+        },
+        "uncovered_m2": {
+          "type": "number"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "download_hint": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "full_m2": {
+          "type": "number"
+        },
+        "sheet_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AvailabilityRecord"
+          }
+        },
+        "campaign_coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AvailabilityCampaign"
+          }
+        }
+      }
+    },
+    "AvailabilityRecord": {
+      "type": "object",
+      "description": "An index record a combination's download_hint downloads (KD-1).",
+      "required": [
+        "sheet",
+        "campaign",
+        "acquisition_date",
+        "published",
+        "full_sheet",
+        "url"
+      ],
+      "properties": {
+        "sheet": {
+          "type": "string"
+        },
+        "campaign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "acquisition_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "published": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "full_sheet": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "Notice": {
+      "type": "object",
+      "description": "A message about data, identified independently of its wording.",
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The message in the other languages, by their codes."
+        }
+      }
+    },
+    "UnitFailure": {
+      "type": "object",
+      "description": "A failed part of the request (country, sheet set or tile set).",
+      "required": [
+        "unit",
+        "country",
+        "error",
+        "kind"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "no_coverage",
+            "year_out_of_range",
+            "download",
+            "country",
+            "skipped_incomplete",
+            "resolution_mismatch"
+          ]
+        }
+      }
+    }
+  }
+}

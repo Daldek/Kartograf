@@ -7,6 +7,7 @@ Update modes, plan files and status lines (spec 4.2, 4.4, 4.5) through
 
 import json
 import logging
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,6 +54,15 @@ def _soil(tmp_path, *argv):
     return main(["soil", "download", *argv, "--root", str(tmp_path / "out")])
 
 
+def _saved_plan(run, plan_file, capsys):
+    """Keep the plan of ``--check --json`` in ``plan_file``; return its positions."""
+    capsys.readouterr()
+    assert run("--check", "--json") == 0
+    text = capsys.readouterr().out
+    plan_file.write_text(text, encoding="utf-8")
+    return json.loads(text)["result"]["items"]
+
+
 def _hsg(tmp_path, *argv):
     return main(
         ["soil", "hsg", "--bbox", BBOX_ARG, "--crs", "EPSG:2180", "--depth", "0-5cm"]
@@ -81,18 +91,16 @@ def test_landcover_upgrade_and_force_are_an_error_line(tmp_path, capsys):
 def test_plan_without_mode_is_error(tmp_path, command, capsys):
     rc = main([*command, "--plan", str(tmp_path / "p.json"), "--root", str(tmp_path)])
     assert rc == 2
-    assert "Error: --plan wymaga --check albo --upgrade" in (capsys.readouterr().err)
+    assert "Error: --plan wymaga --upgrade" in (capsys.readouterr().err)
 
 
-def test_landcover_check_writes_plan(tmp_path, capsys):
+def test_landcover_check_plans_and_writes_nothing(tmp_path, capsys):
     fake = FakeSoilGrids("2.0")
-    plan_file = tmp_path / "plan.json"
     with _session(fake):
-        rc = _soil(tmp_path, *SOIL, "--check", "--plan", str(plan_file))
-    assert rc == 0
+        assert _soil(tmp_path, *SOIL, "--check") == 0
+        assert f"{CLAY}: do pobrania (2.0)" in capsys.readouterr().out
+        items = _saved_plan(partial(_soil, tmp_path, *SOIL), tmp_path / "p", capsys)
     assert fake.coverages == 0
-    assert f"{CLAY}: do pobrania (2.0)" in capsys.readouterr().out
-    items = json.loads(plan_file.read_text())["items"]
     assert [(i["track"], i["status"]) for i in items] == [("landcover", "missing")]
     assert not (tmp_path / "out" / "soil").exists()
 
@@ -117,7 +125,7 @@ def test_landcover_upgrade_plan_stale_exit_1(tmp_path, capsys):
     with _session(FakeSoilGrids("2.0")):
         _soil(tmp_path, *SOIL)
     with _session(FakeSoilGrids("2.1")):
-        _soil(tmp_path, *SOIL, "--check", "--plan", str(plan_file))
+        _saved_plan(partial(_soil, tmp_path, *SOIL), plan_file, capsys)
     capsys.readouterr()
     fake = FakeSoilGrids("2.2")
     with _session(fake):
@@ -434,14 +442,14 @@ def test_hsg_cli_check_plan_tracks(tmp_path, capsys):
     plan_file = tmp_path / "plan.json"
     fake = FakeSoilGrids("2.0")
     with _session(fake):
-        rc = _hsg(tmp_path, "--check", "--plan", str(plan_file))
-    assert rc == 0 and fake.coverages == 0
-    out = capsys.readouterr().out
+        assert _hsg(tmp_path, "--check") == 0
+        out = capsys.readouterr().out
+        items = _saved_plan(partial(_hsg, tmp_path), plan_file, capsys)
+    assert fake.coverages == 0
     for segment in ("clay_0-5cm_mean", "sand_0-5cm_mean", "silt_0-5cm_mean"):
         line = f"soil/global_soilgrids_{segment}/bbox/{COORDS}.tif: do pobrania (2.0)"
         assert line in out
     assert f"hsg/global_soilgrids_0-5cm_mean/bbox/{COORDS}.tif: do pobrania" in out
-    items = json.loads(plan_file.read_text())["items"]
     assert [i["track"] for i in items] == ["landcover"] * 3 + ["hsg"]
     assert {i["unit"] for i in items} == {COORDS}
     with _session(FakeSoilGrids("2.0")):

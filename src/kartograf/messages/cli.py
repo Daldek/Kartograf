@@ -21,8 +21,8 @@ MESSAGES = {
     # ``cli.commands``: the entry point.
     "no_command": Text("no command given", "nie podano komendy"),
     "plan_needs_mode": Text(
-        "--plan needs --check or --upgrade",
-        "--plan wymaga --check albo --upgrade",
+        "--plan needs --upgrade",
+        "--plan wymaga --upgrade",
     ),
     "remedy": Text("Remedy: {remedy}", "Remedium: {remedy}"),
     "debug_hint": Text(
@@ -266,20 +266,6 @@ MESSAGES = {
     "plan_read_failed": Text(
         "could not read plan {plan_file}: {error}",
         "nie udało się odczytać planu {plan_file}: {error}",
-    ),
-    "plan_is_directory": Text(
-        "--plan {plan_file}: is a directory - give a plan file, e.g. {path}",
-        "--plan {plan_file}: to katalog - podaj plik planu, np. {path}",
-    ),
-    "plan_dir_missing": Text(
-        "--plan {plan_file}: directory {directory} does not exist - create it or give "
-        "another plan file",
-        "--plan {plan_file}: katalog {directory} nie istnieje - utwórz go albo podaj "
-        "inny plik planu",
-    ),
-    "plan_saved_info": Text(
-        "Info: update plan saved to {plan_file}",
-        "Info: zapisano plan aktualizacji {plan_file}",
     ),
     "plan_nothing_to_do": Text(
         "Info: plan {plan_file}: nothing to do (items are up to date or already done)",

@@ -49,7 +49,7 @@ from kartograf.sources.descriptor import (
 from kartograf.sources.registry import all_sources, get_source
 from kartograf.sources.sea import BATHYMETRY_KEY, COASTLINE_KEY, segment_tokens
 from kartograf.sources.variants import parse_resolution
-from kartograf.stored_names import in_old_names
+from kartograf.stored_names import OLD_REQUEST_NAMES, in_present_names
 
 EntryKind = Literal["version", "link", "full_sheet", "problem"]
 ProblemCode = Literal[
@@ -404,13 +404,20 @@ def _dataset_key(dataset: str) -> str | None:
 def _typed(raw: dict[str, Any], stem: str | None) -> Sidecar:
     """Return the typed view of a ``kartograf-meta/1`` object; raw stays untouched.
 
-    ``stem`` is the stem of the data file the sidecar belongs to. The present names of
-    the data model are read as the ones Kartograf writes (``stored_names``).
+    ``stem`` is the stem of the data file the sidecar belongs to. An older sidecar is
+    read in the present names of the data model (``stored_names``); ``request`` has its
+    former names too, each with the value of the present one.
     """
     stored = raw
-    raw = dict(in_old_names(stored))
+    raw = dict(in_present_names(stored))
     extra = _normalized_extra(_dict(raw.get("extra")))
     request = _renamed(_dict(raw.get("request")), _REQUEST_KEYS)
+    if request is not None:
+        request = request | {
+            old: request[new]
+            for old, new in OLD_REQUEST_NAMES.items()
+            if new in request
+        }
     extra_data = extra or {}
     request_data = request or {}
     source = _dict(extra_data.get("source")) or {}

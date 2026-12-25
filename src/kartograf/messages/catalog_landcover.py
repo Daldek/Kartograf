@@ -173,8 +173,8 @@ MESSAGES = {
     ),
     "download_plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (kartograf-plan/1); z "
-        "--upgrade: wykonaj plan (pozycje zmienione od planu = błąd)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (pozycje "
+        "zmienione od planu = błąd)",
     ),
     "landcover_download_description": Text(
         "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or "
