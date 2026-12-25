@@ -988,12 +988,13 @@ def _belongs(directory: str, name: str, names: Set[str]) -> bool:
     """Whether the sidecar of another file there names ``name`` its companion.
 
     Asked only of a file without a sidecar: the ``.dbf`` of a shapefile (ADR-076) stands
-    beside the ``.shp``, whose sidecar names it, and is no entry of its own.
+    beside the ``.shp``, whose sidecar names it, and is no entry of its own. Without the
+    ``.shp`` nothing else would tell of them, so each is a problem then.
     """
     stem = os.path.splitext(name)[0]
     for other in names:
         main = other.removesuffix(_META_SUFFIX)
-        if main == other or os.path.splitext(main)[0] != stem:
+        if main == other or main not in names or os.path.splitext(main)[0] != stem:
             continue
         try:
             meta = _load(os.path.join(directory, other))

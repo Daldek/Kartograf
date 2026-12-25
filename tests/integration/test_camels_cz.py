@@ -180,6 +180,21 @@ def test_the_read_api_gives_one_entry_with_its_extent(tmp_path, monkeypatch, par
     ]
 
 
+def test_companions_without_their_main_file_are_listed_as_problems(
+    tmp_path, monkeypatch, params
+):
+    _serve(monkeypatch, params)
+    (item,) = download_collection(**CHOICE, root=tmp_path).files
+    item.file.path.unlink()
+    item.file.version_path.unlink()
+
+    listed = [(e.name, e.problem) for e in iter_store(tmp_path)]
+
+    assert sorted(set(listed)) == sorted(
+        (name, "missing_sidecar") for name in NAMES[1:]
+    )
+
+
 def test_a_second_run_asks_nothing_and_links_a_missing_companion_again(
     tmp_path, monkeypatch, params
 ):
