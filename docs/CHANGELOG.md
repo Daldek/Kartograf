@@ -61,6 +61,15 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A new raster of heights has both its systems (`EPSG:2180+9651`).** This holds for the cutouts of GUGiK and every GeoTIFF of ČÚZK;
   the cells do not change. `to_epsg()` of rasterio gives `None` for such a file: take the horizontal part of the CRS. A raster
   that `--force` fetches again is a new version once.
+- **The first plan of many sheets takes seconds, not a minute or more
+  ([ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).** `--check`, `check_data`, a
+  plan of `kartograf server` and a direct script ask the GUGiK index for the NMT and NMPT sheets of a 10 km
+  square in one request, resolve four sheets at a time, and the metadata cache no longer waits for the disk
+  after each sheet. Measured with an empty cache: 90 sheets of NMT in 9 s (before: 101 s), 81 sheets of the
+  orthophoto in 12 s (71 s). The plan is the same.
+- **The plan of the Czech orthophoto of an area reads the list of all sheets once.** `imagery download
+  --product orto --country cz --check` read ČÚZK's service feed, 23.7 MB, again for each sheet of the area. 25
+  sheets through a server's cache took 34 s, before 131 s.
 - **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
   [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
   `deprecated` ([USAGE 8.5](USAGE.md#85-command-layer)). An option has one name in the CLI, the library, MCP and REST.
