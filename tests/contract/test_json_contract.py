@@ -952,7 +952,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     ),
     "SegmentInfo": (
         lambda: describe_segment(SEGMENT),
-        ["segment", "product", "country", "dataset_key", "name", "known"],
+        ["segment", "product", "country", "dataset_key", "name", "known", "name_pl"],
     ),
     "StoreEntry": (
         _store_entry,

@@ -18,11 +18,12 @@ MESSAGES = {
         "[A-Za-z0-9._+-])",
     ),
     # ``sources.registry``.
-    "product_name_nmt": Text("Digital Terrain Model", "Numeryczny Model Terenu"),
+    "product_name_nmt": Text("Digital Terrain Model", "Numeryczny model terenu"),
     "product_name_nmpt": Text(
         "Digital Surface Model",
-        "Numeryczny Model Pokrycia Terenu",
+        "Numeryczny model pokrycia terenu",
     ),
+    "metres_suffix": Text(" {metres:g} m", " {metres:comma(g)} m"),
     "nmt_wcs_notes": Text(
         "KRON86 GeoTIFF float32, EVRF2007 only image/x-aaigrid (saved as GeoTIFF "
         "float32); 1 m sheet grid",
@@ -84,7 +85,8 @@ MESSAGES = {
     "ruian_admin_name": Text(
         "RUIAN - boundaries of territorial units (regions, districts, municipalities, "
         "cadastral areas)",
-        "RUIAN - granice jednostek terytorialnych (kraje, okresy, obce, k.u.)",
+        "RUIAN - granice jednostek terytorialnych Czech (kraje, powiaty, gminy, "
+        "obszary katastralne)",
     ),
     "ruian_area_note": Text(
         "full geometries of units intersecting the area",
@@ -96,7 +98,7 @@ MESSAGES = {
     ),
     "hynet_network_name": Text(
         "HY-NET - hydrographic network (INSPIRE Hydrography - Network)",
-        "HY-NET - sieć hydrograficzna (INSPIRE Hydrography - Network)",
+        "HY-NET - sieć hydrograficzna Czech (INSPIRE Hydrography - Network)",
     ),
     "hynet_area_note": Text(
         "watercourse segments and network nodes intersecting the area "
@@ -190,44 +192,47 @@ MESSAGES = {
     "cz_dmr5g_name": Text(
         "DMR 5G - Digitalni model reliefu 5. generace (2 m, ImageServer: TM33 tile "
         "and cutout)",
-        "DMR 5G - Digitalni model reliefu 5. generace (2 m, ImageServer: kafel TM33 i "
-        "wycinek)",
+        "DMR 5G - numeryczny model terenu Czech, 5. generacja (2 m, ImageServer: kafel "
+        "TM33 i wycinek)",
     ),
     "cz_dmr4g_name": Text(
         "DMR 4G - Digitalni model reliefu 4. generace (5 m, SM5 sheets and TM33 tiles)",
-        "DMR 4G - Digitalni model reliefu 4. generace (5 m, arkusze SM5 i kafle TM33)",
+        "DMR 4G - numeryczny model terenu Czech, 4. generacja (5 m, arkusze SM5 i "
+        "kafle TM33)",
     ),
     "cz_dmp1g_name": Text(
         "DMP 1G - Digitalni model povrchu 1. generace (2 m, ImageServer: TM33 tile "
         "and cutout)",
-        "DMP 1G - Digitalni model povrchu 1. generace (2 m, ImageServer: kafel TM33 i "
-        "wycinek)",
+        "DMP 1G - numeryczny model pokrycia terenu Czech, 1. generacja (2 m, "
+        "ImageServer: kafel TM33 i wycinek)",
     ),
     "cz_dmpok_name": Text(
         "DMP OK - Digitalni model povrchu z obrazove korelace (0.5 m, SM5 sheets and "
         "TM33 tiles)",
-        "DMP OK - Digitalni model povrchu z obrazove korelace (0,5 m, arkusze SM5 i "
-        "kafle TM33)",
+        "DMP OK - numeryczny model pokrycia terenu Czech z korelacji obrazów (0,5 m, "
+        "arkusze SM5 i kafle TM33)",
     ),
     "cz_dmr5g_laz_name": Text(
         "DMR 5G - LAZ point cloud (SM5 sheets and TM33 tiles)",
-        "DMR 5G - chmura punktów LAZ (arkusze SM5 i kafle TM33)",
+        "DMR 5G - chmura punktów LAZ terenu Czech (arkusze SM5 i kafle TM33)",
     ),
     "cz_dmr4g_laz_name": Text(
         "DMR 4G - LAZ point cloud (5 m grid; SM5 sheets and TM33 tiles)",
-        "DMR 4G - chmura punktów LAZ (siatka 5 m; arkusze SM5 i kafle TM33)",
+        "DMR 4G - chmura punktów LAZ terenu Czech (siatka 5 m; arkusze SM5 i kafle "
+        "TM33)",
     ),
     "cz_dmp1g_laz_name": Text(
         "DMP 1G - LAZ point cloud (SM5 sheets and TM33 tiles)",
-        "DMP 1G - chmura punktów LAZ (arkusze SM5 i kafle TM33)",
+        "DMP 1G - chmura punktów LAZ pokrycia terenu Czech (arkusze SM5 i kafle TM33)",
     ),
     "cz_dmpok_laz_name": Text(
         "DMP OK - LAZ point cloud (image correlation; SM5 sheets and TM33 tiles)",
-        "DMP OK - chmura punktów LAZ (korelacja obrazowa; arkusze SM5 i kafle TM33)",
+        "DMP OK - chmura punktów LAZ pokrycia terenu Czech (korelacja obrazów; arkusze "
+        "SM5 i kafle TM33)",
     ),
     "cz_orto_name": Text(
         "Ortofoto CR (JPEG, SM5 sheets)",
-        "Ortofoto CR (JPEG, arkusze SM5)",
+        "Ortofotomapa Czech (JPEG, arkusze SM5)",
     ),
     "cz_orto_notes": Text(
         "current vintage of the sheet (archival CUZK orthophotos are paid - out of "
@@ -244,7 +249,7 @@ MESSAGES = {
     ),
     "nmt100_name": Text(
         "Digital terrain model 100 m (XYZ, voivodeship files; vertical CRS unknown)",
-        "Numeryczny Model Terenu 100 m (XYZ, pliki województw; układ wysokości "
+        "Numeryczny model terenu 100 m (XYZ, pliki województw; układ wysokości "
         "nieznany)",
     ),
     "nmt100_notes": Text(
@@ -297,7 +302,7 @@ MESSAGES = {
     ),
     "cz_contours_name": Text(
         "ZABAGED - 2D contours (vrstevnice; {fmt}, SM5 sheet ZIP)",
-        "ZABAGED - warstwice 2D (vrstevnice; {fmt}, ZIP arkusza SM5)",
+        "ZABAGED - warstwice 2D Czech ({fmt}, ZIP arkusza SM5)",
     ),
     "cz_contours_notes": Text(
         "SM5 sheets (S-JTSK, Bpv heights); ZIP stored 1:1, without unpacking or "
@@ -367,7 +372,7 @@ MESSAGES = {
     ),
     "cz_geomorphology_name": Text(
         "Geomorphological units of Czechia (from subprovincie to casti)",
-        "Jednostki geomorfologiczne Czech (od subprovincie do casti)",
+        "Jednostki geomorfologiczne Czech (od podprowincji do części)",
     ),
     "cz_geomorphology_note": Text(
         "full geometries of units of the --level level intersecting the area",
@@ -375,7 +380,7 @@ MESSAGES = {
     ),
     "cz_cadastral_map_name": Text(
         "Cadastral map of Czechia (katastralni mapa: SHP, DXF, DGN, VFK)",
-        "Mapa katastralna Czech (katastralni mapa: SHP, DXF, DGN, VFK)",
+        "Mapa katastralna Czech (SHP, DXF, DGN, VFK)",
     ),
     "cz_cadastral_map_note": Text(
         "cadastral area (KU) package in one of the formats; KU of the area according "
@@ -510,7 +515,7 @@ MESSAGES = {
     # The state territories of national registers (ADR-066).
     "ee_ehak_name": Text(
         "EHAK - municipalities to the sea border",
-        "EHAK - gminy do granicy morskiej",
+        "EHAK - gminy Estonii do granicy morskiej",
     ),
     "ee_ehak_notes": Text(
         "national SHP file (approx. 1.8 MB, EPSG:3301): 78 municipalities with the "
@@ -520,7 +525,7 @@ MESSAGES = {
     ),
     "fi_inspire_au_name": Text(
         "INSPIRE AU - the state unit of Finland",
-        "INSPIRE AU - jednostka państwa Finlandii",
+        "INSPIRE AU - granica państwowa Finlandii",
     ),
     "fi_inspire_au_notes": Text(
         "national GML file (approx. 0.6 MB, EPSG:3067): the WFS answer of the state "
@@ -530,7 +535,7 @@ MESSAGES = {
     ),
     "lt_address_register_name": Text(
         "Address register - county boundaries",
-        "Rejestr adresów - granice okręgów",
+        "Rejestr adresów Litwy - granice okręgów",
     ),
     "lt_address_register_notes": Text(
         "national GeoJSON file (approx. 9.6 MB, EPSG:3346): 10 counties to the "
@@ -540,7 +545,7 @@ MESSAGES = {
     ),
     "lv_address_register_name": Text(
         "Address register - spatial data (administrative units, addresses, streets)",
-        "Rejestr adresów - dane przestrzenne (jednostki administracyjne, adresy, "
+        "Rejestr adresów Łotwy - dane przestrzenne (jednostki administracyjne, adresy, "
         "ulice)",
     ),
     "lv_address_register_notes": Text(
@@ -551,7 +556,8 @@ MESSAGES = {
     ),
     "sk_inspire_au_name": Text(
         "INSPIRE AU - administrative units (state, regions, districts, municipalities)",
-        "INSPIRE AU - jednostki administracyjne (państwo, kraje, okresy, gminy)",
+        "INSPIRE AU - jednostki administracyjne Słowacji (państwo, kraje, powiaty, "
+        "gminy)",
     ),
     "sk_inspire_au_notes": Text(
         "national GeoPackage file (approx. 48 MB, EPSG:4258): the state is the unit of "
@@ -653,16 +659,17 @@ MESSAGES = {
         "wybór wymaga układu poziomego kanału",
     ),
     "sheet_asc_grid_name": Text(
-        "{product_name} {shown} (ASC grid)",
-        "{product_name} {shown} (siatka ASC)",
+        "{product_name} {metres:g} m (ASC grid)",
+        "{product_name} {metres:comma(g)} m (siatka ASC)",
     ),
     "zabaged_name": Text(
         "ZABAGED - Zakladni baze geografickych dat CR (land cover and water)",
-        "ZABAGED - Zakladni baze geografickych dat CR (pokrycie terenu i wody)",
+        "ZABAGED - podstawowa baza danych geograficznych Czech (pokrycie terenu i "
+        "wody)",
     ),
     "ztm_name": Text(
         "ZTM - basic topographic maps of Czechia (zakladni topograficke mapy)",
-        "ZTM - zakladni topograficke mapy Czech",
+        "ZTM - podstawowe mapy topograficzne Czech",
     ),
     "rcn_scope_county": Text("a county", "powiatu"),
     "rcn_scope_voivodeship": Text("a voivodeship", "województwa"),
@@ -673,11 +680,11 @@ MESSAGES = {
     "cz_control_name": Text(
         "Bodove pole - geodetic control networks of Czechia (horizontal, vertical, "
         "gravity, CZEPOS)",
-        "Bodove pole - osnowy geodezyjne Czech (polohove, vyskove, tihove, CZEPOS)",
+        "Osnowy geodezyjne Czech (pozioma, wysokościowa, grawimetryczna, CZEPOS)",
     ),
     "cz_qgzu2013_name": Text(
         "Kvazigeoid QGZU-2013 (TXT grids, Bpv)",
-        "Kvazigeoid QGZU-2013 (siatki TXT, Bpv)",
+        "Model quasi-geoidy Czech QGZU-2013 (siatki TXT, Bpv)",
     ),
     # ``sources.sidecar``.
     "sidecar_write_failed": Text(
