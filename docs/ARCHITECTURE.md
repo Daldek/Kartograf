@@ -2467,6 +2467,9 @@ newest first, a family type outside the pattern = `logger.warning`, no
 types = `DownloadError`) and ONE `GetFeature` with all types
 (`TYPENAMES`), `SRSNAME` and `BBOX` in URN `EPSG::2180` with axes (N,E),
 a 20 m square in the middle of the sheet (`sheet_query_bbox`), `COUNT=1000`.
+A check of many sheets (`inspect_sheets`, `check_year_range`) asks once per 10 km cell, with
+the envelope of the squares of its sheets, and each sheet reads its own square from the answer
+(`asked_together`, [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).
 The server ignores `FILTER`, so every filter is client-side;
 further pages only through the `next` attribute (from the same service).
 A multi-type response that has `next` (does not fit on a page) is
@@ -3185,7 +3188,8 @@ parent_request, cache, on_notice, on_download)` -> `CzOrtoResult(files,
 stale, notices)`; `check_cz_orto_sheet` gives four plan items of the track
 `cz_orto` (unit = sheet code). The release comes from the ORTOFOTO ATOM feed
 (engine `atom_files`, section 4.10): one `resolve_atom_file` per sheet
-(result and failure remembered for the four files), label `<year>_<updated>`
+(result and failure remembered for the four files; a check of an area,
+`check_cz_orto_sheets`, confirms the service feed once for all its sheets), label `<year>_<updated>`
 (e.g. `2024_2025-02-06`), signal `metadata`: by default the local files are used
 without asking the feed (`unverified="unchecked"`, erratum 3 of [ADR-036](DECISIONS.md#adr-036-versioned-store); `--check`
 compares them with the release: a newer vintage = `newer`), `--upgrade` asks and

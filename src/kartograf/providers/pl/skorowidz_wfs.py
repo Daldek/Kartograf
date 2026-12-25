@@ -32,14 +32,21 @@ writes the answer of its area; the sheet records of a sheet that area holds
 LAZ tiles of the same area (``cached_answer_by_type``) are read from it, so a
 plan made right after the report asks the index nothing
 (``MetadataCache.refresh_ttl_seconds``).
+
+A caller about to resolve many sheets asks for them together
+(``WfsSkorowidzLayersMixin.asked_together``, ADR-056 erratum 1): the first sheet that
+needs the index gets the answer for every such sheet of its ``CELL_M`` cell, the rest
+of the cell is read from it.
 """
 
 import functools
 import logging
+import math
 import re
 import threading
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
@@ -84,6 +91,10 @@ PAGE_SIZE = 1000
 INCOMPLETE = message("providers.incomplete_result")
 # Half side (m) of the query square around a sheet centre (sheet lookup).
 QUERY_HALF_M = 10.0
+# Sheets asked together are grouped by the cell of this side (m) their centre lies in:
+# 25 sheets 1:10000 and 224 features in an answer of 0.7 s, 100 sheets and 846 features
+# in 2 s for a cell of 20 km (live 2026-12-25), so an answer stays below ``PAGE_SIZE``.
+CELL_M = 10_000.0
 # A sheet frame overlaps an area only when it still does after its edges are
 # moved inwards by this many metres: neighbouring frames share edges up to the
 # 1 cm rounding of GUGiK coordinates (a 5 km x 1 cm sliver is 50 m2).
@@ -695,6 +706,102 @@ def _contains(outer: BBox, inner: BBox) -> bool:
     )
 
 
+class _Together:
+    """The answers of the index for the sheets of one ``asked_together`` block.
+
+    A cell of ``CELL_M`` is asked once per service, with the envelope of the squares
+    its sheets would be asked with one by one, so its answer holds every feature of
+    theirs. A cell that cannot be asked (``DownloadError``) leaves its sheets to their
+    own queries, with their retries and their errors.
+    """
+
+    def __init__(self, sheets: Sequence[str]) -> None:
+        self.sheets = frozenset(SheetParser(sheet).sheet for sheet in sheets)
+        self._cells: dict[tuple[int, int], list[BBox]] = {}
+        for sheet in self.sheets:
+            square = sheet_query_bbox(SheetParser(sheet))
+            self._cells.setdefault(self._cell(square), []).append(square)
+        self._lock = threading.Lock()
+        self._asked: dict[tuple[str, tuple[str, ...], tuple[int, int]], _Answer] = {}
+
+    @staticmethod
+    def _cell(square: BBox) -> tuple[int, int]:
+        return math.floor(square.min_x / CELL_M), math.floor(square.min_y / CELL_M)
+
+    def records(
+        self, index: WfsIndex, sheet: str, types: Sequence[str]
+    ) -> list[SkorowidzRecord] | None:
+        """Return what a query around the centre of ``sheet`` gives.
+
+        ``None``: the sheet is asked on its own (alone in its cell, not of the block,
+        or its cell could not be asked).
+        """
+        if sheet not in self.sheets:
+            return None
+        square = sheet_query_bbox(SheetParser(sheet))
+        cell = self._cell(square)
+        squares = self._cells[cell]
+        if len(squares) == 1:
+            return None
+        with self._lock:
+            answer = self._asked.setdefault(
+                (index.endpoint, tuple(types), cell), _Answer()
+            )
+        with answer.lock:
+            if not answer.asked:
+                envelope = BBox(
+                    min(s.min_x for s in squares),
+                    min(s.min_y for s in squares),
+                    max(s.max_x for s in squares),
+                    max(s.max_y for s in squares),
+                    "EPSG:2180",
+                )
+                answer.frames = self._frames(index, envelope, types)
+                answer.asked = True
+        if answer.frames is None:
+            return None
+        area = rectangle(square.min_x, square.min_y, square.max_x, square.max_y)
+        return [
+            record
+            for (min_x, min_y, max_x, max_y), frame, record in answer.frames
+            if min_x <= square.max_x
+            and max_x >= square.min_x
+            and min_y <= square.max_y
+            and max_y >= square.min_y
+            and clip_convex(area, frame)
+        ]
+
+    @staticmethod
+    def _frames(
+        index: WfsIndex, envelope: BBox, types: Sequence[str]
+    ) -> "list[_Framed] | None":
+        framed: list[_Framed] = []
+        try:
+            for feature in index.features(envelope, types):
+                record = parse_index_feature(feature)
+                if record is not None:
+                    frame = feature_footprint(feature) or sheet_frame_2180(record.sheet)
+                    xs, ys = [x for x, _ in frame], [y for _, y in frame]
+                    framed.append(((min(xs), min(ys), max(xs), max(ys)), frame, record))
+        except DownloadError as e:
+            logger.info("Sheets are asked one by one: %s", reason(e))
+            return None
+        return framed
+
+
+_Framed = tuple[tuple[float, float, float, float], Polygon, SkorowidzRecord]
+"""A record with its frame and the envelope of the frame."""
+
+
+class _Answer:
+    """The records of a cell, asked under ``lock`` by the first sheet to need them."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.asked = False
+        self.frames: list[_Framed] | None = None
+
+
 class WfsSkorowidzLayersMixin(SkorowidzLayersMixin):
     """Sheet records of NMT/NMPT from the WFS index of the provider's variant.
 
@@ -716,6 +823,43 @@ class WfsSkorowidzLayersMixin(SkorowidzLayersMixin):
         self._wfs: dict[str, WfsIndex] = {}
         # Cached answers read by this provider: key -> sheet -> its features.
         self._answers: dict[str, dict[str, list[ET.Element]]] = {}
+        self._together: _Together | None = None
+
+    @contextmanager
+    def asked_together(self, sheets: Sequence[str]) -> Iterator[None]:
+        """Ask the index once for the sheets of a cell (``_Together``) in the block.
+
+        Lazily: a sheet read from the cache asks nothing. A block within another one
+        that has its sheets shares the answers of that one.
+        """
+        outer = self._together
+        if outer is None or not outer.sheets.issuperset(sheets):
+            self._together = _Together(sheets)
+        try:
+            yield
+        finally:
+            self._together = outer
+
+    def _records_at(
+        self,
+        endpoint: str,
+        parser: SheetParser,
+        types: Sequence[str],
+        *,
+        retries: int | None = None,
+        timeout: float | None = None,
+    ) -> list[SkorowidzRecord]:
+        """Return the records of ``types`` around the centre of a sheet."""
+        if self._together is not None:
+            found = self._together.records(
+                self._wfs_index(endpoint, retries=1, timeout=timeout),
+                parser.sheet,
+                types,
+            )
+            if found is not None:
+                return found
+        index = self._wfs_index(endpoint, retries=retries, timeout=timeout)
+        return index_records(index, sheet_query_bbox(parser), types)
 
     def _wfs_index(
         self,
@@ -839,9 +983,8 @@ class WfsSkorowidzLayersMixin(SkorowidzLayersMixin):
 
         A failed query is a ``DownloadError`` naming the sheet (transport class kept).
         """
-        index = self._wfs_index(endpoint, timeout=timeout)
         try:
-            return index_records(index, sheet_query_bbox(parser), layer.split(","))
+            return self._records_at(endpoint, parser, layer.split(","), timeout=timeout)
         except DownloadError as e:
             raise DownloadError(
                 message("providers.sheet_error", sheet=parser.sheet, error=reason(e)),
