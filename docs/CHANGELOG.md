@@ -154,6 +154,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A hint about sheets without data that holds for several of them is one line with their number
   (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
   lines. `DownloadResult.no_coverage_hints` keeps all.
+- Two downloads that repair the same damaged file at one moment (two processes on one store, with `--upgrade` or `--force`)
+  no longer stop each other: one of them could end with "failed to save the version". The file is now replaced in one step.
 
 ## [0.15.2] - 2026-12-25
 
