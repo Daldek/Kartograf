@@ -1,4 +1,8 @@
-"""A stored file of another size than its sidecar says is not reported as good."""
+"""A damaged stored file is not reported as good.
+
+Every read compares its size with the sidecar's; its bytes are compared only when the
+same file has just been fetched again.
+"""
 
 import json
 from pathlib import Path
@@ -42,6 +46,12 @@ def _versions(root):
 
 def _cut(data):
     data.write_bytes(data.read_bytes()[:-1])
+
+
+def _spoil(data):
+    """Change one byte: the size stays."""
+    body = data.read_bytes()
+    data.write_bytes(bytes([body[0] ^ 1]) + body[1:])
 
 
 def _link(root):
@@ -132,7 +142,7 @@ def test_a_file_with_an_http_signal_is_repaired_the_same_way(tmp_path, update):
     assert run(slot, src).status == "local"
 
 
-def _commit(root, body, day, *, fails=False):
+def _commit(root, body, day, *, fails=False, source="downloaded"):
     staged = new_incoming_dir(root) / "a.gpkg"
     staged.write_bytes(body)
 
@@ -149,8 +159,43 @@ def _commit(root, body, day, *, fails=False):
             json.dump(meta, file)
 
     digest = read_content(staged, ext="gpkg", coverage=False)
-    ref = VersionRef(day, "downloaded")
+    ref = VersionRef(day, source)
     return commit_version(staged, root, "a.gpkg", ref, digest, write)
+
+
+def test_force_replaces_a_file_damaged_without_a_change_of_size(store, capsys):
+    newest = _versions(store)[-1]
+    good = newest.read_bytes()
+    _spoil(newest)
+
+    code, _ = _download(store, "--force")
+
+    (file,) = json.loads(capsys.readouterr().out)["result"]["files"]
+    assert (code, file["status"]) == (0, "new")
+    assert newest.read_bytes() == good and _link(store).samefile(newest)
+
+
+def test_a_spoiled_file_is_no_source_of_a_version_of_another_day(tmp_path):
+    """The bytes come from the staged file, not by a hardlink to the spoiled one."""
+    _spoil(_commit(tmp_path, b"whole", "2026-12-01").path)
+
+    again = _commit(tmp_path, b"whole", "2026-12-02")
+
+    assert again.status == "new" and again.path.read_bytes() == b"whole"
+    assert _commit(tmp_path, b"whole", "2026-12-03").status == "unchanged"
+
+
+def test_a_sound_older_copy_repairs_a_spoiled_newer_one(tmp_path):
+    _commit(tmp_path, b"whole", "2026-12-01", source="campaign")
+    newer = _commit(tmp_path, b"whole", "2026-12-02", source="campaign").path
+    newer.unlink()  # a hardlink of the older one
+    newer.write_bytes(b"whole")
+    _spoil(newer)
+
+    again = _commit(tmp_path, b"whole", "2026-12-02", source="campaign")
+
+    assert again.path == newer and newer.read_bytes() == b"whole"
+    assert read_version(newer.parent, newer.name) is not None
 
 
 def test_an_older_copy_of_the_bytes_does_not_stand_for_a_damaged_newer_version(

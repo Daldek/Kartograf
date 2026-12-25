@@ -3098,6 +3098,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
+| `some_nodata` | warning | a SoilGrids raster with some zeros (not `cfvo`): 0 is the value of areas without data, not a measurement; their number is `extra.zero_pixels` of the sidecar (section 7) | `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
 | `download_size`, `whole_country_size` | warning | unit file over 100 MiB or a country file: size before transfer (CAMELS-PL: the size of its two files, the bytes to transfer and the size of the ZIP); a `sea` tile over 100 MiB and every coastline member (its size, the bytes to transfer and the size of the release's ZIP) | collections, `landcover --whole-country`, true orthophoto and oblique orthophoto sheets, `sea download` |
@@ -3794,7 +3795,8 @@ proxy).
   a clay/sand/silt triple of zeros as no data (`Brak danych` in `--summary`);
   in your own analyses treat 0 g/kg in a masked area as a missing
   value. A raster of only zeros (sea, water, built-up area) gives `Warning:`
-  `all_nodata` and `extra.all_nodata` in the sidecar (except `cfvo`, where 0 can be
+  `all_nodata` and `extra.all_nodata` in the sidecar, a raster with some zeros `Warning:`
+  `some_nodata` and their number in `extra.zero_pixels` (except `cfvo`, where 0 can be
   a value); HSG without any class gets the same warning.
 - The orthophoto WCS is slow (measurement 2026-10-15: approx. 1 min per chunk
   of 200 x 200 m; an area of 1 x 1 km = 25 chunks regardless of the pixel),

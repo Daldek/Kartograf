@@ -109,7 +109,8 @@ HSG_DESCRIPTIONS = {
 # without one, is computed again (ADR-069). 1: every release up to 0.14.1, which
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
 # texture table (loam, silt loam and silt are C); 4: the area of a geometry file is
-# shifted between datums also where PROJ would skip the shift (S-JTSK outside Czechia).
+# shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
+# operation everywhere.
 HSG_COMPUTATION_VERSION = 4
 
 # Cells ``hsg_statistics`` reads at a time.

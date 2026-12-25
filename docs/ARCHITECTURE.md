@@ -257,7 +257,9 @@ Notes that are easy to overlook:
   they use the write rules of `download` (`links.linked_version`, the constants
   `versions`) and the `sources` registry, without `DownloadManager`; no download
   module imports `store`.
-- `core` imports nothing outside `core`, `exceptions`, `messages` and `serialization` — also lazily.
+- `core` imports nothing outside `core`, `exceptions`, `messages` and `serialization` — also lazily —
+  but `transform.crs`, which `core.bbox` asks lazily for the pinned operation of S-JTSK (a geometry file);
+  `transform.crs` imports only `exceptions` and `messages`.
   The direction is the opposite: `providers.cuzk.sheets`
   and `core.parser_tm33` import the CZ sheet system patterns from `core.parser_registry`.
   The pinned operation ([ADR-024](DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native)) enters `core.bbox.transform_bbox`
@@ -3598,7 +3600,7 @@ true orthophoto). The SoilGrids sidecar has `extra.units` = `{mapped, convention
 divisor}` (ISRIC units: value in the file / `divisor` = conventional unit;
 `uncertainty` is the quotient `10 x (Q0.95 - Q0.05) / Q0.5`),
 and a raster of only zeros (apart from `cfvo`) `extra.all_nodata` and a `Warning`
-`all_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
+`all_nodata`, one with some zeros `extra.zero_pixels` (their number) and a `Warning` `some_nodata`; `ocs` exists only for `0-30cm` (`SoilGridsProvider.check_layer`),
 a window smaller than a pixel is extended to one pixel (`PIXEL_DEGREES`; the WCS answers in
 EPSG:4326 cells of about 155 x 266 m at 52° N, nearest neighbour from ISRIC's 250 m grid).
 
