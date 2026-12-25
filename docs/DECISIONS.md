@@ -95,6 +95,7 @@ each relation is recorded on both sides.
 | [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md) | Old names of commands and options live for one minor release: one table, the notice `deprecated`, the new names everywhere else | 2026-12-24 | Accepted; amends [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (`--version`) and [ADR-032](#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (the year bounds) |
 | [ADR-073](decisions/0073-the-command-line-behaves-as-in-every-tool.md) | The command line behaves as in every tool of the ecosystem: general flags in both places, one value once, a reason for each mistake, progress on stderr, a check that writes nothing, Polish with its letters | 2026-12-24 | Accepted; amends [ADR-052](decisions/0052-command-catalog-for-machines-and-tool-families.md), [ADR-053](decisions/0053-message-catalog-and-english-machine-output.md), [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md) |
 | [ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md) | New sidecars have the names of the data model: ids of providers, `release` and `crs`, keys of heights, lines as arrays; compound CRS; published schemas | 2026-12-25 | Accepted |
+| [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) | A broken current version is an error, a copy of a store is not written, and every request names Kartograf | 2026-12-25 | Accepted |
 
 ---
 

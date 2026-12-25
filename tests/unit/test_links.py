@@ -193,9 +193,9 @@ def test_newer_version_moves_link_older_never(tmp_path):
     assert _hardlinked(link, b)
 
 
-def test_equal_key_moves_only_on_refresh(tmp_path):
-    """New content of the same campaign (same key, other version directory):
-    the link moves only when that version was committed in this call."""
+def test_equal_key_moves_to_a_later_download_or_on_refresh(tmp_path):
+    """New content of the same campaign (same key, other version directory): the link
+    moves when that version was committed in this call, or is known to be later."""
     a, k_a = _a(tmp_path)
     a2, k_a2 = _a(tmp_path, body="A2")
     assert k_a == k_a2 and a != a2
@@ -204,6 +204,12 @@ def test_equal_key_moves_only_on_refresh(tmp_path):
     assert ensure_link(link, a2, k_a2).changed is False
     assert ensure_link(link, a2, k_a2, refresh=True).changed is True
     assert _hardlinked(link, a2)
+
+    later = json.loads(_sidecar(a).read_text())
+    later["downloaded_at"] = "2026-12-01T10:00:00Z"
+    _sidecar(a).write_text(json.dumps(later))
+    assert ensure_link(link, a, k_a).changed is True
+    assert ensure_link(link, a2, k_a2).changed is False
 
 
 def test_same_version_is_noop_missing_sidecar_relinks(tmp_path):

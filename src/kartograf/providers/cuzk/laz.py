@@ -31,7 +31,7 @@ from kartograf.sources.variants import (
     cz_sheet_system,
     find_cz_laz_variant,
 )
-from kartograf.transport.http import SessionPerThread, head_signal
+from kartograf.transport.http import SessionPerThread, head_signal, make_session
 
 
 class CuzkLazProvider(BaseProvider):
@@ -88,7 +88,7 @@ class CuzkLazProvider(BaseProvider):
             )
         self._endpoint: str = self._channel.endpoint
         self._cache = cache
-        self._sessions = SessionPerThread(session, factory=requests.Session)
+        self._sessions = SessionPerThread(session, factory=make_session)
 
     @property
     def name(self) -> str:

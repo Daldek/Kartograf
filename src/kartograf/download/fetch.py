@@ -31,13 +31,14 @@ from kartograf.download.versions import (
     VersionCommit,
     VersionRef,
     commit_version,
+    current_version,
     http_signal_of,
-    list_versions,
     new_incoming_dir,
-    newest_version,
+    newest_or_broken,
     read_content,
     read_version,
     same_http_signal,
+    scan_versions,
     version_key,
 )
 from kartograf.exceptions import DownloadError, ValidationError
@@ -280,8 +281,19 @@ def link_version(std: Path, version: LocalVersion, *, refresh: bool) -> None:
 
 
 def local_version(slot: FileSlot) -> LocalVersion | None:
-    """Return the newest valid local version of the slot (``None``: none)."""
-    return newest_version(list_versions(slot.versions_root, slot.name))
+    """Return the current local version of the slot (``None``: none).
+
+    Raises
+    ------
+    BrokenVersionError
+        The current version is broken.
+    """
+    return current_version(slot.versions_root, slot.name)
+
+
+def has_local(slot: FileSlot) -> bool:
+    """Say whether the slot has a version, a broken one too: nothing is fetched then."""
+    return newest_or_broken(*scan_versions(slot.versions_root, slot.name)) is not None
 
 
 def local_only(
@@ -716,7 +728,8 @@ def inspect_version(
     ``index`` + ``edition`` (the label of the unit's index record,
     ADR-043) -> the same comparison, ``index`` without an edition ->
     ``current`` (the caller selected the file by its record), ``none`` ->
-    ``unverifiable``. A failed probe or edition = ``check_failed``.
+    ``unverifiable``. A failed probe or edition, or a broken current version =
+    ``check_failed``.
     ``available`` = ``(label, signal)`` of the source known to the caller
     (e.g. the LAZ tile record, the fields of an index record); with ``http``
     the signal is the probe's, with ``metadata`` ``(edition id, {"edition":
@@ -756,11 +769,12 @@ def inspect_version(
             fetch_reason=why,
         )
     lenient_store(slot.root)
-    local = local_version(slot)
     label, remote = available
     status: ItemStatus
     error: str | None = None
+    local: LocalVersion | None = None
     try:
+        local = local_version(slot)
         if signal == "http" and probe is not None:
             remote = probe()
             fetch = _sized(fetch, remote)
@@ -770,7 +784,7 @@ def inspect_version(
         elif signal == "index" and edition is not None:
             label = edition().id
             remote = remote if remote is not None else {"edition": label}
-    except DownloadError as e:
+    except DownloadError as e:  # a broken version too
         status, error = "check_failed", str(e)
     else:
         if local is None:

@@ -31,7 +31,7 @@ from typing import Any, Literal
 
 from kartograf import _clock
 from kartograf.download.campaigns import AscCoverage, measure_coverage
-from kartograf.exceptions import DownloadError
+from kartograf.exceptions import BrokenVersionError, DownloadError
 from kartograf.interrupt import check_stop
 from kartograf.messages import message, reason
 from kartograf.sources.sidecar import file_digest
@@ -45,8 +45,12 @@ STALE_AFTER_S = 24 * 3600
 
 LabelSource = Literal["campaign", "edition", "downloaded"]
 CommitStatus = Literal["new", "unchanged", "relabeled"]
+VersionProblem = Literal[
+    "no_data", "no_sidecar", "invalid_sidecar", "sha256_mismatch", "size_mismatch"
+]
 
 _READ_CHUNK = 1_048_576
+_WRITING_S = 60  # how long the data file of a new version may wait for its sidecar
 _MKDIR_ATTEMPTS = 5
 _MKDIR_PAUSE_S = 0.005  # before the second attempt of ensure_dir, then doubled
 _VERSION_DIR = re.compile(r".+_([0-9a-f]{8})")
@@ -111,6 +115,20 @@ class LocalVersion:
         if isinstance(size, int) and not isinstance(size, bool) and size >= 0:
             return size
         return self.path.stat().st_size
+
+
+@dataclass(frozen=True)
+class BrokenVersion:
+    """A version directory whose data file or sidecar is missing or damaged."""
+
+    directory: Path
+    problem: VersionProblem
+
+    @property
+    def date(self) -> str:
+        """The date its label begins with; ``""`` without one."""
+        date = _LABEL_DATE.match(self.directory.name)
+        return date.group(0) if date else ""
 
 
 @dataclass(frozen=True)
@@ -220,52 +238,136 @@ def _warn_once(directory: Path, message: str) -> None:
     logger.warning(message)
 
 
-def read_version(directory: Path, name: str) -> LocalVersion | None:
-    """Return the version ``directory/name`` when valid (see ``list_versions``)."""
+def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None":
+    """Return what ``directory`` holds of ``name``: a version, a broken one, or none."""
     match = _VERSION_DIR.fullmatch(directory.name)
-    data = directory / name
-    if match is None or not data.is_file():
+    if match is None:
         return None
+    data, sidecar = directory / name, _sidecar(directory / name)
+    there = data.is_file()
+    if not sidecar.is_file():
+        # The data of a version come first: without a sidecar it is being written now.
+        writing = there and time.time() - directory.stat().st_mtime < _WRITING_S
+        return BrokenVersion(directory, "no_sidecar") if there and not writing else None
     try:
-        meta = json.loads(_sidecar(data).read_text(encoding="utf-8"))
+        meta = json.loads(sidecar.read_text(encoding="utf-8"))
         sha256 = meta["sha256"]
         version = meta["extra"]["version"]
         label, label_source = version["label"], version["label_source"]
     except (OSError, ValueError, KeyError, TypeError):
-        _warn_once(
-            directory,
-            message("download.skipped_version_no_sidecar", directory=directory),
-        )
-        return None
+        return BrokenVersion(directory, "invalid_sidecar")
     if not isinstance(sha256, str) or not sha256.startswith(match.group(1)):
-        _warn_once(
-            directory,
-            message("download.skipped_version_sha256_mismatch", directory=directory),
-        )
-        return None
+        return BrokenVersion(directory, "sha256_mismatch")
+    if not there:
+        return BrokenVersion(directory, "no_data")
     return LocalVersion(data, str(label), str(label_source), sha256, meta)
 
 
-def list_versions(versions_root: Path, name: str) -> list[LocalVersion]:
-    """List valid versions of ``name`` in one hierarchy directory, by directory name.
+def read_version(directory: Path, name: str) -> LocalVersion | None:
+    """Return the version ``directory/name`` when valid (see ``scan_versions``)."""
+    found = _examine(directory, name)
+    return found if isinstance(found, LocalVersion) else None
 
-    A directory is a version only with both the data file and a readable
-    version sidecar whose sha256 matches the ``_<sha8>`` suffix; otherwise
-    it is skipped (with one warning when it holds the data file).
+
+def scan_versions(
+    versions_root: Path, name: str
+) -> tuple[list[LocalVersion], list[BrokenVersion]]:
+    """List the versions of ``name`` in one hierarchy directory, and the broken ones.
+
+    A directory is a version only with both the data file and a readable version
+    sidecar whose sha256 matches the ``_<sha8>`` suffix; one with either of them alone,
+    or with a sidecar that does not fit, is broken. Both by directory name.
     """
     root = Path(versions_root)
     try:
         entries = sorted(p for p in root.iterdir() if p.is_dir())
     except FileNotFoundError:
-        return []
-    found = []
+        return [], []
+    valid: list[LocalVersion] = []
+    broken: list[BrokenVersion] = []
     for directory in entries:
-        if directory.name.startswith("."):
-            continue
-        version = read_version(directory, name)
-        if version is not None:
-            found.append(version)
-    return found
+        found = _examine(directory, name)
+        if isinstance(found, LocalVersion):
+            valid.append(found)
+        elif found is not None:
+            broken.append(found)
+    return valid, broken
+
+
+def list_versions(versions_root: Path, name: str) -> list[LocalVersion]:
+    """List valid versions of ``name`` in one hierarchy directory, by directory name.
+
+    A broken one is skipped (with one warning, `scan_versions`): which version is the
+    current one says `current_version`.
+    """
+    valid, broken = scan_versions(versions_root, name)
+    for version in broken:
+        _warn_once(
+            version.directory,
+            message(
+                "download.skipped_version",
+                directory=version.directory,
+                problem=version.problem,
+            ),
+        )
+    return valid
+
+
+def newest_or_broken(
+    valid: Iterable[LocalVersion], broken: Iterable[BrokenVersion]
+) -> LocalVersion | BrokenVersion | None:
+    """Return the current one of the versions of a file, which may be a broken one.
+
+    The newest valid version, unless a broken one may be newer: nobody can read when it
+    was downloaded, so the date of its label decides, and one of the same day counts.
+    The size of the newest file is compared with its sidecar; its bytes are not read.
+    """
+    newest = newest_version(valid)
+    suspects = sorted(broken, key=lambda version: version.date)
+    if suspects and (newest is None or suspects[-1].date >= version_key(newest)[0]):
+        return suspects[-1]
+    if newest is None:
+        return None
+    size = newest.meta.get("size_bytes")
+    if isinstance(size, int) and newest.path.stat().st_size != size:
+        return BrokenVersion(newest.path.parent, "size_mismatch")
+    return newest
+
+
+def pick_current(
+    valid: Iterable[LocalVersion], broken: Iterable[BrokenVersion]
+) -> LocalVersion | None:
+    """Return the current version of a file (Nogat DAT-8.2); ``None`` without one.
+
+    Raises
+    ------
+    BrokenVersionError
+        The current version is broken: never an older one in its place.
+    """
+    current = newest_or_broken(valid, broken)
+    if isinstance(current, BrokenVersion):
+        raise BrokenVersionError(
+            message(
+                "download.broken_version",
+                directory=current.directory,
+                problem=current.problem,
+            ),
+            path=current.directory,
+            problem=current.problem,
+            hint=message("download.broken_version_hint", directory=current.directory),
+        )
+    return current
+
+
+def current_version(versions_root: Path, name: str) -> LocalVersion | None:
+    """Return the current version of ``name`` in one hierarchy directory.
+
+    Raises
+    ------
+    BrokenVersionError
+        As ``pick_current``.
+    """
+    return pick_current(*scan_versions(versions_root, name))
 
 
 def version_key(v: LocalVersion) -> tuple[str, str, str]:

@@ -195,6 +195,15 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "new layout reads it",
     ),
     ErrorCodeSpec(
+        "BrokenVersionError",
+        "data_error",
+        "broken_version",
+        7,
+        "the current version of a file of the store is broken (details.path, "
+        "details.problem): an older one is never used in its place; delete the "
+        "directory it names and run the command again",
+    ),
+    ErrorCodeSpec(
         "NoTrueAreaError",
         "data_error",
         "no_true_area",
@@ -208,7 +217,7 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         4,
         "the target forbids the write (reasons: output_exists, "
-        "duplicate_output_name, output_in_store, nested_store, not_empty): an "
+        "duplicate_output_name, output_in_store, nested_store, not_empty, replica): an "
         "output file that exists, two targets of one name, a plain directory in a "
         "store, a store in another store or a store root that is not empty",
     ),

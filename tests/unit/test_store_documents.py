@@ -44,7 +44,7 @@ def test_describe_store_lists_segments_with_info(tmp_path):
         ("own/dir", False),
     ]
     body = overview.to_dict()
-    assert list(body) == ["schema", "root", "segments"]
+    assert list(body) == ["schema", "root", "segments", "replica"]
     assert body["schema"] == "kartograf-store-overview/1"
     nmt = body["segments"][0]
     assert list(nmt) == [

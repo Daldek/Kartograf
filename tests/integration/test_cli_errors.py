@@ -448,13 +448,14 @@ def test_http_retry_lines_stay_on_stderr(capsys):
 
 
 def _skipped_version_listing(tmp_path):
-    """A ``parse`` handler listing a version directory with no readable sidecar:
-    the library logs "Pominieto wersje bez czytelnego sidecara" for it."""
+    """A ``parse`` handler listing a version directory whose sidecar cannot be read:
+    the library logs that it skips the version."""
     from kartograf.download.versions import list_versions
 
     directory = tmp_path / "versions" / "bbox" / "2026-10-19_0123abcd"
     directory.mkdir(parents=True)
     (directory / "plik.tif").write_bytes(b"x")
+    (directory / "plik.tif.meta.json").write_text("{")
 
     def handler(args):
         assert list_versions(directory.parent, "plik.tif") == []
@@ -486,7 +487,7 @@ def test_library_warnings_are_prefixed_in_text_mode(capsys, tmp_path, monkeypatc
 
     assert code == 2
     lines = without_error_document(err).splitlines()
-    assert lines[0].startswith("Warning: Pominięto wersję bez czytelnego sidecara")
+    assert lines[0].startswith("Warning: Pominięto uszkodzoną wersję")
     assert lines[1:] == ["Error: zle"]
     assert error_document(err)["message"] == "zle"
 
@@ -500,9 +501,7 @@ def test_library_warnings_pass_with_debug_in_json_mode(capsys, tmp_path, monkeyp
     ):
         main(["sheet", "parse", "--sheet", "N-34", "--json"])
 
-    assert capsys.readouterr().err.startswith(
-        "Warning: Skipped version without a readable sidecar"
-    )
+    assert capsys.readouterr().err.startswith("Warning: Skipped a broken version")
 
 
 # -- the handlers raise their input errors (no own "Error:" line) -------------

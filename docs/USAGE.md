@@ -633,7 +633,8 @@ kartograf sheet find --geometry zlewnia.gpkg --scale 1:2000 --sheet-system 2000 
 
 `kartograf store overview --root ./data` lists the segments of a store (product, country, dataset key),
 `kartograf store list --root ./data --segment nmt/pl_1992_1m_evrf2007 --limit 20 [--units N-34-130-D-d-2-4]`
-— the first entries of a segment (version files with their sidecars; `truncated` in `--json` says whether there were more),
+— the first entries of a segment (version files with their sidecars; `truncated` in `--json` says whether there were more, and
+`current` which version of a file is the current one and whether the link holds it),
 and `kartograf store sidecar --data-file ./data/nmt/.../file.asc` — the sidecar of one file with the `raw` field.
 These three reads leave the data alone (nothing is written or downloaded); in the library they are
 `describe_store`, `list_store_entries` and `read_store_sidecar`.
@@ -2023,13 +2024,18 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
 every data command, and not a failed unit of each sheet or file: a
 root that has the layout of a store and no `kartograf-store.json` is `store_unavailable`
 (`no_marker`, exit 8, the hint is `kartograf store init --root DIR`), a root that holds other
-files is `conflict` (`not_empty`, exit 4), and a root that lies in, holds or has below it a
+files is `conflict` (`not_empty`, exit 4), a read-only copy of a store is `conflict` (`replica`, below), and a root that lies in, holds or has below it a
 store of Kartograf or Obserwator (its raw root or its data root) is `conflict` (`nested_store`,
 exit 4, the hint names the store to keep out of or to move). `--check` lists a root that is a
 `conflict` as the one position of the track `store` (`action` `conflict`, `reason`, the root as
 `path`): the plan is `ok`, exits 0 and asks nothing; the plan of a root without its marker fails
 as the run does (exit 8). An `output_dir` that is, or lies in, a store is refused the same way
 (`output_in_store`).
+
+**A read-only copy.** The file `kartograf-replica.json` in a root, whatever it holds, makes it a copy of a store that lives
+elsewhere ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)). Every command that writes refuses it before any request (`conflict`, `replica`),
+`--check` lists the conflict, and the reads work; `store overview` says that it is a copy. Put the file there before the first
+copying, and leave it out of a push that deletes what the source does not have. Kartograf never writes it.
 
 **What a root is, without writing.** `kartograf.store_state(root)` answers with the
 judgement above and writes nothing: `marked` (a store with its marker), `layout` (the layout
@@ -3002,7 +3008,9 @@ only sidecars (one read per file), does not open data files and does not
 known version directories can be skipped (`skip_versions`: their files come
 back with `skipped=True` and `sidecar=None`; a set of directories — from the
 version directory listing, a mapping directory → file names — even without
-a listing, in which case the caller vouches for the directory contents):
+a listing, in which case the caller vouches for the directory contents).
+`current_version(root, segment=, hierarchy=, name=)` gives the current version of one file, and
+`BrokenVersionError` when it is broken; a link is a cache of that answer:
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -3241,9 +3249,12 @@ The actual NMT/NMPT/orthophoto files lie as **versions** in
 (`<date>` = acquisition date, `<id>` = campaign number from the GUGiK file name,
 `<sha8>` = the beginning of the SHA-256 sum of the content), and the standard path
 `data/<produkt>/<segment>/<sheet code hierarchy>/<sheet_code>.<ext>` is a
-hard link to the newest local version
+hard link to the current local version, the newest one
 ([ADR-036](DECISIONS.md)). Nothing overwrites a version: downloading the same
 content again is "unchanged", different content is a new version next to the old one.
+When the current version is broken (its data file or its sidecar is missing or damaged), the file fails with
+`data_error` (`broken_version`) and an older version is never used in its place: restore the directory it names, or
+delete it and run the command again ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)).
 Details of the modes: section 4.3.
 
 - **Sheet index unavailable:** when the GUGiK sheet index does not respond (network, HTTP
@@ -4151,8 +4162,9 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --years) may have the declared grid |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
+| `data_error` | `broken_version` | `BrokenVersionError` | 7 | the current version of a file of the store is broken (details.path, details.problem): an older one is never used in its place; delete the directory it names and run the command again |
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
-| `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
+| `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty, replica): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), on a public server the plan of every BDOT10k package of the country (whole_country_plan), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
 | `not_found` | - | `NotFoundError` | 3 | a file given to the call does not exist: a geometry, a plan, a file of the store (reason path_missing, details.path); of kartograf server also a route it does not have (reason unknown_route) |

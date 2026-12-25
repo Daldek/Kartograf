@@ -1032,7 +1032,7 @@ class HSGCalculator:
         input that failed leaves the HSG out (its failure in ``failed``);
         a plan without the HSG position keeps its local version.
         """
-        from kartograf.download.data import UnitFailure, UnitFile
+        from kartograf.download.data import UnitFailure, UnitFile, failure_kind
         from kartograf.download.fetch import local_only, local_version, validate_update
         from kartograf.download.plan import require_store, select_planned, store_id
         from kartograf.exceptions import DownloadError, ValidationError
@@ -1115,7 +1115,9 @@ class HSGCalculator:
                     )
                 except DownloadError as e:  # the store: a failure of the HSG
                     logger.debug("HSG %s: %s", unit, e)
-                    failed.append(UnitFailure(unit, country, reason(e), "download"))
+                    failed.append(
+                        UnitFailure(unit, country, reason(e), failure_kind(e))
+                    )
         files = (UnitFile(unit, country, hsg),) if hsg is not None else ()
         stored, plain = report_target(self._root)
         return HsgReport(
@@ -1146,6 +1148,7 @@ class HSGCalculator:
         directory, under its slot name, and its line SG reaches ``ATTRIBUTION.txt``
         there (listed after it, DEV-20.5). An input that failed leaves the HSG out.
         """
+        from kartograf.download.data import failure_kind
         from kartograf.exceptions import DownloadError
         from kartograf.sources.registry import get_source
 
@@ -1175,7 +1178,9 @@ class HSGCalculator:
                     hsg = self._compute_plain(slot, layers, files, sink)
                 except DownloadError as e:
                     logger.debug("HSG %s: %s", unit, e)
-                    failed.append(UnitFailure(unit, country, reason(e), "download"))
+                    failed.append(
+                        UnitFailure(unit, country, reason(e), failure_kind(e))
+                    )
         found = (UnitFile(unit, country, hsg),) if hsg is not None else ()
         return HsgReport(
             files=(*found, *attribution_files(self._root, found)),

@@ -531,7 +531,8 @@
             "download",
             "country",
             "skipped_incomplete",
-            "resolution_mismatch"
+            "resolution_mismatch",
+            "broken_version"
           ]
         }
       }

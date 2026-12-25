@@ -52,7 +52,7 @@
       "items": {
         "$ref": "#/$defs/StoreEntry"
       },
-      "description": "Files and problems in the order of iter_store; their sidecar has no raw in JSON (read_store_sidecar returns the whole sidecar of one file)."
+      "description": "Files and problems in the order of iter_store, each saying whether it is the current version of its file (current); their sidecar has no raw in JSON (read_store_sidecar returns the whole sidecar of one file)."
     }
   },
   "$defs": {
@@ -278,7 +278,8 @@
         "sha8",
         "sidecar",
         "problem",
-        "skipped"
+        "skipped",
+        "current"
       ],
       "properties": {
         "kind": {
@@ -358,6 +359,13 @@
         "skipped": {
           "type": "boolean",
           "description": "True for a version whose directory was listed in skip_versions: its sidecar was not read."
+        },
+        "current": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the entry is the current version of its file (current_version); of a link, whether it holds that version. A broken current version is a problem with True. None where nothing says it: an entry of iter_store (it reads one directory at a time), a link of full_sheet/, another problem."
         }
       }
     }

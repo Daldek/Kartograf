@@ -39,6 +39,7 @@ from kartograf.download.versions import ensure_dir, read_version, version_key
 from kartograf.exceptions import DownloadError
 from kartograf.messages import message, reason
 from kartograf.sources.sidecar import file_digest
+from kartograf.stored_names import moment_key
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +116,12 @@ def version_key_of(path: Path) -> tuple[str, str, str] | None:
     """
     version = read_version(path.parent, path.name)
     return version_key(version) if version is not None else None
+
+
+def _downloaded(path: Path) -> str:
+    """Return when a version was downloaded (``""``: not a valid version)."""
+    version = read_version(path.parent, path.name)
+    return moment_key(version.meta.get("downloaded_at")) if version else ""
 
 
 @dataclass(frozen=True)
@@ -294,10 +301,10 @@ def ensure_link(
     The version the path holds now (``cur``, see ``linked_version``) stays
     (``changed=False``) when it is ``target`` itself and ``refresh`` is not
     set, or when its key (``version_key_of``) is newer than ``key`` — or
-    equal without ``refresh`` (a new version under the same key, e.g. new
-    content of the same campaign, moves the link only when committed in
-    this call). Then nothing is written, except: a path that holds the
-    content of ``cur`` but is evidently an independent copy (no path
+    equal without ``refresh``, unless ``target`` was downloaded later (new
+    content of the same campaign: ``newest_version`` decides so too). Then nothing
+    is written, except: a path that holds the content of ``cur`` but is
+    evidently an independent copy (no path
     reports a second name, e.g. after ``rsync -a`` without ``-H``) is
     replaced by a hardlink of ``cur`` (``changed=True``, never of another
     version), and a link sidecar that is a symlink is rewritten as a
@@ -320,7 +327,12 @@ def ensure_link(
         keep = (
             (same and not refresh)
             or (cur_key is not None and cur_key > key)
-            or (cur_key is not None and cur_key == key and not refresh)
+            or (
+                cur_key is not None
+                and cur_key == key
+                and not refresh
+                and _downloaded(cur) >= _downloaded(target)
+            )
         )
         if keep:
             if held.lone:

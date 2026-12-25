@@ -33,6 +33,7 @@ from pathlib import Path
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
 from kartograf.exceptions import ValidationError, missing_file
+from kartograf.marker import is_replica
 from kartograf.messages import message
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
@@ -44,6 +45,7 @@ from kartograf.store import (
     list_segments,
     read_sidecar,
     sidecar_path,
+    with_current,
 )
 
 
@@ -59,12 +61,16 @@ class StoreOverview(Document):
         Every ``<product>/<variant>`` directory, sorted, with the registered
         source and a human name (``known=False`` for a directory no
         descriptor produces).
+    replica : bool
+        ``True`` for a read-only copy of a store (``kartograf-replica.json`` in its
+        root): nothing writes to it.
     """
 
     SCHEMA = "kartograf-store-overview/1"
 
     root: Path
     segments: tuple[SegmentInfo, ...]
+    replica: bool
 
 
 @dataclass(frozen=True)
@@ -85,9 +91,10 @@ class StoreEntries(Document):
     truncated : bool
         ``True`` when the segment (or the units) had entries beyond ``limit``.
     entries : tuple of StoreEntry
-        Files and problems in the order of ``iter_store``; their ``sidecar``
-        has no ``raw`` in JSON (``read_store_sidecar`` returns the whole
-        sidecar of one file).
+        Files and problems in the order of ``iter_store``, each saying whether it is
+        the current version of its file (``current``); their ``sidecar`` has no
+        ``raw`` in JSON (``read_store_sidecar`` returns the whole sidecar of one
+        file).
     """
 
     SCHEMA = "kartograf-store-entries/1"
@@ -144,7 +151,7 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
     """
     store = resolve_root(root)
     segments = tuple(describe_segment(name) for name in list_segments(store))
-    return StoreOverview(store, segments)
+    return StoreOverview(store, segments, is_replica(store))
 
 
 def list_store_entries(
@@ -204,7 +211,7 @@ def list_store_entries(
         None if scoped is None else tuple(scoped),
         limit,
         len(found) > limit,
-        found[:limit],
+        with_current(store, found[:limit]),
     )
 
 

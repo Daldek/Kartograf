@@ -19,6 +19,8 @@ imported between the tools (``STORE_MARKERS``).
 - ``init_store`` is ``kartograf store init``: it verifies the layout of a root that has
   one and no marker, then writes the marker; ``check_store`` is ``store init --check``,
   the plan of that write;
+- a copy of a store has ``kartograf-replica.json`` in its root (DAT-8.1): every write
+  and ``store init`` refuse it (``conflict``, ``replica``), the reads do not mind;
 - a store never nests in another store, whichever tool wrote it: the ancestors of the
   root, the root itself (the marker of the other tool) and what lies below it are
   looked at (``conflict``, ``nested_store``).
@@ -53,6 +55,7 @@ if TYPE_CHECKING:
 __all__ = [
     "MARKER",
     "MARKER_SCHEMA",
+    "REPLICA_MARKER",
     "STORE_MARKERS",
     "StoreInit",
     "StoreState",
@@ -71,6 +74,9 @@ __all__ = [
 MARKER: Final = "kartograf-store.json"
 """File name of the marker of a Kartograf store."""
 MARKER_SCHEMA: Final = "kartograf-store/1"
+REPLICA_MARKER: Final = "kartograf-replica.json"
+"""File name that makes a root a read-only copy of a store (DAT-8.1). Its presence
+counts, whatever it holds; Kartograf never writes it."""
 TOOL: Final = "kartograf"
 STORE_MARKERS: Final[tuple[str, ...]] = (
     MARKER,
@@ -325,6 +331,22 @@ def _unmarked(path: Path) -> StoreUnavailableError:
     )
 
 
+def is_replica(root: Path) -> bool:
+    """Say whether ``root`` is a read-only copy of a store (``REPLICA_MARKER``)."""
+    return (root / REPLICA_MARKER).is_file()
+
+
+def _refuse_replica(path: Path) -> None:
+    """Refuse a write into a copy of a store: ``conflict``, ``replica`` (DAT-8.1)."""
+    if is_replica(path):
+        raise ConflictError(
+            message("marker.replica", path=path, marker=REPLICA_MARKER),
+            reason="replica",
+            path=path,
+            hint=message("marker.replica_hint"),
+        )
+
+
 def _not_empty(path: Path) -> ConflictError:
     return ConflictError(
         message("marker.not_empty", path=path, marker=MARKER),
@@ -433,8 +455,8 @@ def prepare_store(root: str | os.PathLike[str]) -> Path:
     Raises
     ------
     ConflictError
-        ``nested_store``, or ``not_empty`` (the root holds other files and no
-        layout).
+        ``replica`` (a read-only copy), ``nested_store``, or ``not_empty`` (the root
+        holds other files and no layout).
     StoreUnavailableError
         ``no_marker``: the layout of a store without its marker.
     InvalidLayoutError
@@ -443,6 +465,7 @@ def prepare_store(root: str | os.PathLike[str]) -> Path:
         The marker cannot be read.
     """
     path = _absolute(root)
+    _refuse_replica(path)
     state = _inspect(path)
     if state == "layout":
         raise _unmarked(path)
@@ -455,7 +478,7 @@ def prepare_store(root: str | os.PathLike[str]) -> Path:
 
 def lenient_store(root: str | os.PathLike[str]) -> Path:
     """
-    Check the store at ``root`` for a plan or a read; nothing is created.
+    Check the store at ``root`` before a write or for its plan; nothing is created.
 
     A missing or empty root is an empty store (every file of a plan is new); a root
     that a write would refuse is refused the same way, with the same reason.
@@ -473,7 +496,7 @@ def lenient_store(root: str | os.PathLike[str]) -> Path:
     Raises
     ------
     ConflictError
-        ``nested_store`` or ``not_empty``.
+        ``replica``, ``nested_store`` or ``not_empty``.
     StoreUnavailableError
         ``no_marker``.
     InvalidLayoutError
@@ -482,6 +505,7 @@ def lenient_store(root: str | os.PathLike[str]) -> Path:
         The marker cannot be read.
     """
     path = _absolute(root)
+    _refuse_replica(path)
     state = _inspect(path)
     if state == "layout":
         raise _unmarked(path)
@@ -641,8 +665,8 @@ def init_store(
     ValidationError
         An empty ``root`` or a ``created_at`` without a time zone.
     ConflictError
-        ``nested_store``, or ``not_empty`` (the root holds other files and has no
-        layout).
+        ``replica`` (a read-only copy), ``nested_store``, or ``not_empty`` (the root
+        holds other files and has no layout).
     InvalidLayoutError
         The layout of a root without a marker is not that of a Kartograf store
         (``details.problems``), or the existing marker is not a
@@ -654,6 +678,7 @@ def init_store(
 
     path = _absolute(resolve_root(root))
     stamp = _timestamp(created_at)  # fails before anything is written
+    _refuse_replica(path)
     state = _inspect(path)
     if state == "foreign":
         raise _not_empty(path)
@@ -681,9 +706,9 @@ def check_store(root: str | os.PathLike[str] | None = None) -> "UpdatePlan":
     action ``write`` when ``init_store`` would write it (a new, missing or empty root,
     or a root of the layout of a store that passes the verification), ``current`` when
     the root has it. A root that ``init_store`` refuses as a ``conflict``
-    (``nested_store``, ``not_empty``) is the one position of that conflict, and the plan
-    is ``ok``: only the run fails (DEV-19.10); every other refusal is raised, as the
-    run raises it.
+    (``replica``, ``nested_store``, ``not_empty``) is the one position of that
+    conflict, and the plan is ``ok``: only the run fails (DEV-19.10); every other
+    refusal is raised, as the run raises it.
 
     Parameters
     ----------
@@ -710,6 +735,7 @@ def check_store(root: str | os.PathLike[str] | None = None) -> "UpdatePlan":
 
     path = _absolute(resolve_root(root))
     try:
+        _refuse_replica(path)
         state = _inspect(path)
         if state == "foreign":
             raise _not_empty(path)

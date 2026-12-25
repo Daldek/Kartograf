@@ -41,6 +41,10 @@
       "signature": "class (session: requests.sessions.Session | None = None, cache: kartograf.cache.metadata.MetadataCache | None = None)"
     },
     {
+      "name": "BrokenVersionError",
+      "signature": "class (message: str, *, path: pathlib.Path, problem: str, hint: str)"
+    },
+    {
       "name": "CacheError",
       "signature": "class (*args: object, hint: str | None = None, reason: str | None = None)"
     },
@@ -146,7 +150,7 @@
     },
     {
       "name": "DownloadResult",
-      "signature": "class (succeeded: list[pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, failed: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, skipped: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, no_coverage: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, campaign_files: dict[str, tuple[pathlib.Path, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, new: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, relabeled: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, unchanged: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, local: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, written: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, replaced: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, incomplete: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, reused_campaign_files: dict[str, tuple[pathlib.Path, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, unverified: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, no_coverage_hints: dict[str, tuple[str, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, better_coverage: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, link_outside_range: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, full_links: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, full_link_outside_range: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, without_full: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, newer: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, files: dict[str, tuple[kartograf.download.fetch.VersionedFile, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, stale: tuple[kartograf.download.plan.PlanItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = (), errors: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, resolution_mismatch: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (succeeded: list[pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, failed: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, skipped: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, no_coverage: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, campaign_files: dict[str, tuple[pathlib.Path, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, new: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, relabeled: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, unchanged: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, local: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, written: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, replaced: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, incomplete: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, reused_campaign_files: dict[str, tuple[pathlib.Path, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, unverified: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, no_coverage_hints: dict[str, tuple[str, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, better_coverage: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, link_outside_range: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, full_links: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, full_link_outside_range: dict[str, pathlib.Path] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, without_full: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, newer: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, files: dict[str, tuple[kartograf.download.fetch.VersionedFile, ...]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, stale: tuple[kartograf.download.plan.PlanItem, ...] = (), notices: tuple[kartograf.notices.Notice, ...] = (), errors: dict[str, str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, resolution_mismatch: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, broken_version: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "Edition",
@@ -293,6 +297,10 @@
       "signature": "class (track: Literal['pl_sheet', 'laz_tile', 'cz_sheet', 'cz_laz', 'pl_cutout', 'cz_cutout', 'landcover', 'hsg', 'collection', 'cz_orto', 'store'], segment: str, hierarchy: str, name: str, unit: str, local_label: str | None, local_sha256: str | None, available_label: str | None, available_signal: dict[str, Any] | None, status: Literal['current', 'newer', 'missing', 'unverifiable', 'check_failed'], error: str | None = None, action: Literal['write', 'replace', 'conflict'] | None = None, path: pathlib.Path | None = None, reason: str | None = None, source: str | None = None, fetch: kartograf.download.plan.Fetch | None = None, fetch_reason: Literal['credentials', 'built', 'feed_not_cached'] | None = None, archive: kartograf.download.plan.ArchiveMember | None = None)"
     },
     {
+      "name": "REPLICA_MARKER",
+      "signature": "constant: builtins.str"
+    },
+    {
       "name": "RateLimitedError",
       "signature": "class (message: str, *, reason: str, retry_after_s: int, limit: int, window_s: int, hint: str | None = None)"
     },
@@ -362,7 +370,7 @@
     },
     {
       "name": "StoreEntry",
-      "signature": "class (kind: Literal['version', 'link', 'full_sheet', 'problem'], segment: str, hierarchy: str, name: str, path: pathlib.Path, version_path: pathlib.Path | None, label: str | None, sha8: str | None, sidecar: kartograf.store.Sidecar | None, problem: Literal['missing_sidecar', 'invalid_sidecar', 'unknown_segment', 'legacy_campaigns', 'stale_incoming'] | None, skipped: bool = False)"
+      "signature": "class (kind: Literal['version', 'link', 'full_sheet', 'problem'], segment: str, hierarchy: str, name: str, path: pathlib.Path, version_path: pathlib.Path | None, label: str | None, sha8: str | None, sidecar: kartograf.store.Sidecar | None, problem: Literal['missing_sidecar', 'invalid_sidecar', 'unknown_segment', 'legacy_campaigns', 'stale_incoming'] | None, skipped: bool = False, current: bool | None = None)"
     },
     {
       "name": "StoreInit",
@@ -370,7 +378,7 @@
     },
     {
       "name": "StoreOverview",
-      "signature": "class (root: pathlib.Path, segments: tuple[kartograf.store.SegmentInfo, ...])"
+      "signature": "class (root: pathlib.Path, segments: tuple[kartograf.store.SegmentInfo, ...], replica: bool)"
     },
     {
       "name": "StoreRoot",
@@ -394,7 +402,7 @@
     },
     {
       "name": "UnitFailure",
-      "signature": "class (unit: str, country: str, error: str, kind: Literal['no_coverage', 'year_out_of_range', 'download', 'country', 'skipped_incomplete', 'resolution_mismatch'])"
+      "signature": "class (unit: str, country: str, error: str, kind: Literal['no_coverage', 'year_out_of_range', 'download', 'country', 'skipped_incomplete', 'resolution_mismatch', 'broken_version'])"
     },
     {
       "name": "UnitFile",
@@ -531,6 +539,10 @@
     {
       "name": "create_cz_raster_provider",
       "signature": "(product: str, resolution: str, session: requests.sessions.Session | None = None, cache: kartograf.cache.metadata.MetadataCache | None = None, horizontal_crs: str | None = None, *, vertical_crs: str) -> kartograf.providers.cuzk.raster.CuzkRasterProvider"
+    },
+    {
+      "name": "current_version",
+      "signature": "(root: str | pathlib.Path, *, segment: str, hierarchy: str, name: str) -> pathlib.Path | None"
     },
     {
       "name": "describe_segment",

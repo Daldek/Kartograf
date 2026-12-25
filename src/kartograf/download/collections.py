@@ -99,11 +99,11 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    FailureKind,
     UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
+    failure_kind,
 )
 from kartograf.download.fetch import (
     FileSlot,
@@ -112,6 +112,7 @@ from kartograf.download.fetch import (
     discard_staging,
     emit_file_notices,
     fetch_version,
+    has_local,
     inspect_version,
     link_version,
     local_file,
@@ -2887,7 +2888,7 @@ def _sheet_jobs(
         for sheet in sheets
     }
     local = (
-        {s for s in sheets if local_version(slots[s]) is not None}
+        {s for s in sheets if has_local(slots[s])}
         if skip_local and params.index is not None
         else set()
     )
@@ -3231,10 +3232,9 @@ def _jobs(
         except DownloadError as e:
             if len(request.parts) < 2:
                 raise
-            kind: FailureKind = (
-                "no_coverage" if isinstance(e, NoCoverageError) else "download"
+            failures.append(
+                UnitFailure(part.country, part.country, reason(e), failure_kind(e))
             )
-            failures.append(UnitFailure(part.country, part.country, reason(e), kind))
             errors.append(e)
     if failures and not jobs:
         raise _no_units(errors)
@@ -4292,7 +4292,7 @@ def _transfers(
         return [job for job in jobs if job.key in planned]
     if update == "force":
         return list(jobs)
-    return [job for job in jobs if local_version(job.slot) is None]
+    return [job for job in jobs if not has_local(job.slot)]
 
 
 def _spread(jobs: Sequence[UnitJob], count: int) -> list[UnitJob]:
@@ -4764,11 +4764,9 @@ def run_request(
                 if not isinstance(archive, VersionedFile):
                     return None  # the archive failed or is out of the plan
                 return run_layers_job(job, archive, planned=planned)
-            except NoCoverageError as e:
-                return UnitFailure(job.unit, job.country, reason(e), "no_coverage")
             except DownloadError as e:
                 logger.debug("%s %s: %s", request.product, job.unit, e)
-                return UnitFailure(job.unit, job.country, reason(e), "download")
+                return UnitFailure(job.unit, job.country, reason(e), failure_kind(e))
 
         total = len(jobs)
         # one unit: no bar (its size notice announces a large transfer)

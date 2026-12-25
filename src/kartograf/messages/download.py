@@ -490,15 +490,19 @@ MESSAGES = {
         "No coverage measurement for {name}: {error}",
         "Brak pomiaru pokrycia {name}: {error}",
     ),
-    "skipped_version_no_sidecar": Text(
-        "Skipped version without a readable sidecar: {directory} (the next write of "
-        "the same content will repair it)",
-        "Pominięto wersję bez czytelnego sidecara: {directory} (naprawi ją następny "
-        "zapis tej samej treści)",
+    "skipped_version": Text(
+        "Skipped a broken version: {directory} ({problem})",
+        "Pominięto uszkodzoną wersję: {directory} ({problem})",
     ),
-    "skipped_version_sha256_mismatch": Text(
-        "Skipped version with a mismatched sha256: {directory}",
-        "Pominięto wersję o niezgodnym sha256: {directory}",
+    "broken_version": Text(
+        "The current version is broken: {directory} ({problem})",
+        "Bieżąca wersja jest uszkodzona: {directory} ({problem})",
+    ),
+    "broken_version_hint": Text(
+        "An older version is not used in its place. Restore the directory from a "
+        "copy, or delete it and run the command again: {directory}",
+        "Starsza wersja nie jest używana zamiast niej. Przywróć katalog z kopii albo "
+        "usuń go i uruchom polecenie jeszcze raz: {directory}",
     ),
     "version_sha256_mismatch": Text(
         "{target}: version file has a different sha256 ({existing_prefix}) than the "
