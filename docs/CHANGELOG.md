@@ -158,6 +158,28 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   option names of the documents, the MCP server and `kartograf server` are those of today.
 - Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
   other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
+- **PL-2000 sheets of the columns 7 to 9, a strip up to 24 km wide at the western edge of every zone, are found by an
+  area.** GUGiK writes the column with two digits (`8.116.07.13`); Kartograf computed `8.116.7.13` and said that the index
+  had no data for it, also in 0.14.1 to 0.15.1. Only the code typed with the zero worked. Now both forms are one sheet and
+  the code, the path and the file name have two digits, so files stored before keep their place. **Download such an area
+  again:** its earlier download left those sheets out as `no_coverage`.
+- **A geometry file whose datum PROJ cannot transform is refused (`unsupported`, `transform_unavailable`).** Its area was
+  placed without the datum shift, up to hundreds of metres away, without a word; so was a file in S-JTSK (EPSG:5514) far from
+  Czechia, by up to about 200 m, in `sheet find`, `soil` and the archive formats. It is now shifted, to within about 15 m of
+  the operation Kartograf uses for a `--bbox` in S-JTSK; nearer to Czechia nothing changes. A system without a named datum on
+  the ellipsoid of ETRS89 or WGS 84 works as before. The `computation_version` of `soil hsg` is 4, because its result for such
+  a file changes; a stored HSG raster of version 3 is computed again at the next request.
+- The sidecar of an ASC file with `dx` and `dy` in its header names its NoData value; it said `null`.
+- **A geometry file whose coordinates do not fit its coordinate system is refused**, such as a GeoJSON in metres without a
+  `crs` member. `soil download --check` planned a file `inf_inf_inf_inf.tif`, and `landcover download` ended with an internal
+  error.
+- `landcover download --product bdot10k --teryt 9999` is refused before any request, as `--product bdoo` did: no voivodeship
+  has that code. `--check` planned the file and ended with 0. A county that does not exist in a real voivodeship, such as
+  0299, is still planned; its download ends with HTTP 404.
+- `hsg_from_rasters` refuses a `crs` that is not a projected one in metres: `pixel_m=250` in EPSG:4326 gave one empty cell of
+  250 degrees.
+- `--scale` with a Czech sheet or area is refused, as `--sheet-system` is; it was ignored.
+- A point of a GeoPackage with an invalid byte order is refused; it gave coordinates of nothing.
 
 ## [0.15.1] - 2026-12-25
 
