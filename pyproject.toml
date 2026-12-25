@@ -69,6 +69,7 @@ kartograf = [
     "_data/release_citations.json",
     "_data/camels_fixture.json",
     "_data/texture_hsg.csv",
+    "_data/usda_texture_classes.csv",
     "_data/rawls_1982_ksat.csv",
     "gui/web/**/*",
     "schemas/*.json",

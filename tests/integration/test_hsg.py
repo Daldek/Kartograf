@@ -214,9 +214,10 @@ class TestUSDATextureClassification:
         assert TEXTURE_NAMES[int(gkg[0])] == texture
         assert texture_to_hsg(texture) == hsg
 
-    def test_zero_sum_returns_loam(self):
-        """Sum 0 (no data) -> explicitly loam, not a hit of the `sand` rule."""
-        assert classify_usda_texture(clay=0, sand=0, silt=0) == "loam"
+    def test_zero_sum_is_no_soil(self):
+        with pytest.raises(ValidationError) as caught:
+            classify_usda_texture(clay=0, sand=0, silt=0)
+        assert caught.value.reason == "precondition_failed"
 
 
 class TestTextureToHSG:

@@ -1486,7 +1486,7 @@ data/
 │   ├── cz_zabaged_gpkg_5514/country/cz.zip     # national file from the ATOM feed; versions 2026-10-04_<sha8> (release)
 │   ├── pl_bdoo_2023/teryt/12.zip               # BDOO: voivodeship GML package 1:1; versions 2023_<sha8> (year)
 │   ├── pl_bdoo_2023_kuik-ptwp/teryt/12.zip     # --layers: ZIP of files of selected classes (codes sorted)
-│   ├── cz_data50/bbox/<coords>.gpkg            # Data50 of the area (REST, 69 layers), EPSG:5514; cz_data250: 116
+│   ├── cz_data50/bbox/<coords>.gpkg            # Data50 of the area (REST, 70 layers), EPSG:5514; cz_data250: 116
 │   └── cz_data50_shp_5514/country/cz.zip       # national SHP file from the ATOM feed; versions 2026-04-28_<sha8>
 ├── boundaries/
 │   ├── pl_prg_gmina/bbox/<coords>.gpkg         # features of the area (WFS), EPSG:2180; versions <date>_<sha8>

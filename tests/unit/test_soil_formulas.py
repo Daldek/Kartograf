@@ -2,9 +2,7 @@
 
 The reference cases of ``usda_texture`` and ``texture_hsg`` and the table of the class
 limits are Hydrolog's, frozen in ``tests/fixtures/hydrolog/``; those of
-``texture_ksat`` are the values an open handbook quotes in another unit. The program
-makes no check of CMP-3.5 (the conventions of the specs), so of the generated cases of
-``usda_texture`` those the standard accepts are run.
+``texture_ksat`` are the values an open handbook quotes in another unit.
 """
 
 import csv
@@ -61,9 +59,38 @@ _RELATIONS = {
 }
 
 
-def _generated(spec, accepted):
-    cases = [p.values[0] for p in range_cases(spec) + type_cases(spec)]
-    return [case for case in cases if (case.expect == "ok") == accepted]
+class _Errors:
+    """Kartograf's exceptions as the generated tests judge them."""
+
+    def validation(self, message, details):
+        return _Refusal(message, details)
+
+    def calculation(self, message, details):
+        return RuntimeError(message)
+
+
+class _Refusal(Exception):
+    code = "validation_error"
+
+    def __init__(self, message, details):
+        super().__init__(message)
+        self.details = details
+
+
+def _as_standard(function):
+    """The function with its ``ValidationError`` as the module reads one."""
+
+    def call(**inputs):
+        try:
+            return function(**inputs)
+        except ValidationError as error:
+            raise _Refusal(str(error), error.details()) from error
+
+    return call
+
+
+def _generated(spec):
+    return [p.values[0] for p in range_cases(spec) + type_cases(spec)]
 
 
 def _reference_cases():
@@ -101,6 +128,9 @@ def test_the_files_of_hydrolog_are_those_its_record_names():
     for name, file in record["files"].items():
         digest = hashlib.sha256((HYDROLOG / name).read_bytes()).hexdigest()
         assert digest == file["sha256"], name
+    table = "usda_texture_classes.csv"
+    own = ROOT / "src" / "kartograf" / "_data" / table
+    assert own.read_bytes() == (HYDROLOG / table).read_bytes()
     assert record["formula_versions"] == {
         spec.name: spec.formula_version for spec in (USDA_TEXTURE, TEXTURE_HSG)
     }
@@ -115,14 +145,26 @@ def test_reference_cases(spec, case):
 
 
 @pytest.mark.parametrize("spec", TIER_A, ids=lambda spec: spec.name)
-def test_accepted_ranges_and_types_and_limits(spec):
-    for case in _generated(spec, accepted=True):
-        run_case(spec, FUNCTIONS[spec.name], case)
+def test_limits_and_accepted_values(spec):
+    for case in _generated(spec):
+        if case.expect == "ok":
+            run_case(spec, FUNCTIONS[spec.name], case)
     assert_limits(spec, FUNCTIONS[spec.name])
 
 
 @pytest.mark.parametrize(
-    "case", _generated(TEXTURE_HSG, accepted=False), ids=lambda case: case.id
+    "case",
+    [case for case in _generated(USDA_TEXTURE) if case.expect != "ok"],
+    ids=lambda case: case.id,
+)
+def test_an_amount_that_is_none_is_refused(case):
+    run_case(USDA_TEXTURE, _as_standard(classify_usda_texture), case, _Errors())
+
+
+@pytest.mark.parametrize(
+    "case",
+    [case for case in _generated(TEXTURE_HSG) if case.expect != "ok"],
+    ids=lambda case: case.id,
 )
 def test_another_value_than_a_class_has_no_group(case):
     with pytest.raises(ValidationError) as caught:
@@ -165,6 +207,34 @@ def test_every_composition_in_whole_numbers_has_the_class_of_the_table(total):
 
     assert len(codes) == (total + 1) * (total + 2) // 2
     np.testing.assert_array_equal(codes, _classes_of_the_table(clay, sand, silt))
+
+
+@pytest.mark.parametrize("divisor", [10, 100, 1000], ids=["percent", "tens", "shares"])
+def test_decimals_have_the_class_of_the_same_composition_in_g_per_kg(divisor):
+    """Clay 5.4 % and silt 6.9 % are on the limit of the sands, as 54 and 69 g/kg."""
+    clay = np.repeat(np.arange(1001), np.arange(1001, 0, -1))
+    sand = np.concatenate([np.arange(1001 - c) for c in range(1001)])
+    whole = clay, sand, 1000 - clay - sand
+
+    codes = classify_usda_texture_array(*(axis / divisor for axis in whole))
+
+    np.testing.assert_array_equal(codes, _classes_of_the_table(*whole))
+
+
+@pytest.mark.parametrize("name", ["clay", "sand", "silt"])
+def test_a_negative_amount_in_a_cell_with_data_is_refused(name):
+    cells = {
+        key: np.array([[200.0, 400.0]], np.float32) for key in ("clay", "sand", "silt")
+    }
+    cells[name][0, 1] = -32768.0
+    tags = tuple(-32768.0 if key == name else None for key in cells)
+
+    with pytest.raises(ValidationError, match="nodata value") as caught:
+        _classify_hsg(*cells.values(), (None, None, None))
+
+    assert caught.value.option == name
+    assert caught.value.reason == "outside_physical_range"
+    assert _classify_hsg(*cells.values(), tags).tolist() == [[3, 0]]
 
 
 def test_a_gap_gets_no_group():

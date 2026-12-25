@@ -13,12 +13,16 @@ from pathlib import Path
 
 import pyogrio
 import pytest
+import requests
 
 from kartograf.core.bbox import BBox
 from kartograf.download import collections as col
 from kartograf.exceptions import ValidationError
 from kartograf.landcover.manager import LandCoverManager
 from kartograf.notices import WHOLE_COUNTRY_SIZE, size_text
+from kartograf.sources.descriptor import FeatureBBoxParams
+from kartograf.sources.registry import all_sources
+from kartograf.transport.http import get_with_retry
 from tests.integration.test_collections_cz import _code, _page_size, answer
 from tests.support.fake_packages import FakeResponse, zip_bytes
 
@@ -72,7 +76,7 @@ DATA50 = Dataset(
         "66": ("louka_pastvina", 2),
         "67": ("les", 2),
     },
-    objects=69,
+    objects=70,
     label="2026-04-28",
     length=515_542_917,
 )
@@ -170,6 +174,38 @@ def test_layers_are_the_object_layers_of_the_service(data):
     rasters = {i for i, layer in by_id.items() if layer["type"] == "Raster Layer"}
     assert rasters == ({"5", "6"} if data is DATA250 else set())
     assert service["maxRecordCount"] == 2000
+
+
+@pytest.mark.live
+def test_live_every_declared_layer_of_cuzk_is_in_its_service():
+    """CUZK replaced a layer of Data50 (65 by 69 and 70) and the whole product failed.
+
+    The names are compared where the table of a layer has its name at CUZK, so that a
+    layer that got the number of another one is seen too."""
+    changed = {}
+    for source in all_sources():
+        for channel in source.channels:
+            params = channel.params
+            if not isinstance(params, FeatureBBoxParams) or params.protocol != "arcgis":
+                continue
+            service = get_with_retry(
+                requests.Session(),
+                channel.endpoint,
+                timeout=60,
+                description=source.key,
+                params={"f": "json"},
+            ).json()
+            names = {str(layer["id"]): layer["name"] for layer in service["layers"]}
+            named = source.product in ("data50", "data250", "zabaged", "control")
+            wrong = [
+                (layer.source, layer.code, names.get(layer.source))
+                for layer in params.layers
+                if layer.source not in names
+                or (named and layer.name != _code(names[layer.source]))
+            ]
+            if wrong:
+                changed[source.key] = wrong
+    assert changed == {}
 
 
 @DATASETS

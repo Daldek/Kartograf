@@ -14,7 +14,7 @@ zaokraglenie na zewnatrz do mm).
 
 | Plik | Zapytanie | Wynik |
 |---|---|---|
-| `data50_pjson.json`, `data250_pjson.json` | `ags.cuzk.gov.cz/arcgis/rest/services/DATA50/MapServer?f=pjson` (`DATA250`) | Data50: 69 warstw obiektowych (0-68); Data250: 118 warstw, w tym 116 obiektowych i 2 rastrowe (5, 6: relief); `maxRecordCount` 2000, EPSG:5514 (`latestWkid`) |
+| `data50_pjson.json`, `data250_pjson.json` | `ags.cuzk.gov.cz/arcgis/rest/services/DATA50/MapServer?f=pjson` (`DATA250`) | Data50, nagrane ponownie 2026-12-25: 70 warstw obiektowych (0-64, 66-70; ČÚZK zastąpił warstwę 65 warstwami 69 i 70); Data250: 118 warstw, w tym 116 obiektowych i 2 rastrowe (5, 6: relief); `maxRecordCount` 2000, EPSG:5514 (`latestWkid`) |
 | `data50_l{62,63,66,67}_info.json`, `data250_l{99,108,117}_info.json` | `/<id>?f=json` | pola `OBJECTID`, `Shape`, atrybuty warstwy, `DATA50_K`/`DATA50_P` |
 | `*_l<id>_tesin_count.json` | `/<id>/query?geometry=TESIN&geometryType=esriGeometryEnvelope&inSR=5514&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json` | Data50: 62 `Vodni plocha` 0, 63 `Vodni tok` 1, 66 `Louka, pastvina` 2, 67 `Les` 2; Data250: 99 `Vodni tok povrchovy staly do 5 m` 1, 108 `Vodni plocha` 0, 117 `Les` 2 |
 | `*_l<id>_tesin_r1_o<o>.json.gz` | jw. + `outSR=5514&outFields=*&orderByFields=OBJECTID&resultOffset=<o>&resultRecordCount=1&returnGeometry=true&f=geojson` | jeden obiekt na strone; pierwsze strony warstw 66 i 67 (Data50) oraz 117 (Data250) maja `exceededTransferLimit: true` |
@@ -27,7 +27,7 @@ zaokraglenie na zewnatrz do mm).
 - `HEAD` plikow krajowych: `Content-Length` rowne `length` feedu,
   `Content-Type: application/x-zip-compressed`, `ETag` i `Last-Modified`
   (Data50 5514: 2026-04-28 08:09:14 GMT = `updated` wpisu feedu).
-- Warstwy obszaru: wszystkie warstwy obiektowe uslugi (69 / 116), nazwy
+- Warstwy obszaru: wszystkie warstwy obiektowe uslugi (70 / 116), nazwy
   warstw GPKG = nazwa CUZK bez znakow diakrytycznych, malymi literami,
   ciagi spoza `[a-z0-9]` jako `_` (konwencja ZABAGED); bez przeliczania klas
   na kody BDOT10k. Warstwy rastrowe Data250 (relief) nie sa danymi obszaru.

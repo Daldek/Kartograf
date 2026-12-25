@@ -30,6 +30,7 @@ _HEIGHTS: Final[Mapping[str, str]] = {
     "EVRF2007": "EPSG:9651",
     "PL-KRON86-NH": "EPSG:9650",
     "KRON86": "EPSG:9650",
+    "Kronsztad86": "EPSG:9650",
     "Bpv": "EPSG:8357",
     "EPSG:5861": "LAT",  # in EPSG a depth, in EMODnet's files a height
     "EPSG:5714": "MSL",

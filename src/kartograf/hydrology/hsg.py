@@ -68,6 +68,9 @@ if TYPE_CHECKING:
     from kartograf.providers.soilgrids import SoilGridsProvider
 logger = logging.getLogger(__name__)
 
+# The factors of clay, sand and silt and the percent of the total they are held to.
+type _Line = tuple[float, float, float, float]
+
 
 # USDA Soil Texture Classes
 TEXTURE_CLASSES = {
@@ -107,11 +110,14 @@ HSG_DESCRIPTIONS = {
 # statistics can change for the same inputs; a stored raster of another version, or
 # without one, is computed again (ADR-069). 1: every release up to 0.14.1, which
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
-# texture table (loam, silt loam and silt are C).
+# texture table (loam, silt loam and silt are C). Version 2 of ``usda_texture`` needs no
+# other: it moves decimals on a class limit, and SoilGrids has whole g/kg.
 HSG_COMPUTATION_VERSION = 3
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
+# Cells the texture classifier works on at a time: its masks stay in the cache.
+_TEXTURE_BLOCK_CELLS = 65_536
 
 # The hydrologic group of a USDA texture class (ADR-025): Hydrolog's table
 # ``texture_hsg``, kept as its data file because Kartograf does not depend on Hydrolog
@@ -160,65 +166,91 @@ HSG_PROFILE = "0-100cm"
 HSG_PROFILE_DEPTHS = ("0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm")
 
 
-# Canonical USDA texture triangle (Soil Survey Manual 2017, ch. 3, pp. 122-124) -
-# the SINGLE source of truth for both the scalar and the vectorised classifier.
-# A predicate gets 100 x the amounts of clay, sand and silt (``c``, ``s``, ``si``)
-# and their total ``u``: the share of clay in percent is ``c / u``, so "k percent"
-# is ``k * u``. The rules compare amounts and never divide them, which keeps
-# every comparison exact (``classify_usda_texture_array``). A predicate
-# returns a boolean mask. Each limit is closed or open as the SSM words it
-# ("7 to less than 20 percent clay" is ``7 <= clay < 20``), so the twelve
-# rules are disjoint and cover the triangle: every composition matches exactly
-# one rule and their order does not decide any class.
-_USDA_RULES: tuple[
-    tuple[
-        str,
-        Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], np.ndarray],
-    ],
-    ...,
-] = (
-    ("sand", lambda c, s, si, u: si + 1.5 * c < 15 * u),
-    (
-        "loamy_sand",
-        lambda c, s, si, u: (si + 1.5 * c >= 15 * u) & (si + 2 * c < 30 * u),
-    ),
-    (
-        "sandy_loam",
-        lambda c, s, si, u: (
-            ((c >= 7 * u) & (c < 20 * u) & (s > 52 * u) & (si + 2 * c >= 30 * u))
-            | ((c < 7 * u) & (si < 50 * u) & (si + 2 * c >= 30 * u))
-        ),
-    ),
-    ("silt", lambda c, s, si, u: (si >= 80 * u) & (c < 12 * u)),
-    (
-        "silt_loam",
-        lambda c, s, si, u: (
-            ((si >= 50 * u) & (c >= 12 * u) & (c < 27 * u))
-            | ((si >= 50 * u) & (si < 80 * u) & (c < 12 * u))
-        ),
-    ),
-    (
-        "loam",
-        lambda c, s, si, u: (
-            (c >= 7 * u) & (c < 27 * u) & (si >= 28 * u) & (si < 50 * u) & (s <= 52 * u)
-        ),
-    ),
-    (
-        "sandy_clay_loam",
-        lambda c, s, si, u: (c >= 20 * u) & (c < 35 * u) & (si < 28 * u) & (s > 45 * u),
-    ),
-    (
-        "clay_loam",
-        lambda c, s, si, u: (c >= 27 * u) & (c < 40 * u) & (s > 20 * u) & (s <= 45 * u),
-    ),
-    (
-        "silty_clay_loam",
-        lambda c, s, si, u: (c >= 27 * u) & (c < 40 * u) & (s <= 20 * u),
-    ),
-    ("sandy_clay", lambda c, s, si, u: (c >= 35 * u) & (s > 45 * u)),
-    ("silty_clay", lambda c, s, si, u: (c >= 40 * u) & (si >= 40 * u)),
-    ("clay", lambda c, s, si, u: (c >= 40 * u) & (s <= 45 * u) & (si < 40 * u)),
-)
+# How far a share may lie from a class limit and be on it: twice the largest rounding
+# of three decimal amounts and of the comparison in float64. A decimal such as 5.4 has
+# no exact binary value, and 5.4 % clay with 6.9 % silt is on a limit.
+_ON_LIMIT = 2.0**-48
+
+
+def _usda_classes() -> dict[str, dict[str, list[tuple[_Line, str]]]]:
+    """Read the limits of the USDA texture classes: class, alternative, inequalities.
+
+    Hydrolog's table of the Soil Survey Manual (2017, ch. 3, pp. 122-124), byte for
+    byte (``tests/unit/test_soil_formulas.py`` compares them). A row is ``a clay + b
+    sand + c silt <relation> k`` percent of the total; each limit is closed or open as
+    the Manual words it, so the classes are disjoint and cover the triangle.
+    """
+    classes: dict[str, dict[str, list[tuple[_Line, str]]]] = {}
+    table = resources.files("kartograf").joinpath("_data", "usda_texture_classes.csv")
+    for row in csv.DictReader(table.read_text(encoding="utf-8").splitlines()):
+        clay, sand, silt, percent = (
+            float(row[name]) for name in ("clay", "sand", "silt", "percent")
+        )
+        classes.setdefault(row["texture_class"], {}).setdefault(
+            row["alternative"], []
+        ).append(((clay, sand, silt, percent), row["relation"]))
+    return classes
+
+
+_USDA_CLASSES = _usda_classes()
+
+
+def _texture_codes(clay: np.ndarray, sand: np.ndarray, silt: np.ndarray) -> np.ndarray:
+    """Return the class codes of finite, non-negative float64 amounts of a soil.
+
+    The rows compare ``100 (a clay + b sand + c silt)`` with ``k`` times the total and
+    never divide, after the amounts are scaled by one power of two, so whole amounts
+    (the g/kg of SoilGrids) are compared exactly; the two sides are equal where they
+    differ by no more than ``_ON_LIMIT`` of the total.
+    """
+    _, exponent = np.frexp(np.maximum(np.maximum(clay, sand), silt))
+    amounts = [np.ldexp(x, -exponent) for x in (clay, sand, silt)]
+    total = amounts[0] + amounts[1] + amounts[2]
+    margin = 100 * _ON_LIMIT * total
+    sides: dict[_Line, tuple[np.ndarray, np.ndarray]] = {}
+
+    def holds(line: _Line, relation: str) -> np.ndarray:
+        if line not in sides:
+            *factors, percent = line
+            terms = (f * x for f, x in zip(factors, amounts, strict=True) if f)
+            excess = 100 * sum(terms) - percent * total
+            sides[line] = (excess < -margin, excess > margin)
+        below, above = sides[line]
+        mask: np.ndarray = {"<": below, "<=": ~above, ">": above, ">=": ~below}[
+            relation
+        ]
+        return mask
+
+    masks = [
+        np.logical_or.reduce(
+            [
+                np.logical_and.reduce([holds(*row) for row in rows])
+                for rows in alternatives.values()
+            ]
+        )
+        for alternatives in _USDA_CLASSES.values()
+    ]
+    codes = [TEXTURE_CLASSES[name] for name in _USDA_CLASSES]
+    return np.select(masks, codes, default=TEXTURE_CLASSES["loam"]).astype(np.uint8)
+
+
+def _sample_amount(name: str, value: object) -> float:
+    """Return an amount of a sample, a finite number not below zero."""
+    if isinstance(value, bool | np.bool_ | np.timedelta64) or not isinstance(
+        value, int | float | np.integer | np.floating
+    ):
+        raise ValidationError(
+            message("hydrology.amount_no_number", name=name, type=type(value).__name__),
+            option=name,
+            reason="invalid_type",
+        )
+    if not 0 <= value < math.inf:
+        raise ValidationError(
+            message("hydrology.amount_outside_range", name=name, value=value),
+            option=name,
+            reason="outside_physical_range",
+        )
+    return float(value)
 
 
 def classify_usda_texture(clay: float, sand: float, silt: float) -> str:
@@ -239,16 +271,24 @@ def classify_usda_texture(clay: float, sand: float, silt: float) -> str:
     str
         USDA texture class name
 
-    Notes
-    -----
-    The rule list is that of `classify_usda_texture_array`. Amounts that sum to
-    zero are no soil and return "loam".
+    Raises
+    ------
+    ValidationError
+        An amount is no number (``reason`` ``invalid_type``), is negative or not
+        finite (``outside_physical_range``), or all three are zero, which is no soil
+        (``precondition_failed``).
     """
-    code = int(
-        classify_usda_texture_array(
-            np.array([clay]), np.array([sand]), np.array([silt])
-        )[0]
-    )
+    amounts = {
+        name: _sample_amount(name, value)
+        for name, value in (("clay", clay), ("sand", sand), ("silt", silt))
+    }
+    if not any(amounts.values()):
+        raise ValidationError(
+            message("hydrology.amounts_all_zero"),
+            options=tuple(amounts),
+            reason="precondition_failed",
+        )
+    code = int(_texture_codes(*(np.array([x]) for x in amounts.values()))[0])
     return TEXTURE_NAMES[code]
 
 
@@ -296,12 +336,12 @@ def classify_usda_texture_array(
     """
     Classify soil texture for arrays (vectorized).
 
-    Uses the same canonical rule list (`_USDA_RULES`) as the scalar
-    `classify_usda_texture`, evaluated in float64 on the amounts and their
-    total: a share is never computed (``clay / total * 100`` rounds, so a
-    value exactly on a boundary of the triangle - silt + 2 * clay = 300 g/kg,
-    clay = 270 g/kg - would fall on either side by the rounding). Integers
-    (the g/kg of SoilGrids) are therefore classified exactly by the rules.
+    Uses the same table as the scalar `classify_usda_texture`, evaluated in
+    float64 on the amounts and their total: a share is never computed
+    (``clay / total * 100`` rounds, so a value exactly on a boundary of the
+    triangle - silt + 2 * clay = 300 g/kg, clay = 270 g/kg - would fall on
+    either side by the rounding). Integers (the g/kg of SoilGrids) are
+    therefore classified exactly by the rules.
 
     Parameters
     ----------
@@ -315,23 +355,37 @@ def classify_usda_texture_array(
     Returns
     -------
     np.ndarray
-        Array of texture class codes (1-12); cells whose inputs sum to 0
-        (no data) get "loam".
+        Array of texture class codes (1-12); cells without soil data (a sum of
+        0, a NaN or an infinite amount) get "loam".
+
+    Raises
+    ------
+    ValidationError
+        An amount is negative (``reason`` ``outside_physical_range``).
     """
-    clay = np.asarray(clay, dtype=np.float64)
-    sand = np.asarray(sand, dtype=np.float64)
-    silt = np.asarray(silt, dtype=np.float64)
-    total = clay + sand + silt
-
-    masks = [rule(100 * clay, 100 * sand, 100 * silt, total) for _, rule in _USDA_RULES]
-    codes = [TEXTURE_CLASSES[name] for name, _ in _USDA_RULES]
-
-    selected = np.select(masks, codes, default=TEXTURE_CLASSES["loam"])
-
-    # The rules partition the whole simplex, but cells with a zero total are
-    # not soil at all - pin them to "loam" explicitly instead of letting the
-    # zeros fall into the "sand" rule.
-    return np.where(total > 0, selected, TEXTURE_CLASSES["loam"]).astype(np.uint8)
+    amounts = [np.asarray(x, dtype=np.float64) for x in (clay, sand, silt)]
+    for name, values in zip(("clay", "sand", "silt"), amounts, strict=True):
+        negative = values < 0
+        if negative.any():
+            raise ValidationError(
+                message(
+                    "hydrology.cell_negative",
+                    name=name,
+                    value=float(values[negative].min()),
+                ),
+                option=name,
+                reason="outside_physical_range",
+            )
+    codes = np.full(amounts[0].shape, TEXTURE_CLASSES["loam"], dtype=np.uint8)
+    flat, cells = codes.reshape(-1), [x.reshape(-1) for x in amounts]
+    for start in range(0, flat.size, _TEXTURE_BLOCK_CELLS):
+        block = [x[start : start + _TEXTURE_BLOCK_CELLS] for x in cells]
+        data = np.logical_and.reduce([np.isfinite(x) for x in block])
+        data &= np.logical_or.reduce([x > 0 for x in block])
+        flat[start : start + _TEXTURE_BLOCK_CELLS][data] = _texture_codes(
+            *(x[data] for x in block)
+        )
+    return codes
 
 
 def _nodata_mask(arr: np.ndarray, nodata: float | None) -> np.ndarray:
@@ -368,6 +422,27 @@ def texture_to_hsg_array(texture: np.ndarray) -> np.ndarray:
     return result
 
 
+def _cell_textures(
+    clay: np.ndarray,
+    sand: np.ndarray,
+    silt: np.ndarray,
+    nodata: tuple[float | None, float | None, float | None],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the texture codes of the cells and the mask of the gaps.
+
+    A gap is a cell with a nodata tag, a NaN or an infinity in one of the three, or with
+    three zeros (SoilGrids convention); a negative amount in another cell is refused.
+    """
+    gap = (
+        _nodata_mask(clay, nodata[0])
+        | _nodata_mask(sand, nodata[1])
+        | _nodata_mask(silt, nodata[2])
+    )
+    gap |= (clay == 0) & (sand == 0) & (silt == 0)
+    amounts = (np.where(gap, 0.0, values) for values in (clay, sand, silt))
+    return classify_usda_texture_array(*amounts), gap
+
+
 def _classify_hsg(
     clay: np.ndarray,
     sand: np.ndarray,
@@ -378,19 +453,12 @@ def _classify_hsg(
 
     The texture comes from the RAW g/kg values by exact arithmetic
     (``classify_usda_texture_array`` compares them with their total, no unit
-    conversion and no division); nodata comes from the raw values too: the
-    texture classifier falls back to loam for anything it cannot place.
-    All-zero triplets are gaps (SoilGrids convention).
+    conversion and no division); nodata comes from the raw values too
+    (``_cell_textures``).
     """
-    texture = classify_usda_texture_array(clay, sand, silt)
+    texture, gap = _cell_textures(clay, sand, silt, nodata)
     hsg = texture_to_hsg_array(texture)
-    mask = (
-        _nodata_mask(clay, nodata[0])
-        | _nodata_mask(sand, nodata[1])
-        | _nodata_mask(silt, nodata[2])
-    )
-    mask |= (clay == 0) & (sand == 0) & (silt == 0)
-    hsg[mask] = 0
+    hsg[gap] = 0
     return hsg
 
 
@@ -409,20 +477,15 @@ def _least_permeable_hsg(
     ksat_of = np.array(
         [np.inf] + [_texture_ksat(TEXTURE_NAMES[c]) for c in range(1, 13)]
     )
-    textures, gaps = [], []
-    for (clay, sand, silt), tags in zip(layers, nodata, strict=True):
-        textures.append(classify_usda_texture_array(clay, sand, silt))
-        gap = (
-            _nodata_mask(clay, tags[0])
-            | _nodata_mask(sand, tags[1])
-            | _nodata_mask(silt, tags[2])
-        )
-        gaps.append(gap | ((clay == 0) & (sand == 0) & (silt == 0)))
-    texture = np.stack(textures)
+    cells = [
+        _cell_textures(clay, sand, silt, tags)
+        for (clay, sand, silt), tags in zip(layers, nodata, strict=True)
+    ]
+    texture = np.stack([codes for codes, _ in cells])
     limiting = np.argmin(ksat_of[texture], axis=0)
     chosen = np.take_along_axis(texture, limiting[None], axis=0)[0]
     hsg = texture_to_hsg_array(chosen)
-    hsg[np.any(np.stack(gaps), axis=0)] = 0
+    hsg[np.any(np.stack([gap for _, gap in cells]), axis=0)] = 0
     return hsg
 
 

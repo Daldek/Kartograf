@@ -1651,7 +1651,11 @@ def stdio_parameters(tmp_path, *arguments):
         command=sys.executable,
         args=["-m", "kartograf.mcp_server", "--no-cache", *arguments],
         cwd=REPO,
-        env={"XDG_CACHE_HOME": str(tmp_path)},
+        # The SDK hands on HOME alone, which leads to the user's own directories
+        env={
+            f"XDG_{kind}_HOME": str(tmp_path)
+            for kind in ("CACHE", "CONFIG", "DATA", "STATE")
+        },
     )
 
 

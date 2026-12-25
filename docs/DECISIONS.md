@@ -1309,6 +1309,14 @@ deeper than 100 cm: the limits [ADR-061](decisions/0061-hsg-from-the-least-perme
 and `silty_clay_loam` = C stay and follow from the same rule. The table is no longer "deliberately milder" than
 TR-55: it is stricter for `sandy_loam`, `loam` and `silt_loam` and milder for the two clay loams.
 
+**Erratum 4 (2026-12-25):** the rules of (a) are data, Hydrolog's table `usda_texture_classes` in
+`_data/usda_texture_classes.csv`, and no longer a list in the code. A share that a decimal amount misses a class
+limit by, no more than 2⁻⁴⁸, counts as the limit: of the 501 501 compositions in tenths of a percent 42 had another
+class than the same composition in g/kg, 30 another group. Whole amounts, the g/kg of SoilGrids, were exact and keep
+their class, so the `computation_version` of `soil hsg` stays 3. `classify_usda_texture` refuses what is no sample:
+a value that is no number, a negative or infinite amount, NaN, and three zeros (it gave `loam`). A raster with a
+negative value that is not its nodata value is refused too; the cell had a group. Hydrolog refuses the same.
+
 ---
 
 ## ADR-026: data/ layout per product — segments and templates in descriptors
