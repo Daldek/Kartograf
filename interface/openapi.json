@@ -1145,7 +1145,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the boundaries group (offline)",
+        "summary": "List the sources of the boundaries group (offline)",
         "tags": [
           "boundaries"
         ]
@@ -1648,7 +1648,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the cadastre group (offline)",
+        "summary": "List the sources of the cadastre group (offline)",
         "tags": [
           "cadastre"
         ]
@@ -3008,6 +3008,11 @@
                     ],
                     "type": "string"
                   },
+                  "prj": {
+                    "default": false,
+                    "description": "With `output_dir`: write `<sheet>.prj` beside each ASC sheet of NMT or NMPT in PL - its horizontal CRS as ESRI WKT, which an ASC grid does not name.",
+                    "type": "boolean"
+                  },
                   "product": {
                     "description": "Product.",
                     "enum": [
@@ -3527,7 +3532,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the elevation group (offline)",
+        "summary": "List the sources of the elevation group (offline)",
         "tags": [
           "elevation"
         ]
@@ -4081,7 +4086,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the geodesy group (offline)",
+        "summary": "List the sources of the geodesy group (offline)",
         "tags": [
           "geodesy"
         ]
@@ -4631,9 +4636,331 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the hydro group (offline)",
+        "summary": "List the sources of the hydro group (offline)",
         "tags": [
           "hydro"
+        ]
+      }
+    },
+    "/imagery/availability": {
+      "get": {
+        "description": "Read only. The years, sheet systems, pixels and colours (RGB, CIR, B/W) for which the area has full sheets in the GUGiK index. Use it before `imagery download`, which fetches RGB; it fetches no data.\n\nRun the `download_hint` of a complete combination; a combination without a hint has no download command.\n\nAn option that is a path (geometry) is refused with 403 `forbidden` (`path_option`): the server reads no file of a client.\n\nAsks the source through the server's cache: counted by `plan_limit` and bounded by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`).",
+        "operationId": "kartograf_imagery_availability",
+        "parameters": [
+          {
+            "description": "Product.",
+            "example": "orto",
+            "in": "query",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "description": "Product.",
+              "enum": [
+                "orto"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Country: `pl` (CUZK publishes the newest sheets only, without years); required with `bbox` or `geometry`.",
+            "example": "pl",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "description": "Country: `pl` (CUZK publishes the newest sheets only, without years); required with `bbox` or `geometry`.",
+              "enum": [
+                "pl"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "example": "N-34-130-D-d-2-4",
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `sheet`, `bbox`, `geometry`.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "example": [
+              566000,
+              243000,
+              566500,
+              243500
+            ],
+            "explode": false,
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+              "examples": [
+                [
+                  565000,
+                  242000,
+                  566000,
+                  243000
+                ]
+              ],
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "CRS of bbox, required with it.",
+            "example": "EPSG:2180",
+            "in": "query",
+            "name": "crs",
+            "required": false,
+            "schema": {
+              "description": "CRS of bbox, required with it.",
+              "enum": [
+                "EPSG:2180",
+                "EPSG:4326",
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:5514",
+                "EPSG:3045"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "in": "query",
+            "name": "layer",
+            "required": false,
+            "schema": {
+              "description": "GPKG layer of geometry (default: the first one).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "example": "2015-",
+            "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+              "examples": [
+                "2018-2022"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "check": false,
+                  "command": "imagery availability",
+                  "items": [],
+                  "notices": [],
+                  "result": {
+                    "combinations": [
+                      {
+                        "complete": true,
+                        "country": "PL",
+                        "format": "ASC",
+                        "resolution": "1m",
+                        "vertical_crs": "EVRF2007",
+                        "year": 2022
+                      }
+                    ],
+                    "ok": true,
+                    "request": {
+                      "country": "pl",
+                      "product": "nmt",
+                      "sheet": "N-34-130-D-d-2-4"
+                    },
+                    "schema": "kartograf-availability/1"
+                  },
+                  "schema": "kartograf-result/1",
+                  "status": "ok",
+                  "tool": "kartograf",
+                  "version": "..."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "The envelope `kartograf-result/1` with `kartograf-availability/1`."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "validation_error",
+                  "detail": "Unknown command or option, wrong type, value out of range or not allowed, missing required option, violated exclusion rule.",
+                  "instance": "/api/v1/...",
+                  "status": 400,
+                  "title": "Invalid input",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "Request is valid but the source has no data for the area, period or product requested.",
+                  "instance": "/api/v1/...",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`no_data`: No data; `not_found`: Not found"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "REST only: client exceeded a rate limit; Retry-After is set.",
+                  "instance": "/api/v1/...",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`rate_limited`: Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "Defect in the tool or an unexpected exception.",
+                  "instance": "/api/v1/...",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`internal_error`: Internal error; `io_error`: File system error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "source_unavailable",
+                  "detail": "Remote service failed: timeout, connection error, HTTP error, download failure.",
+                  "instance": "/api/v1/...",
+                  "status": 502,
+                  "title": "Data source unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#source_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`source_unavailable`: Data source unavailable"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "Data store or cache cannot be used: missing marker, locked, unreadable, network share disconnected.",
+                  "instance": "/api/v1/...",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`store_unavailable`: Store unavailable"
+          }
+        },
+        "summary": "Report the years and pixels of the PL orthophoto",
+        "tags": [
+          "imagery"
         ]
       }
     },
@@ -5282,9 +5609,328 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the imagery group (offline)",
+        "summary": "List the sources of the imagery group (offline)",
         "tags": [
           "imagery"
+        ]
+      }
+    },
+    "/landcover/availability": {
+      "get": {
+        "description": "Read only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.\n\nFor many counties give `year` or `years`: a report asks about at most 100 packages.\n\nAn option that is a path (geometry) is refused with 403 `forbidden` (`path_option`): the server reads no file of a client.\n\nAsks the source through the server's cache: counted by `plan_limit` and bounded by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`).",
+        "operationId": "kartograf_landcover_availability",
+        "parameters": [
+          {
+            "description": "Product.",
+            "example": "bdot10k",
+            "in": "query",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "description": "Product.",
+              "enum": [
+                "bdot10k",
+                "bdoo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "example": "1465",
+            "in": "query",
+            "name": "teryt",
+            "required": false,
+            "schema": {
+              "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "example": [
+              523000,
+              253000,
+              528000,
+              258000
+            ],
+            "explode": false,
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "examples": [
+                [
+                  565000,
+                  242000,
+                  566000,
+                  243000
+                ]
+              ],
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "CRS of bbox, required with it.",
+            "example": "EPSG:2180",
+            "in": "query",
+            "name": "crs",
+            "required": false,
+            "schema": {
+              "description": "CRS of bbox, required with it.",
+              "enum": [
+                "EPSG:2180",
+                "EPSG:4326",
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:5514",
+                "EPSG:3045"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "in": "query",
+            "name": "layer",
+            "required": false,
+            "schema": {
+              "description": "GPKG layer of geometry (default: the first one).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "example": "2023-",
+            "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+              "examples": [
+                "2018-2022"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "check": false,
+                  "command": "landcover availability",
+                  "items": [],
+                  "notices": [],
+                  "result": {
+                    "combinations": [
+                      {
+                        "complete": true,
+                        "country": "PL",
+                        "format": "ASC",
+                        "resolution": "1m",
+                        "vertical_crs": "EVRF2007",
+                        "year": 2022
+                      }
+                    ],
+                    "ok": true,
+                    "request": {
+                      "country": "pl",
+                      "product": "nmt",
+                      "sheet": "N-34-130-D-d-2-4"
+                    },
+                    "schema": "kartograf-availability/1"
+                  },
+                  "schema": "kartograf-result/1",
+                  "status": "ok",
+                  "tool": "kartograf",
+                  "version": "..."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "The envelope `kartograf-result/1` with `kartograf-availability/1`."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "validation_error",
+                  "detail": "Unknown command or option, wrong type, value out of range or not allowed, missing required option, violated exclusion rule.",
+                  "instance": "/api/v1/...",
+                  "status": 400,
+                  "title": "Invalid input",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "Request is valid but the source has no data for the area, period or product requested.",
+                  "instance": "/api/v1/...",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`no_data`: No data; `not_found`: Not found"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "REST only: client exceeded a rate limit; Retry-After is set.",
+                  "instance": "/api/v1/...",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`rate_limited`: Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "Defect in the tool or an unexpected exception.",
+                  "instance": "/api/v1/...",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`internal_error`: Internal error; `io_error`: File system error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "source_unavailable",
+                  "detail": "Remote service failed: timeout, connection error, HTTP error, download failure.",
+                  "instance": "/api/v1/...",
+                  "status": 502,
+                  "title": "Data source unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#source_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`source_unavailable`: Data source unavailable"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "Data store or cache cannot be used: missing marker, locked, unreadable, network share disconnected.",
+                  "instance": "/api/v1/...",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`store_unavailable`: Store unavailable"
+          }
+        },
+        "summary": "Report the GUGiK releases of bdot10k, bdoo",
+        "tags": [
+          "landcover"
         ]
       }
     },
@@ -5978,7 +6624,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the landcover group (offline)",
+        "summary": "List the sources of the landcover group (offline)",
         "tags": [
           "landcover"
         ]
@@ -6508,9 +7154,320 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the maps group (offline)",
+        "summary": "List the sources of the maps group (offline)",
         "tags": [
           "maps"
+        ]
+      }
+    },
+    "/models3d/availability": {
+      "get": {
+        "description": "Read only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.\n\nFor many counties give `year` or `years`: a report asks about at most 100 packages.\n\nAn option that is a path (geometry) is refused with 403 `forbidden` (`path_option`): the server reads no file of a client.\n\nAsks the source through the server's cache: counted by `plan_limit` and bounded by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`).",
+        "operationId": "kartograf_models3d_availability",
+        "parameters": [
+          {
+            "description": "Product.",
+            "example": "buildings",
+            "in": "query",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "description": "Product.",
+              "enum": [
+                "buildings",
+                "trees"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "example": "1261",
+            "in": "query",
+            "name": "teryt",
+            "required": false,
+            "schema": {
+              "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "in": "query",
+            "name": "sheet",
+            "required": false,
+            "schema": {
+              "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "explode": false,
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+              "examples": [
+                [
+                  565000,
+                  242000,
+                  566000,
+                  243000
+                ]
+              ],
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "CRS of bbox, required with it.",
+            "in": "query",
+            "name": "crs",
+            "required": false,
+            "schema": {
+              "description": "CRS of bbox, required with it.",
+              "enum": [
+                "EPSG:2180",
+                "EPSG:4326",
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:5514",
+                "EPSG:3045"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "in": "query",
+            "name": "layer",
+            "required": false,
+            "schema": {
+              "description": "GPKG layer of geometry (default: the first one).",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "description": "Only the release of this year; the current edition of BDOT10k has no year. Excludes `years`.",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+              "examples": [
+                "2018-2022"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "check": false,
+                  "command": "models3d availability",
+                  "items": [],
+                  "notices": [],
+                  "result": {
+                    "combinations": [
+                      {
+                        "complete": true,
+                        "country": "PL",
+                        "format": "ASC",
+                        "resolution": "1m",
+                        "vertical_crs": "EVRF2007",
+                        "year": 2022
+                      }
+                    ],
+                    "ok": true,
+                    "request": {
+                      "country": "pl",
+                      "product": "nmt",
+                      "sheet": "N-34-130-D-d-2-4"
+                    },
+                    "schema": "kartograf-availability/1"
+                  },
+                  "schema": "kartograf-result/1",
+                  "status": "ok",
+                  "tool": "kartograf",
+                  "version": "..."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "The envelope `kartograf-result/1` with `kartograf-availability/1`."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "validation_error",
+                  "detail": "Unknown command or option, wrong type, value out of range or not allowed, missing required option, violated exclusion rule.",
+                  "instance": "/api/v1/...",
+                  "status": 400,
+                  "title": "Invalid input",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`validation_error`: Invalid input"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "unauthorized",
+                  "detail": "REST only: missing or invalid credentials; on a server serving a front, a missing or unknown client key (details.reason front_key_missing, front_key_invalid).",
+                  "instance": "/api/v1/...",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`unauthorized`: Authentication required"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "forbidden",
+                  "detail": "Path outside allowed directories, write attempted in read-only mode, insufficient role, a data provider's credential missing or rejected (details.reason missing_credentials, invalid_credentials), a run that needs the tool's key asked at a front or at a server serving one (public_read_only).",
+                  "instance": "/api/v1/...",
+                  "status": 403,
+                  "title": "Not allowed",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#forbidden"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`forbidden`: Not allowed"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "Request is valid but the source has no data for the area, period or product requested.",
+                  "instance": "/api/v1/...",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`no_data`: No data; `not_found`: Not found"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "REST only: client exceeded a rate limit; Retry-After is set.",
+                  "instance": "/api/v1/...",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`rate_limited`: Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "Defect in the tool or an unexpected exception.",
+                  "instance": "/api/v1/...",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`internal_error`: Internal error; `io_error`: File system error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "source_unavailable",
+                  "detail": "Remote service failed: timeout, connection error, HTTP error, download failure.",
+                  "instance": "/api/v1/...",
+                  "status": 502,
+                  "title": "Data source unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#source_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`source_unavailable`: Data source unavailable"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "Data store or cache cannot be used: missing marker, locked, unreadable, network share disconnected.",
+                  "instance": "/api/v1/...",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "`store_unavailable`: Store unavailable"
+          }
+        },
+        "summary": "Report the GUGiK releases of buildings, trees",
+        "tags": [
+          "models3d"
         ]
       }
     },
@@ -7026,7 +7983,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the models3d group (offline)",
+        "summary": "List the sources of the models3d group (offline)",
         "tags": [
           "models3d"
         ]
@@ -7542,7 +8499,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the names group (offline)",
+        "summary": "List the sources of the names group (offline)",
         "tags": [
           "names"
         ]
@@ -8503,7 +9460,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the sea group (offline)",
+        "summary": "List the sources of the sea group (offline)",
         "tags": [
           "sea"
         ]
@@ -10007,7 +10964,7 @@
             "description": "`internal_error`: Internal error"
           }
         },
-        "summary": "List the registered data sources of the soil group (offline)",
+        "summary": "List the sources of the soil group (offline)",
         "tags": [
           "soil"
         ]

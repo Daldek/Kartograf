@@ -88,12 +88,12 @@ Commands are grouped by data type (`kartograf <group> <command>`, [ADR-039](DECI
 | Group | Commands | Data |
 |---|---|---|
 | `elevation` | `download`, `list-sources`, `availability` | NMT (`nmt`), NMPT (`nmpt`) and LAZ point clouds (`laz`) — PL, CZ; ZABAGED contours (`contours`, CZ); availability report for PL, CZ and `auto` |
-| `imagery` | `download`, `list-sources` | orthophoto (`orto`): PL (GUGiK) and CZ (CUZK, SM5) sheets, PL WCS cutout (`--cutout`); PL: LIDAR intensity images (`intensity`), true orthophoto (`true-orto`) and oblique orthophoto (`oblique-orto`) of selected cities |
-| `landcover` | `download`, `list-sources`, `list-layers` | BDOT10k (also the archive of yearly editions `--year`), BDOO (PL), CORINE, ZABAGED, Data50 and Data250 (CZ) (`--product`) |
+| `imagery` | `download`, `list-sources`, `availability` | orthophoto (`orto`): PL (GUGiK) and CZ (CUZK, SM5) sheets, PL WCS cutout (`--cutout`); PL: LIDAR intensity images (`intensity`), true orthophoto (`true-orto`) and oblique orthophoto (`oblique-orto`) of selected cities |
+| `landcover` | `download`, `list-sources`, `list-layers`, `availability` | BDOT10k (also the archive of yearly editions `--year`), BDOO (PL), CORINE, ZABAGED, Data50 and Data250 (CZ) (`--product`) |
 | `soil` | `download`, `hsg`, `list-sources`, `list-layers` | SoilGrids, HSG |
 | `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ), and national state territories (EE, FI, LT, LV, SK); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
 | `cadastre` | `download`, `list-sources` | cadastral map (`map`): EGiB — parcels and buildings (PL), cadastral map (CZ, `--ku`); RCN real estate prices (`prices`, PL) |
-| `models3d` | `download`, `list-sources` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
+| `models3d` | `download`, `list-sources`, `availability` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
 | `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release) and catchment boundaries of CAMELS-CZ (`camels`, CZ: a shapefile, no commercial use; section 1.14) |
 | `names` | `download`, `list-sources` | geographic names (`geographic`): PRNG RP (PL), Geonames (CZ); Polish names of the world (`world`, PL) |
 | `maps` | `download`, `list-sources` | topographic maps (`topographic`): BDOT10k visualisations (PL), ZTM (CZ) |
@@ -1356,6 +1356,44 @@ obejmuje) - jest dla całego CZ jako wycinek (--cutout), kafel TM33
 z usługi ImageServer (--sheet, np. 302_5550) i LAZ (--product laz --model
 dmp1g)`.
 
+**The orthophoto** ([ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)).
+`imagery availability --product orto` reports the Polish orthophoto the same way: a row per year, sheet system, pixel and colour,
+with the column `BARWA` in place of `WYSOKOŚCI`. ČÚZK publishes only the newest sheets, without years, so `--country` is `pl`.
+
+```bash
+kartograf imagery availability --product orto --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180 --years 2015-
+kartograf imagery availability --product orto --sheet N-34-130-D-d-2-4
+```
+
+A row without a download command (`download_hint` is empty) is there to be seen, and no command fetches exactly it: CIR and
+B/W (`imagery download` fetches RGB), a PL-1992 sheet of a coarser cut than 1:10 000 (seen in flights of 1997 and 2001), or a pixel for
+which the same year has a newer record of the sheet.
+
+**Packages of a county or a voivodeship.** GUGiK has no index of them, so `landcover availability` (`bdot10k`, `bdoo`) and
+`models3d availability` (`buildings`, `trees`) ask its file server for each package with a `HEAD`: a row per release and format, the
+units with and without a package, the date and the size.
+
+```bash
+kartograf landcover availability --product bdot10k --teryt 1465
+kartograf landcover availability --product bdoo --bbox 523000,253000,528000,258000 --crs EPSG:2180 --years 2023-
+kartograf models3d availability --product buildings --teryt 1261 --json
+```
+
+```text
+Dostępność buildings w PL, obszar 100,00 km2 (paczki GUGiK wg jednostek)
+
+  ROK   LOD  WYSOKOŚCI  FORMAT  JEDNOSTKI TAK/NIE  PUBLIKACJA  ROZMIAR   KOMPLET
+  2024  1    EVRF2007   GML     2/0                2025-04-14  75,8 MB   tak
+  ...
+```
+
+- The area is one of `--teryt` (4 digits; 2 for `bdoo`), `--sheet`, `--bbox` and `--geometry` (its extent, as the download takes it).
+- A report asks about at most 100 packages (units × releases × formats). Over it the error gives the numbers; `--year`,
+  `--years` or a smaller area narrow the request.
+- The current edition of BDOT10k has no year (`bieżące`); `--year` and `--years` leave it out.
+- In the document the TERYT codes are in `sheets_full` and `sheets_missing`, `vertical_crs` is `null` for a map, and `lod` is the level of
+  detail of a model. A failure of the server is an error, never a missing package.
+
 ### 1.8 Boundaries, cadastre, 3D building models and the BDOT10k archive
 
 The groups `boundaries` (PRG and RUIAN boundaries, `--product admin`;
@@ -1961,7 +1999,9 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   `<unit><ext>` for a package (`0208.zip`, `1465.gpkg`), `<coordinates>.tif` for a SoilGrids layer
   and the HSG raster, `<sheet>.laz` for a CZ point cloud. There is no sidecar, no `versions/`, no
   standard path, no `full_sheet/` and no hard link, so a plain write works on FAT, exFAT and SMB.
-  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`. Every plain
+  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`.
+  `elevation download --prj` writes `<sheet>.prj` beside each ASC sheet of NMT and NMPT in PL, its horizontal CRS as ESRI WKT, which
+  QGIS and GDAL read; an ASC grid itself names none. It is judged like the other targets (conflict, `--force`). Every plain
   write also keeps `ATTRIBUTION.txt` with the provider lines of its files (*Provider lines* below).
 - *Before the first request* the directory is looked at: one that is, or lies in, a store of
   Kartograf or Obserwator (its raw root or its data root) is `conflict` (`output_in_store`,
@@ -2564,7 +2604,8 @@ Every CLI command has one library function with the same choices
 `download_data`/`check_data`, `landcover download` =
 `download_landcover`/`check_landcover`, `soil download` =
 `download_soil`/`check_soil`, `soil hsg` = `calculate_hsg`/`check_hsg`,
-`elevation availability` = `check_availability`,
+`elevation availability` and `imagery availability` = `check_availability`,
+`landcover availability` and `models3d availability` = `check_unit_availability`,
 `boundaries download`, `cadastre download`, `models3d download`, `hydro
 download`, `names download`, `maps download` and `geodesy download` =
 `download_collection`/`check_collection`, `sea download` = `download_sea`/`check_sea` (section 1.17). An input error
@@ -3975,7 +4016,7 @@ the catalog, a script) is `ok` with no items, and the envelope carries the `noti
 | `kartograf-result/1` | every command with `--json` (MCP: every tool), around the document of its own row | `run_command`, `check_command` (`CommandResult`) | never: `status` is the verdict |
 | `kartograf-download/1` | `elevation download`, `imagery download`, `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, `sea download`, `landcover download`, `soil download`, `soil hsg` (MCP: `kartograf_<group>_download`, `kartograf_soil_hsg`) | `download_data`, `download_collection`, `download_sea`, `download_landcover`, `download_soil`, `calculate_hsg` | `ok: false` |
 | `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed` (`ok: false`) |
-| `kartograf-availability/1` | `elevation availability` (MCP: `kartograf_elevation_availability`) | `check_availability` | `ok: false` |
+| `kartograf-availability/1` | `elevation`, `imagery`, `landcover` and `models3d` `availability` (MCP: `kartograf_elevation_availability` and so on) | `check_availability`, `check_unit_availability` | `ok: false` |
 | `kartograf-sheet/1` | `sheet parse` (MCP: `kartograf_sheet_parse`) | `describe_sheet` | - |
 | `kartograf-sheets/1` | `sheet find` (MCP: `kartograf_sheet_find`) | `find_sheets` | - |
 | `kartograf-sources/1` | `<group> list-sources` (12 groups; MCP: `kartograf_<group>_list_sources`) | `list_sources` | - |
@@ -4528,8 +4569,10 @@ not write does with the tool.
 | `kartograf_elevation_availability` | `elevation availability` | `check_availability` | `availability`, `core` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_imagery_download` | `imagery download` | `download_data` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_imagery_list_sources` | `imagery list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_imagery_availability` | `imagery availability` | `check_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_landcover_download` | `landcover download` | `download_landcover` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_landcover_list_sources` | `landcover list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_landcover_availability` | `landcover availability` | `check_unit_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_landcover_list_layers` | `landcover list-layers` | `list_layers` | `discovery` | `kartograf-layers/1` | RO, I | same |
 | `kartograf_soil_download` | `soil download` | `download_soil` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_soil_hsg` | `soil hsg` | `calculate_hsg` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
@@ -4541,6 +4584,7 @@ not write does with the tool.
 | `kartograf_cadastre_list_sources` | `cadastre list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_models3d_download` | `models3d download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_models3d_list_sources` | `models3d list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_models3d_availability` | `models3d availability` | `check_unit_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_hydro_download` | `hydro download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_hydro_list_sources` | `hydro list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_names_download` | `names download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
@@ -4638,9 +4682,9 @@ them with the meaning of every allowed value. The same task, run and then planne
   client cancels does not stop a running download (versions are committed atomically, the
   result is dropped); closing stdio ends the server process.
 - Cost for the context of the agent: `tools/list` is long, because every property has its
-  catalog description and every tool the 3,700-character `outputSchema`: about 244,000
-  characters of compact JSON for the 39 tools of a server that writes (101,000 without the
-  `outputSchema`), 239,000 (96,000) for the same 39 tools of a server that does not, and 72,000
+  catalog description and every tool the 3,700-character `outputSchema`: about 255,000
+  characters of compact JSON for the 42 tools of a server that writes (101,000 without the
+  `outputSchema`), 250,000 (96,000) for the same 42 tools of a server that does not, and 72,000
   (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 19,000
   characters, and `structuredContent` repeats `content`. Claude Code defers the definitions
   and loads only the names and the `alwaysLoad` tools; for a client that loads all of them,
@@ -4657,7 +4701,7 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 
 <!-- generated: mcp-instructions from kartograf.mcp_server by scripts/generate_docs.py; do not edit -->
 ```text
-Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability. Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
+Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability (also of imagery, landcover and models3d). Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
 Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, data_file) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt or ku, and whole_country is unsupported where a product is not offered for a whole country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. A call fetches what is missing, upgrade fetches newer content when the source signals it (store only), force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with upgrade and plan.
 This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
@@ -4796,7 +4840,7 @@ Without the file the server asks for no key.
 | `public_read_only` | a data command without `check=true` asked by a client with a key |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
-| `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
+| `force_option` | `force=true` of an `availability`: it asks the source again, and the server answers through its index cache |
 | `whole_country_plan` | on a public server (one with a file of its clients' keys, or a GUI with an operator): the plan of BDOT10k with `whole_country`, also of a line of a direct script; it asks GUGiK for the size of each of 380 packages, so run it on your own machine |
 | `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host`, the hosts of the addresses in `[nogat.gui]` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
 | `cross_site` | a write that a page of another site sends (`Sec-Fetch-Site: cross-site`, or an `Origin` that is none of those hosts) |
@@ -4849,9 +4893,9 @@ for its window only and is written nowhere.
 | Limit | Default | Over it |
 |---|---|---|
 | `request_limit` per `request_window`: every request but `/health`; of `kartograf gui serve` those under `/api/` but `/api/v1/server`, and its HTML pages | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
 | `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
-| `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
+| `plan_max_requests`: the requests of one plan, direct script or `availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
 | `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
 
 A `429` carries `Retry-After` in seconds and `details` `retry_after_s`.

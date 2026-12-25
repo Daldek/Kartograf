@@ -172,37 +172,6 @@ def _offline_package_sizes(monkeypatch):
 
 
 # =============================================================================
-# Offline WMS GetCapabilities (orthophoto index)
-# =============================================================================
-
-
-@pytest.fixture(autouse=True)
-def _offline_wms_layers(request):
-    """Orthophoto index layers without network (GetCapabilities stub).
-
-    Layer discovery tests use the ``real_wms_layers`` marker. NMT/NMPT read
-    the WFS index (``_offline_wfs_types``).
-    """
-    if request.node.get_closest_marker("real_wms_layers"):
-        yield
-        return
-
-    from kartograf.providers.pl.gugik_orto import GugikOrtoProvider
-
-    with patch.object(
-        GugikOrtoProvider,
-        "_fetch_wms_layers",
-        return_value=[
-            "SkorowidzeOrtofotomapy2026",
-            "SkorowidzeOrtofotomapy2025",
-            "SkorowidzeOrtofotomapy2024",
-            "SkorowidzeOrtofotomapyStarsze",
-        ],
-    ):
-        yield
-
-
-# =============================================================================
 # Offline WFS sheet index (NMT/NMPT/LAZ, ADR-041)
 # =============================================================================
 
@@ -249,7 +218,7 @@ def wfs_types(tag: str) -> tuple[str, ...]:
 
 @pytest.fixture(autouse=True)
 def _offline_wfs_types(request):
-    """Feature types of the NMT/NMPT index services without network.
+    """Feature types of the NMT/NMPT and orthophoto index services without network.
 
     The types of the recorded GetCapabilities of 2026-10-15 (``caps_*.xml``,
     e.g. NMT EVRF2007 2026..2018); LAZ services are not stubbed. Tests of the
@@ -260,11 +229,14 @@ def _offline_wfs_types(request):
         return
 
     from kartograf.providers.pl.skorowidz_wfs import WfsIndex
+    from kartograf.sources.registry import ORTO_INDEX
 
     stubbed = {wfs_endpoint(tag): tag for tag in _STUBBED_WFS}
     original = WfsIndex._fetch_types
 
     def fetch_types(index) -> list[str]:
+        if index.endpoint == ORTO_INDEX.endpoint:
+            return list(ORTO_TYPES)
         tag = stubbed.get(index.endpoint)
         return list(wfs_types(tag)) if tag is not None else original(index)
 
@@ -311,6 +283,53 @@ def wfs_record(
     }
     record.update(fields)
     return record
+
+
+# The yearly feature types of the orthophoto index the tests answer with.
+ORTO_TYPES = tuple(f"SkorowidzOrtofomapy{year}" for year in range(2026, 1994, -1))
+# Field of the orthophoto WMS index -> the field of its WFS index, the same record.
+_ORTO_FIELDS = {
+    "url": "url_do_pobrania",
+    "godlo": "godlo",
+    "aktualnosc": "akt_data",
+    "aktualnoscRok": "akt_rok",
+    "wielkoscPiksela": "piksel",
+    "ukladWspolrzednych": "uklad_xy",
+    "calyArkuszWyeplnionyTrescia": "czy_ark_wypelniony",
+    "calyArkuszWypelnionyTrescia": "czy_ark_wypelniony",
+    "modulArchiwizacji": "modul_archiwizacji",
+    "rozmiarPlikuMB": "wlk_pliku_mb",
+    "zrodloDanych": "zrodlo_danych",
+    "kolor": "kolor",
+    "numerZgloszeniaPracy": "nr_zglosz",
+    "dt_pzgik": "dt_pzgik",
+}
+
+
+def orto_wfs_body(records: list[dict]) -> str:
+    """WFS answer of the orthophoto index with records given by their WMS fields."""
+    return render_wfs_body(
+        [
+            {
+                "layer": f"SkorowidzOrtofomapy{record['aktualnosc'][:4]}",
+                **{_ORTO_FIELDS[key]: value for key, value in record.items()},
+            }
+            for record in records
+        ]
+    )
+
+
+def orto_wfs_answer(*recorded: str) -> str:
+    """WFS answer with the records of recorded bodies of the orthophoto WMS index."""
+    from kartograf.providers.pl.skorowidz import parse_skorowidz_records
+
+    return orto_wfs_body(
+        [
+            record.raw
+            for text in recorded
+            for record in parse_skorowidz_records(text, "Skorowidze")
+        ]
+    )
 
 
 def _sheet_ring(sheet: object) -> list[tuple[float, float]] | None:

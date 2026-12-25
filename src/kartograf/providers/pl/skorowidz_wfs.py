@@ -47,7 +47,7 @@ import threading
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
 
 import requests
@@ -471,7 +471,7 @@ class WfsIndex:
 
 
 def parse_index_feature(feature: ET.Element) -> SkorowidzRecord | None:
-    """``SkorowidzRecord`` of one NMT/NMPT feature; ``None`` when unusable.
+    """``SkorowidzRecord`` of one sheet index feature; ``None`` when unusable.
 
     WFS fields map on the ``raw`` keys of the index record: ``url_do_pobrania``
     -> ``url``, ``godlo`` -> ``sheet`` (canonical), ``akt_data`` ->
@@ -483,6 +483,8 @@ def parse_index_feature(feature: ET.Element) -> SkorowidzRecord | None:
     ``numerZgloszeniaPracy``, ``zrodlo_danych`` -> ``zrodloDanych``,
     ``format``, ``blad_sr_wys`` -> ``bladSredniWysokosci``, ``blad_sr_syt``
     -> ``bladSredniPolozenia``, ``modul_archiwizacji`` -> ``modulArchiwizacji``;
+    of the orthophotomap ``piksel`` -> ``wielkoscPiksela`` (``resolution_m``),
+    ``kolor`` and ``wlk_pliku_mb`` -> ``rozmiarPlikuMB``;
     ``layer`` = the feature type (``SkorowidzNMT2025``). A feature without
     an HTTPS URL or with a sheet code outside ``SheetParser`` gives ``None``
     (``index_feature_issue`` names the reason).
@@ -494,6 +496,7 @@ def parse_index_feature(feature: ET.Element) -> SkorowidzRecord | None:
     sheet = SheetParser(feature_text(feature, "godlo") or "").sheet
     declared_crs = feature_text(feature, "uklad_xy")
     system, zone = horizontal_crs_of(declared_crs)
+    pixel_text = feature_text(feature, "piksel")
     resolution_text = feature_text(feature, "char_przestrz")
     full_text = feature_text(feature, "czy_ark_wypelniony")
     date = time_position(feature, "akt_data") or ""
@@ -515,6 +518,9 @@ def parse_index_feature(feature: ET.Element) -> SkorowidzRecord | None:
             ("bladSredniWysokosci", feature_text(feature, "blad_sr_wys")),
             ("bladSredniPolozenia", feature_text(feature, "blad_sr_syt")),
             ("modulArchiwizacji", feature_text(feature, "modul_archiwizacji")),
+            ("wielkoscPiksela", pixel_text),
+            ("kolor", feature_text(feature, "kolor")),
+            ("rozmiarPlikuMB", feature_text(feature, "wlk_pliku_mb")),
         )
         if value
     }
@@ -526,7 +532,7 @@ def parse_index_feature(feature: ET.Element) -> SkorowidzRecord | None:
         layer=layer,
         system=system,
         zone=zone,
-        resolution_m=metres(resolution_text),
+        resolution_m=metres(resolution_text or pixel_text),
         full_sheet={"TAK": True, "NIE": False}.get((full_text or "").upper()),
         raw=raw,
     )
@@ -803,7 +809,7 @@ class _Answer:
 
 
 class WfsSkorowidzLayersMixin(SkorowidzLayersMixin):
-    """Sheet records of NMT/NMPT from the WFS index of the provider's variant.
+    """Sheet records of a product from the WFS index of the provider's variant.
 
     ``_layers`` gives ONE group: every yearly type of the service (its cached
     answer or GetCapabilities), queried by one ``GetFeature`` around the sheet
@@ -817,8 +823,8 @@ class WfsSkorowidzLayersMixin(SkorowidzLayersMixin):
 
     _index_refs: dict[str, IndexRef]
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
         self._wfs_lock = threading.Lock()
         self._wfs: dict[str, WfsIndex] = {}
         # Cached answers read by this provider: key -> sheet -> its features.

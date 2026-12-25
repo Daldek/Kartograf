@@ -1458,6 +1458,13 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--prj",
+              "negative": "--no-prj",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "choices": [
                 "contours",
                 "laz",
@@ -2294,6 +2301,128 @@
           ]
         },
         {
+          "name": "imagery availability",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "orto"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "imagery download",
           "options": [
             {
@@ -2666,6 +2795,126 @@
               "required": false,
               "short": "-V",
               "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "landcover availability",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bdoo",
+                "bdot10k"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -3331,6 +3580,126 @@
               "required": false,
               "short": "-V",
               "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "models3d availability",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "buildings",
+                "trees"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
             }
           ]
         },

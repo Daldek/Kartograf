@@ -39,6 +39,24 @@ MESSAGES = {
     "header_sheets_present": Text("SHEETS PRESENT/MISSING", "ARKUSZE SĄ/BRAK"),
     "header_size": Text("SIZE", "ROZMIAR"),
     "header_year": Text("YEAR", "ROK"),
+    "header_color": Text("COLOUR", "BARWA"),
+    "header_units": Text("UNITS YES/NO", "JEDNOSTKI TAK/NIE"),
+    "current_edition": Text("current", "bieżące"),
+    "unit_availability_header": Text(
+        "Availability of {name} in PL, area {area_text} (packages of GUGiK by unit)",
+        "Dostępność {name} w PL, obszar {area_text} (paczki GUGiK wg jednostek)",
+    ),
+    "units_without_package": Text(
+        "    units without a package ({count}): {units}",
+        "    jednostki bez paczki ({count}): {units}",
+    ),
+    "units_missing_count": Text(
+        "{count} without a package ({area_text})", "{count} bez paczki ({area_text})"
+    ),
+    "no_full_unit_combination": Text(
+        "No release has packages of all units of the area (list: --verbose)",
+        "Żadne wydanie nie ma paczek wszystkich jednostek obszaru (lista: --verbose)",
+    ),
     "header_flight": Text("FLIGHT", "NALOT"),
     "header_resolution": Text("RES.", "ROZDZ."),
     "header_heights": Text("HEIGHTS", "WYSOKOŚCI"),
@@ -110,6 +128,12 @@ MESSAGES = {
         "download, so no download hint (sheets in the area: --verbose)",
         "Obszar nie ma lądu PL (morze albo poza granicą państwa) - nie ma czego "
         "pobierać, więc bez podpowiedzi pobrania (arkusze w obszarze: --verbose)",
+    ),
+    "no_download_of_complete": Text(
+        "No command downloads a complete combination: `imagery download` fetches RGB, "
+        "PL-1992 in 1:10 000 sheets, the newest record of a sheet in a year",
+        "Żadne polecenie nie pobiera kompletnej kombinacji: `imagery download` pobiera "
+        "RGB, PL-1992 w arkuszach 1:10 000, najnowszy rekord arkusza w roku",
     ),
     "no_full_combination": Text(
         "No combination covers all land of the area with full sheets (incomplete and "

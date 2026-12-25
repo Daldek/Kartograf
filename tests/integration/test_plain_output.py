@@ -13,6 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+import pyproj
 import pytest
 
 from kartograf import check_cz_laz, download_cz_laz
@@ -478,3 +479,41 @@ def test_the_data_command_writes_the_full_flight_and_checks_before_the_first_byt
     with _pl_sheets(fake):
         forced = download_data(sheet=G, output_dir=out, force=True, **PL)
     assert [f.file.status for f in forced.files] == ["replaced"]
+
+
+def test_prj_beside_each_asc_sheet_only_in_a_plain_write(tmp_path):
+    """``prj``: the CRS an ASC grid does not name; judged with the other targets."""
+    fake = FakeCampaignProvider(C14)
+    out = tmp_path / "out"
+    with _pl_sheets(fake):
+        plan = check_data(sheet=G, output_dir=out, prj=True, **PL)
+        report = download_data(sheet=G, output_dir=out, prj=True, **PL)
+
+    names = [f"{G}.asc", f"{G}.prj", "ATTRIBUTION.txt"]
+    assert [i.name for i in plan.items] == names
+    assert {i.action for i in plan.items} == {"write"}
+    assert [f.file.path.name for f in report.files] == names
+    assert pyproj.CRS((out / f"{G}.prj").read_text("ascii")).to_epsg() == 2180
+    (out / f"{G}.asc").unlink()
+    with _pl_sheets(fake), pytest.raises(ConflictError) as error:
+        download_data(sheet=G, output_dir=out, prj=True, **PL)
+    assert error.value.details()["paths"] == [str(out / f"{G}.prj")]
+    assert len(fake.downloads) == 1
+
+    store = tmp_path / "store"
+    with _pl_sheets(fake), pytest.raises(ValidationError, match="--output-dir"):
+        download_data(sheet=G, root=store, prj=True, **PL)
+    assert not store.exists()
+
+
+@pytest.mark.parametrize(
+    "choice",
+    [
+        {"product": "orto", "sheet": G},
+        {"product": "nmt", "sheet": "CTES96"},
+        {"product": "nmt", "sheet": G, "format": "XYZ"},
+    ],
+)
+def test_prj_is_refused_where_there_is_no_asc_sheet(tmp_path, choice):
+    with pytest.raises(ValidationError, match="ASC sheets"):
+        download_data(output_dir=tmp_path / "out", prj=True, **choice)

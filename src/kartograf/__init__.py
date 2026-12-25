@@ -9,8 +9,9 @@ quasi-geoids) from GUGiK, CUZK, Copernicus and ISRIC.
 
 Every CLI command has one library function with the same choices and the same
 result (ADR-037, ADR-044): ``elevation download`` and ``imagery download`` =
-``download_data``/``check_data``, ``elevation availability`` =
-``check_availability``, ``landcover download`` =
+``download_data``/``check_data``, ``elevation availability`` and ``imagery
+availability`` = ``check_availability``, ``landcover availability`` and ``models3d
+availability`` = ``check_unit_availability``, ``landcover download`` =
 ``download_landcover``/``check_landcover``, ``soil download`` =
 ``download_soil``/``check_soil``, ``soil hsg`` = ``calculate_hsg``/
 ``check_hsg`` (``--summary``: ``hsg_statistics``), the collection groups
@@ -220,6 +221,7 @@ from kartograf.download.orto_cutout import (
 from kartograf.download.plan import PlanItem, UpdatePlan
 from kartograf.download.sea import check_sea, download_sea
 from kartograf.download.storage import FileStorage
+from kartograf.download.unit_availability import check_unit_availability
 from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
 from kartograf.error_report import ErrorReport, error_report
@@ -374,8 +376,10 @@ __all__ = [
     # Download (`sea download`: EMODnet's bathymetry and coastline; ADR-067)
     "download_sea",
     "check_sea",
-    # Availability report (`elevation availability`, ADR-041)
+    # Availability report (`elevation availability`, ADR-041; `imagery availability`)
     "check_availability",
+    # (`landcover availability`, `models3d availability`; ADR-077)
+    "check_unit_availability",
     "AvailabilityReport",
     "AvailabilityCombination",
     "AvailabilityRecord",

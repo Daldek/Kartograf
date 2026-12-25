@@ -115,6 +115,7 @@ from kartograf.download.plan import (
     select_planned,
     store_id,
 )
+from kartograf.download.plan_sizes import with_sizes
 from kartograf.download.storage import content_segment, unit_slot
 from kartograf.download.versions import ContentDigest, VersionRef
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
@@ -2419,7 +2420,7 @@ def check_landcover(
         The PRG powiat query of an area failed.
     """
     manager = _landcover_manager(product, root, cache, output_dir)
-    return manager.check(
+    plan = manager.check(
         teryt=teryt,
         sheet=sheet,
         bbox=bbox,
@@ -2429,6 +2430,7 @@ def check_landcover(
         force=force,
         **_given(locals(), _LANDCOVER_CHOICES),
     )
+    return replace(plan, items=with_sizes(plan.items))
 
 
 def validate_landcover_request(

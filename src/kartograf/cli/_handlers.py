@@ -12,7 +12,7 @@ import argparse
 from collections.abc import Callable
 from functools import partial
 
-from kartograf.cli.availability_cmd import cmd_availability
+from kartograf.cli.availability_cmd import cmd_availability, cmd_unit_availability
 from kartograf.cli.cache_cmd import cmd_cache
 from kartograf.cli.catalog_cmd import (
     cmd_commands_format,
@@ -64,6 +64,9 @@ HANDLERS: dict[str, Handler] = {
     "commands format": cmd_commands_format,
     "elevation download": partial(cmd_download, products=ELEVATION_PRODUCTS),
     "elevation availability": cmd_availability,
+    "imagery availability": cmd_availability,
+    "landcover availability": cmd_unit_availability,
+    "models3d availability": cmd_unit_availability,
     "imagery download": partial(cmd_download, products=IMAGERY_PRODUCTS),
     "landcover download": cmd_landcover_download,
     "landcover list-layers": partial(cmd_list_layers, group="landcover"),

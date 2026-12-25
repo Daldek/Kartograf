@@ -133,7 +133,10 @@
         "download_hint",
         "full_m2",
         "sheet_records",
-        "campaign_coverage"
+        "campaign_coverage",
+        "color",
+        "lod",
+        "segment"
       ],
       "properties": {
         "country": {
@@ -197,7 +200,10 @@
           ]
         },
         "vertical_crs": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "format": {
           "type": "string"
@@ -261,6 +267,24 @@
           "items": {
             "$ref": "#/$defs/AvailabilityCampaign"
           }
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lod": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segment": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

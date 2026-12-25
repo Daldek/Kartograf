@@ -1,5 +1,9 @@
 """
-``elevation availability``: flags -> ``check_availability`` (ADR-037, ADR-041).
+The availability commands: flags -> the report (ADR-037, ADR-041, ADR-077).
+
+``elevation availability`` and ``imagery availability`` = ``check_availability``;
+``landcover availability`` and ``models3d availability`` =
+``check_unit_availability``, a table of the releases by format.
 
 The CLI only translates the flags (``--bbox`` text, ``--force``) and prints
 the ``AvailabilityReport`` per country: PL - a table of the combinations
@@ -30,6 +34,7 @@ from kartograf.download.availability import (
     check_availability,
 )
 from kartograf.download.data import MAX_HINT_LINES
+from kartograf.download.unit_availability import check_unit_availability
 from kartograf.envelope import exit_code_of
 from kartograf.messages import message
 from kartograf.sources.variants import CZ_MODELS, variants
@@ -55,6 +60,16 @@ _CZ_HEADER = (
     message("cli.header_size"),
     message("cli.header_complete"),
 )
+_UNIT_HEADER = (
+    message("cli.header_year"),
+    "LOD",
+    message("cli.header_heights"),
+    "FORMAT",
+    message("cli.header_units"),
+    message("cli.header_published"),
+    message("cli.header_size"),
+    message("cli.header_complete"),
+)
 _CZ_DATES = message("cli.cz_dates_note")
 
 
@@ -70,6 +85,99 @@ def cmd_availability(args: argparse.Namespace) -> int:
         _print_details(report)
     _print_footer(report)
     return exit_code_of(report)
+
+
+def cmd_unit_availability(args: argparse.Namespace) -> int:
+    """Print the report of the unit packages of the flags (table or ``--json``)."""
+    report = check_unit_availability(
+        **{"product": None, **library_arguments(args)}, on_notice=notice_printer(args)
+    )
+    if args.json:
+        return emit_result(command_id(args), report)
+    _print_units(report)
+    if args.verbose:
+        _print_unit_details(report)
+    newest = next((c for c in report.combinations if c.complete), None)
+    print()
+    if newest is None:
+        print(localized(message("cli.no_full_unit_combination")))
+    else:
+        _print_newest(newest)
+    return exit_code_of(report)
+
+
+def _print_units(report: AvailabilityReport) -> None:
+    print(
+        localized(
+            message(
+                "cli.unit_availability_header",
+                name=str(report.request["product"]),
+                area_text=area_text(report.areas[0].area_m2),
+            )
+        )
+    )
+    _print_rows(
+        _UNIT_HEADER,
+        [
+            (
+                _edition(c),
+                c.lod or "-",
+                c.vertical_crs or "-",
+                c.format,
+                f"{len(c.sheets_full)}/{len(c.sheets_missing)}",
+                _span(c.published),
+                size_text(c.size_bytes),
+                localized(message("cli.yes")) if c.complete else _units_missing(c),
+            )
+            for c in report.combinations
+        ],
+    )
+
+
+def _print_unit_details(report: AvailabilityReport) -> None:
+    print()
+    print(localized(message("cli.combination_details")))
+    for combination in report.combinations:
+        print(f"  {_label(combination)}")
+        if combination.sheets_missing:
+            print(
+                localized(
+                    message(
+                        "cli.units_without_package",
+                        count=len(combination.sheets_missing),
+                        units=", ".join(combination.sheets_missing),
+                    )
+                )
+            )
+        for hint in combination.download_hint:
+            print(f"    kartograf {hint}")
+
+
+def _units_missing(combination: AvailabilityCombination) -> str:
+    missing = message(
+        "cli.units_missing_count",
+        count=len(combination.sheets_missing),
+        area_text=area_text(combination.uncovered_m2),
+    )
+    return localized(message("cli.complete_no_parts", parts=localized(missing)))
+
+
+def _edition(combination: AvailabilityCombination) -> str:
+    """Return the year of a release; the current edition of BDOT10k has none."""
+    if combination.year is None:
+        return localized(message("cli.current_edition"))
+    return str(combination.year)
+
+
+def _print_newest(newest: AvailabilityCombination) -> None:
+    """Print the newest complete combination and its first download commands."""
+    print(localized(message("cli.newest_complete_combination", label=_label(newest))))
+    hints = newest.download_hint
+    for hint in hints[:MAX_HINT_LINES]:
+        print(localized(message("cli.download_hint_line", hint=hint)))
+    rest = len(hints) - MAX_HINT_LINES
+    if rest > 0:
+        print(localized(message("cli.remaining_commands_pl", rest=rest)))
 
 
 def area_text(value_m2: float) -> str:
@@ -177,7 +285,7 @@ def _label(combination: AvailabilityCombination) -> str:
     The text is like ``2025 PL-1992 1m EVRF2007 ASC`` / ``DMP OK S-JTSK 0.5m Bpv TIFF``.
     """
     first = (
-        str(combination.year) if combination.year is not None else _model(combination)
+        _model(combination) if combination.country == "CZ" else _edition(combination)
     )
     return " ".join(
         part
@@ -185,7 +293,9 @@ def _label(combination: AvailabilityCombination) -> str:
             first,
             combination.horizontal,
             combination.resolution,
+            f"LOD{combination.lod}" if combination.lod is not None else None,
             combination.vertical_crs,
+            combination.color,
             combination.format,
         )
         if part
@@ -237,15 +347,18 @@ def _print_pl(report: AvailabilityReport, area: AvailabilityArea) -> None:
         )
         print(localized(message("cli.pl_no_sheets_found", unit=unit, name=name)))
         return
+    images = found[0].color is not None
     _print_rows(
-        _HEADER,
+        (*_HEADER[:4], message("cli.header_color"), *_HEADER[5:])
+        if images
+        else _HEADER,
         [
             (
                 str(c.year),
                 _span(c.acquisition_dates),
                 c.horizontal,
                 _resolution(c),
-                c.vertical_crs,
+                str(c.color if images else c.vertical_crs),
                 c.format,
                 f"{len(c.sheets_full)}/{len(c.sheets_partial)}",
                 _complete(c, area.land_m2),
@@ -278,7 +391,7 @@ def _print_cz(report: AvailabilityReport, area: AvailabilityArea) -> None:
                 _model(c),
                 c.horizontal,
                 _resolution(c),
-                c.vertical_crs,
+                c.vertical_crs or "-",
                 c.format,
                 f"{len(c.sheets_full)}/{len(c.sheets_missing)}",
                 _span(c.published),
@@ -391,22 +504,19 @@ def _print_footer(report: AvailabilityReport) -> None:
 
 
 def _print_pl_footer(found: list[AvailabilityCombination], land_m2: float) -> None:
-    newest = next((c for c in found if c.complete), None)
+    # images: a colour or a pixel no command downloads is not proposed
+    complete = [c for c in found if c.complete]
+    newest = next((c for c in complete if c.color is None or c.download_hint), None)
     print()
     if land_m2 <= 0:
         # every combination is complete for lack of land: nothing is proposed
         print(localized(message("cli.no_pl_land")))
         return
     if newest is None:
-        print(localized(message("cli.no_full_combination")))
+        text = "cli.no_download_of_complete" if complete else "cli.no_full_combination"
+        print(localized(message(text)))
         return
-    print(localized(message("cli.newest_complete_combination", label=_label(newest))))
-    hints = newest.download_hint
-    for hint in hints[:MAX_HINT_LINES]:
-        print(localized(message("cli.download_hint_line", hint=hint)))
-    rest = len(hints) - MAX_HINT_LINES
-    if rest > 0:
-        print(localized(message("cli.remaining_commands_pl", rest=rest)))
+    _print_newest(newest)
 
 
 def _print_cz_footer(found: list[AvailabilityCombination]) -> None:

@@ -640,14 +640,14 @@ kartograf/
 │   │                    # index_sheets — archive sheets from the sheet index), gugik_nmpt.py,
 │   │                    # gugik_orto.py (GugikImageProvider: image sheets from the WMS
 │   │                    # sheet index described by SheetIndexParams - orthophoto (GugikOrtoProvider,
-│   │                    # colour), intensity, true orthophoto, oblique orthophoto (provider per
+│   │                    # colour; its sheets from the WFS index ORTO_INDEX), intensity, true orthophoto, oblique orthophoto (provider per
 │   │                    # direction, storage_suffix); WCS cutout from registry channels:
 │   │                    # coverage_choices, cutout_resolution_labels, wcs_cutout_channels),
 │   │                    # gugik_laz.py (select_tiles, select_all_intersecting;
 │   │                    # WfsIndex transport), bdot10k.py,
 │   │                    # skorowidz.py (SkorowidzRecord, ADR-028 selection,
-│   │                    # SkorowidzLayersMixin: WMS GetCapabilities/GetFeatureInfo layers
-│   │                    # for orthophoto, resolve_campaigns/download_record/
+│   │                    # SkorowidzLayersMixin: sheets over the layers of an index,
+│   │                    # resolve_campaigns/download_record/
 │   │                    # record_source/available_years; select_campaign_records,
 │   │                    # coverage_hints/no_coverage_error),
 │   │                    # skorowidz_wfs.py (WfsIndex — GetCapabilities/GetFeature of the
@@ -788,6 +788,7 @@ kartograf/
 │   │                    # CZ orthophoto (cz_orto_option_error) and orthophoto cutout; texts as in --help
 │   ├── arguments.py     # Type checking of library arguments (rules for code in CLAUDE.md): require_int,
 │   │                    # require_str, require_bool, require_codes
+│   ├── unit_availability.py  # Availability of county and voivodeship packages (ADR-077): check_unit_availability
 │   ├── availability.py  # Availability report (ADR-041, section 4.9): check_availability (PL, CZ, auto),
 │   │                    # AvailabilityReport (kartograf-availability/1)/AvailabilityCombination/AvailabilityArea
 │   ├── area.py          # Task area: bbox_to_2180, geometry envelopes,
@@ -951,7 +952,8 @@ are subject to the naming convention (section 3.3, rule 10; [ADR-044](DECISIONS.
 
 The sheet channel of every PL NMT/NMPT descriptor is `WFS` (`sheet_files`,
 signal `index`; the GUGiK WFS sheet index (Polish skorowidz), since 0.8.0 instead of `WMS_SHEET_INDEX`,
-which remains only for orthophoto). The WCS `bbox_raster` channel for both vertical
+which remains only for the images; the sheets of the orthophoto are resolved by its
+WFS index too, `ORTO_INDEX`, ADR-041 erratum 6). The WCS `bbox_raster` channel for both vertical
 CRSs (`EPSG:9650` KRON86, `EPSG:9651` EVRF2007) is held exclusively by
 `pl.gugik.nmt_1m` and `pl.gugik.nmpt` (1 m); the other resolutions
 and archives do not have it (hence the NMT/NMPT cutout is 1 m only, section 4.3).
@@ -4125,6 +4127,15 @@ does not request any data file
 outside the sheet index and PRG; CZ: `test_cz_availability_never_gets_files`).
 CLI = API consistency: the `result` of the `--json` envelope is
 `check_availability(...).to_dict()` with the same cache.
+
+**Orthophoto and unit packages ([ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)).** `check_availability(product="orto")` reads
+the WFS index of the orthophoto (`ORTO_INDEX`) through the same `_check_pl`: an entry has a colour, the key of a group also has the
+colour and the pixel, and `_chosen` says whether `imagery download` takes exactly the records of a group (else no
+`download_hint`). `download/unit_availability.py::check_unit_availability` builds the releases from the `UnitPackageParams` variants of
+the registry (and the current BDOT10k from `Bdot10kProvider.OPENDATA_PATTERNS`), finds the units with
+`discover_teryts_for_bbox`, asks `HEAD` for each package (`availability._heads`, cached under `head|<url>`, at most
+`MAX_REQUESTS` = 100) and measures the parts of the area with the outlines of PRG (`store_geometry._teryt_extent`, cached
+under `prg-unit|<teryt>`). Both return `AvailabilityReport`.
 
 ### 4.10 Collections: unit packages, area objects and ATOM feed files (ADR-042)
 

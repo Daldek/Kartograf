@@ -50,6 +50,7 @@ LABELS: Final[Mapping[str, Message]] = {
     "output_dir": message("labels.output_dir"),
     "plan": message("labels.plan"),
     "port": message("labels.port"),
+    "prj": message("labels.prj"),
     "product": message("labels.product"),
     "property": message("labels.property"),
     "region": message("labels.region"),

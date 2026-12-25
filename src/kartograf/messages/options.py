@@ -406,6 +406,18 @@ MESSAGES = {
         "--min-points-per-m2 działa tylko z --product laz (podano {product}); pomiń "
         "--min-points-per-m2",
     ),
+    "prj_needs_output_dir": Text(
+        "--prj writes a file beside plain ASC sheets: give --output-dir (in a store "
+        "the sidecar names the CRS)",
+        "--prj zapisuje plik obok zwykłych arkuszy ASC: podaj --output-dir (w "
+        "magazynie układ podaje sidecar)",
+    ),
+    "prj_only_asc": Text(
+        "--prj applies to the ASC sheets of --product nmt and nmpt in PL; the other "
+        "files name their CRS or have none",
+        "--prj dotyczy arkuszy ASC produktów nmt i nmpt w PL; pozostałe pliki same "
+        "podają układ albo go nie mają",
+    ),
     "full_sheet_not_laz": Text(
         "--full-sheet works only with NMT/NMPT and images (got laz) - LAZ has no "
         "standard path or full_sheet/ link; omit --full-sheet",

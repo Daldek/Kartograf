@@ -448,7 +448,7 @@ kartograf commands list --json                   # command catalog (groups, comm
 kartograf commands guide --format agents|llms|agents-md-block # guide for AI agents (AGENTS.md, llms.txt) generated from the catalog
 kartograf script generate --shell bash|powershell --command "<line>" [--direct [--target DIR]] # script of a data command for another machine: runs the line with the pinned release, or curl/Invoke-WebRequest of the URLs of its plan; `--direct --plan FILE` of a saved plan (USAGE 1.15)
 kartograf elevation availability --product nmt --sheet <sheet_code> --json # --json in every command: one kartograf-result/1 envelope, error kartograf-error/1 on stderr, exit codes of the Nogat registry (USAGE 8.3)
-kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 39 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
+kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 42 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
 kartograf server [--host 127.0.0.1] [--port 8065] # read-only HTTP server (extra `kartograf[server]`): the catalog, the queries without paths, the plans and `script generate` at /api/v1, OpenAPI, problem documents, limits per client; never runs or writes (USAGE 8.8, ADR-063)
 kartograf gui serve [--host 127.0.0.1] [--port 8065] [--no-browser] # the page of plans and scripts with the read-only server on this computer (extra `kartograf[gui]`): map, form, plan, then the line, the Kartograf script or the direct script; downloads and stores nothing (USAGE 1.16, ADR-063)
 # Full list of options: kartograf <group> <command> --help
@@ -968,7 +968,7 @@ from kartograf import (
 # - library: `to_dict()`/`to_json()` of every report, exceptions with a stable `code`,
 #   `exit_code` and `hint` (`ValidationError.option`/`allowed`), `error_report`;
 # - MCP server `kartograf-mcp` (stdio; optional extra `kartograf[mcp]`, `mcp>=2.3.0,<3`):
-#   39 tools, one per command except `commands guide`, `cache stats|clear|path`, `config show` and `gui serve`
+#   42 tools, one per command except `commands guide`, `cache stats|clear|path`, `config show` and `gui serve`
 #   (`kartograf_<group>_<command>`), result = the `kartograf-result/1` envelope
 #   with `outputSchema`, `is_error` only for an error, progress via MCP notifications, absolute paths,
 #   `--tools`, `--allow-dir`, `--allow-writes` (without it only plans), no default values
