@@ -306,3 +306,24 @@ def test_a_repair_that_cannot_write_the_sidecar_leaves_the_version_broken(tmp_pa
     assert isinstance(
         newest_or_broken(*scan_versions(tmp_path, "a.gpkg")), BrokenVersion
     )
+
+
+def test_a_repair_never_leaves_the_version_without_its_file(tmp_path, monkeypatch):
+    """A process that repairs the same version at that moment always finds a file."""
+    data = _commit(tmp_path, b"whole", "2026-12-01").path
+    data.write_bytes(b"cut")
+    link, there = os.link, []
+
+    def watched(source, target):
+        there.append(data.exists())
+        link(source, target)
+
+    monkeypatch.setattr(os, "link", watched)
+
+    assert _commit(tmp_path, b"whole", "2026-12-01").status == "new"
+    assert there and all(there)
+    assert data.read_bytes() == b"whole"
+    assert sorted(p.name for p in data.parent.iterdir()) == [
+        "a.gpkg",
+        "a.gpkg.meta.json",
+    ]
