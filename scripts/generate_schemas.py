@@ -280,6 +280,8 @@ _ENCODED = {
     "LazTile": _tile,
     "Notice": _notice,
     "ResultItem": _optional("code", "reason", "message"),
+    # Added to `kartograf-store-overview/1`: a document of an older release lacks it.
+    "SegmentInfo": _optional("name_pl"),
     "UnitFile": _unit_file,
 }
 

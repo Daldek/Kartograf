@@ -25,6 +25,7 @@ from typing import Final, Literal
 from kartograf.catalog.commands import declared
 from kartograf.catalog.excerpts import EXCERPTS
 from kartograf.catalog.formatting import example_command_line
+from kartograf.catalog.labels import LABELS
 from kartograf.catalog.meanings import meaning
 from kartograf.catalog.model import (
     CommandCatalog,
@@ -319,6 +320,7 @@ def _polish(
     """
     return OptionI18nEntry(
         OptionPolishTexts(
+            label=localize(LABELS[param.name], "pl"),
             description=localize(description, "pl"),
             section=None if param.section is None else localize(param.section, "pl"),
             enum=(
@@ -340,8 +342,8 @@ def _option(
 ) -> OptionEntry:
     """Return the entry of an option; ``options`` are the names of all of them.
 
-    With ``form`` it also has its section and its Polish texts (``commands schema
-    --form``).
+    With ``form`` it also has its label, its section and its Polish texts (``commands
+    schema --form``).
     """
     description = resolve(param.description)
     group = next(
@@ -367,6 +369,7 @@ def _option(
         examples=param.examples or None,
         one_of=group.group if group is not None else None,
         path_role=param.path_role,
+        label=localize(LABELS[param.name], "en") if form else None,
         section=section,
         requires=_named(command, "requires", param.name, options),
         excludes=_named(command, "excludes", param.name, options),
@@ -606,9 +609,10 @@ def command_schema(command: str, *, form: bool = False) -> CommandCatalog:
         The name of a command (``elevation download``) or its ``operation_id``
         (``kartograf_elevation_download``).
     form : bool
-        Also give each option its section and its Polish texts (``section`` and
-        ``i18n.pl``: the description, the title of the section and the meaning of each
-        allowed value), what a form of the command reads (``--form``); a longer page.
+        Also give each option its label, its section and its Polish texts (``label``,
+        ``section`` and ``i18n.pl``: the label, the description, the title of the
+        section and the meaning of each allowed value), what a form of the command
+        reads (``--form``); a longer page.
 
     Returns
     -------

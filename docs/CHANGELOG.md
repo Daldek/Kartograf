@@ -9,6 +9,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`commands schema --form` gives each option a label**, its name for a person, in English (`label`) and in
+  Polish (`i18n.pl.label`): `bbox` is "Rectangle" and „Prostokąt”. A form shows it in place of the name, which
+  stays the key.
 - **The catchments of ČHMÚ's gauges:
   `kartograf hydro download --product camels --country cz --whole-country`**
   ([USAGE 1.14](USAGE.md#114-camels-pl-catchments-and-gauging-stations-poland),

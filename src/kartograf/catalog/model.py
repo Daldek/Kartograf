@@ -166,11 +166,13 @@ class EnumValue:
 class OptionPolishTexts:
     """The Polish texts of an option (``i18n.pl``, on the page of a form).
 
-    The JSON object has the keys ``description``, ``section`` and ``enum``, in this
-    order; those without a value are left out.
+    The JSON object has the keys ``label``, ``description``, ``section`` and ``enum``,
+    in this order; those without a value are left out.
 
     Attributes
     ----------
+    label : str
+        The Polish label: the option's name for a person.
     description : str
         The Polish description: the text of ``--help --lang pl``.
     section : str, optional
@@ -179,13 +181,17 @@ class OptionPolishTexts:
         The Polish meaning of each allowed value, by the value as text.
     """
 
+    label: str
     description: str
     section: str | None = None
     enum: Mapping[str, str] | None = None
 
     def __json__(self, ctx: EncodeContext) -> dict[str, object]:
         """Return the object without the keys that have no value."""
-        texts: dict[str, object] = {"description": self.description}
+        texts: dict[str, object] = {
+            "label": self.label,
+            "description": self.description,
+        }
         if self.section is not None:
             texts["section"] = self.section
         if self.enum:
@@ -205,7 +211,7 @@ class OptionEntry:
     """One option of a command (AGI-2.3).
 
     The JSON object has the keys ``name``, ``type``, ``items``, ``unit``,
-    ``required``, ``default``, ``enum``, ``min``, ``max``, ``examples``,
+    ``required``, ``default``, ``enum``, ``min``, ``max``, ``examples``, ``label``,
     ``description``, ``one_of``, ``path_role``, ``section``, ``requires``,
     ``excludes``, ``applies_to``, ``required_when`` and ``i18n``, in this order; those
     without a value are left out.
@@ -239,6 +245,8 @@ class OptionEntry:
     path_role : {"input", "output", "root"}, optional
         What a path option is for; the MCP server checks it against its allowed
         directories.
+    label : str, optional
+        Its English name for a person, which a form shows (the page of a form only).
     section : str, optional
         The English title of its section in a form and in ``--help`` (the page of a
         form only).
@@ -265,6 +273,7 @@ class OptionEntry:
     examples: tuple[object, ...] | None = None
     one_of: str | None = None
     path_role: str | None = None
+    label: str | None = None
     section: str | None = None
     requires: tuple[str, ...] = ()
     excludes: tuple[str, ...] = ()
@@ -290,6 +299,8 @@ class OptionEntry:
             entry["max"] = self.maximum
         if self.examples:
             entry["examples"] = self.examples
+        if self.label is not None:
+            entry["label"] = self.label
         entry["description"] = self.description
         if self.one_of is not None:
             entry["one_of"] = self.one_of
