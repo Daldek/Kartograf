@@ -95,6 +95,23 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
   not known, such as a checkout, still refuses (`development_version`).
 
+### Removed
+
+- **BREAKING: Kartograf has no web page any more ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)).** `gui serve`,
+  `serve_gui`, `GuiServed` (`kartograf-gui/1`), the page's files and the settings only it read (`basemaps`,
+  `basemap_mirrors`, `basemap_extra`, `[nogat.operator]`) are gone. The page is now part of Latarnik, the front of a
+  deployment, which asks `kartograf server` ([USAGE 1.16](USAGE.md#116-the-page-plans-and-scripts-in-a-browser)). The other
+  commands, the library, the MCP server and the routes of `kartograf server` stay.
+  - **On your own computer** see a plan with `--check` and write a script with `script generate`. If you need the page there,
+    stay with 0.15.
+  - **A public page** served by `gui serve` works on with the version it has. Put Latarnik in its place first, then upgrade.
+- **BREAKING: the extra `gui`.** Install `kartograf[server]` for `kartograf server`.
+- **BREAKING: the daily totals of `kartograf server`.** It writes no `<data_dir>/kartograf/stats.jsonl`: the front counts the
+  use. A file written before stays, and nothing of Kartograf reads it: Latarnik imports it.
+- **BREAKING: `[nogat.gui]` no longer names hosts of `kartograf server`.** A server without a file of its clients' keys that is
+  called by such a name needs it in `KARTOGRAF_ALLOWED_HOSTS`. `gui` and `terms` are gone from the description of
+  `nogat-server/1` in its OpenAPI document.
+
 ### Fixed
 
 - A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
@@ -105,8 +122,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   longer an `OSError`; a root that exists and cannot be read stays `io_error`.
 - `kartograf --help` names `kartograf server` and `kartograf mcp`.
 - The error of an area over 100 files or 10 GB names `--check --json > plan.json`; it advised `--check --plan FILE`,
-  which is deprecated. The help of `--lang` says what stays English (the JSON documents), and that of
-  `gui serve --browser, --no-browser` which of the two opens the page.
+  which is deprecated. The help of `--lang` says what stays English (the JSON documents).
 - [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
   code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
   option names of the documents, the MCP server and `kartograf server` are those of today.
@@ -136,7 +152,7 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was compared with the sha256 of the sidecar, not with the stored file, so the run said `unchanged` and kept the damaged one,
   also in 0.15.2. `--upgrade` finds it only when it fetches the file; a download without these options and `--check` still
   compare the size alone.
-- The command that installs a missing extra (`gui`, `mcp`, …) is right in a development version too: it
+- The command that installs a missing extra (`mcp`, `server`, …) is right in a development version too: it
   names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
   tag of a release that did not exist.
 - `store list` without `--segment` or `--limit` names the missing options (`missing_option`); it

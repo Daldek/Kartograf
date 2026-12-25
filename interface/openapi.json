@@ -426,26 +426,6 @@
                   },
                   "type": "array"
                 },
-                "gui": {
-                  "description": "The address of the GUI served with the API (`kartograf gui serve`), from `[nogat.gui]` of `nogat.toml`, else the root of the server, relative to this document.",
-                  "type": "string"
-                },
-                "terms": {
-                  "description": "The regulamin of a public GUI and its version (DEV-15.7).",
-                  "properties": {
-                    "url": {
-                      "type": "string"
-                    },
-                    "version": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "url",
-                    "version"
-                  ],
-                  "type": "object"
-                },
                 "tool": {
                   "const": "kartograf"
                 },
