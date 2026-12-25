@@ -23,13 +23,14 @@ Public pair (Z2): ``download_cz_orto_sheet`` / ``check_cz_orto_sheet``;
 
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import requests
 
+from kartograf.bounds import carried
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.core.bbox import BBox
@@ -62,6 +63,7 @@ from kartograf.download.plan import (
 from kartograf.download.storage import FileStorage
 from kartograf.download.versions import ContentDigest, VersionRef, new_incoming_dir
 from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.interrupt import run_parallel
 from kartograf.marker import lenient_store
 from kartograf.messages import message, reason
 from kartograf.notices import Notice, NoticeSink
@@ -72,6 +74,7 @@ from kartograf.sources.registry import get_source
 from kartograf.sources.sidecar import emit_sidecar
 from kartograf.transport.atom import (
     AtomFile,
+    FeedIndexes,
     fetch_atom_file,
     resolve_atom_file,
     unpack_members,
@@ -209,6 +212,7 @@ def _release_lookup(
     metadata: MetadataCache | None,
     *,
     refresh: bool,
+    indexes: FeedIndexes | None = None,
 ) -> Callable[[], AtomFile]:
     """Return a callable resolving the current release of the sheet.
 
@@ -228,6 +232,7 @@ def _release_lookup(
                         crs=None,
                         cache=metadata,
                         refresh=refresh,
+                        indexes=indexes,
                     )
                 )
             except DownloadError as e:
@@ -495,9 +500,47 @@ def check_cz_orto_sheet(
     ):
         if (refused := refusal_plan(store)) is not None:
             return refused
-        release = _release_lookup(_session(), sheet, metadata, refresh=True)
-        items = _inspect(_slots(sheet, store), sheet, _edition(release))
-        return new_plan(store_id(store), items)
+        return _check(sheet, store, metadata, FeedIndexes())
+
+
+def _check(
+    sheet: str, store: Path, metadata: MetadataCache | None, indexes: FeedIndexes
+) -> UpdatePlan:
+    release = _release_lookup(
+        _session(), sheet, metadata, refresh=True, indexes=indexes
+    )
+    items = _inspect(_slots(sheet, store), sheet, _edition(release))
+    return new_plan(store_id(store), items)
+
+
+def check_cz_orto_sheets(
+    *,
+    sheets: Sequence[str],
+    root: str | Path,
+    cache: MetadataCache | bool,
+    on_notice: Callable[[Notice], None] | None,
+    workers: int,
+) -> list[UpdatePlan | DownloadError]:
+    """Plan the update of the sheets of an area, each its plan or its error.
+
+    ``check_cz_orto_sheet`` of each, ``workers`` at a time, but the service feed is
+    asked once for all of them.
+    """
+    indexes = FeedIndexes()
+    with (
+        writing(output_dir=None, root=root, guard=False) as store,
+        open_cache(cache, force=True, on_notice=on_notice) as metadata,
+    ):
+        if (refused := refusal_plan(store)) is not None:
+            return [refused]
+
+        def check(sheet: str) -> UpdatePlan | DownloadError:
+            try:
+                return _check(cz_orto_sheet(sheet), store, metadata, indexes)
+            except DownloadError as e:
+                return e
+
+        return run_parallel(carried(check), sheets, workers=workers)
 
 
 def download_cz_orto_sheet(
