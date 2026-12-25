@@ -20,14 +20,14 @@ MESSAGES = {
     ),
     "direct": Text("Script without Kartograf", "Skrypt bez Kartografa"),
     "direction": Text("Direction of view", "Kierunek patrzenia"),
-    "force": Text("Fetch every file again", "Pobierz wszystkie pliki ponownie"),
+    "force": Text("Fetch everything again", "Pobierz wszystko ponownie"),
     "form": Text("Add the texts of a form", "Dodaj teksty formularza"),
     "format": Text("File format", "Format pliku"),
     "full_sheet": Text("Also the newest full sheet", "Także najnowszy pełny arkusz"),
     "geometry": Text("File with the area", "Plik z obszarem"),
     "hierarchy": Text("Add the larger sheets around", "Dodaj arkusze nadrzędne"),
     "horizontal_crs": Text(
-        "Coordinate system of the image", "Układ współrzędnych obrazu"
+        "Coordinate system of the result", "Układ współrzędnych wyniku"
     ),
     "host": Text("Server address", "Adres serwera"),
     "keep_raw": Text("Keep the original file too", "Zachowaj też plik oryginalny"),
