@@ -242,6 +242,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   said that `limit` must be an integer, got `None`.
 - `sheet parse` of a PL-2000 code names the zone once and gives the native CRS above the parts of
   the code, not among them.
+- A hint about sheets without data that holds for several of them is one line with their number
+  (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
+  lines. `DownloadResult.no_coverage_hints` keeps all.
 
 ### Documentation
 

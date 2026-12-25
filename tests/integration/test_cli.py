@@ -10479,7 +10479,7 @@ class TestListMessagesUx:
     def test_all_no_coverage_list_prints_real_hints(
         self, mock_manager_class, capsys, tmp_path
     ):
-        """O-6/O-7: real `hints` -> `Info:` per sheet code; no 'Downloaded 0'."""
+        """O-6/O-7: real `hints` -> one `Info:` of its kind; no 'Downloaded 0'."""
         errors = {g: self._real_error(g) for g in ("7.173.21", "7.173.22")}
         result = DownloadResult(
             failed=list(errors),
@@ -10495,8 +10495,7 @@ class TestListMessagesUx:
         assert "nie ma danych dla żadnego z 2 arkuszy" in captured.err
         info = [x for x in captured.err.splitlines() if x.startswith("Info:")]
         assert info == [
-            "Info: Dostępny potomek 7.173.21.01 - użyj --scale 1:2000",
-            "Info: Dostępny potomek 7.173.22.01 - użyj --scale 1:2000",
+            "Info: Dostępny potomek 7.173.21.01 - użyj --scale 1:2000 (arkuszy: 2)",
         ]
         assert "Downloaded 0" not in captured.out
 
@@ -10515,27 +10514,27 @@ class TestListMessagesUx:
         err = capsys.readouterr().err
         return [x for x in err.splitlines() if x.startswith("Info:")]
 
-    def test_pl1992_hints_with_different_sheet_are_all_kept(self, capsys, tmp_path):
-        """Different sheet codes in hints (PL-1992) are not merged into one."""
+    def test_hints_that_differ_by_a_sheet_code_are_one_line(self, capsys, tmp_path):
+        """A hint of every sheet of an area is one line with their number."""
         h = "Skorowidz ma ten obszar w PL-1992: {g} (1:10000) - uzyj tego godla"
         lines = self._info_lines(
             {
-                "S1": (h.format(g="M-34-63-A-c-2-1"),),
-                "S2": (h.format(g="M-34-63-A-c-2-2"),),
+                "S1": (h.format(g="M-34-63-A-c-2-1"), "rada A"),
+                "S2": (h.format(g="M-34-63-A-c-2-2"), h.format(g="M-34-63-A-c-2-3")),
             },
             capsys,
             tmp_path,
         )
-        assert lines == [
-            "Info: " + h.format(g="M-34-63-A-c-2-1"),
-            "Info: " + h.format(g="M-34-63-A-c-2-2"),
+        assert sorted(lines) == [
+            f"Info: {h.format(g='M-34-63-A-c-2-1')} (arkuszy: 2)",
+            "Info: rada A",
         ]
 
     def test_literal_duplicate_hint_printed_once(self, capsys, tmp_path):
         lines = self._info_lines(
             {"S1": ("rada A",), "S2": ("rada A",)}, capsys, tmp_path
         )
-        assert lines == ["Info: rada A"]
+        assert lines == ["Info: rada A (arkuszy: 2)"]
 
     def test_seven_hints_capped_at_five_plus_summary(self, capsys, tmp_path):
         hints = {f"S{i}": (f"rada {i}",) for i in range(7)}
