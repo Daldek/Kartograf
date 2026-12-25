@@ -76,7 +76,7 @@ def read_asc_header(path: Path) -> dict[str, float]:
     header: dict[str, float] = {}
     try:
         with open(path, encoding="ascii", errors="replace") as f:
-            for _ in range(6):
+            for _ in range(7):  # with ``dx`` and ``dy`` for ``cellsize`` it has seven
                 parts = f.readline().split()
                 if len(parts) != 2:
                     continue

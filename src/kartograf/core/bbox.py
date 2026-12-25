@@ -22,8 +22,9 @@ from typing import Any, NamedTuple
 
 import numpy as np
 from pyproj import CRS, Transformer
+from pyproj.exceptions import ProjError
 
-from kartograf.exceptions import ValidationError
+from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.messages import message
 from kartograf.serialization import EncodeContext
 
@@ -62,9 +63,37 @@ def _norm_label(crs: str) -> str:
 def _transformer(src: str, dst: str) -> Transformer:
     """Return the transformer of a CRS pair, built once per process.
 
-    Thread-safe since pyproj 3.1.
+    Never PROJ's ballpark operation where it would skip a datum shift: it puts
+    S-JTSK up to 200 m away in Poland. Between two datums on the ellipsoid of ETRS89
+    and WGS 84 there is no shift to skip, so there it may serve. Thread-safe since
+    pyproj 3.1.
+
+    Raises
+    ------
+    UnsupportedError
+        PROJ has no operation for the datum of one of them.
     """
-    return Transformer.from_crs(src, dst, always_xy=True)
+    try:
+        return Transformer.from_crs(src, dst, always_xy=True, allow_ballpark=False)
+    except ProjError as e:
+        crss = (CRS.from_user_input(src), CRS.from_user_input(dst))
+        if all(map(_on_grs80, crss)):
+            return Transformer.from_crs(src, dst, always_xy=True)
+        foreign = next(crs for crs in crss if not _on_grs80(crs))
+        raise UnsupportedError(
+            message("core.no_datum_shift", crs=foreign.name),
+            reason="transform_unavailable",
+        ) from e
+
+
+def _on_grs80(crs: CRS) -> bool:
+    """Whether the ellipsoid is that of ETRS89 or WGS 84 (0.1 mm apart)."""
+    ellipsoid = crs.ellipsoid
+    return (
+        ellipsoid is not None
+        and math.isclose(ellipsoid.semi_major_metre, 6_378_137.0, abs_tol=0.01)
+        and math.isclose(ellipsoid.inverse_flattening, 298.2572, abs_tol=1e-4)
+    )
 
 
 @functools.lru_cache(maxsize=64)

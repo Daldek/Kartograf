@@ -182,6 +182,8 @@ FailureKind = Literal[
     "broken_version",
 ]
 MAX_HINT_LINES = 5
+CHECK_WORKERS = 4
+"""How many sheets a check asks the index about at a time (as a download by default)."""
 
 # ``kartograf-download/1``: the schema of the five command reports (``DataReport``,
 # ``CollectionReport``, ``LandCoverReport``, ``SoilReport``, ``HsgReport``; spec
@@ -850,7 +852,7 @@ def check_data(
         update=None,
         plan=None,
         check=True,
-        workers=1,
+        workers=CHECK_WORKERS,
         cache=cache,
         on_progress=None,
         on_notice=on_notice,
@@ -2534,7 +2536,7 @@ def _download_cz_orto(
     others (one ``UnitFailure`` per sheet).
     """
     from kartograf.download.cz_orto import (
-        check_cz_orto_sheet,
+        check_cz_orto_sheets,
         cz_orto_area_sheets,
         download_cz_orto_sheet,
     )
@@ -2568,12 +2570,17 @@ def _download_cz_orto(
         "on_notice": run.sink.add,
     }
     rc = 0
+    if run.check:
+        checked = check_cz_orto_sheets(sheets=sheets, workers=run.workers, **common)
+        for sheet, plan in zip(sheets, checked, strict=False):
+            if isinstance(plan, DownloadError):
+                rc = run.fail(sheet, "CZ", reason(plan), failure_kind(plan), plan)
+            else:
+                run.plans.append(plan)
+        return rc
     for done, sheet in enumerate(sheets, start=1):
         status = "completed"
         try:
-            if run.check:
-                run.plans.append(check_cz_orto_sheet(sheet=sheet, **common))
-                continue
             result = download_cz_orto_sheet(
                 sheet=sheet,
                 update=run.update,

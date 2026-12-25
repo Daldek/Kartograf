@@ -42,40 +42,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
   for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
   areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
-- **`kartograf.testing` is a public module (Nogat AGI-7.1, ECO-126).** `interface/library.json`
-  lists it with its names and signatures beside `kartograf.__all__`; `import kartograf` does not
-  load it. Every other submodule is private and may change without notice.
-- Names in `kartograf.__all__` that consumers imported from private modules, which still
-  hold them: `SkorowidzRecord` (`kartograf.providers.pl.skorowidz`), the record that
-  `resolve_campaigns` returns and `download_record` takes; `query_skorowidz_layer`,
-  `record_year`, `resolution_label`, `sheet_frame_2180` and `overlaps_area`, for a reading of the
-  GUGiK sheet index of one's own; `SessionPerThread` (`kartograf.transport.http`);
-  `GugikImageProvider`, the provider of every GUGiK image product. `Parser2000.SCALE_HIERARCHY`
-  lists the scales of PL-2000, as `SheetParser.SCALE_HIERARCHY` those of PL-1992
-  ([USAGE 2](USAGE.md#2-python-library)).
-- **Bounds of one call of `kartograf server`, with settings
-  ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** `search_max_sheets` (25000): the sheets of one
-  `sheet find`, of the `descendants` of `sheet parse` and of an availability report;
-  `plan_max_requests` (2500): the requests of one plan or availability report to the sources. A plan
-  whose area has more than twice `plan_max_units` sheets is refused before its first request.
-- **`allowed_hosts`: the names `kartograf server` and `kartograf gui serve` answer to.** They answer
-  at `localhost`, the loopback addresses, the address of `--host`, the hosts of `[nogat.gui]` and
-  those of `KARTOGRAF_ALLOWED_HOSTS`; at another name `403 forbidden` (`invalid_host`), but for
-  `/health`. **Before the upgrade:** a server reached under a name or an address that these do not
-  give, such as a container's name or the address behind `--host 0.0.0.0`, needs it in
-  `KARTOGRAF_ALLOWED_HOSTS`.
-- **The keys of the clients of `kartograf server`, for a front such as Latarnik (Nogat AGI-6.13,
-  [USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** With the file `keys/kartograf-front.key`
-  of nogat's configuration directory, or the one `KARTOGRAF_FRONT_KEY_FILE` names, every request but
-  `/health` needs `Authorization: Bearer <key>` (`401 unauthorized`, `front_key_missing`,
-  `front_key_invalid`). A client may have two keys during a change; each key has the request, plan
-  and call limits for itself, and no address is read. The run of a data command answers a client
-  with a key `403`, `public_read_only`. Without the file the server asks for no key, as before.
-- The settings `port` (8065), the port of `kartograf server` without `--port`, and `client_calls`
-  (2), the calls of one client that use the network or search sheets at a time.
-- `config show` lists `KARTOGRAF_FRONT_KEY` beside `CLMS_CREDENTIALS`, and the OpenAPI document
-  names the clients' key (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every
-  operation.
 
 ### Changed
 
@@ -92,11 +58,18 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `EPSG:5861`, `EPSG:5714` | `LAT`, `MSL` | `vertical_crs` of a sidecar |
   | `extra.attribution`, `extra.terms_notice` | `attribution`, `terms_notice`, in every sidecar | sidecar |
   | `2026-10-18T12:00:00+00:00` | `2026-10-18T12:00:00Z` | every document |
-
 - **A new raster of heights has both its systems (`EPSG:2180+9651`).** This holds for the cutouts of GUGiK and every GeoTIFF of ČÚZK;
   the cells do not change. `to_epsg()` of rasterio gives `None` for such a file: take the horizontal part of the CRS. A raster
   that `--force` fetches again is a new version once.
-
+- **The first plan of many sheets takes seconds, not a minute or more
+  ([ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).** `--check`, `check_data`, a
+  plan of `kartograf server` and a direct script ask the GUGiK index for the NMT and NMPT sheets of a 10 km
+  square in one request, resolve four sheets at a time, and the metadata cache no longer waits for the disk
+  after each sheet. Measured with an empty cache: 90 sheets of NMT in 9 s (before: 101 s), 81 sheets of the
+  orthophoto in 12 s (71 s). The plan is the same.
+- **The plan of the Czech orthophoto of an area reads the list of all sheets once.** `imagery download
+  --product orto --country cz --check` read ČÚZK's service feed, 23.7 MB, again for each sheet of the area. 25
+  sheets through a server's cache took 34 s, before 131 s.
 - **The names of commands and options follow the convention of the ecosystem (Nogat AGI §3,
   [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)).** The old names work until 0.18.0 and warn with
   `deprecated` ([USAGE 8.5](USAGE.md#85-command-layer)). An option has one name in the CLI, the library, MCP and REST.
@@ -141,11 +114,174 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Polish output has its letters, in UTF-8. `kartograf` alone prints the help and ends with 0.
   - `kartograf mcp` starts the MCP server; `kartograf-mcp` stays.
   - **The form of `credentials` in `config show --json` changed, without a time for the old one.** It is a list of rows
-    with a `name`; it was an object by name (`{"CLMS_CREDENTIALS": "missing"}` in 0.14). `Config.credentials` in Python
+    with a `name`; it was an object by name (a text for each credential to 0.14, an object in 0.15). `Config.credentials` in Python
     is a tuple. Look a credential up by its `name`.
 - `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
   `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
   it was `validation_error` (2).
+- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
+  registry, `nogat_interface.py`, `nogat_cli.py`, `nogat_http.py` and `nogat_logging.py` are those of standard 1.14 (Nogat
+  `0f8d4bd`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
+  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
+  and a log record written with `exc_info=False` is no longer lost. No document changes.
+- **A broken current version is `data_error` (`broken_version`)**, where an older one was used with a line in the log. The error
+  names the directory: restore it, or run the command with `--force`, which writes the version again.
+- `store list` names a stored file of another size than its sidecar says (`size_mismatch`).
+- **Every request to a provider names Kartograf and its address** (DAT-9.3, Nogat's `nogat_http.py`), SoilGrids, CORINE and ČÚZK among them. A 408 is
+  sent again; a provider that asks in `Retry-After` for more than a minute is not asked again (it was, after a minute).
+
+### Removed
+
+- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
+  and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
+  --json > FILE`), and `config show --json` has `settings` without `keys`.
+
+### Fixed
+
+- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
+  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
+  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
+  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
+- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
+  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
+  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
+  from SoilGrids changes.
+- The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
+  CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
+- The error of an area over 100 files or 10 GB names `--check --json > plan.json`; it advised `--check --plan FILE`,
+  which is deprecated. The help of `--lang` says what stays English (the JSON documents), and that of
+  `gui serve --browser, --no-browser` which of the two opens the page.
+- [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
+  code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
+  option names of the documents, the MCP server and `kartograf server` are those of today.
+- **A geometry file whose datum PROJ cannot transform is refused (`unsupported`, `transform_unavailable`).** Its area was
+  placed without the datum shift, up to hundreds of metres away, without a word; so was a file in S-JTSK (EPSG:5514) far from
+  Czechia, by up to about 200 m, in `sheet find`, `soil` and the archive formats. It is now shifted, to within about 15 m of
+  the operation Kartograf uses for a `--bbox` in S-JTSK; nearer to Czechia nothing changes. A system without a named datum on
+  the ellipsoid of ETRS89 or WGS 84 works as before. The `computation_version` of `soil hsg` is 4, because its result for such
+  a file changes; a stored HSG raster of version 3 is computed again at the next request.
+- The sidecar of an ASC file with `dx` and `dy` in its header names its NoData value; it said `null`.
+- **A geometry file whose coordinates do not fit its coordinate system is refused**, such as a GeoJSON in metres without a
+  `crs` member. `soil download --check` planned a file `inf_inf_inf_inf.tif`, and `landcover download` ended with an internal
+  error.
+- `landcover download --product bdot10k --teryt 9999` is refused before any request, as `--product bdoo` did: no voivodeship
+  has that code. `--check` planned the file and ended with 0. A county that does not exist in a real voivodeship, such as
+  0299, is still planned; its download ends with HTTP 404.
+- `hsg_from_rasters` refuses a `crs` that is not a projected one in metres: `pixel_m=250` in EPSG:4326 gave one empty cell of
+  250 degrees.
+- `--scale` with a Czech sheet or area is refused, as `--sheet-system` is; it was ignored.
+- A point of a GeoPackage with an invalid byte order is refused; it gave coordinates of nothing.
+
+## [0.15.2] - 2026-12-25
+
+A patch for two faults that the earlier releases have too: an area in PL-2000 sheets was downloaded without the sheets near
+the western border of a zone, and two downloads of one file at the same moment could take a good version for a damaged one.
+
+**Who should download again:** those who downloaded an **area** (`--bbox`, `--geometry`) in PL-2000 sheets
+(`--sheet-system 2000`), or a sheet typed without the zero (`--sheet 6.181.9.05`), with 0.7.0 to 0.15.1 near the western
+border of a zone.
+
+- **Where:** eastings below 412 000 in a zone, that is below 6 412 000 (zone 6), 7 412 000 (zone 7) and 8 412 000
+  (zone 8): the strips west of about 16.7, 19.7 and 22.7 degrees E up to the border of the zone, at most about 43 km wide.
+  In zone 5 this strip lies outside Poland.
+- **What:** sheets of NMT, NMPT and the orthophoto. Not LAZ, not a cutout (`--cutout`) and not PL-1992 sheets.
+- **How to tell:** the run warned "GUGiK has no data for ... sheets" and named codes whose third part has one digit, such as
+  `6.181.9.05` (`summary.no_coverage` of `--json`), or it ended with exit code 14. The other sheets of the area are right.
+- **What to do:** run the same command again; with `--check` it lists the sheets that are missing as "to download". Not every
+  place has PL-2000 sheets: a sheet that this version does not find either is not at GUGiK.
+
+### Fixed
+
+- **The PL-2000 sheets of the columns 1 to 9 of a zone are found by an area.** GUGiK writes the column with two digits
+  (`6.181.09.05`); Kartograf computed `6.181.9.05`, did not find it in the index and said that there is no data, "e.g. sea,
+  area abroad". Only a code typed with the zero worked. Now both forms are one sheet, and the code, the path and the file name
+  have two digits; files stored before keep their place. A program that compares codes as text now gets the longer form.
+- Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
+  other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
+
+## [0.15.1] - 2026-12-25
+
+A patch for two faults that the earlier releases have too: a damaged file of the store was reported as good, and
+Data50 of an area could not be downloaded.
+
+**After the upgrade:** a download may end with `broken_version` where it succeeded before. The named file was damaged
+already: restore its directory, or run the command with `--force`.
+
+### Fixed
+
+- `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
+  of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
+  the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
+  `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
+  `--force`. The national file (`--whole-country`) was not affected.
+- **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
+  good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
+  the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in
+  the library) before any request and names the directory; `--check` says the same, for one of several files as `check_failed`. `--force` and
+  `--upgrade` fetch the file and write the version again. The bytes are not compared, only the size.
+- `--force` and `--upgrade` also write a sidecar again that cannot be read; they reported success and left it.
+
+## [0.15.0] - 2026-12-25
+
+A minor release: the server can stand behind a front, and the soil groups change. Breaking changes:
+
+- **Loam, silt loam and silt are soil group C; they were B.** Curve numbers and runoff computed
+  from new soil group rasters are higher where these soils lie. A stored raster is computed again.
+- The account of the CLMS comes from a key file. The variable `CLMS_CREDENTIALS`, which held
+  the account itself, is refused.
+- `kartograf server` and `kartograf gui serve` answer only under the names they know: put a
+  public name, a container's name or an address into `KARTOGRAF_ALLOWED_HOSTS`.
+- In `config show --json` each credential is an object; read its `state`.
+
+Known limits:
+
+- `landcover download --product data50` for an area ends with exit code 11, because ČÚZK replaced
+  layer 65 of Data50 by layers 69 and 70. Earlier releases have this too. The file of the
+  whole country works.
+- On macOS the CLMS Auth Proxy, which CORINE as GeoTIFF needs, may fail to start
+  (`Proxy did not output port number`). Linux is not affected.
+
+### Added
+
+- **`kartograf.testing` is a public module (Nogat AGI-7.1, ECO-126).** `interface/library.json`
+  lists it with its names and signatures beside `kartograf.__all__`; `import kartograf` does not
+  load it. Every other submodule is private and may change without notice.
+- Names in `kartograf.__all__` that consumers imported from private modules, which still
+  hold them: `SkorowidzRecord` (`kartograf.providers.pl.skorowidz`), the record that
+  `resolve_campaigns` returns and `download_record` takes; `query_skorowidz_layer`,
+  `record_year`, `resolution_label`, `sheet_frame_2180` and `overlaps_area`, for a reading of the
+  GUGiK sheet index of one's own; `SessionPerThread` (`kartograf.transport.http`);
+  `GugikImageProvider`, the provider of every GUGiK image product. `Parser2000.SCALE_HIERARCHY`
+  lists the scales of PL-2000, as `SheetParser.SCALE_HIERARCHY` those of PL-1992
+  ([USAGE 2](USAGE.md#2-python-library)).
+- **Bounds of one call of `kartograf server`, with settings
+  ([USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** `search_max_sheets` (25000): the sheets of one
+  `sheet find`, of the `descendants` of `sheet parse` and of an availability report;
+  `plan_max_requests` (2500): the requests of one plan or availability report to the sources. A plan
+  whose area has more than twice `plan_max_units` sheets is refused before its first request.
+- **`allowed_hosts`: the names `kartograf server` and `kartograf gui serve` answer to.** They answer
+  at `localhost`, the loopback addresses, the address of `--host`, the hosts of `[nogat.gui]` and
+  those of `KARTOGRAF_ALLOWED_HOSTS`; at another name `403 forbidden` (`invalid_host`), but for
+  `/health`. **Before the upgrade:** a server reached under a name or an address that these do not
+  give, such as a container's name or the address behind `--host 0.0.0.0`, needs it in
+  `KARTOGRAF_ALLOWED_HOSTS`.
+- **The keys of the clients of `kartograf server`, for a front such as Latarnik (Nogat AGI-6.13,
+  [USAGE 8.8](USAGE.md#88-http-server-kartograf-server)).** With the file `keys/kartograf-front.key`
+  of nogat's configuration directory, or the one `KARTOGRAF_FRONT_KEY_FILE` names, every request but
+  `/health` needs `Authorization: Bearer <key>` (`401 unauthorized`, `front_key_missing`,
+  `front_key_invalid`). A client may have two keys during a change; each key has the request, plan
+  and call limits for itself, and no address is read. The run of a data command answers a client
+  with a key `403`, `public_read_only`. Without the file the server asks for no key, as before.
+- The settings `port` (8065), the port of `kartograf server` without `--port`, and `client_calls`
+  (2), the calls of one client that use the network or search sheets at a time.
+- `config show` lists `KARTOGRAF_FRONT_KEY` beside `CLMS_CREDENTIALS`, and the OpenAPI document
+  names the clients' key (`ClientKey`, HTTP `bearer`, optional) and `401`, `403` and `429` of every
+  operation.
+
+### Changed
+
 - **BREAKING for the results: loam, silt loam and silt are hydrologic soil group C; they were B**
   ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
   erratum 3). `soil hsg`, `calculate_hsg` and `hsg_from_rasters` take version 2 of Hydrolog's table
@@ -214,8 +350,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `kartograf server`: a client of the limits is an IPv4 address or the /64 network of an IPv6 one. Of
   one client two calls that use the network or search sheets run at a time; its further ones wait.
 - The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
-  registry, `nogat_interface.py`, `nogat_cli.py`, `nogat_http.py` and `nogat_logging.py` are those of standard 1.14 (Nogat
-  `0f8d4bd`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  registry, `nogat_interface.py` and `nogat_logging.py` are those of standard 1.12 (Nogat `4b96261`,
+  DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
   SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
   meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
   and a log record written with `exc_info=False` is no longer lost. No document changes.
@@ -230,37 +366,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
   (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
 
-- **A broken current version is `data_error` (`broken_version`)**, where an older one was used with a line in the log. The error
-  names the directory: restore it, or run the command with `--force`, which writes the version again.
-- **A stored file of another size than its sidecar says is no longer reported as good.** Until now `download`, also with
-  `--upgrade` and `--force`, ended with success and left the damaged file. `store list` names it (`size_mismatch`).
-- **Every request to a provider names Kartograf and its address** (DAT-9.3, Nogat's `nogat_http.py`), SoilGrids, CORINE and ČÚZK among them. A 408 is
-  sent again; a provider that asks in `Retry-After` for more than a minute is not asked again (it was, after a minute).
-
-### Removed
-
-- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
-  and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
-  --json > FILE`), and `config show --json` has `settings` without `keys`.
-
 ### Fixed
 
-- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
-  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
-  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
-  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
-- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
-  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
-  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
-  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
-  from SoilGrids changes.
-- `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
-  of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
-  the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
-  `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
-  `--force`. The national file (`--whole-country`) was not affected.
-- The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
-  CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
   store root, like one in a store of Obserwator (Nogat DEV-19.12).
 - The box of a CORINE request to CLMS has the order of the portal's own client, longitude first; it
@@ -6073,7 +6180,10 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
+[0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
+[0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Daldek/Kartograf/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Daldek/Kartograf/compare/v0.12.0...v0.13.0

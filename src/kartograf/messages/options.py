@@ -266,6 +266,10 @@ MESSAGES = {
         "--sheet-system applies only to PL (CZ sheet codes are detected by pattern)",
         "--sheet-system dotyczy tylko PL (godła CZ wykrywane wzorcem)",
     ),
+    "scale_only_pl": Text(
+        "--scale applies only to PL-2000 sheets (a CZ sheet code has one size)",
+        "--scale dotyczy tylko arkuszy PL-2000 (godło CZ ma jeden rozmiar)",
+    ),
     "vcrs_required_cz_laz": Text(
         "--vertical-crs is required for LAZ CZ: {cz_laz_vertical_text}{vcrs_hint}",
         "--vertical-crs wymagane dla LAZ CZ: {cz_laz_vertical_text}{vcrs_hint}",

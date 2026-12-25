@@ -491,10 +491,11 @@ MESSAGES = {
         "{product}: the area yields {count} {count:plural(file|files)} to download, "
         "{size} - the limit of one task is {max_files} files and {max_gb} GB. Narrow "
         "the area (--bbox, --sheet, --geometry){unit} or run the plan with part of "
-        "the items (--check --json > FILE, then --upgrade --plan FILE)",
+        "the items (--check --json > plan.json, then --upgrade --plan plan.json)",
         "{product}: obszar daje {count} {count:plural(plik|pliki|plików)} do "
         "pobrania, {size} - limit jednego zadania to {max_files} plików i {max_gb} "
         "GB. Zawęź obszar (--bbox, --sheet, --geometry){unit} albo wykonaj plan z "
-        "częścią pozycji (--check --json > PLIK, potem --upgrade --plan PLIK)",
+        "częścią pozycji (--check --json > plan.json, potem --upgrade --plan "
+        "plan.json)",
     ),
 }

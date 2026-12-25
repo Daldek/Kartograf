@@ -60,6 +60,25 @@ def _raised(call) -> KartografError:
     return caught.value
 
 
+@pytest.mark.parametrize(
+    "choice",
+    [
+        {"product": "nmt", "resolution": "5m"},
+        {"product": "laz", "model": "dmr5g"},
+    ],
+    ids=["nmt", "laz"],
+)
+def test_scale_of_a_czech_sheet_is_refused_not_ignored(choice):
+    error = _raised(
+        lambda: validate_data_request(
+            sheet="NACH03", vertical_crs="Bpv", scale="1:5000", **choice
+        )
+    )
+
+    assert isinstance(error, ValidationError)
+    assert error.option == "scale"
+
+
 INVALID_DATA = {
     "missing-vertical-crs": {"product": "nmt", "sheet": G, "resolution": "1m"},
     "two-areas": {"product": "nmt", "sheet": G, "bbox": BBOX_PL, **PL_1M},

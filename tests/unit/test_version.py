@@ -188,7 +188,7 @@ class TestVersionUsage:
             [__import__("sys").executable, "-m", "kartograf.cli.commands", "--help"],
             cwd=TOPLEVEL,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=60,
         )
         assert result.returncode == 0, result.stderr

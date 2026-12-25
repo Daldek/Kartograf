@@ -45,11 +45,9 @@ from kartograf.providers.pl.skorowidz_wfs import (
     WfsSkorowidzLayersMixin,
     area_envelope,
     feature_footprint,
-    index_records,
     overlaps_area,
     parse_index_feature,
     sheet_frame_2180,
-    sheet_query_bbox,
     type_year,
 )
 from kartograf.providers.pl.wcs import HEIGHT_AAIGRID, HEIGHT_GTIFF, GugikWcsMixin
@@ -474,11 +472,7 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
                     continue
             try:
                 types = self._layers(endpoint)[0].split(",")
-                records = index_records(
-                    self._wfs_index(endpoint, retries=1),
-                    sheet_query_bbox(parser),
-                    types,
-                )
+                records = self._records_at(endpoint, parser, types, retries=1)
             except DownloadError as e:
                 with self._failed_variants_lock:
                     self._failed_variants.add(endpoint)

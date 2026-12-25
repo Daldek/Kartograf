@@ -36,8 +36,8 @@ MESSAGES = {
         "Port TCP; 0 wybiera wolny",
     ),
     "no_browser_description": Text(
-        "Do not open the page in a web browser.",
-        "Nie otwieraj strony w przeglądarce",
+        "With `no_browser` the page does not open in a web browser.",
+        "Z --no-browser strona nie otwiera się w przeglądarce",
     ),
     "metavar_host": Text("HOST", "ADRES"),
     "example_serve_without_browser": Text(

@@ -250,13 +250,16 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
     if match is None:
         return None
     data, sidecar = directory / name, _sidecar(directory / name)
+    # Asked before the data, which a writer publishes first: a version published in
+    # between is then being written, never one without its data.
+    described = sidecar.is_file()
     try:
         found = data.stat()
         size = found.st_size if stat.S_ISREG(found.st_mode) else None
     except OSError:
         size = None
     there = size is not None
-    if not sidecar.is_file():
+    if not described:
         # The data of a version come first: without a sidecar it is being written now.
         writing = there and time.time() - directory.stat().st_mtime < _WRITING_S
         return BrokenVersion(directory, "no_sidecar") if there and not writing else None

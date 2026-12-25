@@ -1174,7 +1174,7 @@ the transfer.
   (without converting classes to BDOT10k codes); national GPKG file
   in EPSG:5514 or EPSG:3045 (`--horizontal-crs` required) from the ATOM feed.
 - Data50 and Data250 (`landcover --product data50|data250`): all
-  feature layers of the REST service (69 / 116); national SHP file as for ZABAGED.
+  feature layers of the REST service (70 / 116); national SHP file as for ZABAGED.
 - RUIAN (`boundaries --product admin --country cz|auto`): `--level
   kraj|okres|obec|katastralni-uzemi`, under `auto` the level is per country
   (`--level pl=gmina,cz=obec`); national SHP file.

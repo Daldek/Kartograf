@@ -111,7 +111,7 @@ def test_a_raster_without_true_areas_is_refused(
         hsg_statistics(path)
 
     assert (caught.value.code, caught.value.reason) == ("data_error", "no_true_area")
-    assert caught.value.details()["path"] == str(path)
+    assert caught.value.details()["path"] == path.as_posix()
 
 
 def test_a_rotated_geographic_raster_is_refused(tmp_path: Path) -> None:

@@ -305,6 +305,11 @@ class TestReadAscNodata:
         p = tmp_path / "a.asc"
         p.write_text("ncols 2\nnrows 2\nNODATA_value -9999\n1 2\n3 4\n")
         assert read_asc_nodata(p) == -9999.0
+        p.write_text(
+            "ncols 2\nnrows 1\nxllcorner 0\nyllcorner 0\ndx 1\ndy 2\n"
+            "NODATA_value -9999\n1 2\n"
+        )
+        assert read_asc_nodata(p) == -9999.0
 
     def test_missing_header_or_file(self, tmp_path):
         p = tmp_path / "b.asc"
