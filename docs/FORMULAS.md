@@ -6,14 +6,14 @@
 
 | Formula | Function | Status | Version | Mutation score |
 |---|---|---|---|---|
-| [USDA soil texture class of clay, sand and silt amounts](#usda_texture) | `kartograf.hydrology.hsg.classify_usda_texture` | referenced | 1 | not measured |
+| [USDA soil texture class of clay, sand and silt amounts](#usda_texture) | `kartograf.hydrology.hsg.classify_usda_texture` | referenced | 2 | not measured |
 | [Saturated hydraulic conductivity of a USDA texture class](#texture_ksat) | `kartograf.hydrology.hsg._texture_ksat` | referenced | 1 | not measured |
 | [Hydrologic soil group of a USDA texture class](#texture_hsg) | `kartograf.hydrology.hsg.texture_to_hsg` | referenced | 2 | not measured |
 
 <a id="usda_texture"></a>
 ### USDA soil texture class of clay, sand and silt amounts
 
-`kartograf.hydrology.hsg.classify_usda_texture` · family `classification` · formula_version 1 · status **referenced** · mutation score not measured
+`kartograf.hydrology.hsg.classify_usda_texture` · family `classification` · formula_version 2 · status **referenced** · mutation score not measured
 
 $$
 \mathrm{class} = C \iff \exists j\ \forall (a, b, c, \sim, k) \in T_{C,j}:\ 100\,(a\,m_\mathrm{clay} + b\,m_\mathrm{sand} + c\,m_\mathrm{silt}) \sim k\,(m_\mathrm{clay} + m_\mathrm{sand} + m_\mathrm{silt})
@@ -33,6 +33,12 @@ Plain text: `class = the class C of the table usda_texture_classes.csv for which
 | `sand` | $m_\mathrm{sand}$ | shared unit | real | [0.0, inf), test bound high 10000.0 (ten times the largest amount of the ecosystem's data, 1000 g/kg of SoilGrids; the class depends on the shares only) | unstated | [0.0, 1000.0]: ISRIC - World Soil Information (2026). SoilGrids FAQ, 'Which soil properties are predicted': clay, sand and silt of the fine earth in g/kg, the data of soil hsg: integers 0 to 1000 g/kg |
 | `silt` | $m_\mathrm{silt}$ | shared unit | real | [0.0, inf), test bound high 10000.0 (ten times the largest amount of the ecosystem's data, 1000 g/kg of SoilGrids; the class depends on the shares only) | unstated | [0.0, 1000.0]: ISRIC - World Soil Information (2026). SoilGrids FAQ, 'Which soil properties are predicted': clay, sand and silt of the fine earth in g/kg, the data of soil hsg: integers 0 to 1000 g/kg |
 
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `positive_total` | precondition | clay + sand + silt > 0 | Soil Science Division Staff (2017). Soil Survey Manual. USDA Agriculture Handbook No. 18 (minor amendments February 2018). USDA-NRCS, Washington, DC, ch. 3, 'Definitions of Soil Texture Classes and Subclasses', pp. 122-124 (sands and loamy sands p. 122, sandy loams p. 123, loam to clay p. 124); the textural triangle, Fig. 3-7, p. 125 |
+
 **Outputs**
 
 | Output | Unit | Kind | Physical range | Boundary tolerance |
@@ -45,9 +51,10 @@ Plain text: `class = the class C of the table usda_texture_classes.csv for which
 - USDA separates: sand 0.05 to 2 mm, silt 0.002 to 0.05 mm, clay below 0.002 mm (the PTG 2008 Polish classes use the same limits); the twelve classes cover every composition of the triangle, so no amount has an applicability range (unstated)
 - 'X to less than Y percent' is X <= share < Y, 'more than X' is > X, 'X or more' is >= X, 'X or less' is <= X, 'more than 20 to 45 percent sand' (clay loam) is 20 < sand <= 45, as the Manual words each class
 - the sand ranges the Manual also gives in words, sands 'more than 85 percent sand' and loamy sands 'between 70 and 90 percent sand', are implied by their other inequalities (silt + 1.5 clay < 15 gives sand > 85; silt + 1.5 clay >= 15 and silt + 2 clay < 30 give 70 < sand <= 90) and are not rows of the table
-- float64 throughout; exact for integer amounts (total below 10**13); other amounts within a few units in the last place of a class limit, as tenths of a percent are, may fall on either side of it
-- Kartograf has the inequalities in its code, and a test compares them with Hydrolog's table; where rounding lets two classes hold the first in the order of the code is taken, and where none holds loam
-- Kartograf checks no amount: a zero total and NaN give loam, a negative or an infinite amount some class; the raster function gives no group to a cell of three zeros, a nodata value, NaN or infinity, and one to a cell with a negative amount that is not the nodata value
+- float64 throughout, the amounts scaled by one power of two first; a share within 2**-48 of a class limit is on the limit, so a decimal such as 5.4 % is classified as it is written and not by the rounding of its binary value; exact for integer amounts (total below 10**11); where two classes hold at a corner the first in the table's order is taken
+- version 1 took no share as equal to a limit it missed by rounding: of the compositions in tenths of a percent, 42 in 501,501 had the class of the other side
+- a zero total has no texture and is refused (precondition positive_total); in a raster a cell of three zeros, a nodata value, NaN or infinity has no group, and a negative amount in another cell is refused
+- Kartograf takes loam where rounding at a corner lets no class hold, and has no wider tolerance for float32
 
 **Assumptions**
 
@@ -59,7 +66,7 @@ Plain text: `class = the class C of the table usda_texture_classes.csv for which
 
 **Numerical traps (CMP-6.6)**
 
-- `class_limit`: tests/unit/test_soil_formulas.py::test_every_composition_in_whole_numbers_has_the_class_of_the_table: every integer composition in percent and in g/kg, those on a limit and one g/kg beyond among them
+- `class_limit`: tests/unit/test_soil_formulas.py::test_every_composition_in_whole_numbers_has_the_class_of_the_table: every integer composition in percent and in g/kg, those on a limit and one g/kg beyond among them, and the latter in decimals
 - `gap_propagation`: tests/unit/test_soil_formulas.py::test_a_gap_gets_no_group: a cell of three zeros, a nodata value, NaN or infinity
 
 **Properties (CMP-6.5)**
@@ -74,7 +81,11 @@ Plain text: `class = the class C of the table usda_texture_classes.csv for which
 
 **Oracles (CMP-6.2 to CMP-6.4)**
 
-- exact: Hydrolog's table of the Manual's limits evaluated in whole numbers, on all 5,151 integer percent and 501,501 integer g/kg compositions (`tests/fixtures/hydrolog/usda_texture_classes.csv, compared by tests/unit/test_soil_formulas.py`)
+- exact: Hydrolog's table of the Manual's limits evaluated in whole numbers, on all 5,151 integer percent and 501,501 integer g/kg compositions (`tests/unit/test_soil_formulas.py::test_every_composition_in_whole_numbers_has_the_class_of_the_table`)
+
+**Tables (CMP-2.5)**
+
+- `src/kartograf/_data/usda_texture_classes.csv` sha256 `b957a339f36ec7c0ee82ec1f25e286e401f26afeffa85dcccca24f9a4e61c381`: Soil Science Division Staff (2017). Soil Survey Manual. USDA Agriculture Handbook No. 18 (minor amendments February 2018). USDA-NRCS, Washington, DC, ch. 3, 'Definitions of Soil Texture Classes and Subclasses', pp. 122-124 (sands and loamy sands p. 122, sandy loams p. 123, loam to clay p. 124); the textural triangle, Fig. 3-7, p. 125; transcriptions compared in `tests/fixtures/hydrolog/usda_texture_classes.csv, the table of its home, Hydrolog, whose tests/oracles/ has the two transcriptions; compared with the data file by tests/unit/test_soil_formulas.py`
 
 **Tests by class (CMP §6):** reference cases (CMP-6.1); oracles (CMP-6.2); generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
 
@@ -223,7 +234,7 @@ None applies: a lookup of a categorical key: no numeric class limit and no serie
 | `pl_land_mask` | `kartograf.providers.pl.prg.LandMask.apply` | Heights of a cutout of NMT or NMPT outside the land of Poland | – | Day: none; Gaps: the service writes 0 both abroad and at a height of 0 m; a cell whose centre is off the land of PRG becomes -9999, a 0 on land stays a height; Sums: none; Order: the boundary of PRG before the value of the service; the sea (W02, W03) before the country (A00), which holds it | Kartograf, ADR-035, the land mask |
 | `cuzk_heights` | `kartograf.providers.cuzk.raster.CuzkRasterProvider._apply_vertical_shift` | Heights of the Czech terrain and surface models in EVRF2007 [m] | – | Day: none; Gaps: the nodata tag of the file, -9999 without one; it is not shifted; Sums: the height in Bpv plus the offset at the centre of the cell: 0.13 m and an inclination in latitude; Order: none | EPSG Geodetic Parameter Dataset, Baltic 1957 height to EVRF2007 height (1), vertical offset 0.13 m, inclination in latitude 0.026 arc-second, evaluation point 49 deg 55 min N, 15 deg 15 min E |
 | `soilgrids_units` | `kartograf.providers.soilgrids.SoilUnits.to_extra` | Unit of the integers of a SoilGrids file, and the usual unit | – | Day: none; Gaps: 0 where the land has no soil; Sums: the file keeps the integers of ISRIC, the sidecar has the units and the divisor; Order: none | ISRIC, SoilGrids 2.0: frequently asked questions, the table of mapped units and conversion factors |
-| `soilgrids_fractions` | `kartograf.hydrology.hsg._classify_hsg` | Hydrologic soil group of a cell from its clay, sand and silt | – | Day: none; Gaps: 0 in all three, the nodata tag of a file or NaN in one of them: group 0; Sums: the integers in g/kg as they are; a share is taken of the sum of the three, so no unit is converted and nothing is rounded; Order: of several layers the one of the lowest conductivity, the shallowest of equal ones; a gap in one layer is a gap | Kartograf, ADR-025 and ADR-061, the texture and the layers |
+| `soilgrids_fractions` | `kartograf.hydrology.hsg._classify_hsg` | Hydrologic soil group of a cell from its clay, sand and silt | – | Day: none; Gaps: 0 in all three, the nodata tag of a file or NaN in one of them: group 0; a negative value in another cell is refused; Sums: the integers in g/kg as they are; a share is taken of the sum of the three, so no unit is converted and nothing is rounded; Order: of several layers the one of the lowest conductivity, the shallowest of equal ones; a gap in one layer is a gap | Kartograf, ADR-025 and ADR-061, the texture and the layers |
 | `cell_area` | `kartograf.hydrology.areas.cell_areas` | Area of a cell on the ellipsoid of its system [m2] | – | Day: none; Gaps: a gap has an area too, reported apart; Sums: in degrees the area between the meridians and parallels of the cell; on a plane its area over the areal scale of the projection there; Order: none | Kartograf, ADR-068, true areas |
 
 ## Delegated computations (CMP-1.2)

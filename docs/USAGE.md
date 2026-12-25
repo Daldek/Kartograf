@@ -3608,10 +3608,10 @@ print(report.stale, report.files.get(godlo, ()))
   ```
 - `hsg_from_rasters(clay, sand, silt, *, bbox, crs, pixel_m, output_path)`
   does the same from ready rasters (g/kg) on a grid with the given CRS
-  and pixel, with no default values. Input nodata only from its tag,
-  and pixels outside the input extent get `0`; the sidecar contains the SHA-256
-  hashes of the input files (`extra.source_files`: `name`, `file`,
-  `sha256`; `extra.source_layers` is, as in HSG, a list of layer names).
+  and pixel, with no default values. Input nodata only from its tag
+  (a negative value without it is refused), and pixels outside the input
+  extent get `0`; the sidecar contains the SHA-256 hashes of the input files
+  (`extra.source_files`: `name`, `file`, `sha256`; `extra.source_layers` is, as in HSG, a list of layer names).
 - The classification uses the **canonical thresholds of the USDA triangle** (oblique boundaries
   `silt + 1.5*clay`, `silt + 2*clay`), shared by the scalar
   and array versions, with every limit closed or open as the Soil Survey Manual (2017) words
@@ -4132,7 +4132,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | Code | `details.reason` | Exception | Exit | When |
 |---|---|---|---|---|
 | `internal_error` | - | `KartografError` | 1 | package error without a more precise class |
-| `validation_error` | `invalid_input` | `ValidationError` | 2 | wrong value or combination of arguments, a missing required argument, an invalid input file (plan, geometry); reasons that refine it: missing_option, wrong_type, out_of_range, not_allowed, unknown_option, unknown_command, exclusive_options (output_dir with root) and store_only_option (an option that needs the store, with output_dir) |
+| `validation_error` | `invalid_input` | `ValidationError` | 2 | wrong value or combination of arguments, a missing required argument, an invalid input file (plan, geometry); reasons that refine it: missing_option, wrong_type, out_of_range, not_allowed, unknown_option, unknown_command, exclusive_options (output_dir with root), store_only_option (an option that needs the store, with output_dir) and, of clay, sand and silt, invalid_type, outside_physical_range and precondition_failed |
 | `validation_error` | `usage` | `UsageError` | 2 | wrong use of a command; reasons that refine it: unknown_command, unknown_option, repeated_option, wrong_type, out_of_range, not_allowed and exclusive_options; details.flag is the flag as typed |
 | `validation_error` | `invalid_sheet_code` | `ParseError` | 2 | the sheet code is not a PL or CZ code or lies outside the nomenclature |
 | `validation_error` | `invalid_config` | `ConfigError` | 2 | the user settings cannot be used: nogat.toml is unreadable, not UTF-8 text, not valid TOML or has a section that is not a table, or a setting has a value that is not valid |

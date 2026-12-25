@@ -8,8 +8,8 @@ same words. A convention that starts with "Kartograf" is one where they differ.
 
 ``python -m scripts.generate_formulas`` writes ``docs/FORMULAS.md`` and the cards of
 ``formulas/`` from them; ``tests/unit/test_soil_formulas.py`` tests the functions
-against them. The program itself does not read them: its functions make no check of
-CMP-3.5.
+against them. The program itself does not read them: the checks of CMP-3.5 stand in
+its functions, with the reasons of the standard.
 """
 
 from collections.abc import Callable
@@ -21,6 +21,7 @@ from kartograf.hydrology.hsg import (
     TEXTURE_HSG_VERSION,
 )
 from scripts.nogat_formulas import (
+    Constraint,
     FormulaSpec,
     Limit,
     Oracle,
@@ -201,6 +202,17 @@ USDA_TEXTURE: Final = FormulaSpec(
             choices=tuple(TEXTURE_CLASSES),
         ),
     ),
+    constraints=(
+        Constraint(
+            name="positive_total",
+            cls="precondition",
+            check=lambda x: x.real("clay") + x.real("sand") + x.real("silt") > 0,
+            text="clay + sand + silt > 0",
+            source=_SSM_2017,
+            satisfied={"clay": 0.0, "sand": 5e-324, "silt": 0.0},
+            violated={"clay": 0.0, "sand": 0.0, "silt": 0.0},
+        ),
+    ),
     sources=(_SSM_2017,),
     properties=Properties(
         units="homogeneous",
@@ -228,7 +240,7 @@ USDA_TEXTURE: Final = FormulaSpec(
     ),
     validation="none: the classes are defined by the Manual, not fitted to "
     "observations",
-    formula_version=1,
+    formula_version=2,
     status="referenced",
     conventions=(
         (
@@ -257,20 +269,26 @@ USDA_TEXTURE: Final = FormulaSpec(
             "90) and are not rows of the table"
         ),
         (
-            "float64 throughout; exact for integer amounts (total below 10**13); "
-            "other amounts within a few units in the last place of a class limit, "
-            "as tenths of a percent are, may fall on either side of it"
+            "float64 throughout, the amounts scaled by one power of two first; a "
+            "share within 2**-48 of a class limit is on the limit, so a decimal such "
+            "as 5.4 % is classified as it is written and not by the rounding of its "
+            "binary value; exact for integer amounts (total below 10**11); where two "
+            "classes hold at a corner the first in the table's order is taken"
         ),
         (
-            "Kartograf has the inequalities in its code, and a test compares them "
-            "with Hydrolog's table; where rounding lets two classes hold the first in "
-            "the order of the code is taken, and where none holds loam"
+            "version 1 took no share as equal to a limit it "
+            "missed by rounding: of the compositions in tenths of a percent, 42 in "
+            "501,501 had the class of the other side"
         ),
         (
-            "Kartograf checks no amount: a zero total and NaN give loam, a negative "
-            "or an infinite amount some class; the raster function gives no group to "
-            "a cell of three zeros, a nodata value, NaN or infinity, and one to a "
-            "cell with a negative amount that is not the nodata value"
+            "a zero total has no texture and is refused (precondition "
+            "positive_total); in a raster a cell of three zeros, a nodata value, NaN "
+            "or infinity has no group, and a negative amount in another cell is "
+            "refused"
+        ),
+        (
+            "Kartograf takes loam where rounding at a corner lets no class hold, and "
+            "has no wider tolerance for float32"
         ),
     ),
     assumptions=(
@@ -283,7 +301,7 @@ USDA_TEXTURE: Final = FormulaSpec(
     traps={
         "class_limit": f"{_TESTS}::test_every_composition_in_whole_numbers_has_the_"
         "class_of_the_table: every integer composition in percent and in g/kg, those "
-        "on a limit and one g/kg beyond among them",
+        "on a limit and one g/kg beyond among them, and the latter in decimals",
         "gap_propagation": f"{_TESTS}::test_a_gap_gets_no_group: a cell of three "
         "zeros, a nodata value, NaN or infinity",
     },
@@ -294,12 +312,22 @@ USDA_TEXTURE: Final = FormulaSpec(
             description="Hydrolog's table of the Manual's limits evaluated in whole "
             "numbers, on all 5,151 integer percent and 501,501 integer g/kg "
             "compositions",
-            test="tests/fixtures/hydrolog/usda_texture_classes.csv, compared by "
-            f"{_TESTS}",
+            test=f"{_TESTS}::test_every_composition_in_whole_numbers_has_the_class_"
+            "of_the_table",
             conventions=(
                 "both: amounts compared with their total, no division",
                 "the grids have no zero total",
             ),
+        ),
+    ),
+    tables=(
+        Table(
+            path="src/kartograf/_data/usda_texture_classes.csv",
+            sha256="b957a339f36ec7c0ee82ec1f25e286e401f26afeffa85dcccca24f9a4e61c381",
+            source=_SSM_2017,
+            comparison="tests/fixtures/hydrolog/usda_texture_classes.csv, the table of "
+            "its home, Hydrolog, whose tests/oracles/ has the two transcriptions; "
+            f"compared with the data file by {_TESTS}",
         ),
     ),
     base={"clay": 20.0, "sand": 40.0, "silt": 40.0},

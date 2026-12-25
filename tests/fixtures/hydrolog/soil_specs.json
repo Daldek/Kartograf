@@ -5,7 +5,7 @@
   "module": "hydrolog.soil.texture"
  },
  "formula_versions": {
-  "usda_texture": 1,
+  "usda_texture": 2,
   "texture_hsg": 2
  },
  "files": {

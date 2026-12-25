@@ -90,8 +90,10 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "wrong value or combination of arguments, a missing required argument, "
         "an invalid input file (plan, geometry); reasons that refine it: "
         "missing_option, wrong_type, out_of_range, not_allowed, unknown_option, "
-        "unknown_command, exclusive_options (output_dir with root) and "
-        "store_only_option (an option that needs the store, with output_dir)",
+        "unknown_command, exclusive_options (output_dir with root), "
+        "store_only_option (an option that needs the store, with output_dir) and, of "
+        "clay, sand and silt, invalid_type, outside_physical_range and "
+        "precondition_failed",
     ),
     ErrorCodeSpec(
         "UsageError",
