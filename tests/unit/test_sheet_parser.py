@@ -1610,8 +1610,19 @@ class TestCanonicalNumbers:
     def test_zero_padded_and_plain_are_equal(self):
         assert SheetParser("M-33-036-A") == SheetParser("M-33-36-A")
 
-    def test_pl2000_unchanged(self):
+    def test_pl2000_column_has_two_digits(self):
+        """The form of the GUGiK index and file names: 8.116.07.13."""
+        assert SheetParser("8.116.7.13").sheet == "8.116.07.13"
+        assert SheetParser("8.116.7.13") == SheetParser("8.116.07.13")
         assert SheetParser("7.124.07.24").sheet == "7.124.07.24"
+
+    def test_pl2000_area_gives_the_code_of_the_index(self):
+        """The index record 8.116.07.13 (NMT KRON86 1 m, 2017) lies in this area."""
+        from kartograf.core.bbox import BBox
+
+        area = BBox(8391950.0, 5502450.0, 8392050.0, 5502550.0, "EPSG:2179")
+
+        assert find_sheets_for_bbox(area, "1:2000", "2000") == ["8.116.07.13"]
 
 
 class TestFindSheetsOutsideRange:

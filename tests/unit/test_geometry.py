@@ -640,6 +640,13 @@ class TestParseGpkgEnvelope:
         with pytest.raises(ValidationError, match="envelope"):
             _parse_gpkg_envelope(blob)
 
+    def test_invalid_byte_order_of_a_point_raises(self):
+        """Read as big-endian it gave coordinates of nothing."""
+        header = b"GP" + struct.pack("<BBi", 0, 1, 2180)
+
+        with pytest.raises(ValidationError, match="byte order 7"):
+            _parse_gpkg_envelope(header + struct.pack("<BI2d", 7, 1, 5.0, 6.0))
+
     def test_empty_geometry_flag_returns_none(self):
         """Empty geometry (flags bit 4) is skipped, not read as a NaN point."""
         blob = _make_gpkg_blob(0, 0, 0, 0, envelope_type=0, empty=True)
@@ -1375,6 +1382,25 @@ class TestGeoJsonFiles:
     """A GeoJSON area file: RFC 7946 (WGS84 longitude, latitude), read by GDAL;
     ``.geojson``, or ``.json`` holding a FeatureCollection, a Feature or a
     geometry."""
+
+    @pytest.mark.parametrize(
+        "read",
+        [
+            get_overall_bbox,
+            read_feature_areas,
+            lambda path: find_sheets_for_geometry(path, "1:10000", sheet_system="1992"),
+        ],
+        ids=["envelope", "areas", "sheets"],
+    )
+    def test_metres_without_a_crs_are_refused(self, tmp_path, read):
+        """Metres read as degrees gave an area of ``inf`` that a plan accepted."""
+        metres = shapely.box(500000, 300000, 501000, 301000)
+        path = _geojson(tmp_path / "a.geojson", [metres])
+
+        with pytest.raises(ValidationError, match="outside its coordinate system") as e:
+            read(path)
+
+        assert e.value.option == "geometry"
 
     @pytest.mark.parametrize(
         ("system", "scale"), [("1992", "1:10000"), ("2000", "1:1000")]

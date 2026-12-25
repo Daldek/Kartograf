@@ -2129,21 +2129,7 @@ def _resolve(
                 message("collections.invalid_teryt_code", teryt=teryt),
                 option="teryt",
             )
-        if teryt[:2] not in WOJEWODZTWO_NAMES:
-            known = ", ".join(f"{c} ({n})" for c, n in WOJEWODZTWO_NAMES.items())
-            of_powiat = (
-                message("collections.county_code_prefix") if len(teryt) == 4 else ""
-            )
-            raise ValidationError(
-                message(
-                    "collections.teryt_unknown_voivodeship",
-                    teryt=teryt,
-                    voivodeship_code=teryt[:2],
-                    of_powiat=of_powiat,
-                    known=known,
-                ),
-                option="teryt",
-            )
+        require_voivodeship(teryt)
         return CollectionRequest(product, root, teryt, False, (part("PL", "teryt"),))
     if kind == "ku":
         assert ku is not None
@@ -4426,6 +4412,30 @@ def _measured(
     if workers > 1 and len(jobs) > 1:
         return run_parallel(carried(size), jobs, workers=workers)
     return [size(job) for job in jobs]
+
+
+def require_voivodeship(teryt: str) -> None:
+    """Refuse a TERYT code that starts with the code of no voivodeship.
+
+    Raises
+    ------
+    ValidationError
+        The first two digits name no voivodeship.
+    """
+    if teryt[:2] in WOJEWODZTWO_NAMES:
+        return
+    raise ValidationError(
+        message(
+            "collections.teryt_unknown_voivodeship",
+            teryt=teryt,
+            voivodeship_code=teryt[:2],
+            of_powiat=(
+                message("collections.county_code_prefix") if len(teryt) == 4 else ""
+            ),
+            known=", ".join(f"{c} ({n})" for c, n in WOJEWODZTWO_NAMES.items()),
+        ),
+        option="teryt",
+    )
 
 
 def announce_country(
