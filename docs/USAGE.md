@@ -3121,6 +3121,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
 | `no_land` | info | the area has no PL land (sea, abroad): every combination is complete and the footer gives no download command (section 1.7) | `elevation availability` |
+| `not_a_store` | warning | the directory has no marker and no known segment: the listed directories belong to something else | `store overview` |
 
 The area unit list has two codes because of the printout: `sheet_list`
 (`download_data`) is printed by the CLI as the sheet list header on stdout,
