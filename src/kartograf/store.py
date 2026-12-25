@@ -42,7 +42,7 @@ from kartograf.download.versions import (
     scan_versions,
 )
 from kartograf.exceptions import InvalidSidecarError, ValidationError
-from kartograf.messages import message, reason
+from kartograf.messages import localize, message, reason
 from kartograf.sources.descriptor import (
     ArchiveLayersParams,
     AtomFilesParams,
@@ -208,7 +208,8 @@ class SegmentInfo:
     ``known=False``: no registered descriptor produces this segment (another
     release, a development directory, a user's directory); ``product``,
     ``country`` and ``dataset_key`` are then ``None`` and ``name`` is the
-    segment itself - never a guessed descriptor.
+    segment itself - never a guessed descriptor. ``name`` is English and ``name_pl``
+    the same name in Polish (the segment itself too when it is not known).
     """
 
     segment: str
@@ -217,6 +218,7 @@ class SegmentInfo:
     dataset_key: str | None
     name: str
     known: bool
+    name_pl: str
 
 
 _SCHEMA = "kartograf-meta/1"
@@ -843,9 +845,10 @@ def describe_segment(segment: str) -> SegmentInfo:
     Returns
     -------
     SegmentInfo
-        Product, country, descriptor key and a human name: the descriptor
-        name and the variant (system, height system, resolution, format,
-        year, level...), e.g. ``"Numeryczny Model Terenu 1 m (siatka ASC) ·
+        Product, country, descriptor key and a human name, in English and in Polish:
+        the descriptor name and the variant (system, height system, resolution,
+        format, year, level...), e.g. ``"Digital Terrain Model 1 m (ASC grid) ·
+        PL-1992 · EVRF2007"`` and ``"Numeryczny model terenu 1 m (siatka ASC) ·
         PL-1992 · EVRF2007"``.
     """
     found = _registered_segments().get(segment)
@@ -863,17 +866,19 @@ def describe_segment(segment: str) -> SegmentInfo:
             and tokens[2] == "mean"
         ):
             soil = get_source("global.isric.soilgrids")
+            name = message(
+                "store.hsg_segment_name",
+                separator=_SEPARATOR,
+                tokens=_SEPARATOR.join(tokens),
+            )
             return SegmentInfo(
                 segment,
                 "hsg",
                 soil.country,
                 soil.key,
-                message(
-                    "store.hsg_segment_name",
-                    separator=_SEPARATOR,
-                    tokens=_SEPARATOR.join(tokens),
-                ),
+                name,
                 True,
+                localize(name, "pl"),
             )
     if found is None:
         for descriptor in all_sources():
@@ -886,17 +891,19 @@ def describe_segment(segment: str) -> SegmentInfo:
     if found is None:
         found = _orto_variant(segment)
     if found is None:
-        return SegmentInfo(segment, None, None, None, segment, False)
+        return SegmentInfo(segment, None, None, None, segment, False, segment)
     descriptor, label = found
     if label and not label.startswith(" · "):
         label = " · " + label
+    name = message("store.segment_name", name=descriptor.name, label=label)
     return SegmentInfo(
         segment,
         descriptor.product,
         descriptor.country,
         descriptor.key,
-        message("store.segment_name", name=descriptor.name, label=label),
+        name,
         True,
+        localize(name, "pl"),
     )
 
 

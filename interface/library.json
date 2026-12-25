@@ -322,7 +322,7 @@
     },
     {
       "name": "SegmentInfo",
-      "signature": "class (segment: str, product: str | None, country: str | None, dataset_key: str | None, name: str, known: bool)"
+      "signature": "class (segment: str, product: str | None, country: str | None, dataset_key: str | None, name: str, known: bool, name_pl: str)"
     },
     {
       "name": "SessionPerThread",

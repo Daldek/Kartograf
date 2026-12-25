@@ -277,20 +277,21 @@ def _pl_sheet_source(
     if key is None:
         key_tokens = [t.replace("-", "_").replace(".", "_") for t in tokens]
         key = f"pl.gugik.{product}_{'_'.join(key_tokens)}"
-    shown = f"{resolution[:-1]} m" if resolution else None
     if fmt.source_file:
         name = message(
             "sources.sheet_source_name",
             product_name=_PRODUCT_NAMES[product],
             format=format,
-            shown_suffix=f" {shown}" if shown else "",
+            shown_suffix=(
+                "" if value is None else message("sources.metres_suffix", metres=value)
+            ),
             description=fmt.description,
         )
     else:
         name = message(
             "sources.sheet_asc_grid_name",
             product_name=_PRODUCT_NAMES[product],
-            shown=shown,
+            metres=value,
         )
     sheets = AccessChannel(
         transport=TransportKind.WFS,

@@ -9,6 +9,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`describe_segment` names a segment in Polish too** (`SegmentInfo.name_pl`, also in `store overview
+  --json`), beside the English `name`, which stays. The Polish names of the Czech, Estonian, Finnish,
+  Latvian, Lithuanian and Slovak data sets say in Polish what they hold and of which country, and a
+  resolution has a decimal comma.
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
   codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
   checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
