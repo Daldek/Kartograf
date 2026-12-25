@@ -192,6 +192,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   both documents with the version.
 - The CLMS Auth Proxy prints a key of its start after its port and asks it of every `POST`
   (`X-Kartograf-Proxy-Key`); `AuthProxyClient` sends it.
+- The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
+  called itself 0.14.1, a release it is not. Such a build writes no script
+  that pins Kartograf (`development_version`): only a release has a tag.
 
 ### Fixed
 
