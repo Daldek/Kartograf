@@ -793,7 +793,7 @@ from kartograf import (
 
 # Data50 and Data250 — `landcover download --product data50|data250` (cz.cuzk.data50/data250, 0.8.0):
 - area -> landcover/cz_data50/bbox/<coords>.gpkg: all feature
-  layers of the REST service (Data50: 69, Data250: 116) in EPSG:5514
+  layers of the REST service (Data50: 70, Data250: 116) in EPSG:5514
 - --whole-country --horizontal-crs EPSG:5514|EPSG:3045 -> country SHP ZIP
   from the ATOM feed 1:1 -> landcover/cz_data50_shp_<epsg>/country/cz.zip; metadata signal
 

@@ -1842,7 +1842,8 @@ _PL_BDOO = SourceDescriptor(
 _E4_PL_SOURCES = (_PL_BDOO,)
 
 # Data50 and Data250 (raport E, wiersze 17-18; services and feeds recorded
-# 2026-10-16, tests/fixtures/cz/data50_250): an area = one GeoPackage of
+# 2026-10-16, the layers of Data50 again 2026-12-25, after CUZK split layer 65
+# into 69 and 70; tests/fixtures/cz/data50_250): an area = one GeoPackage of
 # every object layer of DATA50/DATA250 MapServer in EPSG:5514 (the shaded
 # relief rasters 5 and 6 of DATA250 are not data), layer codes as ZABAGED
 # (the CUZK name without diacritics; no mapping to BDOT10k classes); the
@@ -1914,10 +1915,11 @@ _DATA50_LAYERS = (
     ("62", "vodni_plocha"),
     ("63", "vodni_tok"),
     ("64", "raseliniste_mocal_bazina"),
-    ("65", "zahrada_sad_park_vinice_chmelnice"),
     ("66", "louka_pastvina"),
     ("67", "les"),
     ("68", "orna_puda_a_ostatni_plochy"),
+    ("69", "vinice_chmelnice_ovocny_sad_ostatni"),
+    ("70", "zahrada_park_okrana_zahrada_udrzovana_zelen"),
 )
 _DATA250_LAYERS = (
     ("0", "hranice_statniho_uzemi"),

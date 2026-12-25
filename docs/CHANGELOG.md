@@ -217,6 +217,11 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
   sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
   from SoilGrids changes.
+- `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
+  of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
+  the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and
+  `zahrada_park_okrana_zahrada_udrzovana_zelen` in place of the old one. A file stored before keeps the old layer until
+  `--force`. The national file (`--whole-country`) was not affected.
 - The helper process that holds the CLMS account starts on a Mac that takes long to look up its own name; it did not, and
   CORINE came as the WMS preview. When it cannot start, the warning `corine_preview` or the error says why.
 - A directory in a store of Koga (`koga-store.json`) is refused as an output directory and as a
