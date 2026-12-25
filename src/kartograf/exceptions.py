@@ -529,6 +529,27 @@ class ReleaseLayoutError(DownloadError):
         self.member = member
 
 
+class BrokenVersionError(DownloadError):
+    """The file of a stored version has another size than its sidecar says.
+
+    Raised before any request, in place of a report of success; nothing is written.
+    ``--force`` (``update="force"``) writes the version again.
+
+    Attributes
+    ----------
+    path : pathlib.Path
+        The directory of the version, ``<segment>/versions/<...>/<label>_<sha8>``.
+    """
+
+    code = "data_error"
+    reason = "broken_version"
+    DETAIL_FIELDS = ("path",)
+
+    def __init__(self, message: str, *, path: Path, hint: str):
+        super().__init__(message, hint=hint)
+        self.path = path
+
+
 class NoTrueAreaError(KartografError):
     """The cells of a raster have no true area on the Earth (``hsg_statistics``).
 

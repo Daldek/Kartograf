@@ -223,6 +223,7 @@ from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
 from kartograf.error_report import ErrorReport, error_report
 from kartograf.exceptions import (
+    BrokenVersionError,
     CacheError,
     CommandNotRebuildableError,
     ConfigError,
@@ -497,6 +498,7 @@ __all__ = [
     "ParseError",
     "ValidationError",
     "UsageError",
+    "BrokenVersionError",
     "DownloadError",
     "NoCoverageError",
     "YearRangeError",

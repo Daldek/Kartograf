@@ -104,6 +104,7 @@ from kartograf.download.data import (
     UnitFile,
     WriteTarget,
     attribution_files,
+    failure_kind,
 )
 from kartograf.download.fetch import (
     FileSlot,
@@ -3482,7 +3483,7 @@ def _layers_version(slot: FileSlot, archive_sha256: str) -> LocalVersion | None:
     return newest_version(
         version
         for version in list_versions(slot.versions_root, slot.name)
-        if written_from(version) == (archive_sha256,)
+        if written_from(version) == (archive_sha256,) and version.whole
     )
 
 
@@ -4771,7 +4772,7 @@ def run_request(
                 return UnitFailure(job.unit, job.country, reason(e), "no_coverage")
             except DownloadError as e:
                 logger.debug("%s %s: %s", request.product, job.unit, e)
-                return UnitFailure(job.unit, job.country, reason(e), "download")
+                return UnitFailure(job.unit, job.country, reason(e), failure_kind(e))
 
         total = len(jobs)
         # one unit: no bar (its size notice announces a large transfer)
