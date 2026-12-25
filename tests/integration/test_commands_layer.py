@@ -121,7 +121,7 @@ def test_parse_command_refuses_a_json_option_that_is_no_object(text):
 
 
 def test_parse_command_bbox_always_comes_with_crs():
-    default = parse_command(f"{NMT} --bbox 450000,550000,451000,551000")
+    metres = parse_command(f"{NMT} --bbox 450000,550000,451000,551000 --crs EPSG:2180")
     degrees = parse_command(f"{NMT} --bbox 18.6,49.7,18.7,49.8 --crs EPSG:4326")
     negative = parse_command(
         [
@@ -133,13 +133,16 @@ def test_parse_command_bbox_always_comes_with_crs():
         ]
     )
 
-    assert default.options["bbox"] == [450000, 550000, 451000, 551000]
-    assert default.options["crs"] == "EPSG:2180"
+    assert metres.options["bbox"] == [450000, 550000, 451000, 551000]
+    assert metres.options["crs"] == "EPSG:2180"
     assert degrees.options["bbox"] == [18.6, 49.7, 18.7, 49.8]
     assert degrees.options["crs"] == "EPSG:4326"
     assert negative.options["bbox"] == [-447000, -1114000, -446000, -1113000]
     assert negative.options["crs"] == "EPSG:5514"
-    # a crs without an area is a mistake, not an option of the call
+    # neither is assumed without the other
+    with pytest.raises(ValidationError) as bare:
+        parse_command(f"{NMT} --bbox 450000,550000,451000,551000")
+    assert bare.value.reason == "missing_option"
     with pytest.raises(ValidationError) as lone:
         parse_command(f"{NMT} --sheet {G} --crs EPSG:4326")
 
@@ -269,9 +272,12 @@ def test_usage_error_names_the_command_the_line_named(line, command):
 @pytest.mark.parametrize(
     ("line", "command"),
     [
-        ("sheet parse N-34", "sheet parse"),
+        ("sheet parse --sheet N-34", "sheet parse"),
         ("commands list", "commands list"),
-        ("elevation availability --bbox 1,2,3,4", "elevation availability"),
+        (
+            "elevation availability --bbox 1,2,3,4 --crs EPSG:2180",
+            "elevation availability",
+        ),
         ("elevation list-sources", "elevation list-sources"),
         ("soil list-layers", "soil list-layers"),
         ("cache stats", "cache stats"),
