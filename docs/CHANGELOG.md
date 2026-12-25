@@ -195,6 +195,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A stored file of another size than its sidecar says, such as one cut short by a full disk, is no longer reported as
+  good.** `download` ended with success, also with `--upgrade` and `--force`, and left the damaged file in the store; so did
+  the earlier releases. Now a download without these options ends with `data_error` (`broken_version`, `BrokenVersionError` in
+  the library) before any request and names the directory; `--check` says the same, for one of
+  several files as `check_failed`. `--force` and `--upgrade` fetch the file and write the version again. The bytes are not
+  compared, only the size.
+- `--force` and `--upgrade` also write a sidecar again that cannot be read; they reported success and left it.
 - `landcover download --product data50` of an area works again. Between October and December 2026 CUZK replaced layer 65
   of the service (`zahrada_sad_park_vinice_chmelnice`) by two, and every request failed with "Layer not found", also in
   the earlier releases. The file has 70 layers now: `vinice_chmelnice_ovocny_sad_ostatni` and

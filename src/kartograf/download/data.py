@@ -132,6 +132,7 @@ from kartograf.download.plan import (
     plain_items,
 )
 from kartograf.exceptions import (
+    BrokenVersionError,
     DownloadError,
     KartografError,
     NoCoverageError,
@@ -179,6 +180,7 @@ FailureKind = Literal[
     "country",
     "skipped_incomplete",
     "resolution_mismatch",
+    "broken_version",
 ]
 MAX_HINT_LINES = 5
 
@@ -337,6 +339,7 @@ FAILURE_CODES: Mapping[FailureKind, tuple[str, str | None]] = {
     "year_out_of_range": ("no_data", "year_out_of_range"),
     "skipped_incomplete": ("no_data", "skipped_incomplete"),
     "resolution_mismatch": ("data_error", "resolution_mismatch"),
+    "broken_version": ("data_error", "broken_version"),
     "download": ("source_unavailable", None),
     "country": ("source_unavailable", None),
 }
@@ -349,7 +352,9 @@ class UnitFailure:
     ``kind``: ``no_coverage`` (no data at the source), ``year_out_of_range``
     (data, but none of the requested years - the code of ``YearRangeError``),
     ``resolution_mismatch`` (the grid has another cell size than its index record
-    declares, nothing written - ``ResolutionMismatchError``), ``download``
+    declares, nothing written - ``ResolutionMismatchError``), ``broken_version`` (the
+    stored file has another size than its sidecar says - ``BrokenVersionError``),
+    ``download``
     (network, server) or ``country`` (the country part of the request failed).
     """
 
@@ -494,8 +499,11 @@ def failure_kind(
 
     The ``UnitFailure.kind`` of an error: the states of the data keep the
     name of their error code (``no_coverage``, ``year_out_of_range``,
-    ``resolution_mismatch``), any other ``DownloadError`` gets ``default``.
+    ``resolution_mismatch``, ``broken_version``), any other ``DownloadError`` gets
+    ``default``.
     """
+    if isinstance(error, BrokenVersionError):
+        return "broken_version"
     if isinstance(error, ResolutionMismatchError):
         return "resolution_mismatch"
     if isinstance(error, NoCoverageError):
@@ -1469,6 +1477,8 @@ def _plan_modes(run: _Run, manager: DownloadManager, sheets: list[str]) -> int |
             if sheet in report.no_coverage
             else "resolution_mismatch"
             if sheet in report.resolution_mismatch
+            else "broken_version"
+            if sheet in report.broken_version
             else "download"
         )
         run.fail(sheet, "PL", _prefixed(prefix, _cause_text(sheet, failure)), kind)
@@ -1936,20 +1946,23 @@ def _finish_pl_sheets(
     total = result.total
     hard = result.hard_failures
     missing = result.no_coverage
-    mismatched = result.resolution_mismatch
+    states: dict[str, FailureKind] = {
+        **dict.fromkeys(result.resolution_mismatch, "resolution_mismatch"),
+        **dict.fromkeys(result.broken_version, "broken_version"),
+    }
     rc = max(
         (
             run.fail(
                 sheet,
                 "PL",
                 _prefixed(prefix, _cause_text(sheet, result.errors[sheet])),
-                "resolution_mismatch",
+                kind,
             )
-            for sheet in mismatched
+            for sheet, kind in states.items()
         ),
         default=0,
     )
-    if missing and (paths or hard or mismatched):
+    if missing and (paths or hard or states):
         _no_coverage_warning(
             run,
             missing,
@@ -1973,7 +1986,7 @@ def _finish_pl_sheets(
             "download",
         )
     if not paths:
-        if mismatched:
+        if states:
             return rc
         _coverage_hints(run, result.no_coverage_hints)
         return run.fail(
@@ -2506,7 +2519,8 @@ def _download_cz_laz(
         run.add(file.path.stem, "CZ", file)
     rc = run.add_stale(result.stale)
     for failure in result.failed:
-        rc = run.fail(failure.sheet, "CZ", _error_text(failure.error), "download")
+        cause = failure.error
+        rc = run.fail(failure.sheet, "CZ", _error_text(cause), failure_kind(cause))
     return rc
 
 

@@ -16,7 +16,7 @@ import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Literal, Protocol, cast
+from typing import Any, Final, Literal, Protocol, cast
 
 import requests
 
@@ -75,9 +75,11 @@ from kartograf.download.versions import (
     newest_version,
     read_content,
     read_version,
+    require_whole,
     version_key,
 )
 from kartograf.exceptions import (
+    BrokenVersionError,
     DownloadError,
     NoCoverageError,
     ResolutionMismatchError,
@@ -103,6 +105,8 @@ from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.skorowidz import SkorowidzRecord
 from kartograf.sources.registry import get_source
 
+# Statuses of a sheet that are a state of the data, ``failed`` to the progress.
+_STATES: Final = ("resolution_mismatch", "broken_version")
 # Outcome of one sheet: the strongest status among its files (spec 4.5).
 SheetStatus = Literal["new", "unchanged", "relabeled", "local", "written", "replaced"]
 
@@ -186,6 +190,9 @@ class DownloadResult:
         Subset of ``failed``: sheets whose downloaded grid has another cell size
         than its index record declares (``ResolutionMismatchError``, ADR-060);
         nothing of that flight was written.
+    broken_version : list[str]
+        Subset of ``failed``: sheets whose stored file has another size than its
+        sidecar says (``BrokenVersionError``); nothing was asked or written.
     campaign_files : dict[str, tuple[Path, ...]]
         Campaign flow (ADR-030): sheet -> version files of the campaigns
         selected by this run, downloaded and already local (for successful
@@ -262,6 +269,7 @@ class DownloadResult:
     notices: tuple[Notice, ...] = ()
     errors: dict[str, str] = field(default_factory=dict)
     resolution_mismatch: list[str] = field(default_factory=list)
+    broken_version: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -275,13 +283,18 @@ class DownloadResult:
 
     @property
     def hard_failures(self) -> list[str]:
-        """``failed`` minus ``no_coverage`` and ``resolution_mismatch``.
+        """``failed`` minus the states of the data.
 
         Transport/service failures only: the sheets worth retrying — a sheet
-        the source has no data for, or a grid of another cell size than its
-        record declares, stays so no matter how often it is requested.
+        the source has no data for, a grid of another cell size than its
+        record declares, or a damaged stored file, stays so no matter how often
+        it is requested.
         """
-        data_states = {*self.no_coverage, *self.resolution_mismatch}
+        data_states = {
+            *self.no_coverage,
+            *self.resolution_mismatch,
+            *self.broken_version,
+        }
         return [g for g in self.failed if g not in data_states]
 
 
@@ -963,6 +976,7 @@ class DownloadManager:
         version = self._local_in_range(sheet)
         if version is None:  # pragma: no cover — guarded by _checked_range
             raise error
+        require_whole(version)
         std = self._storage.get_path(sheet, self._default_ext)
         self._link(std, version.path, version_key(version), refresh=False)
         logger.debug(
@@ -1183,7 +1197,16 @@ class DownloadManager:
                 std = self._storage.get_path(sheet, self._default_ext)
                 root = self._storage.get_versions_root(sheet)
                 versions = tuple(list_versions(root, std.name))
-                result.append(SheetInspection(sheet, std, versions=versions))
+                broken: BrokenVersionError | None = None
+                newest = newest_version(versions)
+                if newest is not None:
+                    try:
+                        require_whole(newest)
+                    except BrokenVersionError as e:
+                        broken = e
+                result.append(
+                    SheetInspection(sheet, std, versions=versions, error=broken)
+                )
             return result
         plain = self._is_plain()
         check = (
@@ -1419,6 +1442,8 @@ class DownloadManager:
                 result.errors[sheet] = failure_text(error)
                 if isinstance(error, ResolutionMismatchError):
                     result.resolution_mismatch.append(sheet)
+                if isinstance(error, BrokenVersionError):
+                    result.broken_version.append(sheet)
                 self._emit(
                     on_progress,
                     result.total,
@@ -1835,7 +1860,10 @@ class DownloadManager:
             if name not in known:
                 known[name] = list_versions(root, name)
             same = newest_version(v for v in known[name] if v.label == ref.dirname)
+            if update == "upgrade" and same is not None and not same.whole:
+                same = None  # a damaged file is asked for again
             if update != "force" and same is not None:
+                require_whole(same)
                 empty = _version_coverage(same) == 0
                 kept = replace(ref, full_sheet=False) if empty else ref
                 picks.append(_Pick(record, ref, ext, name, same, kept, False))
@@ -1853,6 +1881,7 @@ class DownloadManager:
                     else None
                 )
                 if current is not None and current_ref is not None:
+                    require_whole(current)
                     newer = ref.sort_key > current_ref.sort_key
                     picks.append(
                         _Pick(record, ref, ext, name, current, current_ref, newer)
@@ -2175,6 +2204,7 @@ class DownloadManager:
         version = read_version(target.parent, target.name)
         if version is None:
             return None
+        require_whole(version)
         full = self._storage.get_full_sheet_path(sheet, self._default_ext)
         return SheetFetch(
             sheet,
@@ -2214,7 +2244,8 @@ class DownloadManager:
         tuple[str, SheetFetch | None, str, str, tuple[str, ...]]
             (sheet, fetch_or_none, status, message, hints)
             status is one of: "skipped", "completed", "failed", "no_coverage",
-            "resolution_mismatch" (``ResolutionMismatchError``, ADR-060)
+            "resolution_mismatch" (``ResolutionMismatchError``, ADR-060),
+            "broken_version" (``BrokenVersionError``)
         """
         try:
             if check is not None and sheet in check.no_data:
@@ -2244,6 +2275,8 @@ class DownloadManager:
         except ResolutionMismatchError as e:
             logger.debug("Grid of another cell size for %s: %s", sheet, e)
             return (sheet, None, "resolution_mismatch", failure_text(e), ())
+        except BrokenVersionError as e:
+            return (sheet, None, "broken_version", failure_text(e), ())
         except DownloadError as e:
             logger.debug("Failed to download %s: %s", sheet, e)
             return (sheet, None, "failed", reason(e), ())
@@ -2288,11 +2321,13 @@ class DownloadManager:
                 result.files[sheet] = fetch.files
         elif status == "incomplete":
             result.incomplete[sheet] = message
-        elif status in ("failed", "no_coverage", "resolution_mismatch"):
+        elif status in ("failed", "no_coverage", *_STATES):
             result.failed.append(sheet)
             result.errors[sheet] = message
             if status == "resolution_mismatch":
                 result.resolution_mismatch.append(sheet)
+            if status == "broken_version":
+                result.broken_version.append(sheet)
             if status == "no_coverage":
                 result.no_coverage.append(sheet)
                 if hints:
@@ -2360,7 +2395,7 @@ class DownloadManager:
                     current=current,
                     total=total,
                     sheet=sheet,
-                    status="failed" if status == "resolution_mismatch" else status,
+                    status="failed" if status in _STATES else status,
                     message=message,
                 )
             )
