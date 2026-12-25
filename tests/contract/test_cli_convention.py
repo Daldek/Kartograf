@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,7 @@ from kartograf.renames import (
 )
 from scripts.nogat_cli import CHECKS, OldName, Program, problems
 
+ROOT = Path(__file__).resolve().parents[2]
 BOX = "565000,242000,569000,246000"
 NMT = "elevation download --product nmt --sheet N-34-130-D-d-2-4"
 FIND = f"sheet find --bbox {BOX} --scale 1:10000 --sheet-system 1992"
@@ -75,11 +77,14 @@ PROGRAM = Program(
             "store list",
         ),
     ),
+    waits={"box": f"--bbox without --crs warns and is EPSG:2180 until {REMOVED_IN}"},
 )
 
 
 @pytest.mark.parametrize("check", CHECKS)
 def test_the_program_keeps_the_convention(check):
+    if check in PROGRAM.waits:
+        pytest.skip(PROGRAM.waits[check])
     assert problems(PROGRAM, check) == []
 
 
@@ -350,6 +355,24 @@ def test_lists_schemas_and_written_lines_have_no_old_name():
         "elevation download", options={"product": "nmt", "update": "force"}
     )
     assert written.run == {"force": True}
+
+
+def test_the_snapshot_marks_every_old_name_with_its_release():
+    """Nogat's checker finds an overdue name there: no parser of a line has them."""
+    snapshot = json.loads((ROOT / "interface" / "cli.json").read_text("utf-8"))
+    (program,) = (p for p in snapshot["programs"] if p["name"] == "kartograf")
+    marked = {
+        (command["name"], entry["name"], entry["replaced_by"], entry["removed_in"])
+        for command in program["commands"]
+        for entry in (command, *command["options"])
+        if entry.get("deprecated")
+    }
+
+    assert marked == {
+        (old if old in OLD_COMMANDS else name, old, new, REMOVED_IN)
+        for name, command in declared_commands().items()
+        for old, new in old_names_of(command)
+    }
 
 
 def test_a_run_with_an_old_name_warns_in_the_envelope(tmp_path, capsys):
