@@ -156,13 +156,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - [USAGE](USAGE.md), tried command by command: Data50 has 70 layers, a year without data ends a download with exit
   code 11 and `--check` with 14, `NOGAT_LOG_LEVEL` is read, and the reasons, counts and
   option names of the documents, the MCP server and `kartograf server` are those of today.
-- Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
-  other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
-- **PL-2000 sheets of the columns 7 to 9, a strip up to 24 km wide at the western edge of every zone, are found by an
-  area.** GUGiK writes the column with two digits (`8.116.07.13`); Kartograf computed `8.116.7.13` and said that the index
-  had no data for it, also in 0.14.1 to 0.15.1. Only the code typed with the zero worked. Now both forms are one sheet and
-  the code, the path and the file name have two digits, so files stored before keep their place. **Download such an area
-  again:** its earlier download left those sheets out as `no_coverage`.
 - **A geometry file whose datum PROJ cannot transform is refused (`unsupported`, `transform_unavailable`).** Its area was
   placed without the datum shift, up to hundreds of metres away, without a word; so was a file in S-JTSK (EPSG:5514) far from
   Czechia, by up to about 200 m, in `sheet find`, `soil` and the archive formats. It is now shifted, to within about 15 m of
@@ -180,6 +173,33 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   250 degrees.
 - `--scale` with a Czech sheet or area is refused, as `--sheet-system` is; it was ignored.
 - A point of a GeoPackage with an invalid byte order is refused; it gave coordinates of nothing.
+
+## [0.15.2] - 2026-12-25
+
+A patch for two faults that the earlier releases have too: an area in PL-2000 sheets was downloaded without the sheets near
+the western border of a zone, and two downloads of one file at the same moment could take a good version for a damaged one.
+
+**Who should download again:** those who downloaded an **area** (`--bbox`, `--geometry`) in PL-2000 sheets
+(`--sheet-system 2000`), or a sheet typed without the zero (`--sheet 6.181.9.05`), with 0.7.0 to 0.15.1 near the western
+border of a zone.
+
+- **Where:** eastings below 412 000 in a zone, that is below 6 412 000 (zone 6), 7 412 000 (zone 7) and 8 412 000
+  (zone 8): the strips west of about 16.7, 19.7 and 22.7 degrees E up to the border of the zone, at most about 43 km wide.
+  In zone 5 this strip lies outside Poland.
+- **What:** sheets of NMT, NMPT and the orthophoto. Not LAZ, not a cutout (`--cutout`) and not PL-1992 sheets.
+- **How to tell:** the run warned "GUGiK has no data for ... sheets" and named codes whose third part has one digit, such as
+  `6.181.9.05` (`summary.no_coverage` of `--json`), or it ended with exit code 14. The other sheets of the area are right.
+- **What to do:** run the same command again; with `--check` it lists the sheets that are missing as "to download". Not every
+  place has PL-2000 sheets: a sheet that this version does not find either is not at GUGiK.
+
+### Fixed
+
+- **The PL-2000 sheets of the columns 1 to 9 of a zone are found by an area.** GUGiK writes the column with two digits
+  (`6.181.09.05`); Kartograf computed `6.181.9.05`, did not find it in the index and said that there is no data, "e.g. sea,
+  area abroad". Only a code typed with the zero worked. Now both forms are one sheet, and the code, the path and the file name
+  have two digits; files stored before keep their place. A program that compares codes as text now gets the longer form.
+- Two downloads of the same new file at one moment (two processes on one store) no longer take the version that the
+  other has just published for a damaged one. 0.15.1 deleted its sidecar and wrote it again; the data was not touched.
 
 ## [0.15.1] - 2026-12-25
 
@@ -6160,7 +6180,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Daldek/Kartograf/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Daldek/Kartograf/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/Daldek/Kartograf/compare/v0.14.0...v0.14.1

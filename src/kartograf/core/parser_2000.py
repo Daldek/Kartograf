@@ -203,8 +203,8 @@ class Parser2000:
         Return the code as the GUGiK indexes write it: a column of two digits.
 
         ``7.124.7.24`` and ``7.124.07.24`` are one sheet; the index and the names of
-        the files have only the second form (columns 7 to 9, the western edge of
-        every zone), so a code computed from an area has to have it too.
+        the files have only the second form (columns up to 9, at the western edge
+        of a zone), so a code computed from an area has to have it too.
         """
         zone, row, column, *rest = self._sheet.split(".")
         column = self._components["slup"] = column.zfill(2)
