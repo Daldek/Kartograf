@@ -448,10 +448,12 @@ def commit_version(
     with ``same_as`` = its label. New content: ``os.link`` publishes the data
     exclusively (D18); an existing target is compared by sha256:
     different = ``DownloadError``, equal with a sidecar = ``unchanged``
-    (e.g. a second download on the same day), equal without = repair. A target whose
-    file has another size than its sidecar says, or whose sidecar cannot be read, is
-    written again and ``new``: its file is replaced when its bytes are not those of
-    the directory's name, then its sidecar. Until then the version stays broken.
+    (e.g. a second download on the same day), equal without = repair. A version stands
+    for the staged bytes only when its file, read here, has them: a sidecar keeps its
+    sha256 when the file is damaged. A target whose file is damaged, or whose sidecar
+    cannot be read, is written again and ``new``: its file is replaced when its bytes
+    are not those of the directory's name, then its sidecar. Until then the version
+    stays broken.
 
     ``write_sidecar(data, version, digest)`` must create ``<data>.meta.json``
     EXCLUSIVELY: ``FileExistsError`` means another writer published the
@@ -475,9 +477,22 @@ def commit_version(
     if staged.parent.parent.name == INCOMING_DIR:
         _clean_incoming(staged.parent.parent, limit, keep=staged.parent)
 
+    read: dict[tuple[int, int], str] = {}  # one read of a file and its hardlinks
+
+    def damaged_file(version: LocalVersion) -> bool:
+        if not version.whole:
+            return True
+        if version.sha256 != digest.sha256:
+            return False  # its bytes are not in hand: only its size is known
+        info = version.path.stat()
+        key = (info.st_dev, info.st_ino)
+        if key not in read:
+            read[key] = file_digest(version.path)[0]
+        return read[key] != digest.sha256
+
     versions = list_versions(root, name)
     newest = newest_version(versions)
-    same = [v for v in versions if v.sha256 == digest.sha256 and v.whole]
+    same = [v for v in versions if v.sha256 == digest.sha256 and not damaged_file(v)]
     source = staged
     status: CommitStatus = "new"
     same_as: str | None = None
@@ -490,7 +505,7 @@ def commit_version(
                 if signal is None or same_http_signal(http_signal_of(v), signal)
             ]
         # a damaged newest version: the file gets its own directory below
-        if labelled and newest is not None and newest.whole:
+        if labelled and newest is not None and not damaged_file(newest):
             match = max(labelled, key=version_key)
             _discard(staged)
             return VersionCommit(
@@ -503,7 +518,7 @@ def commit_version(
             v
             for other in related_roots
             for v in list_versions(Path(other), name)
-            if v.sha256 == digest.sha256 and v.whole
+            if v.sha256 == digest.sha256 and not damaged_file(v)
         ]
         if related:
             identical = max(related, key=version_key)
@@ -518,7 +533,7 @@ def commit_version(
     # Asked before the sidecar is read: that writer may publish it in between.
     described = _sidecar(target).exists()
     held = read_version(vdir, name)
-    damaged = described and (held is None or not held.whole)
+    damaged = described and (held is None or damaged_file(held))
     try:
         ensure_dir(vdir)
         if damaged and target.is_file():
