@@ -637,14 +637,14 @@ kartograf/
 │   │                    # index_sheets — archive sheets from the sheet index), gugik_nmpt.py,
 │   │                    # gugik_orto.py (GugikImageProvider: image sheets from the WMS
 │   │                    # sheet index described by SheetIndexParams - orthophoto (GugikOrtoProvider,
-│   │                    # colour), intensity, true orthophoto, oblique orthophoto (provider per
+│   │                    # colour; its sheets from the WFS index ORTO_INDEX), intensity, true orthophoto, oblique orthophoto (provider per
 │   │                    # direction, storage_suffix); WCS cutout from registry channels:
 │   │                    # coverage_choices, cutout_resolution_labels, wcs_cutout_channels),
 │   │                    # gugik_laz.py (select_tiles, select_all_intersecting;
 │   │                    # WfsIndex transport), bdot10k.py,
 │   │                    # skorowidz.py (SkorowidzRecord, ADR-028 selection,
-│   │                    # SkorowidzLayersMixin: WMS GetCapabilities/GetFeatureInfo layers
-│   │                    # for orthophoto, resolve_campaigns/download_record/
+│   │                    # SkorowidzLayersMixin: sheets over the layers of an index,
+│   │                    # resolve_campaigns/download_record/
 │   │                    # record_source/available_years; select_campaign_records,
 │   │                    # coverage_hints/no_coverage_error),
 │   │                    # skorowidz_wfs.py (WfsIndex — GetCapabilities/GetFeature of the
@@ -945,7 +945,8 @@ are subject to the naming convention (section 3.3, rule 10; [ADR-044](DECISIONS.
 
 The sheet channel of every PL NMT/NMPT descriptor is `WFS` (`sheet_files`,
 signal `index`; the GUGiK WFS sheet index (Polish skorowidz), since 0.8.0 instead of `WMS_SHEET_INDEX`,
-which remains only for orthophoto). The WCS `bbox_raster` channel for both vertical
+which remains only for the images; the sheets of the orthophoto are resolved by its
+WFS index too, `ORTO_INDEX`, ADR-041 erratum 6). The WCS `bbox_raster` channel for both vertical
 CRSs (`EPSG:9650` KRON86, `EPSG:9651` EVRF2007) is held exclusively by
 `pl.gugik.nmt_1m` and `pl.gugik.nmpt` (1 m); the other resolutions
 and archives do not have it (hence the NMT/NMPT cutout is 1 m only, section 4.3).
