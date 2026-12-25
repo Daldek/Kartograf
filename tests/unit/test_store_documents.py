@@ -197,7 +197,7 @@ def test_read_store_sidecar_of_a_file_that_does_not_exist_is_not_found(tmp_path)
     assert caught.value.details() == {
         "reason": "path_missing",
         "option": "data_file",
-        "path": str(missing),
+        "path": missing.as_posix(),
     }
     (tmp_path / "brak.asc.meta.json").write_text("{}")  # what a deleted version leaves
     with pytest.raises(InvalidSidecarError, match="schema"):

@@ -55,4 +55,6 @@ def test_a_program_that_inherits_the_environment_has_the_sessions_directories():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
 
-    assert Path(printed.stdout.strip()).parent == Path(os.environ["XDG_DATA_HOME"])
+    # Windows has one directory for every kind, beside those of the variables
+    session = Path(os.environ["XDG_DATA_HOME"]).parent
+    assert session in Path(printed.stdout.strip()).parents
