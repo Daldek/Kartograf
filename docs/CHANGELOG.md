@@ -195,6 +195,23 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
+  which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
+  groups were those of the raster. A store was not affected. `soil hsg` has `computation_version` 5, so a stored raster is
+  computed again. **Releases up to 0.16.0 are affected.**
+- **The coarser grid of a PL cutout (`extra.grid.coarser_percent` of its sidecar) is a share of the heights alone.** Cells without
+  data, such as those outside the land mask, counted as fine ones: a cutout with a fifth of land, all of it a 5 m grid,
+  had 17 % for 100 %.
+- A line along the meridian 19°E takes the PL-1992 sheets on both its sides, as along any other edge; it took the eastern ones.
+- A geometry file in S-JTSK with heights (`EPSG:5514+8357`) goes by the same Czech operation as one without; its place was up to
+  1 m beside. `hsg_from_rasters` takes rasters and a grid both in S-JTSK, which it refused.
+- A shapefile in capitals (`AREA.SHP`, `AREA.PRJ`) is read on Linux. A GeoPackage names its coordinate system by its WKT 2 or its
+  organization, not by the key of its row, and a file that is no GeoPackage is a `validation_error`, not an internal error.
+- The search of PL-2000 sheets refuses a coordinate system outside Poland and a zone other than 5 to 8. A sheet code of the
+  500k series may be written in small letters (`n-34-a`), and a code of no system given with the system 2000 is
+  not called one of PL-1992.
+- `hsg_from_rasters` refuses a `pixel_m` that is no number and an input without a coordinate system, and `hsg_statistics` a raster
+  whose latitudes lie beyond the poles: its areas were `NaN`.
 - A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
   reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
   `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
