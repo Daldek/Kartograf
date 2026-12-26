@@ -2017,7 +2017,8 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
 
 - *Names.* A file has the name it has in the store: `<sheet>.<ext>` (`N-34-130-D-d-2-4.asc`),
   `<unit><ext>` for a package (`0208.zip`, `1465.gpkg`), `<coordinates>.tif` for a SoilGrids layer
-  and the HSG raster, `<sheet>.laz` for a CZ point cloud. There is no sidecar, no `versions/`, no
+  and the HSG raster, `<sheet>.laz` for a CZ point cloud. The images of an area in both countries
+  (`--country auto --cutout`) are `pl_<coordinates>.tif` and `cz_<coordinates>.tif`, where the store has two directories. There is no sidecar, no `versions/`, no
   standard path, no `full_sheet/` and no hard link, so a plain write works on FAT, exFAT and SMB.
   `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`.
   `elevation download --prj` writes `<sheet>.prj` beside each ASC sheet of NMT and NMPT in PL, its horizontal CRS as ESRI WKT, which
