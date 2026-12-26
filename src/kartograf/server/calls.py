@@ -67,6 +67,14 @@ __all__ = ["Call", "ServerState", "prepare"]
 
 type Counted = Literal["plan_limit", "availability_limit"]
 """A limit of the calls of one client, by its setting and its reason."""
+_LIMIT_TEXTS: Final[Mapping[Counted, tuple[str, str]]] = {
+    "plan_limit": ("server.plan_limit", "server.plan_limit_hint"),
+    "availability_limit": (
+        "server.availability_limit",
+        "server.availability_limit_hint",
+    ),
+}
+"""The error of a limit and its hint, by their keys in ``kartograf.messages``."""
 
 NETWORK_CALLS: Final = 4
 """At most this many calls that use the network run at once (as the MCP server's)."""
@@ -139,13 +147,14 @@ class ServerState:
         retry = limiter.wait(client)
         if retry:
             window = self.settings.plan_window
+            text, hint = _LIMIT_TEXTS[counted]
             raise RateLimitedError(
-                message(f"server.{counted}", limit=limit, window=window, seconds=retry),
+                message(text, limit=limit, window=window, seconds=retry),
                 reason=counted,
                 retry_after_s=retry,
                 limit=limit,
                 window_s=window,
-                hint=message(f"server.{counted}_hint"),
+                hint=message(hint),
             )
 
     @contextlib.asynccontextmanager

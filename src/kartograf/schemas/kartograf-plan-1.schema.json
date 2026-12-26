@@ -53,6 +53,12 @@
         "$ref": "#/$defs/PlanItem"
       }
     },
+    "failed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFailure"
+      }
+    },
     "notices": {
       "type": "array",
       "items": {
@@ -364,6 +370,38 @@
         },
         "auth": {
           "type": "string"
+        }
+      }
+    },
+    "UnitFailure": {
+      "type": "object",
+      "description": "A failed part of the request (country, sheet set or tile set).",
+      "required": [
+        "unit",
+        "country",
+        "error",
+        "kind"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "no_coverage",
+            "year_out_of_range",
+            "download",
+            "country",
+            "skipped_incomplete",
+            "resolution_mismatch",
+            "broken_version"
+          ]
         }
       }
     }

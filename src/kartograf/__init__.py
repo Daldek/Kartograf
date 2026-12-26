@@ -198,11 +198,11 @@ from kartograf.download.cz_sheets import (
 )
 from kartograf.download.data import (
     DataReport,
-    UnitFailure,
     UnitFile,
     check_data,
     download_data,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import UpdateMode, VersionedFile
 from kartograf.download.laz import (
     LazDownloadResult,

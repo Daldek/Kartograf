@@ -11,7 +11,7 @@ import pytest
 from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import UnitFailure
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import new_plan
 from tests.support.errors import without_error_document
 

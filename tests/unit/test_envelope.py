@@ -8,7 +8,8 @@ import pytest
 
 import kartograf
 from kartograf.download.availability import AvailabilityReport
-from kartograf.download.data import DataReport, UnitFailure, UnitFile
+from kartograf.download.data import DataReport, UnitFile
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import (
     _READERS,
@@ -316,6 +317,26 @@ def test_the_json_text_is_the_document_and_the_exit_code_follows_the_status():
     assert isinstance(envelope, CommandResult)
     assert envelope.exit_code == 11
     assert replace(envelope, status="cancelled").exit_code == 130
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"), [("download", ("partial", 10)), ("no_coverage", ("ok", 0))]
+)
+def test_a_country_a_plan_could_not_check_is_a_failed_unit(kind, expected):
+    """As in the download: only a country without data leaves the plan a success."""
+    plan = UpdatePlan(
+        "/store",
+        "2026-10-24T10:00:00+00:00",
+        "0.17.0",
+        (_plan_item(),),
+        failed=(UnitFailure("CZ", "CZ", "CUZK 503", kind),),
+    )
+
+    outcome = outcome_of(plan)
+
+    assert (outcome.status, exit_code_of(plan)) == expected
+    failed = [i.id for i in outcome.items if i.status == "failed"]
+    assert failed == ([] if expected[0] == "ok" else ["CZ"])
 
 
 def test_a_plan_is_wrapped_as_a_check():

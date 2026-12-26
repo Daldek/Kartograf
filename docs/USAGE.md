@@ -697,7 +697,8 @@ in Poland (the CZ part is then sometimes entirely nodata).
   rectangles of the countries overlap) leaves code 0; a refused grid, a source that does not
   answer or any other failure is the status `partial`, exit code 10, with the country among the
   failed `items`. Exit code 11 or an error when no country gave a result, 10 or 11 when
-  `--country` was explicit.
+  `--country` was explicit. `--check` goes by the same rule: `failed` of the plan names the country
+  that could not be checked.
 - Natively S-JTSK/Bpv (EPSG:5514: SM5 sheets, ImageServer service)
   and ETRS89/EVRF2007 (EPSG:3045/5621: TM33 tile files DMR 4G and DMP OK,
   LAZ TM33); `KRON86` is unreachable for CZ.
@@ -1788,7 +1789,7 @@ the units could not be determined) and an `Error:` line — but the other countr
 downloaded, with a `Warning:` `auto_partial_success`. The task ends with code 0
 when that country merely has no data (`no_coverage`), and with the status `partial`, exit code
 10, after any other failure (the same rule as in `elevation` and `imagery`;
-`--check`: `Warning:` `check_failed` and `auto_partial_success`).
+`--check`: `Warning:` `check_failed` and `auto_partial_success`, and `failed` of the plan).
 With an explicit `--country`, and when every country fails, a failed part gives the exit code
 10 or 11 (8.3; no units in either = `no_coverage`).
 
@@ -2388,7 +2389,7 @@ with their `reason`:
 | `built` | Kartograf builds it: a cutout, an unpacked, merged or reprojected file, a member of an archive (the files of CAMELS-PL) |
 | `feed_not_cached` | its URL is in an ATOM feed the plain plan did not read (plan again where the metadata cache holds the feed) |
 | `no_url` | the plan names no URL of it (a PL sheet whose index record was missing when the plan was made) |
-| `check_failed` | its source could not be checked when the plan was made |
+| `check_failed` | its source could not be checked when the plan was made; a whole country of the plan (`failed`) is named by its code |
 | `duplicate_output_name`, `output_exists`, ... | a conflict of its target; two files of one name in a store plan are both left out |
 
 The plan's own `ATTRIBUTION.txt` is neither downloaded nor left out: the script writes its own. A plan none of whose
@@ -3090,7 +3091,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `geometry_layer_default` | info | GPKG with several layers without `--layer`: the first one used | commands with `--geometry` |
 | `auto_narrowed_to_pl`, `auto_narrowed_to_cz` | info | `--country auto` narrowed to one country (the product or the choice allows only that country) | `elevation`, `imagery`, collections, `elevation availability` |
 | `auto_clipped`, `auto_area_outside` | info | `--country auto`: part of the area clipped to the country envelope or lying outside PL and CZ | commands with an area and `--country auto` |
-| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded (exit code 0 when it has no data there, else 10) | `elevation`, `imagery download`, collection groups with an area |
+| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded or checked (exit code 0 when it has no data there, else 10) | `elevation`, `imagery download`, collection groups with an area |
 | `legacy_campaigns_dir` | info | the store contains a `kampanie/` directory from 0.7.x | `elevation`, `imagery download` |
 | `newer_available` | info | the source has a newer flight, the local version used (without `--upgrade`) | PL sheets `elevation`, `imagery` |
 | `check_failed` | warning | the source could not be checked (e.g. GUGiK sheet index unavailable; `--check` of CAMELS-PL: the record of its concept DOI), the local version used | data commands, `elevation availability` |
@@ -3475,7 +3476,7 @@ the items of each track.
 `--check` downloads and writes nothing. Its `--json` holds the plan
 (`kartograf-plan/1`): keep it with `> plan.json`, and `--upgrade --plan plan.json` executes it later —
 an item whose source has changed since the plan ends with `Error:` without
-a download, and items removed from the file are not executed. `--plan` reads the whole output or the
+a download, and items removed from the file are not executed; nor is a country in `failed`, which has no items: plan again. `--plan` reads the whole output or the
 plan alone; a file that does not exist is `not_found` (exit code 3). `--plan` goes with `--upgrade` alone.
 An `--upgrade --plan` that executed no item (all
 up to date or already executed) says so with an `Info:` line (not in `--json`).
@@ -3937,8 +3938,8 @@ the error line. In MCP only an error is `isError`. The units, by document:
 
 | Document (`kartograf` prefix left out) | A unit is | A failed unit |
 |---|---|---|
-| `-download/1` | a unit with a file (not `ATTRIBUTION.txt` of a plain write, a file of the report but no unit) | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country down) stays a notice |
-| `-plan/1` | a position, named by its path below the store (not the position of `ATTRIBUTION.txt` of a plain write) | a position the source could not be asked about (`source_unavailable`, reason `check_failed`) |
+| `-download/1` | a unit with a file (not `ATTRIBUTION.txt` of a plain write, a file of the report but no unit) | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country without data) stays a notice |
+| `-plan/1` | a position, named by its path below the store (not the position of `ATTRIBUTION.txt` of a plain write) | a position the source could not be asked about (`source_unavailable`, reason `check_failed`), or a country of `--country auto` that could not be checked (`failed` of the plan; one without data stays a notice) |
 | `-availability/1` | a country | a country that could not be checked |
 
 A document with no verdict (a sheet, sources, layers, the cache, the settings, the store,
@@ -3949,7 +3950,7 @@ the catalog, a script) is `ok` with no items, and the envelope carries the `noti
 |---|---|---|---|
 | `kartograf-result/1` | every command with `--json` (MCP: every tool), around the document of its own row | `run_command`, `check_command` (`CommandResult`) | never: `status` is the verdict |
 | `kartograf-download/1` | `elevation download`, `imagery download`, `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, `sea download`, `landcover download`, `soil download`, `soil hsg` (MCP: `kartograf_<group>_download`, `kartograf_soil_hsg`) | `download_data`, `download_collection`, `download_sea`, `download_landcover`, `download_soil`, `calculate_hsg` | `ok: false` |
-| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed` (`ok: false`) |
+| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed`, or a country in `failed` other than `no_coverage` (`ok: false`) |
 | `kartograf-availability/1` | `elevation`, `imagery`, `landcover` and `models3d` `availability` (MCP: `kartograf_elevation_availability` and so on) | `check_availability`, `check_unit_availability` | `ok: false` |
 | `kartograf-sheet/1` | `sheet parse` (MCP: `kartograf_sheet_parse`) | `describe_sheet` | - |
 | `kartograf-sheets/1` | `sheet find` (MCP: `kartograf_sheet_find`) | `find_sheets` | - |

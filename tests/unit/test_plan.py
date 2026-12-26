@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import (
     DETACHED,
     TRACKS,
@@ -92,6 +93,7 @@ def test_plan_to_dict_schema_first():
         "checked_at",
         "kartograf_version",
         "items",
+        "failed",
         "notices",
         "ok",
         "sources",
@@ -272,6 +274,24 @@ def test_a_plan_of_a_plain_write_names_its_directory_and_the_action_of_each_targ
     assert item.store_path == "a.laz"
     assert UpdatePlan.from_dict(data) == plan
     assert _plan().mode == "store"
+
+
+def test_the_failed_parts_of_a_plan_are_saved_and_joined():
+    cz = UnitFailure("CZ", "CZ", "CUZK 503", "download")
+    pl = UnitFailure("PL", "PL", "no data", "no_coverage")
+    plan = dataclasses.replace(_plan(_item()), failed=(cz,))
+
+    read = UpdatePlan.from_dict(plan.to_dict())
+
+    assert read == plan and not read.ok
+    assert plan.merge(dataclasses.replace(_plan(), failed=(pl, cz))).failed == (cz, pl)
+    older = plan.to_dict()  # a plan of 0.16 has no such key
+    del older["failed"]
+    assert UpdatePlan.from_dict(older).failed == ()
+    unknown = plan.to_dict()
+    unknown["failed"][0]["kind"] = "x"
+    with pytest.raises(ValidationError, match="unknown kind"):
+        UpdatePlan.from_dict(unknown)
 
 
 def test_a_plan_of_0_8_dev_with_the_key_store_is_not_read():

@@ -113,6 +113,7 @@ def test_pl_only_area_check_plans_pl_and_warns_about_cz(tmp_path, router):
     plan = check_collection(**CADASTRAL_MAP, bbox=PL_ONLY, root=tmp_path)
 
     assert plan.ok
+    assert [(f.country, f.kind) for f in plan.failed] == [("CZ", "no_coverage")]
     assert {item.segment for item in plan.items} == {"cadastre/pl_egib"}
     warnings = [n for n in plan.notices if n.level == "warning"]
     assert [n.code for n in warnings] == [CHECK_FAILED, AUTO_PARTIAL_SUCCESS]

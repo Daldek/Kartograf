@@ -44,7 +44,8 @@ from kartograf.download.availability import (
     AvailabilityReport,
 )
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import DataReport, SkippedUnit, UnitFailure, UnitFile
+from kartograf.download.data import DataReport, SkippedUnit, UnitFile
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import VersionedFile
 from kartograf.download.plan import (
     ArchiveMember,
@@ -240,6 +241,7 @@ def _plan() -> Document:
         items=(_plan_item(),),
         notices=(_notice(),),
         sources=(_plan_source(),),
+        failed=(_unit_failure(),),
     )
 
 
@@ -670,6 +672,7 @@ CONTRACT: dict[str, list[str]] = {
         "checked_at",
         "kartograf_version",
         "items",
+        "failed",
         "notices",
         "ok",
         "sources",

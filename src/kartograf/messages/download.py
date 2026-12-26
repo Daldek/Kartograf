@@ -60,6 +60,12 @@ MESSAGES = {
         "część {failed} zadania nie mogła zostać sprawdzona - sprawdzono {succeeded}; "
         "kod 0 (prostokątne obwiednie krajów, ADR-023 pkt 4-5)",
     ),
+    "partial_plan": Text(
+        "part {failed} of the task could not be checked - checked {succeeded}; the "
+        "plan is partial (code 10)",
+        "część {failed} zadania nie mogła zostać sprawdzona - sprawdzono {succeeded}; "
+        "plan jest częściowy (kod 10)",
+    ),
     "partial_result": Text(
         "part {failed} of the task ended with an error (see Error) - downloaded "
         "{succeeded}; the result is partial (code 10)",

@@ -99,12 +99,12 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
     failure_kind,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import (
     FileSlot,
     UpdateMode,
@@ -4875,7 +4875,7 @@ def plan_request(
     for failure in unlisted:
         sink.emit("warning", CHECK_FAILED, f"{failure.unit}: {failure.error}")
     _auto_partial_success(request, unlisted, sink, check=True)
-    return new_plan(request.root, with_sizes(items))
+    return replace(new_plan(request.root, with_sizes(items)), failed=tuple(unlisted))
 
 
 def check_collection(

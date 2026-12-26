@@ -20,7 +20,8 @@ from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.data_commands import DATA_COMMANDS
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.download.laz import LazDownloadResult
 from kartograf.download.plan import new_plan
 from kartograf.exceptions import ValidationError

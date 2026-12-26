@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,6 +20,7 @@ import kartograf
 from kartograf import UnsupportedError, generate_script
 from kartograf.auth.proxy import KEYCHAIN_SERVICE
 from kartograf.config import credential_source
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.error_report import error_report
 from kartograf.exceptions import ValidationError
@@ -488,6 +490,17 @@ def test_the_direct_script_classifies_every_position_of_a_plan():
         LeftOutFile("e.asc", "e", "check_failed"),
         LeftOutFile("f.asc", "f", "no_url"),
         LeftOutFile("g.asc", "g", "output_exists"),
+    )
+    # a country the plan could not check has no position; one without data lacks nothing
+    failed = tuple(
+        UnitFailure(country, country, "error", kind)
+        for country, kind in (("CZ", "download"), ("PL", "no_coverage"))
+    )
+    partial = _direct(replace(plan, failed=failed))
+    assert partial.files == script.files
+    assert partial.left_out == (
+        *script.left_out,
+        LeftOutFile("CZ", "CZ", "check_failed"),
     )
     header = " ".join(
         row[2:] for row in script.text.splitlines() if row.startswith("# ")
