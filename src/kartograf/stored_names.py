@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from typing import Any, Final
 
 _PROVIDERS: Final[Mapping[str, str]] = {
+    "CAMELS-CZ (CHMU)": "CAMELSCHMU",
     "CAMELS-PL": "CAMELS",
     "Copernicus CLMS": "CLMS",
     "EMODnet": "EMODNET",
