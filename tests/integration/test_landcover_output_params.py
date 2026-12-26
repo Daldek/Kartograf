@@ -530,6 +530,25 @@ class TestBdot10kStore:
         assert item.file.status == "unchanged"
         assert len(result.raw) == 1 and result.raw[0].file.status == "new"
 
+    def test_bdot_plan_of_the_raw_zip_alone_leaves_the_data_file(self, tmp_path):
+        manager = _bdot(tmp_path, FakePackages())
+        before = manager.download(teryt="1465").files[0].file
+        plan = manager.check(teryt="1465", keep_raw=True)
+
+        class Newer(FakePackages):
+            def __call__(self, code, output_path, **options):
+                package = super().__call__(code, output_path, **options)
+                package.path.write_bytes(b"another edition")
+                return package
+
+        result = _bdot(tmp_path, Newer()).download(
+            teryt="1465", keep_raw=True, update="upgrade", plan=plan
+        )
+
+        assert result.raw[0].file.status == "new"
+        (item,) = result.files
+        assert (item.file.status, item.file.sha256) == ("local", before.sha256)
+
     def test_bdot_default_local_without_package_request(self, tmp_path):
         packages = FakePackages()
         manager = _bdot(tmp_path, packages)
