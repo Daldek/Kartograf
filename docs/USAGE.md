@@ -1305,9 +1305,8 @@ has each list value on a separate line and contains all fields.)
   2026-10-15: 0.6–1.5 s instead of approx. 5–7 s for 16 km2). `--force`
   skips reading the cache, queries the sheet index, PRG and CUZK again and overwrites
   the entries.
-- **Time:** the land mask is rasterised on a 1 m grid in strips of
-  4 Mpx, so the report for a large area (e.g. an entire catchment) takes
-  correspondingly longer (section 7).
+- **Time:** the requests to the index take most of it: about 6 s for 225 km2 and 10 s
+  for 800 km2 the first time, 1 to 2 s from the cache.
 
 **Czechia (CUZK).** CUZK does not publish flight years, so a CZ combination is a
 model and sheet system with files in the native vertical CRS: NMT —
@@ -3748,9 +3747,6 @@ proxy).
   data, and the report does not measure file contents (section 1.7). In CZ it checks
   only that files exist (`HEAD`), does not know survey years, and `area_m2` of the CZ part
   is a rectangle, not land.
-- The availability report rasterises the land of the area on a 1 m grid (strips of
-  4 Mpx): for large areas it takes long to compute, and a repeated report of the
-  same area uses the metadata cache (section 1.7).
 - `provider.download_bbox` (WCS: NMT KRON86 TIFF, NMT EVRF2007
   and NMPT ASC multipart) gives float32 heights at a resolution of
   1 m outside the version store, without the PRG land mask and without a sidecar;

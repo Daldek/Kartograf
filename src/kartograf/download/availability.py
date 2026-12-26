@@ -19,16 +19,16 @@ or CRS) are no combination: one ``INDEX_UNSUPPORTED`` notice names them.
 
 A record belongs to the area when its frame overlaps it by more than an edge
 sliver (``overlaps_area`` - the rule of the archive sheet selection, so a
-neighbour sharing an edge never counts). Completeness on a 1 m grid aligned
-to whole metres of the EPSG:2180 envelope of the area, pixel centres, row
-strips of ``_STRIP_PX``: ``target`` = area & land (PRG A00 minus W02/W03); a
-combination is ``complete`` when no target pixel lies outside the frames of
-its full (``TAK``) records, ``uncovered_m2`` = target pixels outside every
-frame of the combination. No threshold. ``full_m2`` (KD-2) = the land in the
-frames of the full records, also per campaign (``campaign_coverage``, KD-1);
-``sheet_records`` (KD-1) = the records the download hint takes, chosen by the
-rules of the download (ADR-028/033 for sheets, ``select_newest_cover`` for
-LAZ tiles).
+neighbour sharing an edge never counts). Completeness on a 1 m grid aligned to
+whole metres of the EPSG:2180 envelope of the area, pixel centres, counted
+without the pixels (``core.grid_spans``): ``target`` = area & land (PRG A00
+minus W02/W03); a combination is ``complete`` when no target pixel lies
+outside the frames of its full (``TAK``) records, ``uncovered_m2`` = target
+pixels outside every frame of the combination. No threshold. ``full_m2``
+(KD-2) = the land in the frames of the full records, also per campaign
+(``campaign_coverage``, KD-1); ``sheet_records`` (KD-1) = the records the
+download hint takes, chosen by the rules of the download (ADR-028/033 for
+sheets, ``select_newest_cover`` for LAZ tiles).
 
 CZ (CUZK) has no surveys or completeness flags: a combination is a variant
 with a file channel in the native height system of its files (NMT: DMR 4G,
@@ -63,10 +63,6 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 import numpy as np
-from affine import Affine
-from numpy.typing import NDArray
-from rasterio.features import rasterize
-from rasterio.transform import from_origin
 
 from kartograf import _clock
 from kartograf.bounds import carried
@@ -82,6 +78,7 @@ from kartograf.core.coverage import (
     polygon_area,
     rectangle,
 )
+from kartograf.core.grid_spans import Grid, covered, edges_of
 from kartograf.core.parser_tm33 import ParserTM33
 from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
@@ -123,7 +120,7 @@ from kartograf.providers.cuzk.client import wkid
 from kartograf.providers.cuzk.raster import bbox_to_crs
 from kartograf.providers.cuzk.sheets import SheetIndex
 from kartograf.providers.pl.gugik_laz import LazTile, laz_tile, select_newest_cover
-from kartograf.providers.pl.prg import ABROAD, LAND, LandMask, fetch_land_mask
+from kartograf.providers.pl.prg import LandMask, fetch_land_mask
 from kartograf.providers.pl.skorowidz import metres
 from kartograf.providers.pl.skorowidz_wfs import (
     EDGE_TOLERANCE_M,
@@ -190,8 +187,10 @@ _CZ_HORIZONTAL = {"sm5": "S-JTSK", "tm33": "ETRS89-TM33"}
 _CZ_NO_YEARS = message("availability.cz_no_years")
 # ``NO_LAND``: why every combination of a land-less area is complete.
 _NO_LAND = message("availability.no_land")
-# Pixels per row strip of the completeness grid (as LandMask.apply).
-_STRIP_PX = 4_000_000
+# Entry of the polygons of the country in the cache (``_land_mask``).
+_COUNTRY_KEY = "prg-country"
+# Rows of the completeness grid measured at once: what bounds the memory.
+_STRIP_ROWS = 4096
 _HORIZONTAL = {"1992": "PL-1992", "2000": "PL-2000"}
 _FORMAT_ORDER = {f.token: i for i, f in enumerate(FORMATS)}
 # Why an index record is not downloadable (INDEX_UNSUPPORTED texts).
@@ -1075,15 +1074,23 @@ def _laz_entry(feature: ET.Element) -> _Entry:
 def _land_mask(
     envelope: BBox, sessions: SessionPerThread, cache: MetadataCache | None
 ) -> LandMask:
-    """PRG land mask of the envelope (PRG WFS or the cache)."""
-    key = f"prg|{_mm(envelope)}"
-    if cache is not None:
-        restored = LandMask.from_payload(cache.get_index_area(key))
-        if restored is not None:
-            return restored
-    mask = fetch_land_mask(envelope, session=sessions.get(), timeout=_TIMEOUT)
-    if cache is not None:
-        cache.set_index_area(key, mask.to_payload())
+    """PRG land mask of the envelope (PRG WFS or the cache).
+
+    The country is one entry for every envelope, its sea one for each.
+    """
+    if cache is None:
+        return fetch_land_mask(envelope, session=sessions.get(), timeout=_TIMEOUT)
+    key = f"prg-sea|{_mm(envelope)}"
+    country, sea = cache.get_index_area(_COUNTRY_KEY), cache.get_index_area(key)
+    known = tuple(country) if isinstance(country, list) else ()
+    if known and isinstance(sea, list):
+        return LandMask(country=known, water=tuple(sea))
+    mask = fetch_land_mask(
+        envelope, session=sessions.get(), timeout=_TIMEOUT, country=known
+    )
+    if not known:
+        cache.set_index_area(_COUNTRY_KEY, mask.country)
+    cache.set_index_area(key, mask.water)
     return mask
 
 
@@ -1197,28 +1204,6 @@ def _group_order(group: _Group) -> tuple[Any, ...]:
     )
 
 
-def _geojson(polygon: Sequence[tuple[float, float]]) -> dict[str, Any]:
-    ring = [[x, y] for x, y in polygon]
-    return {"type": "Polygon", "coordinates": [[*ring, ring[0]]]}
-
-
-def _burn(
-    shapes: list[dict[str, Any]], transform: Affine, shape: tuple[int, int]
-) -> NDArray[np.bool_]:
-    """Pixels whose centre lies in any of ``shapes`` (bool)."""
-    if not shapes:
-        return np.zeros(shape, dtype=bool)
-    burned: NDArray[np.uint8] = rasterize(
-        [(geometry, 1) for geometry in shapes],
-        out_shape=shape,
-        transform=transform,
-        fill=0,
-        all_touched=False,
-        dtype=np.uint8,
-    )
-    return burned.astype(bool)
-
-
 def _inner(area: Polygon) -> Polygon | None:
     """Return the area without its ``EDGE_TOLERANCE_M`` rim (``None``: narrower).
 
@@ -1246,74 +1231,85 @@ def _measure(
     *,
     sheet_frame: bool,
 ) -> tuple[int, int, int, list[_Missing]]:
-    """Measure the area, its land and the target on the 1 m grid, in row strips.
+    """Measure the area, its land and the target on the 1 m grid.
 
     Return ``(area_px, land_px, target_px, [missing per group])`` on the 1 m grid of
-    the envelope (pixel = 1 m2), in row strips.
+    the envelope (pixel = 1 m2), without its pixels (``grid_spans``), in strips of
+    ``_STRIP_ROWS`` rows.
 
     ``area_px``/``land_px`` measure the whole area; the coverage of the
     combinations is measured on ``target``, its land - for a sheet request
     (``sheet_frame``) without the rim of the frame (``_inner``).
+
+    The combinations and their campaigns share most frames and often all of them,
+    so a frame is laid on the grid once and each set of frames is counted once.
     """
     x0, x1 = math.floor(envelope.min_x), math.ceil(envelope.max_x)
     y0, y1 = math.floor(envelope.min_y), math.ceil(envelope.max_y)
     width, height = max(1, x1 - x0), max(1, y1 - y0)
-    area_shapes = [_geojson(area) for area in areas]
-    measured = (
-        [inner for area in areas if (inner := _inner(area)) is not None]
+    outline = edges_of([area] for area in areas)
+    inner = (
+        edges_of([ring] for area in areas if (ring := _inner(area)) is not None)
         if sheet_frame
-        else list(areas)
+        else outline
     )
-    inner_shapes = [_geojson(area) for area in measured]
-    every = [
-        [_geojson(e.footprint) for e in group.entries if e.footprint is not None]
-        for group in groups
-    ]
-    full = [_full_shapes(group.entries) for group in groups]
-    by_campaign = [
-        {
-            campaign: _full_shapes(e for e in group.entries if e.campaign == campaign)
+    country, water = edges_of(mask.country_rings()), edges_of(mask.water_rings())
+
+    numbers: dict[Polygon, int] = {}
+    missing: dict[frozenset[int], int] = {}
+
+    def frames(entries: Iterable[_Entry]) -> frozenset[int]:
+        """Give the frames of ``entries`` their numbers and note the set."""
+        found = frozenset(
+            numbers.setdefault(e.footprint, len(numbers))
+            for e in entries
+            if e.footprint is not None
+        )
+        missing[found] = 0
+        return found
+
+    sets = []
+    for group in groups:
+        full = [e for e in group.entries if e.full is True]
+        campaigns = {
+            campaign: frames(e for e in full if e.campaign == campaign)
             for campaign in _campaigns(group)
         }
-        for group in groups
-    ]
-    missing = [_Missing(0, 0, dict.fromkeys(shapes, 0)) for shapes in by_campaign]
+        sets.append((frames(full), frames(group.entries), campaigns))
+    edges = edges_of([frame] for frame in numbers)
+    of_set = {found: np.isin(np.arange(len(numbers)), list(found)) for found in missing}
+
     area_px = land_px = target_px = 0
-    rows = max(1, _STRIP_PX // width)
-    for top in range(0, height, rows):
-        shape = (min(rows, height - top), width)
-        transform = from_origin(x0, y1 - top, 1.0, 1.0)
-        inside = _burn(area_shapes, transform, shape)
-        if not inside.any():
-            continue
-        classes = mask.burn(transform, shape)
-        area_px += int(np.count_nonzero(inside & (classes != ABROAD)))
-        land_px += int(np.count_nonzero(inside & (classes == LAND)))
-        target = _burn(inner_shapes, transform, shape) & (classes == LAND)
-        if not target.any():
-            continue
-        target_px += int(np.count_nonzero(target))
-        for i, found in enumerate(missing):
-            found.full += _outside(target, _burn(full[i], transform, shape))
-            found.any += _outside(target, _burn(every[i], transform, shape))
-            for campaign, shapes in by_campaign[i].items():
-                found.campaigns[campaign] += _outside(
-                    target, _burn(shapes, transform, shape)
-                )
-    return area_px, land_px, target_px, missing
-
-
-def _full_shapes(entries: Iterable[_Entry]) -> list[dict[str, Any]]:
-    """GeoJSON frames of the full (``TAK``) records of ``entries``."""
-    return [
-        _geojson(e.footprint)
-        for e in entries
-        if e.full is True and e.footprint is not None
-    ]
-
-
-def _outside(target: np.ndarray, covered: np.ndarray) -> int:
-    return int(np.count_nonzero(target & ~covered))
+    for top in range(0, height, _STRIP_ROWS):
+        grid = Grid(x0, y1 - top, width, min(_STRIP_ROWS, height - top))
+        inside = grid.union(outline)
+        poland, sea = grid.union(country), grid.union(water)
+        land = inside.also(poland).also(sea, held=False)
+        area_px += land.count() + inside.also(sea).count()
+        land_px += land.count()
+        target = land if inner is outline else land.also(grid.union(inner))
+        target_px += target.count()
+        frame, start, end = grid.spans(edges)
+        order = np.argsort(start)
+        frame = frame[order]
+        # counted along the pixels of the target alone, a span is what it covers
+        start, end = target.before(start[order]), target.before(end[order])
+        for found, among in of_set.items():
+            chosen = among[frame]
+            missing[found] += target.count() - covered(start[chosen], end[chosen])
+    return (
+        area_px,
+        land_px,
+        target_px,
+        [
+            _Missing(
+                missing[full],
+                missing[every],
+                {campaign: missing[found] for campaign, found in campaigns.items()},
+            )
+            for full, every, campaigns in sets
+        ],
+    )
 
 
 def _campaigns(group: _Group) -> tuple[str, ...]:

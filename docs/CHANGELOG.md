@@ -5,6 +5,17 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The availability report of a large area takes seconds, not minutes**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
+  [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s
+  (before: 189 s), 225 km² in about 6 s (42 s), and 1 to 2 s when it is asked again. The report is the same to the
+  square metre: it still counts on a 1 m grid, without going through its pixels. GUGiK gets no more requests, at most
+  four at a time, and the border of the country (2 MB) is fetched once, not for every area.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added
