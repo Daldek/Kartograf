@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+import rasterio
 
 from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import DownloadError, ValidationError
@@ -24,6 +25,7 @@ from kartograf.hydrology.hsg import (
     calculate_hsg,
     classify_usda_texture,
     classify_usda_texture_array,
+    hsg_from_rasters,
     hsg_statistics,
     texture_to_hsg,
     texture_to_hsg_array,
@@ -1467,3 +1469,52 @@ class TestLeastPermeableProfile:
         groups = [TEXTURE_TO_HSG[name] for name in by_ksat]
         assert groups == sorted(groups, reverse=True)
         assert set(RAWLS_1982_KSAT_CM_H) == set(TEXTURE_CLASSES)
+
+
+def test_the_summary_of_a_plain_file_is_that_of_the_area(tmp_path):
+    """A plain file has no sidecar to read the area from; its raster reaches beyond."""
+    quarter = BBOX._replace(max_x=455000, max_y=555000)
+    with TestCalculateHsgSummary._soilgrids(RasterSoilGrids()):
+        stored, plain = (
+            calculate_hsg(
+                **where, bbox=quarter, depth="0-5cm", summary=True, cache=False
+            )
+            for where in ({"root": tmp_path / "s"}, {"output_dir": tmp_path / "o"})
+        )
+
+    assert plain.summary == stored.summary
+    assert plain.summary is not None
+    total = sum(group["area_ha"] for group in plain.summary.values())
+    assert total == pytest.approx(2500, rel=0.01)
+
+
+@pytest.mark.parametrize("pixel_m", [float("nan"), float("inf"), 0.0])
+def test_a_pixel_of_no_size_is_refused(tmp_path, pixel_m):
+    paths = [tmp_path / f"{name}.tif" for name in ("clay", "sand", "silt")]
+    with pytest.raises(ValidationError, match="pixel_m"):
+        hsg_from_rasters(
+            *paths,
+            bbox=BBOX,
+            crs="EPSG:2180",
+            pixel_m=pixel_m,
+            output_path=tmp_path / "o.tif",
+        )
+
+
+def test_an_input_without_a_crs_is_named(tmp_path):
+    path = tmp_path / "clay.tif"
+    with rasterio.open(
+        path, "w", driver="GTiff", width=2, height=2, count=1, dtype="float32"
+    ) as raster:
+        raster.write(np.full((2, 2), 200, "float32"), 1)
+
+    with pytest.raises(ValidationError, match="clay.tif"):
+        hsg_from_rasters(
+            path,
+            path,
+            path,
+            bbox=BBOX,
+            crs="EPSG:2180",
+            pixel_m=250.0,
+            output_path=tmp_path / "o.tif",
+        )

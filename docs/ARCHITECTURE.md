@@ -3816,7 +3816,7 @@ With `output_dir` (`HSGCalculator._calculate_plain`) the clay, sand and silt inp
 fetched into private directories of the staging directory (`Staging.scratch`) and removed with
 it: only the HSG raster reaches the output directory, `inputs[]` is empty, nothing is reused
 (every run computes), and `check_hsg` has the one HSG position. A plain raster has no sidecar
-with a `request`, so `hsg_statistics` (`--summary`) counts the whole raster.
+with a `request`: `--summary` counts the area of the run, `hsg_statistics` of the file alone the whole raster.
 
 `hsg_from_rasters(clay, sand, silt, *, bbox, crs, pixel_m, output_path)`
 (since 0.7.1, A8) computes HSG from ready rasters (g/kg, SoilGrids) without downloading
