@@ -234,7 +234,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`--country auto` tells when the file of one country is missing**
   ([ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3). When one country was refused or failed and the other was saved, the command ended with 0 and
   a warning. It ends with the status `partial` (exit code 10) and lists the country among the failed `items`; `report.ok` is `False`. A
-  country that has no data in the area still gives 0 with the warning. `--check` is unchanged.
+  country that has no data in the area still gives 0 with the warning.
+- **`--check` with `--country auto` says so too:** the plan (`kartograf-plan/1`) has a new key `failed` with the countries that could not be
+  checked, by the same rule: status `partial`, exit code 10, unless the country has no data there. It was a warning and 0. A direct script
+  names such a country among the files it leaves out. Plans saved by an older version are read as before.
 - **CORINE as GeoTIFF works with a key file.** The CLMS service answers an accepted request with 201, which the helper process that
   holds the account passed on and Kartograf took for a failure (`CLMS API error: 201`). 0.16.1 and earlier are affected. A refusal (401,
   404) while the file is prepared ends the call at once, not after ten minutes as a timeout.

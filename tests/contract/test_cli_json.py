@@ -43,7 +43,8 @@ from kartograf.catalog.commands import declared
 from kartograf.cli import main
 from kartograf.cli._json import emit_error, emit_result
 from kartograf.core.bbox import BBox
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import PlanItem, UpdatePlan, new_plan
 from kartograf.envelope import wrap
 from kartograf.error_report import error_report

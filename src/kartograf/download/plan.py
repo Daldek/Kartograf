@@ -56,6 +56,7 @@ from kartograf.attribution import (
     source_line,
     split_terms,
 )
+from kartograf.download.failure import FailureKind, UnitFailure
 from kartograf.exceptions import ConflictError, KartografError, ValidationError
 from kartograf.marker import store_refusal
 from kartograf.messages import message, reason
@@ -222,8 +223,11 @@ class UpdatePlan(Document):
     relative to it.
 
     ``notices``: the messages emitted while the plan was built (what the
-    checking command passed to ``on_notice``); ``ok``: no position failed to
-    be checked (a computed property, never read from a plan file); ``sources``: the
+    checking command passed to ``on_notice``); ``failed``: the parts of the request
+    that could not be checked and so have no position (a country of
+    ``country="auto"``); ``ok``: no position and no part failed to be checked, a part
+    without data (``no_coverage``) aside, as in the download (a computed property,
+    never read from a plan file); ``sources``: the
     sources of the positions, each once, in the order of their first position;
     ``attribution`` and ``terms_notice``: the provider lines of the files of the
     positions as the plan knows them (`plan_lines`; computed, never read from a plan
@@ -238,6 +242,7 @@ class UpdatePlan(Document):
         "checked_at",
         "kartograf_version",
         "items",
+        "failed",
         "notices",
         "ok",
         "sources",
@@ -252,6 +257,7 @@ class UpdatePlan(Document):
     notices: tuple[Notice, ...] = ()
     output_dir: str | None = None
     sources: tuple[PlanSource, ...] = ()
+    failed: tuple[UnitFailure, ...] = ()
 
     @property
     def mode(self) -> Mode:
@@ -267,8 +273,10 @@ class UpdatePlan(Document):
 
     @property
     def ok(self) -> bool:
-        """No position has the status ``check_failed``."""
-        return all(item.status != "check_failed" for item in self.items)
+        """No position is ``check_failed``, no part failed but for ``no_coverage``."""
+        return all(item.status != "check_failed" for item in self.items) and all(
+            failure.kind == "no_coverage" for failure in self.failed
+        )
 
     @property
     def attribution(self) -> tuple[str, ...]:
@@ -303,8 +311,8 @@ class UpdatePlan(Document):
         A plan without ``notices`` and ``ok`` loads; ``ok``, ``attribution`` and
         ``terms_notice`` are ignored (they are computed). A plan without ``sources``
         and without the ``source``, ``fetch``, ``fetch_reason`` and ``archive`` of its
-        positions (0.9.0) loads with none of them. An unknown schema or a malformed
-        plan = ``ValidationError``.
+        positions (0.9.0) loads with none of them, one without ``failed`` (0.16) with
+        no failed part. An unknown schema or a malformed plan = ``ValidationError``.
         """
         if not isinstance(payload, Mapping) or payload.get("schema") != PLAN_SCHEMA:
             schema = payload.get("schema") if isinstance(payload, Mapping) else None
@@ -321,6 +329,7 @@ class UpdatePlan(Document):
             items = tuple(_item(raw) for raw in payload["items"])
             notices = tuple(_notice(raw) for raw in payload.get("notices", ()))
             sources = tuple(_source(raw) for raw in payload.get("sources", ()))
+            failed = tuple(_failure(raw) for raw in payload.get("failed", ()))
             root, output_dir = payload["root"], payload.get("output_dir")
             if (root is None) == (output_dir is None):
                 raise ValueError("exactly one of root and output_dir is set")
@@ -332,6 +341,7 @@ class UpdatePlan(Document):
                 items=items,
                 notices=notices,
                 sources=sources,
+                failed=failed,
             )
         except (KeyError, TypeError, AttributeError, ValueError) as e:
             raise ValidationError(
@@ -342,7 +352,8 @@ class UpdatePlan(Document):
         """One plan of both (``--country auto``); the earlier ``checked_at`` wins.
 
         The notices of both plans are joined, in order, without repeats, and so are
-        their sources (one per key, the first one). ``ATTRIBUTION.txt`` of a plain
+        their failed parts and their sources (one per key, the first one).
+        ``ATTRIBUTION.txt`` of a plain
         write is one position after the files: the first one of the two plans.
 
         Raises
@@ -372,6 +383,7 @@ class UpdatePlan(Document):
             ),
             notices=tuple(dict.fromkeys(self.notices + other.notices)),
             sources=tuple(sources.values()),
+            failed=tuple(dict.fromkeys(self.failed + other.failed)),
         )
 
     def items_for(self, track: Track) -> tuple[PlanItem, ...]:
@@ -451,6 +463,18 @@ def _source(raw: Mapping[str, Any]) -> PlanSource:
             str(license["id"]), str(license["attribution"]), str(license["url"])
         ),
         auth=str(raw["auth"]),
+    )
+
+
+def _failure(raw: Mapping[str, object]) -> UnitFailure:
+    kind = raw["kind"]
+    if kind not in get_args(FailureKind):
+        raise ValueError(f"unknown kind of a failure: {kind!r}")
+    return UnitFailure(
+        unit=str(raw["unit"]),
+        country=str(raw["country"]),
+        error=str(raw["error"]),
+        kind=cast(FailureKind, kind),
     )
 
 

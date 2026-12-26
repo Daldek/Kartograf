@@ -34,7 +34,8 @@ from kartograf.core.coverage import Polygon, rectangle
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.area import bbox_to_2180
 from kartograf.download.availability import check_availability
-from kartograf.download.data import DataReport, UnitFailure, check_data, download_data
+from kartograf.download.data import DataReport, check_data, download_data
+from kartograf.download.failure import UnitFailure
 from kartograf.download.manager import DownloadManager
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.notices import SHEET_LIST, Notice

@@ -349,7 +349,7 @@ def emit_partial_success(
     no_data = set(kinds) == {"no_coverage"}
     if check:
         text = message(
-            "download.partial_check_failed",
+            "download.partial_check_failed" if no_data else "download.partial_plan",
             failed=", ".join(failed),
             succeeded=", ".join(succeeded),
         )

@@ -73,12 +73,12 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
     failure_kind,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import (
     EditionLookup,
     FileSlot,

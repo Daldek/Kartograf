@@ -38,11 +38,11 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import plans
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message, reason
@@ -1039,7 +1039,7 @@ class HSGCalculator:
         input that failed leaves the HSG out (its failure in ``failed``);
         a plan without the HSG position keeps its local version.
         """
-        from kartograf.download.data import UnitFailure, UnitFile, failure_kind
+        from kartograf.download.data import UnitFile, failure_kind
         from kartograf.download.fetch import local_only, local_version, validate_update
         from kartograf.download.plan import require_store, select_planned, store_id
         from kartograf.exceptions import DownloadError, ValidationError

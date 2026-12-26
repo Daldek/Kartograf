@@ -61,7 +61,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from kartograf.attribution import (
     ATTRIBUTION_FILE,
@@ -93,6 +93,7 @@ from kartograf.download.countries import (
 )
 from kartograf.download.cutout import PlCutoutResult
 from kartograf.download.cz_contours import PRODUCT as CONTOURS
+from kartograf.download.failure import FailureKind, UnitFailure
 from kartograf.download.fetch import (
     UpdateMode,
     VersionedFile,
@@ -179,15 +180,6 @@ from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
 if TYPE_CHECKING:
     from kartograf.download.storage import FileStorage
 
-FailureKind = Literal[
-    "no_coverage",
-    "year_out_of_range",
-    "download",
-    "country",
-    "skipped_incomplete",
-    "resolution_mismatch",
-    "broken_version",
-]
 MAX_HINT_LINES = 5
 CHECK_WORKERS = 4
 """How many sheets a check asks the index about at a time (as a download by default)."""
@@ -338,50 +330,6 @@ def attribution_files(
         return ()
     country = files[0].country if files else ""
     return (UnitFile(ATTRIBUTION_FILE, country, plain_file(write.attribution)),)
-
-
-# The registry code (and ``details.reason``) a failed unit of each ``kind`` stands
-# for: the states of the data are ``no_data`` (the same names as the exception
-# classes ``NoCoverageError`` and ``YearRangeError``), a grid of another cell size
-# than its record declares is ``data_error`` (``ResolutionMismatchError``, ADR-060),
-# a failed transfer or country is ``source_unavailable`` (ERR §4).
-FAILURE_CODES: Mapping[FailureKind, tuple[str, str | None]] = {
-    "no_coverage": ("no_data", "no_coverage"),
-    "year_out_of_range": ("no_data", "year_out_of_range"),
-    "skipped_incomplete": ("no_data", "skipped_incomplete"),
-    "resolution_mismatch": ("data_error", "resolution_mismatch"),
-    "broken_version": ("data_error", "broken_version"),
-    "download": ("source_unavailable", None),
-    "country": ("source_unavailable", None),
-}
-
-
-@dataclass(frozen=True)
-class UnitFailure:
-    """A failed part of the request (country, sheet set or tile set).
-
-    ``kind``: ``no_coverage`` (no data at the source), ``year_out_of_range``
-    (data, but none of the requested years - the code of ``YearRangeError``),
-    ``resolution_mismatch`` (the grid has another cell size than its index record
-    declares, nothing written - ``ResolutionMismatchError``), ``broken_version`` (the
-    current version in the store is broken - ``BrokenVersionError``), ``download``
-    (network, server) or ``country`` (the country part of the request failed).
-    """
-
-    unit: str
-    country: str
-    error: str
-    kind: FailureKind
-
-    @property
-    def code(self) -> str:
-        """Return the registry code of the failure (``FAILURE_CODES``)."""
-        return FAILURE_CODES[self.kind][0]
-
-    @property
-    def reason(self) -> str | None:
-        """Return the ``details.reason`` of the failure (``None``: none)."""
-        return FAILURE_CODES[self.kind][1]
 
 
 @dataclass(frozen=True)
@@ -901,9 +849,10 @@ def check_data(
     """Update plan of ``download_data`` with the same arguments; no download.
 
     ``country="auto"`` gives ONE merged plan of every country. A country
-    that cannot be checked is a ``CHECK_FAILED`` notice when another one
-    was checked, else its error is raised (``DownloadError``; the states of
-    the data keep their class - ``NoCoverageError`` when no sheet has data,
+    that cannot be checked is in ``failed`` of the plan and a ``CHECK_FAILED``
+    notice when another one was checked (``ok`` is ``False`` unless it merely has
+    no data, as in the download), else its error is raised (``DownloadError``; the
+    states of the data keep their class - ``NoCoverageError`` when no sheet has data,
     ``YearRangeError`` when the data are outside the years - as in the
     download, where they are the ``kind`` of the failure). With ``output_dir`` the
     positions are the targets of a plain write, each with its ``action`` (``write``,
@@ -929,7 +878,7 @@ def check_data(
     merged = run.plans[0]
     for other in run.plans[1:]:
         merged = merged.merge(other)
-    return replace(merged, notices=run.sink.notices)
+    return replace(merged, failed=tuple(run.failed), notices=run.sink.notices)
 
 
 def validate_data_request(

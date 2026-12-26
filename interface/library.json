@@ -22,7 +22,7 @@
     },
     {
       "name": "AvailabilityReport",
-      "signature": "class (request: dict[str, Any], checked_at: str, areas: tuple[kartograf.download.availability.AvailabilityArea, ...], combinations: tuple[kartograf.download.availability.AvailabilityCombination, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool)"
+      "signature": "class (request: dict[str, Any], checked_at: str, areas: tuple[kartograf.download.availability.AvailabilityArea, ...], combinations: tuple[kartograf.download.availability.AvailabilityCombination, ...], failed: tuple[kartograf.download.failure.UnitFailure, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool)"
     },
     {
       "name": "BBox",
@@ -58,7 +58,7 @@
     },
     {
       "name": "CollectionReport",
-      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None, inputs: tuple[kartograf.download.data.UnitFile, ...] = ())"
+      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.failure.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None, inputs: tuple[kartograf.download.data.UnitFile, ...] = ())"
     },
     {
       "name": "CommandCall",
@@ -134,7 +134,7 @@
     },
     {
       "name": "DataReport",
-      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], superseded: tuple[kartograf.providers.pl.gugik_laz.SupersededLazTile, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None, skipped: tuple[kartograf.download.data.SkippedUnit, ...] = ())"
+      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.failure.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], superseded: tuple[kartograf.providers.pl.gugik_laz.SupersededLazTile, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None, skipped: tuple[kartograf.download.data.SkippedUnit, ...] = ())"
     },
     {
       "name": "DownloadError",
@@ -218,7 +218,7 @@
     },
     {
       "name": "LandCoverReport",
-      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], raw: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None)"
+      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], raw: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.failure.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None)"
     },
     {
       "name": "LayerList",
@@ -354,7 +354,7 @@
     },
     {
       "name": "SoilReport",
-      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.data.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None)"
+      "signature": "class (files: tuple[kartograf.download.data.UnitFile, ...], failed: tuple[kartograf.download.failure.UnitFailure, ...], stale: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...], ok: bool, root: pathlib.Path | None = None, output_dir: pathlib.Path | None = None)"
     },
     {
       "name": "SourceList",
@@ -414,7 +414,7 @@
     },
     {
       "name": "UpdatePlan",
-      "signature": "class (root: str | None, checked_at: str, kartograf_version: str, items: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...] = (), output_dir: str | None = None, sources: tuple[kartograf.download.plan.PlanSource, ...] = ())"
+      "signature": "class (root: str | None, checked_at: str, kartograf_version: str, items: tuple[kartograf.download.plan.PlanItem, ...], notices: tuple[kartograf.notices.Notice, ...] = (), output_dir: str | None = None, sources: tuple[kartograf.download.plan.PlanSource, ...] = (), failed: tuple[kartograf.download.failure.UnitFailure, ...] = ())"
     },
     {
       "name": "UsageError",

@@ -95,8 +95,9 @@ from kartograf.download.countries import (
     split_bbox_by_country,
 )
 from kartograf.download.cutout import CUTOUT_PRODUCTS, wcs_variant
-from kartograf.download.data import UnitFailure, failure_kind
+from kartograf.download.data import failure_kind
 from kartograf.download.editions import Edition, coarser_edition, is_grid
+from kartograf.download.failure import UnitFailure
 from kartograf.download.options import (
     canonical_bbox,
     canonical_country,

@@ -763,7 +763,8 @@ kartograf/
 ├── download/            # Download: the download command (data.py) and routes
 │   ├── data.py          # download_data/check_data — commands `kartograf elevation download` / `imagery download` in the library
 │   │                    # (ADR-037): country and `auto`, PL area expansion, route choice,
-│   │                    # parent_request, DataReport/UnitFile/UnitFailure, Notice
+│   │                    # parent_request, DataReport/UnitFile, Notice
+│   ├── failure.py       # UnitFailure: `failed` of the reports and of the plan, its registry code
 │   ├── options.py       # validate_request / validate_request_bbox (also bbox CRS),
 │   │                    # validation of choices: product, country, format, resolution and CRS
 │   │                    # (from the variant registry), system, scale, years, LAZ options,
@@ -2195,7 +2196,7 @@ schema, and that every `result_schema` of the catalog is in the registry.
 | Schema | Library type | Module | Keys after `schema` |
 |---|---|---|---|
 | `kartograf-download/1` | `DataReport`, `CollectionReport`, `LandCoverReport`, `SoilReport`, `HsgReport` | `download.data`, `download.collections`, `landcover.manager`, `hydrology.hsg` | `mode, root, output_dir, files, raw, inputs, failed, skipped, stale, superseded, summary, notices, ok, attribution, terms_notice` |
-| `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, notices, ok, sources, attribution, terms_notice` |
+| `kartograf-plan/1` | `UpdatePlan` | `download.plan` | `mode, root, output_dir, checked_at, kartograf_version, items, failed, notices, ok, sources, attribution, terms_notice` |
 | `kartograf-result/1` | `CommandResult` | `envelope` | `tool, version, command, check, status, result, items, notices`, `computation_version` where the command declares one |
 | `kartograf-availability/1` | `AvailabilityReport` | `download.availability` | `request, checked_at, areas, combinations, failed, notices, ok` |
 | `kartograf-sheet/1` | `SheetInfo` | `sheet_info` | `sheet, system, country, sheet_system, scale, components, zone, crs, bounds, commands, hierarchy, children, descendants` |
@@ -4212,7 +4213,8 @@ county, sheet, tile - the rectangular CZ envelope covers PL territory)
 or in which the unit query failed is an error of that country
 (`UnitFailure(<country>, <country>, ...)`, `_jobs`) and does not interrupt the other; no
 units in ALL countries = `NoCoverageError`. `--check`: such a
-country is `Warning` `check_failed` + `auto_partial_success` (as in `check_data`).
+country is `Warning` `check_failed` + `auto_partial_success` and in `UpdatePlan.failed`, with the same
+rule for `ok` (as in `check_data`).
 The KUs of the area according to RUIAN (`cadastral_areas_for_bbox`, also an empty response) lie
 in the metadata cache (`index_area_cache`, TTL 7 days, like PRG counties), so
 repeating the area works without a network. `Notice` `unit_list` names at

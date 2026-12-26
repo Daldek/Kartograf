@@ -20,7 +20,8 @@ from kartograf.cli._handlers import HANDLERS
 from kartograf.cli._json import emit_result
 from kartograf.cli.commands import main
 from kartograf.commands import parse_command
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.exceptions import DownloadError, UsageError, ValidationError
 from kartograf.source_info import SourceList
 from kartograf.transform.crs import TransformError, TransformUnavailableError

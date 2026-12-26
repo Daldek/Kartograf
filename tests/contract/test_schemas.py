@@ -123,3 +123,5 @@ def test_a_document_of_an_older_release_fits_the_schema_of_its_number():
     for (name, kind), key in added.items():
         found = _schema(name)["$defs"][kind]
         assert key in found["properties"] and key not in found["required"]
+    plan = _schema("kartograf-plan-1")
+    assert "failed" in plan["properties"] and "failed" not in plan["required"]

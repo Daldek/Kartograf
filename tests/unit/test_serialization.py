@@ -17,9 +17,9 @@ from kartograf.download.collections import CollectionReport
 from kartograf.download.data import (
     DOWNLOAD_KEYS,
     DataReport,
-    UnitFailure,
     UnitFile,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import VersionedFile
 from kartograf.hydrology.hsg import HsgReport
 from kartograf.landcover.manager import LandCoverReport, SoilReport
@@ -572,6 +572,7 @@ def test_superseded_encodes_tile_and_covered_by():
         "footprint",
         "date",
         "full_sheet",
+        "survey_work_id",
     ]
     assert first["tile"]["year"] == 2018 and first["tile"]["full_sheet"] is None
     assert first["tile"]["footprint"] == [

@@ -953,6 +953,13 @@ way. The same rule holds for collections ([ADR-042](#adr-042-channel-engines-uni
 check (`--check`) is unchanged: a country it cannot check is a `Warning:` `check_failed`, code 0.
 Rejected: `partial` also for `no_coverage` - `auto` in Prague or Brno would never end with 0.
 
+**Erratum 4 (2026-12-26, the check too):** A check follows erratum 3. The plan (`kartograf-plan/1`) has the
+additive key `failed`, as the availability report has: the countries that could not be checked, which have no
+position. `ok` is `False` and the status `partial` (exit code 10) when one of them is not merely `no_coverage`. A
+plan without the key (0.16 and older) is read as one with no failed country. A run of such a plan
+(`--upgrade --plan`) executes its positions only, and a direct script names the country among the files it leaves
+out. Rejected: a position `check_failed` for the country - a position is one file, and here no file is known.
+
 ---
 
 ## ADR-024: Reprojection of CZ content only locally (no `imageSR` != native)

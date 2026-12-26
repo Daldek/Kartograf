@@ -287,7 +287,10 @@ _ENCODED = {
     "UnitFile": _unit_file,
 }
 
-_ADDED = {"kartograf-store-overview/1": ("replica", "notices")}
+_ADDED = {
+    "kartograf-plan/1": ("failed",),
+    "kartograf-store-overview/1": ("replica", "notices"),
+}
 """The keys of a document that one of an older release lacks."""
 
 

@@ -32,7 +32,8 @@ from kartograf._errors import OUTCOMES
 from kartograf.attribution import ATTRIBUTION_FILE
 from kartograf.download.availability import AvailabilityReport
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import PlanItem, UpdatePlan, is_attribution
 from kartograf.hydrology.hsg import HsgReport
 from kartograf.landcover.manager import LandCoverReport, SoilReport
@@ -234,12 +235,16 @@ def _position_item(position: PlanItem) -> ResultItem:
 
 
 def _plan(plan: UpdatePlan) -> _Reading:
-    """Read a plan: a position per unit; only one the source could not tell fails.
+    """Read a plan: a position per unit; one the source could not tell fails.
 
+    So does a part of the request that could not be checked (``failed``), unless it
+    merely has no data and nothing else failed: then it is a notice, as in a report.
     The position of ``ATTRIBUTION.txt`` of a plain write is no unit (DEV-20.5).
     """
-    items = (item for item in plan.items if not is_attribution(item))
-    return plan.ok, tuple(_position_item(item) for item in items), plan.notices
+    items = [_position_item(item) for item in plan.items if not is_attribution(item)]
+    if not plan.ok:
+        items += [_failure_item(failure) for failure in plan.failed]
+    return plan.ok, tuple(items), plan.notices
 
 
 def _availability(report: AvailabilityReport) -> _Reading:
