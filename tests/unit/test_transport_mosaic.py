@@ -561,3 +561,13 @@ def test_coarse_share_tells_a_repeated_grid_from_lakes_and_finer_heights(tmp_pat
     assert share(squares) == 1.0
     assert share(fine) == share(lakes) == share(np.full((60, 80), 5.0)) == 0.0
     assert 0.3 < share(half) < 0.5
+
+
+def test_nodata_does_not_dilute_the_coarse_share(tmp_path):
+    rows, cols = np.mgrid[0:60, 0:300]
+    squares = 100 + rows // 5 + cols // 5 / 100
+    masked = np.where(cols < 60, squares, -9999.0)
+
+    path = _write_heights(tmp_path / "a.tif", masked)
+
+    assert coarse_share(path, -9999.0) == 1.0
