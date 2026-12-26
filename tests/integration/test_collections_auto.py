@@ -17,6 +17,7 @@ import pytest
 from kartograf.core.bbox import BBox
 from kartograf.download import collections as col
 from kartograf.download.collections import check_collection, download_collection
+from kartograf.envelope import outcome_of
 from kartograf.exceptions import NoCoverageError
 from kartograf.notices import AUTO_PARTIAL_SUCCESS, CHECK_FAILED
 from tests.integration.test_collections_units import (
@@ -120,9 +121,8 @@ def test_pl_only_area_check_plans_pl_and_warns_about_cz(tmp_path, router):
 
 
 def test_cz_only_area_keeps_cz_when_the_pl_part_fails(tmp_path, monkeypatch):
-    """A failure of a unit at run time is the same rule: the CZ packages are
-    stored, the PL objects failed - code 0 with the warning, the failure
-    stays in ``failed``."""
+    """The service of one country fails: the CZ packages are stored and the result
+    is partial (not ``ok``), with the warning and the failure in ``failed``."""
     router = Router()
     _use_egib(monkeypatch, router, lambda url, params: _answer(400))
     router.add_prefix(RUIAN_KU, lambda: recorded(CUZK / "ruian_7_bbox_tesin.json"))
@@ -131,7 +131,7 @@ def test_cz_only_area_keeps_cz_when_the_pl_part_fails(tmp_path, monkeypatch):
 
     report = download_collection(**CADASTRAL_MAP, bbox=CZ_ONLY, root=tmp_path)
 
-    assert report.ok
+    assert not report.ok and outcome_of(report).status == "partial"
     assert [f.unit for f in report.files] == AREA_KU
     assert {f.country for f in report.files} == {"CZ"}
     (failure,) = report.failed

@@ -937,6 +937,17 @@ and `--resolution 1m`; `--system` (required for the PL part) and per-country
 values do not select the country, and a PL+CZ task with `--system` is no longer
 an error on the CZ side.
 
+**Erratum 3 (2026-12-26, one country of `auto` fails):** Point 4 gave exit code 0 to every
+failure of one country when the other succeeded. Its reason, the rectangular envelopes, covers
+only a country that has no data in the area. A grid that is refused or a service that does not answer
+is a file the user asked for and did not get, and code 0 hid that from scripts. The rule goes by the
+kind of the failures of that country: only `no_coverage` - code 0 with the `Warning:`, as before; any
+other - `ok` is `False`, the status is `partial` (exit code 10) and the country is a failed item
+([ADR-051](decisions/0051-result-envelope-and-outcome-exit-codes.md) erratum 2). The file of the other country is saved either
+way. The same rule holds for collections ([ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) erratum 7). A
+check (`--check`) is unchanged: a country it cannot check is a `Warning:` `check_failed`, code 0.
+Rejected: `partial` also for `no_coverage` - `auto` in Prague or Brno would never end with 0.
+
 ---
 
 ## ADR-024: Reprojection of CZ content only locally (no `imageSR` != native)
