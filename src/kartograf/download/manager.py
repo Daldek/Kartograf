@@ -229,7 +229,8 @@ class DownloadResult:
     incomplete : dict[str, str]
         Plain write: sheets left out because the index lists no FULL flight of
         them within the year bounds (a file without a sidecar cannot say it is
-        partial): sheet -> its newest partial flight (ADR-054 decision 5).
+        partial): sheet -> the text naming its newest partial flight (ADR-054
+        decision 5).
     without_full : list[str]
         With ``full_sheet=True``: sheets whose newest flight is partial and
         whose index lists no full flight within the year bounds.
@@ -562,14 +563,9 @@ class DownloadManager:
     Coordinates between the provider (data source), storage (file system),
     and sheet parser to download single sheets or entire hierarchies.
 
-    Two download modes:
-    - By sheet code: downloads ASC files from OpenData
-    - By bbox: downloads GeoTIFF float32 from WCS (1m, both vertical CRS) on the
-      1 m sheet grid
-
-    The injected provider selects the product, resolution (NMT 1m or 5m)
+    The injected provider selects the product, its format, resolution (NMT 1m or 5m)
     and vertical CRS (EVRF2007 or KRON86 for PL). NMT 5m exists only in
-    EVRF2007; bbox WCS is available only for 1m.
+    EVRF2007. An image of an area (``--cutout``) is not of this class.
 
     The manager owns no metadata cache: index records come from the
     provider and its own ``cache``. ``update="force"`` downloads the files
@@ -988,20 +984,22 @@ class DownloadManager:
         if version is None:  # pragma: no cover — guarded by _checked_range
             raise error
         std = self._storage.get_path(sheet, self._default_ext)
-        self._link(std, version.path, version_key(version), refresh=False)
+        linked = self._link(std, version.path, version_key(version), refresh=False)
         logger.debug(
             f"{sheet}: GUGiK sheet index not available ({error}) - used local "
             f"version {version.label} from the year range without checking for "
             f"a newer one"
         )
         full = self._storage.get_full_sheet_path(sheet, self._default_ext)
+        outside = os.path.abspath(linked) != os.path.abspath(version.path)
         return SheetFetch(
             sheet,
             std,
             skipped=True,
             reused=(version.path,),
             status="local",
-            version=version.label,
+            version=_label_of(linked),
+            link_outside_range=linked if self._has_range and outside else None,
             unverified=str(error),
             files=(local_file(std, version, unverified=f"check_failed: {error}"),),
             full_link=full if linked_version(full) is not None else None,
@@ -1392,8 +1390,12 @@ class DownloadManager:
                 no_data = isinstance(inspection.error, NoCoverageError)
                 result.failed.append(sheet)
                 result.errors[sheet] = str(inspection.error)
-                if no_data:
+                if isinstance(inspection.error, NoCoverageError):
                     result.no_coverage.append(sheet)
+                    if inspection.error.hints:
+                        result.no_coverage_hints[sheet] = inspection.error.hints
+                elif isinstance(inspection.error, BrokenVersionError):
+                    result.broken_version.append(sheet)
                 self._emit(
                     on_progress,
                     result.total,
@@ -1429,9 +1431,14 @@ class DownloadManager:
         todo, stale = select_planned(scope, fresh, "pl_sheet")
         result.stale += tuple(stale)
         records: dict[str, list[SkorowidzRecord]] = {}
-        for item in todo:
-            pick = picks[(item.unit, item.name, item.available_label or "")]
-            records.setdefault(item.unit, []).append(pick.record)
+        chosen_picks = {(i.unit, i.name, i.available_label or "") for i in todo}
+        planned_sheets = {item.unit for item in todo}
+        for key, pick in picks.items():
+            # The flights of a range already local go with it: the sidecar lists them
+            # and the links are judged by them.
+            kept = self._all_campaigns and self._has_range and pick.local is not None
+            if key in chosen_picks or (kept and key[0] in planned_sheets):
+                records.setdefault(key[0], []).append(pick.record)
         for sheet, chosen in records.items():
             try:
                 fetch = self._fetch_campaigns(

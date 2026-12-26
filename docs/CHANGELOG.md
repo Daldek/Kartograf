@@ -225,6 +225,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **CORINE as GeoTIFF works with a key file.** The CLMS service answers an accepted request with 201, which the helper process that
+  holds the account passed on and Kartograf took for a failure (`CLMS API error: 201`). 0.16.1 and earlier are affected. A refusal (401,
+  404) while the file is prepared ends the call at once, not after ten minutes as a timeout.
+- The WMS preview of CORINE of an area over 409.6 km long keeps the shape of the area: both sides were cut to 4096 pixels, each alone.
+- `landcover download --upgrade` by a plan of the raw ZIP of BDOT10k alone (`--keep-raw`) leaves the data file, which it replaced with the
+  new edition.
+- `elevation availability` for LAZ and chosen years judges a year by the newest tiles of all years, as the download does: it gave a command
+  that the download refuses. `cutout_refused` is `null`, not `false`, when the chosen years leave out older flights.
+- A download by a plan of every flight of a range lists the flights already in the store in the sidecar too, and calls no full flight of
+  the range one outside it. A version found broken after the plan is told as broken, not as a failed download. A sheet served from the store
+  while the index is down says when its link leads to a flight outside the range.
 - **`--country auto --cutout` with `--output-dir` works for an area across the border**
   ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) erratum 3). The images of both countries had one name, so
   the command always stopped with `conflict`, `duplicate_output_name` (exit code 4). They are `pl_<coordinates>.tif` and
