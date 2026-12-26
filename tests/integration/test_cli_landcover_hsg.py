@@ -214,16 +214,15 @@ def test_landcover_check_keep_raw_lines_name_each_file(tmp_path, capsys):
 
 
 def test_landcover_corine_preview_line(tmp_path, capsys, caplog):
-    with (
-        _session(FakeCorine()),
-        patch.object(CorineProvider, "has_clms_token", new=False),
-    ):
+    with _session(FakeCorine()):
         rc = _lc(
             tmp_path,
             "--product",
             "corine",
             "--year",
             "2018",
+            "--format",
+            "PNG",
             "--bbox",
             BBOX_ARG,
             "--crs",
@@ -232,8 +231,7 @@ def test_landcover_corine_preview_line(tmp_path, capsys, caplog):
     assert rc == 0
     captured = capsys.readouterr()
     assert captured.err == (
-        "Info: CORINE 2018: podgląd WMS (stylizowany PNG, nie dane; dane CLMS "
-        "wymagają pliku klucza CLMS_CREDENTIALS)\n"
+        "Info: CORINE 2018: podgląd WMS (stylizowany PNG, nie dane)\n"
     )
     assert (
         f"landcover/eu_corine_2018_preview/bbox/{COORDS}.png: nowa wersja "

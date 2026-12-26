@@ -777,6 +777,11 @@ def credential_source(name: str) -> "CredentialSource":
         )
 
 
+def credential_file(name: str) -> Path:
+    """Return the fixed key file of a credential of ``CREDENTIALS``, present or not."""
+    return _keys_dir() / "keys" / f"{TOOL}-{CREDENTIALS[name]}.key"
+
+
 def _credential(name: str) -> Credential:
     """Return where a credential of ``CREDENTIALS`` comes from (DEV-18.6)."""
     found = credential_source(name)

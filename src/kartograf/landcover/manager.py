@@ -39,6 +39,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from kartograf.bounds import bounded as called_by_server
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.config import resolve_root
@@ -222,7 +223,7 @@ _GPKG_GROWTH = 3.0
 _PRODUCT_OPTIONS: dict[str, frozenset[str]] = {
     "bdot10k": frozenset({"whole_country", "format", "layers", "keep_raw", "year"}),
     "bdoo": frozenset({"year", "layers"}),
-    "corine": frozenset({"year"}),
+    "corine": frozenset({"year", "format"}),
     "soilgrids": frozenset({"property", "depth", "stat"}),
     "zabaged": frozenset({"whole_country", "horizontal_crs"}),
     "data50": frozenset({"whole_country", "horizontal_crs"}),
@@ -926,6 +927,7 @@ class LandCoverManager:
                         bbox=bbox, sheet=sheet, kwargs=options
                     )
                 preflight(self._root, [job.slot.name for job in jobs])
+                self._require_credentials(jobs, options, update)
                 planned, stale = self._planned(
                     lambda: [self._inspect(job) for job in jobs], update, plan
                 )
@@ -1045,6 +1047,7 @@ class LandCoverManager:
                 ]
             else:
                 jobs, _ = self._area_jobs(bbox=bbox, sheet=sheet, kwargs=options)
+                self._require_credentials(jobs, options, "force" if force else None)
             plan = new_plan(self._root, [self._inspect(job) for job in jobs])
             if teryt is not None and isinstance(self._provider, Bdot10kProvider):
                 url = self._provider.package_url(teryt, options.get("format", "GPKG"))
@@ -1589,32 +1592,36 @@ class LandCoverManager:
                 bbox = bbox_to_2180(bbox)
         return teryt, sheet, bbox
 
-    def _corine_preview(self, options: dict[str, Any], sink: NoticeSink) -> None:
-        """``CORINE_PREVIEW`` before downloading a WMS preview instead of data.
+    def _require_credentials(
+        self, jobs: Sequence[_Job], options: dict[str, Any], update: UpdateMode | None
+    ) -> None:
+        """Refuse a CORINE GeoTIFF that would need CLMS credentials there are none of.
 
-        An ``Info``; a ``Warning`` when the year has CLMS data and the preview
-        is the answer only because the key file of CLMS cannot be used
-        (the text of the auth proxy names the reason).
+        Before any request. A local version needs none (without ``update``), and
+        neither does a plan of ``kartograf server``, whose run is on another machine
+        (ADR-063 decision 8).
+
+        Raises
+        ------
+        ForbiddenError
+            As ``CorineProvider.require_credentials``.
         """
+        provider = self._provider
+        if not isinstance(provider, CorineProvider) or called_by_server():
+            return
+        if provider.is_preview(options["year"], options.get("format")):
+            return
+        if update is None and all(has_local(job.slot) for job in jobs):
+            return
+        provider.require_credentials(options["year"])
+
+    def _corine_preview(self, options: dict[str, Any], sink: NoticeSink) -> None:
+        """``CORINE_PREVIEW`` (``Info``) before a WMS preview: a picture, not data."""
         provider = self._provider
         if not isinstance(provider, CorineProvider):
             return
         year = options["year"]
-        if not provider.uses_clms(year):
-            problem = (
-                provider.clms_credentials_problem
-                if year in provider.CLMS_YEARS
-                else None
-            )
-            if problem is not None:
-                sink.emit(
-                    "warning",
-                    CORINE_PREVIEW,
-                    message(
-                        "landcover.corine_preview_problem", year=year, problem=problem
-                    ),
-                )
-                return
+        if provider.is_preview(year, options.get("format")):
             sink.emit(
                 "info",
                 CORINE_PREVIEW,
@@ -1682,6 +1689,12 @@ class LandCoverManager:
             provider.check_layer(kwargs["property"], kwargs["depth"], kwargs["stat"])
         elif isinstance(provider, CorineProvider):
             provider.check_year(kwargs["year"])
+            if kwargs.get("format") not in (None, provider.PREVIEW_FORMAT):
+                raise ValidationError(
+                    message("landcover.corine_format_invalid", fmt=kwargs["format"]),
+                    option="format",
+                    allowed=(provider.PREVIEW_FORMAT,),
+                )
         else:
             self._check_bdot10k(kwargs)
 
@@ -1835,12 +1848,12 @@ class LandCoverManager:
             assert isinstance(provider, CorineProvider)
             corine = provider
             year = kwargs["year"]
-            if corine.uses_clms(year):
-                tokens, ext, transport = (str(year),), ".tif", TransportKind.CLMS_API
-                edition = memoized_edition(lambda: corine.edition(year))
-            else:
+            if corine.is_preview(year, kwargs.get("format")):
                 tokens, ext = (str(year), "preview"), ".png"
                 transport, edition = TransportKind.WMS, None
+            else:
+                tokens, ext, transport = (str(year),), ".tif", TransportKind.CLMS_API
+                edition = memoized_edition(lambda: corine.edition(year))
         signal = channel_signal(key, transport)
         slot = unit_slot(out, content_segment(key, tokens), ext, bbox=bbox, sheet=sheet)
         return [
@@ -2358,9 +2371,9 @@ def download_landcover(
       of the files of those classes only (a class without objects in the
       voivodeship: ``CLASSES_ABSENT``; none of them: a ``no_coverage``
       failure of the voivodeship).
-    - CORINE: required ``year`` 2018/2012/2006/2000 (CLMS data with
-      CLMS credentials, else the WMS preview: ``CORINE_PREVIEW``),
-      1990 (WMS preview only).
+    - CORINE: required ``year`` 2018/2012/2006/2000 (the GeoTIFF of CLMS,
+      which needs its credentials; ``format="PNG"`` = the WMS preview, a
+      picture without them: ``CORINE_PREVIEW``), 1990 (WMS preview only).
     - ZABAGED, Data50, Data250 (CZ): an area (``bbox``/``geometry``) -> one
       GPKG of the object layers of the service in EPSG:5514;
       ``whole_country=True`` with ``horizontal_crs`` ``"EPSG:5514"`` or
@@ -2394,6 +2407,9 @@ def download_landcover(
         (before any transfer).
     UnsupportedError
         ``whole_country`` of a product that is not offered for a whole country.
+    ForbiddenError
+        The GeoTIFF of CORINE without usable CLMS credentials
+        (``missing_credentials``, ``invalid_credentials``) - before any request.
     NoCoverageError
         A BDOT10k or BDOO area intersecting no powiat.
     DownloadError

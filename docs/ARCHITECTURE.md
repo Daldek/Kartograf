@@ -664,7 +664,7 @@ kartograf/
 │   │                    # ruian.py (cadastral_areas_for_bbox — KU of the area from RUIAN, CZ cadastral map),
 │   │                    # __init__.py (create_cz_raster_provider — the only place for Czech
 │   │                    # defaults)
-│   ├── corine.py        # CORINE from Copernicus CLMS (+ WMS PNG fallback)
+│   ├── corine.py        # CORINE from Copernicus CLMS (+ WMS PNG preview)
 │   └── soilgrids.py     # SoilGrids from ISRIC (WCS)
 ├── _clock.py            # now() — single source of result time (sidecar, version labels,
 │                        # plan); compatibility tests freeze it (frozen_clock)
@@ -1495,7 +1495,7 @@ data/
 │   ├── pl_bdot10k_shp_2024/teryt/1261.zip      # annual archive (rule 9); versions 2024_<sha8>
 │   ├── pl_bdot10k_shp_2023/versions/teryt/2023_<sha8>/1261.zip   # year identical to 2022: hard link (D7)
 │   ├── eu_corine_2018/N-34/130/D/N-34-130-D.tif  # CLMS; versions <release>_<sha8> (e.g. V2020_20u1_...)
-│   ├── eu_corine_2018_preview/bbox/<coords>.png  # WMS preview without credentials (D31)
+│   ├── eu_corine_2018_preview/bbox/<coords>.png  # WMS preview, --format PNG (D31)
 │   ├── cz_zabaged/bbox/<coords>.gpkg           # ZABAGED of the area (REST, 22 layers), EPSG:5514
 │   ├── cz_zabaged_gpkg_5514/country/cz.zip     # national file from the ATOM feed; versions 2026-10-04_<sha8> (release)
 │   ├── pl_bdoo_2023/teryt/12.zip               # BDOO: voivodeship GML package 1:1; versions 2023_<sha8> (year)
@@ -3579,8 +3579,8 @@ Signal per channel (`AccessChannel.update_signal`):
 | Source / channel | Signal | Version label | Segment |
 |---|---|---|---|
 | SoilGrids WCS | `metadata`: `SoilGridsProvider.edition(property)` — the first `ows:Title` of the GetCapabilities of the property map (`SoilGrids250m 2.0 - ...` -> `2.0`); the `ocd` map does not give the edition in its title (state 2026-10-19), so its edition is the edition of the `clay` map (`extra.edition.url`/`title` point to it, and `extra.edition.source_property` = `clay` states this in machine-readable form) | edition | `soil/global_soilgrids_<property>_<depth>_<stat>` |
-| CORINE CLMS (`uses_clms(year)`: token and year in `CLMS_YEARS`) | `metadata`: `CorineProvider.edition(year)` — `characteristics_release_major_version` from `@search?UID=<uid>&fullobjects=1` (without a token) | edition (`V2020_20u1`) | `landcover/eu_corine_<year>` |
-| CORINE WMS preview (without credentials; 1990 always) | `none` | download date | `landcover/eu_corine_<year>_preview` (`.png`) |
+| CORINE CLMS (year in `CLMS_YEARS` without `format` `PNG`; without credentials `ForbiddenError` before any request, `_require_credentials`) | `metadata`: `CorineProvider.edition(year)` — `characteristics_release_major_version` from `@search?UID=<uid>&fullobjects=1` (without a token) | edition (`V2020_20u1`) | `landcover/eu_corine_<year>` |
+| CORINE WMS preview (`CorineProvider.is_preview`: `format` `PNG`; 1990 always) | `none` | download date | `landcover/eu_corine_<year>_preview` (`.png`) |
 | BDOT10k county package | `none` | download date | `landcover/pl_bdot10k_gpkg[_<layers>]`, `_shp`, `_gpkg_zip` |
 | BDOT10k vintage archive (`year`, channel `archive_unit_files`) | `none` | vintage (`label_source="edition"`) | `landcover/pl_bdot10k_<gml\|shp>_<year>` |
 | ZABAGED of an area (`bbox`/`geometry`, REST, plan D) | `none` | download date | `landcover/cz_zabaged` (`bbox/<coords>.gpkg`, EPSG:5514) |

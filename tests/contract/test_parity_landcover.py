@@ -186,15 +186,17 @@ def test_corine(tmp_path, clms):
         _providers(
             corine=lambda: CorineProvider(session=FakeCorine(), use_proxy=False)
         ),
-        patch.object(CorineProvider, "has_clms_token", new=clms),
+        patch.object(CorineProvider, "has_clms_token", new=True),
         patch.object(CorineProvider, "_download_via_clms", side_effect=_clms_tiff),
     ):
         run = _landcover(
             tmp_path,
             "corine",
-            ["--sheet", "M-33-036-A", "--year", "2018"],
+            ["--sheet", "M-33-036-A", "--year", "2018"]
+            + ([] if clms else ["--format", "PNG"]),
             sheet="M-33-036-A",
             year=2018,
+            **({} if clms else {"format": "PNG"}),
         )
     _same(run, run.api_result.notices, run.api_result.ok)
     assert bool(run.api_result.notices) is not clms

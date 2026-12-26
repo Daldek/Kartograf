@@ -1095,8 +1095,8 @@ LANDCOVER_OPTION_SCENARIOS = [
         },
         "format",
         None,
-        None,
-        "--format only works with --product bdot10k",
+        ("PNG",),
+        "--format SHP is not available for corine",
     ),
     _row(
         kartograf.download_landcover,

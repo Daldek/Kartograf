@@ -732,8 +732,10 @@ class ForbiddenError(KartografError):
     ``public_read_only`` on a server with a file of its clients' keys), an option with
     a ``path_role`` (``path_option``), a command the server does not serve
     (``not_served``), an option that asks a source again (``force_option``) or, on a
-    public server, the plan of every package of a country (``whole_country_plan``). The
-    library functions never raise it.
+    public server, the plan of every package of a country (``whole_country_plan``).
+    Raised by the library before any request when the credentials of a data provider
+    are missing (``missing_credentials``) or cannot be used (``invalid_credentials``):
+    the GeoTIFF of CORINE.
 
     Attributes
     ----------
