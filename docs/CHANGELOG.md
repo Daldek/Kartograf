@@ -20,6 +20,12 @@ and 2000.
   soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
   card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
   amounts in g/kg. No result changes.
+- **`soil hsg --summary` says how its areas are measured**: `area_method` is `"ellipsoidal"` in `kartograf-download/1`,
+  beside `summary` (Nogat DAT-5.3); it is `null` in a document without a `summary`. No number changes. `soil hsg` has
+  `computation_version` 6 for the new field, so a stored HSG raster is computed again, once, from the local inputs and with the same classes.
+- **The HSG raster and the GeoPackages that Kartograf writes hold the id of their schema**, `kartograf_schema`
+  (`kartograf-hsg-raster/1`, `kartograf-features/1`; Nogat DAT-6.4, [USAGE 8.1](USAGE.md#81-json-documents-and-commands)). Stored files stay as they
+  are. A GeoPackage of an area that is fetched again is a new version once, also where no feature changed.
 - **A PL cutout (`--cutout`) that fails keeps what it has.** GUGiK's WCS gives an area in many requests, one after another; when
   one failed three times, all the parts before it were deleted, a quarter of an hour of them for 3 x 3 km. They stay for 24 hours now in
   `<cache_dir>/kartograf/parts`, and the same command asks only for the rest; `--force` asks for everything. The notice

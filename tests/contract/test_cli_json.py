@@ -330,6 +330,7 @@ def test_json_hsg_with_summary(tmp_path):
     document = _same_document(run, "kartograf-download/1", "soil hsg")
     assert set(document["summary"]) >= {"A", "B", "nodata"}
     assert document["summary"] == run.api_result.summary
+    assert document["area_method"] == "ellipsoidal"
     assert len(document["files"]) == 1
     assert len(document["inputs"]) == 3  # clay, sand, silt
 

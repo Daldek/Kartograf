@@ -400,7 +400,7 @@ class LandCoverReport(WriteTarget, Document):
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
         key: DOWNLOAD_FILL[key]
-        for key in ("inputs", "skipped", "superseded", "summary")
+        for key in ("inputs", "skipped", "superseded", "summary", "area_method")
     }
 
     files: tuple[UnitFile, ...]
@@ -427,7 +427,14 @@ class SoilReport(WriteTarget, Document):
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
         key: DOWNLOAD_FILL[key]
-        for key in ("raw", "inputs", "skipped", "superseded", "summary")
+        for key in (
+            "raw",
+            "inputs",
+            "skipped",
+            "superseded",
+            "summary",
+            "area_method",
+        )
     }
 
     files: tuple[UnitFile, ...]

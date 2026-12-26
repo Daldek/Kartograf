@@ -92,6 +92,12 @@
         "object"
       ]
     },
+    "area_method": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
     "notices": {
       "type": "array",
       "items": {

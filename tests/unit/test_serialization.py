@@ -507,6 +507,7 @@ def test_download_report_equals_the_spec_example():
         "stale": [],
         "superseded": [],
         "summary": None,
+        "area_method": None,
         "notices": [
             {"level": "info", "code": "sheet_list", "message": sheet_list.message}
         ],

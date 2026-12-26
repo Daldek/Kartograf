@@ -288,6 +288,7 @@ _ENCODED = {
 }
 
 _ADDED = {
+    "kartograf-download/1": ("area_method",),
     "kartograf-plan/1": ("failed",),
     "kartograf-store-overview/1": ("replica", "notices"),
 }

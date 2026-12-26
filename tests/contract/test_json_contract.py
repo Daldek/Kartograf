@@ -702,6 +702,7 @@ CONTRACT: dict[str, list[str]] = {
         "stale",
         "superseded",
         "summary",
+        "area_method",
         "notices",
         "ok",
         "attribution",

@@ -194,7 +194,7 @@
     },
     {
       "name": "HsgReport",
-      "signature": "class (files: 'tuple[UnitFile, ...]', inputs: 'tuple[UnitFile, ...]', failed: 'tuple[UnitFailure, ...]', stale: 'tuple[PlanItem, ...]', notices: 'tuple[Notice, ...]', ok: bool, summary: 'dict[str, Any] | None' = None, root: 'Path | None' = None, output_dir: 'Path | None' = None)"
+      "signature": "class (files: 'tuple[UnitFile, ...]', inputs: 'tuple[UnitFile, ...]', failed: 'tuple[UnitFailure, ...]', stale: 'tuple[PlanItem, ...]', notices: 'tuple[Notice, ...]', ok: bool, summary: 'dict[str, Any] | None' = None, root: 'Path | None' = None, output_dir: 'Path | None' = None, area_method: str | None = None)"
     },
     {
       "name": "ImageCutoutResult",
