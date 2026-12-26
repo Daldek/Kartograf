@@ -1321,6 +1321,14 @@ deeper than 100 cm: the limits [ADR-061](decisions/0061-hsg-from-the-least-perme
 and `silty_clay_loam` = C stay and follow from the same rule. The table is no longer "deliberately milder" than
 TR-55: it is stricter for `sandy_loam`, `loam` and `silt_loam` and milder for the two clay loams.
 
+**Erratum 4 (2026-12-25):** the rules of (a) are data, Hydrolog's table `usda_texture_classes` in
+`_data/usda_texture_classes.csv`, and no longer a list in the code. A share that a decimal amount misses a class
+limit by, no more than 2⁻⁴⁸, counts as the limit: of the 501 501 compositions in tenths of a percent 42 had another
+class than the same composition in g/kg, 30 another group. Whole amounts, the g/kg of SoilGrids, were exact and keep
+their class, so the `computation_version` of `soil hsg` stays 3. `classify_usda_texture` refuses what is no sample:
+a value that is no number, a negative or infinite amount, NaN, and three zeros (it gave `loam`). A raster with a
+negative value that is not its nodata value is refused too; the cell had a group. Hydrolog refuses the same.
+
 ---
 
 ## ADR-026: data/ layout per product — segments and templates in descriptors
@@ -2834,6 +2842,16 @@ data in the sheet index is not a plan item (`on_no_coverage`; >= 1 sheet
 with data: `Warning` `no_coverage_some`, code 0; none: `NoCoverageError`),
 a year conflict is a single `YearRangeError` for all sheets, and
 `check_failed` remains for a sheet index failure.
+
+**Erratum 5 (2026-12-26, the GeoTIFF of CORINE without an account):** D31 let the credentials decide what a request
+of CORINE is: without them it was the WMS preview, with an `Info:`. A user who wanted the data got a picture, or, when the WMS
+refused the request, an HTTP 403 that said nothing of the missing key. The request decides now. Without `format` it is
+the GeoTIFF, and without usable credentials that is `ForbiddenError` before any request (`forbidden`, exit code 12, reasons
+`missing_credentials` and `invalid_credentials`; the message names the key file). `format="PNG"` (`--format PNG`) is the
+preview, with an account too; 1990 has the preview only. A stored GeoTIFF needs no key, and a plan of `kartograf server`
+is of the GeoTIFF without one, because it runs on the machine of the client. Segments and stored files do not change.
+Rejected: a refusal without a way to the preview (it would take the preview of four years away), and a clearer notice beside the
+picture (a script does not read it).
 
 ---
 

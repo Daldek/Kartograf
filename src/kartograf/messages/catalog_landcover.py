@@ -33,10 +33,14 @@ MESSAGES = {
         "rocznik {bdoo_year_choices} - oryginalna paczka województwa ZIP",
     ),
     "format_description": Text(
-        "BDOT10k only: the current packages as GPKG (default) or SHP; with `year` "
-        "(the yearly archive) GML or SHP is required.",
-        "Tylko BDOT10k: bieżące paczki GPKG (GeoPackage, domyślnie) lub SHP (archiwum "
-        "ZIP z plikami Shapefile); z --year (archiwum roczników) wymagany GML albo SHP",
+        "BDOT10k: the current packages as GPKG (default) or SHP; with `year` "
+        "(the yearly archive) GML or SHP is required. CORINE: PNG is the preview, "
+        "which needs no account; default GeoTIFF, which needs the key of a CLMS "
+        "account.",
+        "BDOT10k: bieżące paczki GPKG (GeoPackage, domyślnie) lub SHP (archiwum "
+        "ZIP z plikami Shapefile); z --year (archiwum roczników) wymagany GML albo "
+        "SHP. CORINE: PNG to podgląd bez konta; domyślnie GeoTIFF, który wymaga "
+        "klucza konta CLMS",
     ),
     "layers_description": Text(
         "Layer or class codes, for example `SWRS` and `PTWP`; default all. Current "

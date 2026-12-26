@@ -661,7 +661,7 @@ kartograf/
 │   │                    # ruian.py (cadastral_areas_for_bbox — KU of the area from RUIAN, CZ cadastral map),
 │   │                    # __init__.py (create_cz_raster_provider — the only place for Czech
 │   │                    # defaults)
-│   ├── corine.py        # CORINE from Copernicus CLMS (+ WMS PNG fallback)
+│   ├── corine.py        # CORINE from Copernicus CLMS (+ WMS PNG preview)
 │   └── soilgrids.py     # SoilGrids from ISRIC (WCS)
 ├── _clock.py            # now() — single source of result time (sidecar, version labels,
 │                        # plan); compatibility tests freeze it (frozen_clock)
@@ -741,6 +741,8 @@ kartograf/
 │                        # list_partitions, iter_store -> StoreEntry (units, partition,
 │                        # skip_versions), read_sidecar -> Sidecar, describe_segment
 │                        # -> SegmentInfo, link_target
+├── stored_names.py      # in_old_names: a sidecar with the present names of Nogat's data model (DAT-10.1)
+│                        # in the names Kartograf writes; the moments and the lines of a sidecar
 ├── store_geometry.py    # file_footprint -> Footprint (task bbox, sheet code, header,
 │                        # unit index; the unit and its outline from the cache, the
 │                        # store's PRG/RUIAN package or the index, UnitExtent: ADR-065),
@@ -1255,6 +1257,13 @@ key from the sidecar — the lower estimate from the campaign directory name
 is used (as when there is no sidecar). The E17 warning is not raised for a
 sidecar without `request.sheet`. Refreshing a sheet: `--force`.
 
+**The present names of Nogat's data model (DAT-1.1).** `stored_names.in_old_names` reads a sidecar by both
+names, the present one where both stand: `provider` as an id or a display name, `release` or `version` and
+`crs` or `bbox_crs` in `request`, `vertical_crs` as a key of DAT-5.2 or an older spelling, and the provider's
+lines from the arrays `attribution` and `terms_notice`, else from the dataset. Everything behind it (the
+`Sidecar` view, the lines, `command_for_file`) knows the names Kartograf writes. Two downloads are ordered by
+their moments, whatever the offset.
+
 The channel from which `horizontal_crs`/`vertical_crs_options`/
 `vertical_source` is taken is chosen by `build_metadata`: either explicitly by `capability=`,
 or by default by the shape of the task (`bbox` in `request` -> channel with
@@ -1456,7 +1465,7 @@ data/
 │   ├── pl_bdot10k_shp_2024/teryt/1261.zip      # annual archive (rule 9); versions 2024_<sha8>
 │   ├── pl_bdot10k_shp_2023/versions/teryt/2023_<sha8>/1261.zip   # year identical to 2022: hard link (D7)
 │   ├── eu_corine_2018/N-34/130/D/N-34-130-D.tif  # CLMS; versions <release>_<sha8> (e.g. V2020_20u1_...)
-│   ├── eu_corine_2018_preview/bbox/<coords>.png  # WMS preview without credentials (D31)
+│   ├── eu_corine_2018_preview/bbox/<coords>.png  # WMS preview, --format PNG (D31)
 │   ├── cz_zabaged/bbox/<coords>.gpkg           # ZABAGED of the area (REST, 22 layers), EPSG:5514
 │   ├── cz_zabaged_gpkg_5514/country/cz.zip     # national file from the ATOM feed; versions 2026-10-04_<sha8> (release)
 │   ├── pl_bdoo_2023/teryt/12.zip               # BDOO: voivodeship GML package 1:1; versions 2023_<sha8> (year)
@@ -3538,8 +3547,8 @@ Signal per channel (`AccessChannel.update_signal`):
 | Source / channel | Signal | Version label | Segment |
 |---|---|---|---|
 | SoilGrids WCS | `metadata`: `SoilGridsProvider.edition(property)` — the first `ows:Title` of the GetCapabilities of the property map (`SoilGrids250m 2.0 - ...` -> `2.0`); the `ocd` map does not give the edition in its title (state 2026-10-19), so its edition is the edition of the `clay` map (`extra.edition.url`/`title` point to it, and `extra.edition.source_property` = `clay` states this in machine-readable form) | edition | `soil/global_soilgrids_<property>_<depth>_<stat>` |
-| CORINE CLMS (`uses_clms(year)`: token and year in `CLMS_YEARS`) | `metadata`: `CorineProvider.edition(year)` — `characteristics_release_major_version` from `@search?UID=<uid>&fullobjects=1` (without a token) | edition (`V2020_20u1`) | `landcover/eu_corine_<year>` |
-| CORINE WMS preview (without credentials; 1990 always) | `none` | download date | `landcover/eu_corine_<year>_preview` (`.png`) |
+| CORINE CLMS (year in `CLMS_YEARS` without `format` `PNG`; without credentials `ForbiddenError` before any request, `_require_credentials`) | `metadata`: `CorineProvider.edition(year)` — `characteristics_release_major_version` from `@search?UID=<uid>&fullobjects=1` (without a token) | edition (`V2020_20u1`) | `landcover/eu_corine_<year>` |
+| CORINE WMS preview (`CorineProvider.is_preview`: `format` `PNG`; 1990 always) | `none` | download date | `landcover/eu_corine_<year>_preview` (`.png`) |
 | BDOT10k county package | `none` | download date | `landcover/pl_bdot10k_gpkg[_<layers>]`, `_shp`, `_gpkg_zip` |
 | BDOT10k vintage archive (`year`, channel `archive_unit_files`) | `none` | vintage (`label_source="edition"`) | `landcover/pl_bdot10k_<gml\|shp>_<year>` |
 | ZABAGED of an area (`bbox`/`geometry`, REST, plan D) | `none` | download date | `landcover/cz_zabaged` (`bbox/<coords>.gpkg`, EPSG:5514) |

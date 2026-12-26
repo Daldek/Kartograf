@@ -1,0 +1,36 @@
+{
+  "spec": "soilgrids_fractions",
+  "function": "kartograf.hydrology.hsg._classify_hsg",
+  "source": {
+    "url": "https://maps.isric.org/mapserv?map=/map/clay.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=clay_0-5cm_mean&FORMAT=image/tiff&SUBSET=long(14.60,14.72)&SUBSET=lat(53.78,53.84)&SUBSETTINGCRS=http://www.opengis.net/def/crs/EPSG/0/4326&OUTPUTCRS=http://www.opengis.net/def/crs/EPSG/0/4326",
+    "retrieved": "2026-12-24",
+    "sha256": "e1a0d87909beb1b4959fda6fdb54c962fdc37ed7958fa90162f0c0e06c60b19e",
+    "piece": "clay, and sand and silt of the same request, in 0-5 cm of four cells: row 6, columns 0 (the Szczecin Lagoon) and 9, row 15, column 27, row 24, column 9; sandy loam is B, loam is C"
+  },
+  "arguments": {
+    "clay": [
+      0,
+      156,
+      189,
+      171
+    ],
+    "sand": [
+      0,
+      592,
+      551,
+      515
+    ],
+    "silt": [
+      0,
+      252,
+      261,
+      314
+    ]
+  },
+  "expected": [
+    "gap",
+    "B",
+    "B",
+    "C"
+  ]
+}

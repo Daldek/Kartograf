@@ -340,6 +340,8 @@ def test_the_kartograf_script_of_bash_stops_without_the_key_of_a_keyed_source(
     assert (without.returncode, without.stdout) == (1, "")
     assert without.stderr.startswith("There is no keys/kartograf-clms-credentials.key")
     assert (named.returncode, fixed.returncode) == (0, 0)
+    preview = generate_script(shell="bash", command=f"{CORINE} --format PNG")
+    assert "CLMS_CREDENTIALS" not in preview.text  # a picture needs no account
 
 
 @pytest.mark.usefixtures("released")

@@ -1,6 +1,6 @@
 # Hydrolog's answers, frozen
 
-Kartograf does not depend on Hydrolog. Two of its computations are also Hydrolog's, and these files hold
+Kartograf does not depend on Hydrolog. Some of its computations are also Hydrolog's, and these files hold
 Hydrolog's side; `source` in each names the commit it comes from.
 
 - `hsg_areas.json`: `hydrolog.soil.hsg_statistics` of one raster of soil groups in five CRSs, whole and inside
@@ -11,6 +11,10 @@ Hydrolog's side; `source` in each names the commit it comes from.
 - `texture_hsg.csv`: Hydrolog's table of the hydrologic group of a USDA texture class, byte for byte;
   `texture_hsg.json` names its version (`hydrolog.texture.TEXTURE_HSG.formula_version`), its commit and its
   SHA-256. Compared by `tests/unit/test_texture_table.py`.
+- `usda_texture_classes.csv`, `texture-cases.json`, `hsg-cases.json`: Hydrolog's table of the limits of the
+  USDA texture classes and the reference cases of its specs `usda_texture` and `texture_hsg`, byte for byte;
+  `soil_specs.json` names the commit and the SHA-256 of each, and the versions of the two specs. Compared by
+  `tests/unit/test_soil_formulas.py`; the program reads the same table from `_data/`.
 
 When Hydrolog changes one of them, make the file again with its commit; a difference is a change of Kartograf's
 `computation_version` too.

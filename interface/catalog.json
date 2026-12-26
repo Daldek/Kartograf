@@ -4903,7 +4903,7 @@
           "type": "integer"
         },
         {
-          "description": "BDOT10k only: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required.",
+          "description": "BDOT10k: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required. CORINE: PNG is the preview, which needs no account; default GeoTIFF, which needs the key of a CLMS account.",
           "enum": [
             {
               "meaning": "GeoPackage.",
@@ -4916,6 +4916,10 @@
             {
               "meaning": "GML.",
               "value": "GML"
+            },
+            {
+              "meaning": "PNG image: the preview of CORINE, no data.",
+              "value": "PNG"
             }
           ],
           "name": "format",
@@ -8917,5 +8921,5 @@
   ],
   "schema": "kartograf-commands/1",
   "tool": "kartograf",
-  "version": "0.16.3"
+  "version": "0.17.0"
 }

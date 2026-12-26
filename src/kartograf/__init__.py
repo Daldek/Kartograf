@@ -329,7 +329,7 @@ from kartograf.transport.http import (
 )
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.16.3"
+__version__ = "0.17.0"
 
 __all__ = [
     # Cache

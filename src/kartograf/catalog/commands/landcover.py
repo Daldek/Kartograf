@@ -24,6 +24,7 @@ from kartograf.landcover.manager import (
     bdot10k_archive_choices,
 )
 from kartograf.messages import message
+from kartograf.providers.corine import CorineProvider
 from kartograf.providers.pl.bdot10k import Bdot10kProvider
 from kartograf.sources.descriptor import AtomFilesParams, UnitPackageParams
 from kartograf.sources.registry import get_source, sources_for
@@ -45,14 +46,22 @@ def _products() -> list[tuple[str, str]]:
 
 
 def _formats() -> list[str]:
-    """Return the BDOT10k formats: the current packages and the yearly archive."""
+    """Return the formats of BDOT10k (current, archive) and the CORINE preview."""
     archive = (
         dict(variant.choice)["format"]
         for channel in get_source(_BDOT10K).channels
         if isinstance(channel.params, UnitPackageParams)
         for variant in channel.params.variants
     )
-    return list(dict.fromkeys((*Bdot10kProvider.OPENDATA_PATTERNS, *archive)))
+    return list(
+        dict.fromkeys(
+            (
+                *Bdot10kProvider.OPENDATA_PATTERNS,
+                *archive,
+                CorineProvider.PREVIEW_FORMAT,
+            )
+        )
+    )
 
 
 def _national_file_crs() -> list[str]:

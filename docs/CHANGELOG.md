@@ -5,6 +5,47 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-26
+
+**Who has to do something again:** those who take the preview of CORINE. Add `--format PNG` (in Python `format="PNG"`) for 2018, 2012, 2006
+and 2000.
+
+### Changed
+
+- **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
+  GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
+  names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the
+  server of the preview refused, all that was left was its HTTP 403. A key file that cannot be used is `invalid_credentials`. The
+  preview is `--format PNG`, with an account or without. A GeoTIFF in the store still needs no key.
+
+### Added
+
+- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
+  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
+  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
+  GDAL each have a smoke test. No result changes.
+- **Stored files are read by the present names of Nogat's data model too (DAT-1.1, DAT-10.1).** `read_sidecar`,
+  `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
+  `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
+  as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
+  ordered by moments, not by their texts. Kartograf writes the names it wrote.
+- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
+  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
+  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
+  amounts in g/kg. No result changes.
+
+### Fixed
+
+- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
+  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
+  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
+  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
+- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
+  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
+  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
+  from SoilGrids changes.
+
 ## [0.16.3] - 2026-12-26
 
 A patch for stores on Windows. On Linux and macOS nothing changes.
@@ -6372,7 +6413,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.3...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Daldek/Kartograf/compare/v0.16.3...v0.17.0
 [0.16.3]: https://github.com/Daldek/Kartograf/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/Daldek/Kartograf/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1

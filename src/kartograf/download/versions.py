@@ -36,6 +36,7 @@ from kartograf.exceptions import BrokenVersionError, DownloadError
 from kartograf.interrupt import check_stop
 from kartograf.messages import message, reason
 from kartograf.sources.sidecar import file_digest
+from kartograf.stored_names import moment_key
 
 logger = logging.getLogger(__name__)
 
@@ -291,7 +292,7 @@ def version_key(v: LocalVersion) -> tuple[str, str, str]:
     date = _LABEL_DATE.match(v.label)
     return (
         date.group(0) if date else "",
-        str(v.meta.get("downloaded_at") or ""),
+        moment_key(v.meta.get("downloaded_at")),
         v.sha256,
     )
 
@@ -303,7 +304,7 @@ def newest_version(versions: Iterable[LocalVersion]) -> LocalVersion | None:
     """
     return max(
         versions,
-        key=lambda v: (version_key(v), str(v.meta.get("downloaded_at") or "")),
+        key=lambda v: (version_key(v), moment_key(v.meta.get("downloaded_at"))),
         default=None,
     )
 

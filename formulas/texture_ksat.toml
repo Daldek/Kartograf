@@ -1,0 +1,80 @@
+schema = "nogat-formula-card/1"
+name = "texture_ksat"
+title = "Saturated hydraulic conductivity of a USDA texture class"
+function = "kartograf.hydrology.hsg._texture_ksat"
+family = "classification"
+formula_version = 1
+status = "referenced"
+equation = "Ksat = K(texture class), K the table rawls_1982_ksat.csv, silt as silt loam"
+latex = "K_\\mathrm{sat} = K(\\mathrm{class})"
+validation = "none in the sources read: Table 2 gives one value for a class"
+conventions = ["silt, which has no value in Rawls et al. (1982), takes that of silt loam, the class with which it shares its group", "used for the order of the layers of a profile alone: the lowest value is the limiting layer, the shallowest of equal ones; no result has the value"]
+assumptions = ["one value for a class: no organic matter, bulk density or structure (ADR-061 has the alternative of Saxton and Rawls, 2006)"]
+notices = []
+reference_cases = ["tests/fixtures/formulas/ksat-cases.json"]
+no_traps_reason = "a lookup of a categorical key: no numeric class limit and no series"
+constraints = []
+constants = []
+traps = []
+oracles = []
+
+[properties]
+units = "unit_specific"
+scalings = []
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.limits]]
+name = "falls_from_sand_to_clay"
+text = "no two of the eleven classes have one value, and it falls in the order sand, loamy sand, sandy loam, loam, silt loam, sandy clay loam, clay loam, silty clay loam, sandy clay, silty clay, clay"
+
+[properties.limits.source]
+citation = "Rawls, W. J., Brakensiek, D. L. and Saxton, K. E. (1982). Estimation of soil water properties. Transactions of the ASAE 25(5): 1316-1320, 1328"
+access = "author-provided"
+locator = "Table 2: saturated hydraulic conductivity of eleven texture classes (no silt)"
+
+[[properties.limits]]
+name = "silt_as_silt_loam"
+text = "silt has the value of silt loam"
+
+[[sources]]
+citation = "Rawls, W. J., Brakensiek, D. L. and Saxton, K. E. (1982). Estimation of soil water properties. Transactions of the ASAE 25(5): 1316-1320, 1328"
+access = "author-provided"
+locator = "Table 2: saturated hydraulic conductivity of eleven texture classes (no silt)"
+
+[[sources]]
+citation = "MassDEP (2008). Massachusetts Stormwater Handbook, Volume 3: Documenting Compliance with the Massachusetts Stormwater Management Standards, Chapter 1"
+access = "open"
+locator = "table 2.3.3, '1982 Rawls Rates', p. 22: the values of Rawls et al. (1982) in in/h, two decimals"
+url = "https://www.ipswichma.gov/DocumentCenter/View/2732/DEP-Stormwater-Manual---vol-3-chapter-1"
+
+[[variables]]
+name = "texture_class"
+symbol = "\\mathrm{class}"
+unit = "-"
+kind = "choice"
+description = "USDA texture class (spec usda_texture)."
+choices = ["sand", "loamy_sand", "sandy_loam", "loam", "silt_loam", "silt", "sandy_clay_loam", "clay_loam", "silty_clay_loam", "sandy_clay", "silty_clay", "clay"]
+
+[[outputs]]
+name = "ksat"
+unit = "cm/h"
+kind = "real"
+symbol = "K_\\mathrm{sat}"
+description = "Saturated hydraulic conductivity of the class."
+
+[outputs.physical]
+low = 0.0
+low_inclusive = false
+
+[[tables]]
+path = "src/kartograf/_data/rawls_1982_ksat.csv"
+sha256 = "975f262bf14e55d362524ba1ed20e2e64d07ca5cfabdb39ca1b09270a55915d6"
+comparison = "tests/fixtures/formulas/ksat-cases.json, the same values in in/h typed from MassDEP (2008), table 2.3.3; each agrees within half of its last printed digit (tests/unit/test_soil_formulas.py)"
+
+[tables.source]
+citation = "Rawls, W. J., Brakensiek, D. L. and Saxton, K. E. (1982). Estimation of soil water properties. Transactions of the ASAE 25(5): 1316-1320, 1328"
+access = "author-provided"
+locator = "Table 2: saturated hydraulic conductivity of eleven texture classes (no silt)"

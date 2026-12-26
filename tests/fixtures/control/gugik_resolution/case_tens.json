@@ -1,0 +1,13 @@
+{
+  "spec": "gugik_resolution",
+  "function": "kartograf.providers.pl.skorowidz.metres",
+  "source": {
+    "url": "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze",
+    "retrieved": "2026-10-06",
+    "piece": "char_przestrz of a sheet of 10 m"
+  },
+  "arguments": {
+    "value": "10.0 m"
+  },
+  "expected": 10.0
+}
