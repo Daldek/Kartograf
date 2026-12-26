@@ -82,6 +82,13 @@ MESSAGES = {
         "10 m {cells:plural(ma|mają|ma)} w pliku nodata: WCS GUGiK zostawia takie "
         "luki na styku swoich wydań",
     ),
+    "cutout_coarser_edition": Text(
+        "GUGiK's newest flight of the area ({date}) has cells of {found_m:g} m, and "
+        "its WCS gives the newest one: the download of a 1 m cutout will most likely "
+        "be refused. {hint}",
+        "Najnowszy nalot GUGiK dla obszaru ({date}) ma oczka {found_m:g} m, a WCS "
+        "daje najnowszy: pobranie wycinka 1 m najpewniej skończy się odmową. {hint}",
+    ),
     "cutout_all_nodata": Text(
         "cutout is entirely nodata - GUGiK WCS returned no data for the area (on land "
         "per PRG mask)",

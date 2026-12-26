@@ -57,3 +57,9 @@ sea or abroad. On the coast and at the border a year could be complete and refus
   a list of tiles without land, which does not say whether the year has them.
 - The hint of a LAZ year with such sheets is empty (decision 4: a hint is a promise), and the last line of the report proposes the newest
   complete combination that has a hint. An archive is downloaded by the sheets of its year, so its hint stays.
+
+**Amendment 2 (2026-12-26, a form that offers an image which is refused):** a combination has `cutout_refused`: whether one image of
+the area (`--cutout`) in its product and height system is expected to be refused, because the newest flight has a coarser grid than 1 m
+([ADR-035](../DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) erratum 5). The image is of the newest flight whatever
+the year of the row, so all the rows of a height system have one value. `false` is no promise, and `null` says that there is no such image or
+that the years asked for leave out newer flights. Rejected: a list of images beside `combinations`, a second table for one bit.

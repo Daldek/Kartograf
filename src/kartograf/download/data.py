@@ -39,6 +39,7 @@ INCOMPLETE_CAMPAIGN    warning  newest campaign declares an incomplete sheet
 UNVERIFIED_LOCAL       info     ``upgrade``: local version without a signal
 CUTOUT_SIZE            info     (PL cutouts) several WCS requests or >= 1 GiB
 CUTOUT_GAP_ZEROS       warning  (NMT/NMPT cutouts, PL) gaps of 0.0 made nodata
+CUTOUT_COARSER_EDITION warning  (NMT/NMPT cutouts, PL, plan) refused, by the index
 CUTOUT_PARTS           warning  (PL cutouts) requests done before a failure, kept
                                 for the next run; ``info`` when it takes them
 ALL_NODATA             warning  (NMT/NMPT cutouts, CZ sheet) raster without data

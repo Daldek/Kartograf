@@ -790,6 +790,7 @@ kartograf/
 │   │                    # the position of ATTRIBUTION.txt of a plain write (new_plan, is_attribution)
 │   ├── cutout.py        # PL WCS cutout (ADR-035): download_pl_cutout/check_pl_cutout,
 │   │                    # land mask, sidecar (internal steps private)
+│   ├── editions.py      # whether a PL cutout of heights would repeat a coarser grid, by the sheet index
 │   ├── orto_cutout.py   # PL WCS image cutout (ADR-042 D14, plan E1, ADR-044): download_image_cutout/
 │   │                    # check_image_cutout (orthophoto and true orthophoto by descriptor key),
 │   │                    # ImageCutoutResult, orto_cutout_error
@@ -3960,7 +3961,8 @@ or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
    `sheets_missing` and `size_bytes` are CZ fields (plan B; empty/`None` for PL).
    `sheets_other_years` (`_other_years`, [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)
    amendment 1): what other years have in the area and the combination lacks; for LAZ `uncovered_tiles`, the rule by
-   which the download refuses a year.
+   which the download refuses a year. `cutout_refused` (amendment 2): `download/editions.py::coarser_edition` of the grids of the
+   index in the envelope, the rule by which the plan of a cutout warns too (`kept_editions`, a kept answer only).
    Order: year
    descending, CRS, resolution, vertical CRS, format (order of
    `FORMATS`). `AvailabilityReport(request, checked_at, areas, combinations,

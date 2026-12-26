@@ -471,8 +471,10 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   1 m cutout:** the WCS would repeat each value on 5 x 5 cells, so the download ends
   at the first request that shows it: a failed unit with code `data_error` and reason
   `resolution_mismatch` (`ResolutionMismatchError` of `download_pl_cutout`), nothing
-  written, and in its message the command for the newest 1 m sheets of the area. `elevation availability` shows such places before a download
-  (the newest combination is `5m`), `--check` does not. Over a 0.5 m flight the 1 m result is
+  written, and in its message the command for the newest 1 m sheets of the area. `elevation availability` says it before a download
+  (`cutout_refused` of its rows, section 1.7), and `--check` after such a report of the area warns `cutout_coarser_edition`: it reads
+  the kept answer of the sheet index and asks nothing, so without the answer it is silent. The index is no proof; it was right
+  in 14 places of 14 (2026-12-26), 8 of them refused. Over a 0.5 m flight the 1 m result is
   decimation, not averaging.
 - The result is a hard link `<segment>/bbox/<coords>.tif` (without a date) to a
   version in `<segment>/versions/bbox/<YYYY-MM-DD>_<sha8>/`. By default
@@ -1210,7 +1212,7 @@ key, `year`, `acquisition_dates`, `published`, `campaigns`,
 `horizontal`, `resolution`, `vertical_crs`, `format`, `densities`,
 `complete`, `sheets_full`, `sheets_partial`, `uncovered_m2`,
 `download_hint` — commands without the `kartograf ` prefix, `full_m2`,
-`sheet_records`, `campaign_coverage`, `sheets_other_years`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
+`sheet_records`, `campaign_coverage`, `sheets_other_years`, `cutout_refused`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
 with `--country auto`), `notices` and `ok`. `full_m2` is
 the land within full sheets (the lower bound of what certainly has data;
 in PL `complete` if and only if `full_m2 == land_m2`), and
@@ -1240,6 +1242,11 @@ they are the sheets of the other years in the same sheet system, height system, 
 for LAZ the newest tiles of the area that the full tiles of the year do not cover. The table of LAZ adds
 `N tylko z innych lat` to the column KOMPLET, and such a year has an empty `download_hint` and is not the newest complete
 combination of the footer: its command would be refused. In CZ and for packages of units the list is empty.
+
+`cutout_refused` says of the product and the height system of a row, whatever its year, whether one image of the area
+(`--cutout`) is expected to be refused: `true` when GUGiK's newest flight there has a coarser grid than 1 m on at least 1 % of the
+area or 1 ha, `false` when the index does not show it, which is no promise, and `null` when there is no such image (LAZ, the
+orthophoto, CZ, a report of a sheet) or when `--year` or `--years` leaves out newer flights.
 
 Beginning of the report (Kraków):
 
@@ -3090,6 +3097,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
 | `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
+| `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `some_nodata` | warning | a SoilGrids raster with some zeros (not `cfvo`): 0 is the value of areas without data, not a measurement; their number is `extra.zero_pixels` of the sidecar (section 7) | `soil download`, `soil hsg` |
