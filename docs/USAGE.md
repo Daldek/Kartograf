@@ -28,10 +28,10 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
-uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.2"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.2"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2" kartograf-mcp
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -684,10 +684,13 @@ in Poland (the CZ part is then sometimes entirely nodata).
   and `--min-points-per-m2` apply only to PL LAZ (`Error:`). A file that could not
   be downloaded does not interrupt the others (`Error:` for the sheet,
   exit code 10 or 11).
-- Failure of one country under `auto` (no data or source outage) when the
-  other succeeds ends with code 0: on stderr a `Warning:` about partial
-  success and an `Error:` with the cause of the failure; exit code 10 or 11 when no country gave
-  a result or `--country` was explicit.
+- Failure of one country under `auto` when the other succeeds: the file of the
+  other one is saved, and stderr has an `Error:` with the cause and a `Warning:`
+  (`auto_partial_success`). A country that has no data there (the
+  rectangles of the countries overlap) leaves code 0; a refused grid, a source that does not
+  answer or any other failure is the status `partial`, exit code 10, with the country among the
+  failed `items`. Exit code 11 or an error when no country gave a result, 10 or 11 when
+  `--country` was explicit.
 - Natively S-JTSK/Bpv (EPSG:5514: SM5 sheets, ImageServer service)
   and ETRS89/EVRF2007 (EPSG:3045/5621: TM33 tile files DMR 4G and DMP OK,
   LAZ TM33); `KRON86` is unreachable for CZ.
@@ -1720,8 +1723,9 @@ into the other, where the source has no data for it (no cadastral area
 in RUIAN, map sheet, features). Such a part is an error of that country — an entry
 in `failed` (`kind` `no_coverage` or `download`; `unit` = country code when
 the units could not be determined) and an `Error:` line — but the other country is
-downloaded, and the task ends with code 0 with a `Warning:`
-`auto_partial_success` (the same rule as in `elevation` and `imagery`;
+downloaded, with a `Warning:` `auto_partial_success`. The task ends with code 0
+when that country merely has no data (`no_coverage`), and with the status `partial`, exit code
+10, after any other failure (the same rule as in `elevation` and `imagery`;
 `--check`: `Warning:` `check_failed` and `auto_partial_success`).
 With an explicit `--country`, and when every country fails, a failed part gives the exit code
 10 or 11 (8.3; no units in either = `no_coverage`).
@@ -2472,7 +2476,7 @@ for item in report.files:                    # UnitFile(unit, country, file)
     print(item.country, item.unit, item.file.path, item.file.status)
 for failure in report.failed:                # UnitFailure(unit, country, error, kind)
     print(failure.country, failure.error)
-print(report.ok)  # CLI exit code: True = 0 (also auto partial success)
+print(report.ok)  # CLI exit code: True = 0 (also auto: a country without data)
 
 plan = check_data(**selection)               # = --check, without downloading
 report = download_data(**selection, upgrade=True, plan=plan)  # = --upgrade --plan
@@ -2991,7 +2995,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `geometry_layer_default` | info | GPKG with several layers without `--layer`: the first one used | commands with `--geometry` |
 | `auto_narrowed_to_pl`, `auto_narrowed_to_cz` | info | `--country auto` narrowed to one country (the product or the choice allows only that country) | `elevation`, `imagery`, collections, `elevation availability` |
 | `auto_clipped`, `auto_area_outside` | info | `--country auto`: part of the area clipped to the country envelope or lying outside PL and CZ | commands with an area and `--country auto` |
-| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded (exit code 0) | `elevation`, `imagery download`, collection groups with an area |
+| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded (exit code 0 when it has no data there, else 10) | `elevation`, `imagery download`, collection groups with an area |
 | `legacy_campaigns_dir` | info | the store contains a `kampanie/` directory from 0.7.x | `elevation`, `imagery download` |
 | `newer_available` | info | the source has a newer flight, the local version used (without `--upgrade`) | PL sheets `elevation`, `imagery` |
 | `check_failed` | warning | the source could not be checked (e.g. GUGiK sheet index unavailable; `--check` of CAMELS-PL: the record of its concept DOI), the local version used | data commands, `elevation availability` |
@@ -4326,7 +4330,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4346,8 +4350,8 @@ claude mcp add kartograf -- kartograf mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4366,7 +4370,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.2", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and

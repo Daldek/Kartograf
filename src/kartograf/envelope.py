@@ -207,9 +207,10 @@ def _stale_item(position: PlanItem) -> ResultItem:
 def _download(report: _DownloadReport) -> _Reading:
     """Read a ``kartograf-download/1`` report: a unit per file, failure and stale pin.
 
-    A failed part of a successful report (``--country auto`` with one country down,
-    ADR-049 A3-2) is a notice of the report, not a failed unit. ``ATTRIBUTION.txt``
-    of a plain write is a file of the report, not a unit (DEV-20.5).
+    A failed part of a successful report (``--country auto`` with one country without
+    data, ADR-051 erratum 2) is a notice of the report, not a failed unit.
+    ``ATTRIBUTION.txt`` of a plain write is a file of the report, not a unit
+    (DEV-20.5).
     """
     items = [
         ResultItem(unit, "ok")

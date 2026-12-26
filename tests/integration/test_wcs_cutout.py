@@ -29,7 +29,13 @@ from kartograf.exceptions import (
     ValidationError,
 )
 from kartograf.marker import prepare_store
-from kartograf.notices import ALL_NODATA, CUTOUT_GAP_ZEROS, CUTOUT_SIZE, Notice
+from kartograf.notices import (
+    ALL_NODATA,
+    AUTO_PARTIAL_SUCCESS,
+    CUTOUT_GAP_ZEROS,
+    CUTOUT_SIZE,
+    Notice,
+)
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_nmpt import GugikNmptProvider
 from kartograf.providers.pl.prg import LandMask
@@ -1274,7 +1280,7 @@ class TestCli:
         cz, pl = written
         assert (cz[:3], pl[:3]) == ("cz_", "pl_") and cz[3:] == pl[3:]
         assert {item["path"] for item in plan["items"]} == {
-            str(out / name) for name in (cz, pl, "ATTRIBUTION.txt")
+            (out / name).as_posix() for name in (cz, pl, "ATTRIBUTION.txt")
         }
 
         alone = tmp_path / "alone"
@@ -1296,13 +1302,23 @@ class TestCli:
         assert parents[0]["countries"] == ["CZ", "PL"]
         assert all(_meta(p)["horizontal_crs"] == "EPSG:2180" for p in (*pl, *cz))
 
-    def test_cli_auto_pl_wcs_error_with_cz_success_is_warning(self, tmp_path, capsys):
+    def test_cli_auto_pl_wcs_error_with_cz_success_is_partial(self, tmp_path, capsys):
         failing = Mock(spec=requests.Session)
         failing.get = Mock(
             return_value=recorded_response(WCS_FIXTURES / "exception_report.xml")
         )
-        rc = self._border(tmp_path, failing)
+        rc = self._border(tmp_path, failing, "--json")
 
-        assert rc == 0
-        assert "Warning:" in capsys.readouterr().err
+        assert rc == 10
+        document = json.loads(capsys.readouterr().out)
+        assert document["status"] == "partial"
+        codes = [notice["code"] for notice in document["notices"]]
+        assert AUTO_PARTIAL_SUCCESS in codes
+        cz, pl = document["items"]
+        assert cz["status"] == "ok"
+        assert (pl["id"], pl["status"], pl["code"]) == (
+            "PL",
+            "failed",
+            "source_unavailable",
+        )
         assert not (tmp_path / "nmt" / "pl_1992_1m_evrf2007").exists()

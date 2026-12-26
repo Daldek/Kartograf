@@ -317,7 +317,7 @@ def _border_tracks(order: list[str], *, cz_error: Exception | None = None):
     )
 
 
-def test_partial_success_auto_ok_true_with_notice(tmp_path):
+def test_auto_with_one_failed_country_is_not_ok(tmp_path):
     order: list[str] = []
     seen: list[Notice] = []
     pl, cz = _border_tracks(order, cz_error=DownloadError("CUZK 503"))
@@ -332,7 +332,7 @@ def test_partial_success_auto_ok_true_with_notice(tmp_path):
             cache=False,
             **AUTO,
         )
-    assert report.ok
+    assert not report.ok
     assert [(f.country, f.kind) for f in report.failed] == [("CZ", "download")]
     assert "CUZK 503" in report.failed[0].error
     partial = [n for n in report.notices if n.code == AUTO_PARTIAL_SUCCESS]

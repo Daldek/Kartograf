@@ -77,3 +77,7 @@ data commands only (the twelve of `kartograf.commands`), a known gap for the cat
 
 **Erratum 1 (2026-10-25, [ADR-052](0052-command-catalog-documents-and-mcp-server.md) erratum 1):** the gap is closed in part: `run_command`, `check_command`
 and `validate_command` take every command of the catalog.
+
+**Erratum 2 (2026-12-26, [ADR-023](../DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3):** the open question of decision 4 is answered:
+`--country auto` with one country failed and the other saved is `partial` (exit code 10), with the failed
+country in `items`. Only a country without data in the area (`no_coverage`) keeps the status `ok` with the notice.
