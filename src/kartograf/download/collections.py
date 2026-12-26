@@ -644,7 +644,8 @@ class CollectionReport(WriteTarget, Document):
     SCHEMA = DOWNLOAD_SCHEMA
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
-        key: DOWNLOAD_FILL[key] for key in ("raw", "skipped", "superseded", "summary")
+        key: DOWNLOAD_FILL[key]
+        for key in ("raw", "skipped", "superseded", "summary", "area_method")
     }
 
     files: tuple[UnitFile, ...]

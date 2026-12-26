@@ -114,8 +114,14 @@ HSG_DESCRIPTIONS = {
 # shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
 # operation everywhere. Version 2 of ``usda_texture`` needs no other: it moves decimals
 # on a class limit, and SoilGrids has whole g/kg. 5: the statistics of a plain file
-# (``output_dir``) are of the area asked for, not of the whole raster.
-HSG_COMPUTATION_VERSION = 5
+# (``output_dir``) are of the area asked for, not of the whole raster. 6: the report
+# with statistics says ``area_method``; no class and no number changes.
+HSG_COMPUTATION_VERSION = 6
+# The schema of the HSG raster, in the tag ``kartograf_schema`` of its dataset
+# (Nogat DAT-6.4; the form is in docs/USAGE.md 8.1).
+HSG_RASTER_SCHEMA = "kartograf-hsg-raster/1"
+# How ``hsg_statistics`` measures an area (Nogat DAT-5.3).
+_AREA_METHOD = "ellipsoidal"
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -519,7 +525,10 @@ def _write_hsg_geotiff(
         dst.write(hsg, 1)
         # In the file too: a raster of another version is another content, so a new
         # version of the store with its own sidecar even when no cell differs.
-        dst.update_tags(**{k.upper(): v for k, v in _computation().items()})
+        dst.update_tags(
+            kartograf_schema=HSG_RASTER_SCHEMA,
+            **{k.upper(): v for k, v in _computation().items()},
+        )
         dst.update_tags(
             1,
             LAYER_NAME="Hydrologic Soil Group",
@@ -626,7 +635,8 @@ class HsgReport(WriteTarget, Document):
     ``notices``: data messages (e.g. the geometry layer choice). ``ok``: no
     failure and no stale position. ``summary``: ``hsg_statistics`` of the
     HSG raster, only when ``calculate_hsg(summary=True)`` and the report has
-    the raster; else ``None``.
+    the raster; else ``None``. ``area_method``: ``"ellipsoidal"`` with a
+    ``summary``, whose areas are measured on the ellipsoid; else ``None``.
     """
 
     SCHEMA = DOWNLOAD_SCHEMA
@@ -642,6 +652,7 @@ class HsgReport(WriteTarget, Document):
     summary: "dict[str, Any] | None" = None
     root: "Path | None" = None
     output_dir: "Path | None" = None
+    area_method: str | None = None
 
 
 class HSGCalculator:
@@ -761,7 +772,7 @@ class HSGCalculator:
         report = self._calculate(selection, layers, _HSG_STAT, update, plan, sink)
         if summary and report.files:
             found = _statistics(report.files[0].file.path, _area_of(selection))
-            report = replace(report, summary=found)
+            report = replace(report, summary=found, area_method=_AREA_METHOD)
         return replace(report, notices=sink.notices)
 
     @plans

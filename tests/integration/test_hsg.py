@@ -712,6 +712,16 @@ class TestHSGCalculatorCalculateFull:
         assert again.files[0].file.status == "reused"
         assert again.files[0].file.version_path == first.files[0].file.version_path
 
+    def test_the_raster_holds_the_id_of_its_schema(self, tmp_path):
+        report = HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+            bbox=BBOX, depth="0-5cm"
+        )
+
+        with rasterio.open(report.files[0].file.version_path) as raster:
+            assert raster.tags()["kartograf_schema"] == "kartograf-hsg-raster/1"
+        # no statistics, so no area whose method the document could name
+        assert (report.summary, report.area_method) == (None, None)
+
     def _old_raster(self, root):
         """An HSG of a Kartograf that recorded no computation version."""
         with patch("kartograf.hydrology.hsg._computation", return_value={}):

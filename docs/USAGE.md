@@ -4002,6 +4002,15 @@ Common rules of the documents:
   of each document:
   [ARCHITECTURE.md 3.5](ARCHITECTURE.md#35-json-documents-kartograf-1).
 
+**Files that are not JSON.** A file whose form is Kartograf's holds the id of its schema under
+`kartograf_schema`, in the metadata of the dataset (Nogat DAT-6.4): `gdalinfo` and `ogrinfo` print it. A raster or a
+package that a provider publishes keeps the provider's form and has no id; the sidecar says what it is.
+
+| File | `kartograf_schema` | Form |
+|---|---|---|
+| GeoTIFF of `soil hsg` and `hsg_from_rasters` | `kartograf-hsg-raster/1` | one band `uint8`: 1 = A, 2 = B, 3 = C, 4 = D, 0 = no data; the tags `COMPUTATION_VERSION` and `TEXTURE_TABLE` of the dataset, `LAYER_NAME` and `LAYER_DESCRIPTION` of the band |
+| GeoPackage of an area (`--bbox`, `--geometry`) that Kartograf writes from a service or from the archive of PGW | `kartograf-features/1` | one layer for each source layer, in the CRS of the source: the identifier of the feature, the fields of the source and a multi-geometry, in the order of the identifiers |
+
 ### 8.2 The `--json` contract
 
 Every command (47) has the general flags `--json`, `--lang`, `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` and
@@ -4023,7 +4032,8 @@ whole log on stderr, `--quiet` only its errors and no progress; both together ar
    transformations are chosen by the pinned operations policy ([ARCHITECTURE 2](ARCHITECTURE.md#2-layers-and-module-dependencies)).
 3. `Info:`/`Warning:` notices are in the `notices` field of the document; the plan of `--check` is
    the `result`, and `--upgrade --plan` reads the whole envelope.
-   `soil hsg --json --summary` returns statistics in the `summary` field.
+   `soil hsg --json --summary` returns statistics in the `summary` field. Its areas are
+   measured on the ellipsoid, which `area_method` says (`"ellipsoidal"`; `null` without a `summary`).
 4. **Exit code** (8.3): 0 for the status `ok`, 10 for `partial` and 11 for `failed` (the
    envelope is printed all the same: they are outcomes, ERR §1), the registry exit code of the
    error otherwise (2 for an input error, 5 for a source failure, ...), 130 after Ctrl-C, 143

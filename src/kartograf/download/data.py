@@ -205,6 +205,7 @@ DOWNLOAD_KEYS = (
     "stale",
     "superseded",
     "summary",
+    "area_method",
     "notices",
     "ok",
     "attribution",
@@ -216,6 +217,7 @@ DOWNLOAD_FILL: Mapping[str, object] = {
     "skipped": (),
     "superseded": (),
     "summary": None,
+    "area_method": None,
 }
 # The ``status`` of a file in a report (DEV-19.19): ``unchanged`` stands for the store
 # words ``local`` (the local version was used, no transfer) and ``reused`` (a derived
@@ -343,7 +345,9 @@ class DataReport(WriteTarget, Document):
 
     SCHEMA = DOWNLOAD_SCHEMA
     JSON_KEYS = DOWNLOAD_KEYS
-    JSON_FILL = {key: DOWNLOAD_FILL[key] for key in ("raw", "inputs", "summary")}
+    JSON_FILL = {
+        key: DOWNLOAD_FILL[key] for key in ("raw", "inputs", "summary", "area_method")
+    }
 
     files: tuple[UnitFile, ...]
     failed: tuple[UnitFailure, ...]
