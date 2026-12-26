@@ -32,6 +32,7 @@ from kartograf.download.versions import (
     VersionRef,
     commit_version,
     current_version,
+    examine_version,
     http_signal_of,
     new_incoming_dir,
     newest_or_broken,
@@ -648,9 +649,12 @@ def store_file(
         discard_staging(staged, slot)
         raise
     shutil.rmtree(staged.parent, ignore_errors=True)
-    committed = read_version(commit.path.parent, commit.path.name)
-    if committed is None:
-        raise DownloadError(message("download.version_no_sidecar", path=commit.path))
+    committed = examine_version(commit.path.parent, commit.path.name)
+    if not isinstance(committed, LocalVersion):
+        problem = "no_sidecar" if committed is None else committed.problem
+        raise DownloadError(
+            message("download.version_not_whole", path=commit.path, problem=problem)
+        )
     link_version(slot.std, committed, refresh=commit.status != "unchanged")
     return committed_file(slot.std, commit)
 

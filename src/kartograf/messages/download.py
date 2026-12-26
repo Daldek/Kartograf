@@ -373,9 +373,9 @@ MESSAGES = {
         "{unit}: lokalna wersja {file_label} niesprawdzona - źródło bez taniego "
         "sygnału; pobierz ponownie: --force",
     ),
-    "version_no_sidecar": Text(
-        "{path}: version without a readable sidecar",
-        "{path}: wersja bez czytelnego sidecara",
+    "version_not_whole": Text(
+        "{path}: the version just stored is not whole ({problem})",
+        "{path}: zapisana właśnie wersja nie jest kompletna ({problem})",
     ),
     "metadata_signal_needs_edition": Text(
         "signal metadata: edition= required",

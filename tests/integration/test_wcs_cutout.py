@@ -1371,7 +1371,7 @@ class TestCli:
         cz, pl = written
         assert (cz[:3], pl[:3]) == ("cz_", "pl_") and cz[3:] == pl[3:]
         assert {item["path"] for item in plan["items"]} == {
-            str(out / name) for name in (cz, pl, "ATTRIBUTION.txt")
+            (out / name).as_posix() for name in (cz, pl, "ATTRIBUTION.txt")
         }
 
         alone = tmp_path / "alone"

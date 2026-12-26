@@ -278,7 +278,9 @@ def _warn_once(directory: Path, message: str) -> None:
     logger.warning(message)
 
 
-def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None":
+def examine_version(
+    directory: Path, name: str
+) -> "LocalVersion | BrokenVersion | None":
     """Return what ``directory`` holds of ``name``: a version, a broken one, or none."""
     match = _VERSION_DIR.fullmatch(directory.name)
     if match is None:
@@ -323,7 +325,7 @@ def _examine(directory: Path, name: str) -> "LocalVersion | BrokenVersion | None
 
 def read_version(directory: Path, name: str) -> LocalVersion | None:
     """Return the version ``directory/name`` when valid (see ``scan_versions``)."""
-    found = _examine(directory, name)
+    found = examine_version(directory, name)
     return found if isinstance(found, LocalVersion) else None
 
 
@@ -346,7 +348,7 @@ def scan_versions(
     valid: list[LocalVersion] = []
     broken: list[BrokenVersion] = []
     for directory in entries:
-        found = _examine(directory, name)
+        found = examine_version(directory, name)
         if isinstance(found, LocalVersion):
             valid.append(found)
         elif found is not None:
