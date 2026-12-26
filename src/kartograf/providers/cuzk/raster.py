@@ -47,6 +47,7 @@ from kartograf.sources.descriptor import AccessChannel, TransportKind
 from kartograf.sources.registry import (
     CZ_SYSTEM_CRS,
     channel_for,
+    get_source,
     resolve_vertical_crs,
 )
 from kartograf.sources.variants import (
@@ -426,14 +427,7 @@ class CuzkRasterProvider(BaseProvider):
         if pinned is None:
             if on_download is not None:
                 on_download()
-            client.export_image(
-                self._image.endpoint,
-                bbox,
-                pixel_size=self._pixel_size,
-                image_sr=NATIVE_CRS,
-                no_data=CUZK_NODATA,
-                output_path=output_path,
-            )
+            self._export_image(client, bbox, output_path)
             return
 
         native_bbox = self._native_request_bbox(bbox)
@@ -443,14 +437,7 @@ class CuzkRasterProvider(BaseProvider):
         if on_download is not None:
             on_download()
         try:
-            client.export_image(
-                self._image.endpoint,
-                native_bbox,
-                pixel_size=self._pixel_size,
-                image_sr=NATIVE_CRS,
-                no_data=CUZK_NODATA,
-                output_path=native_path,
-            )
+            self._export_image(client, native_bbox, native_path)
             # Warp shared by the PL and CZ paths (D8): written through a temp file and
             # os.replace — a failure does NOT delete the previous result (N7).
             warp_to_grid(
@@ -464,6 +451,38 @@ class CuzkRasterProvider(BaseProvider):
             )
         finally:
             native_path.unlink(missing_ok=True)
+
+    def _export_image(self, client: CuzkClient, bbox: BBox, output_path: Path) -> None:
+        """Write the image of ``bbox`` (native CRS) of the service of the model.
+
+        A service CUZK no longer has (404) names the way round it: the sheet files
+        of the model, else its point cloud.
+        """
+        try:
+            client.export_image(
+                self._image.endpoint,
+                bbox,
+                pixel_size=self._pixel_size,
+                image_sr=NATIVE_CRS,
+                no_data=CUZK_NODATA,
+                output_path=output_path,
+            )
+        except DownloadError as e:
+            if e.status_code != 404:
+                raise
+            key = self.descriptor_key
+            assert key is not None  # set by __init__
+            if any(
+                channel.transport is TransportKind.DIRECT_FILES
+                for channel in get_source(key).channels
+            ):
+                text = message("providers.service_gone_files", error=reason(e))
+            else:
+                model = key.rsplit(".", 1)[1]
+                text = message(
+                    "providers.service_gone_laz", error=reason(e), model=model
+                )
+            raise DownloadError(text, status_code=e.status_code) from e
 
     def _native_request_bbox(self, bbox: BBox) -> BBox:
         """Native request envelope: the target converted to 5514 plus a margin."""

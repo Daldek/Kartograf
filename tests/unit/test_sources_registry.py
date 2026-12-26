@@ -110,12 +110,13 @@ CZ_KEYS = (
     *(f"cz.cuzk.{model}_laz" for model in CZ_MODEL_KEYS),
 )
 # key -> (product, resolution, openzu directory, ImageServer service); the
-# recorded publication of 2026-10-15 (tests/fixtures/cuzk/real_2026_10_15)
+# recorded publication of 2026-10-15 (tests/fixtures/cuzk/real_2026_10_15), the
+# service ``dmp`` of 2026-12-26
 _CZ_PUBLICATION = {
     "cz.cuzk.dmr5g": ("nmt", "2m", None, "dmr5g"),
     "cz.cuzk.dmr4g": ("nmt", "5m", "DMR4G-TIFF", "dmr4g"),
     "cz.cuzk.dmp1g": ("nmpt", "2m", None, "dmp1g"),
-    "cz.cuzk.dmpok": ("nmpt", "0.5m", "DMPOK-TIFF", "dmp_obrazova_korelace"),
+    "cz.cuzk.dmpok": ("nmpt", "0.5m", "DMPOK-TIFF", "dmp"),
     "cz.cuzk.dmr5g_laz": ("laz", None, "DMR5G", None),
     "cz.cuzk.dmr4g_laz": ("laz", None, "DMR4G", None),
     "cz.cuzk.dmp1g_laz": ("laz", None, "DMP1G", None),

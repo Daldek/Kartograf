@@ -941,7 +941,7 @@ The CZ descriptors (plan B) have open-data file channels `DIRECT_FILES`
 with Bpv heights (`EPSG:8357`) and ETRS89/TM33N `EPSG:3045` with EVRF2007
 (`EPSG:5621`); the NMT/NMPT rasters also have an `ARCGIS_IMAGE` channel
 (`bbox_raster`, signal `none`, `EPSG:5514`/Bpv; DMP OK: service
-`dmp_obrazova_korelace`), and the raster `cz.cuzk.dmr5g` and `cz.cuzk.dmp1g`
+`dmp`), and the raster `cz.cuzk.dmr5g` and `cz.cuzk.dmp1g`
 have only this channel (the files of these models are LAZ only). A single channel
 is selected by `registry.channel_for(key, transport, horizontal_crs)`
 (`ValidationError` when there is none or it is ambiguous);
@@ -3204,7 +3204,7 @@ Bpv. Signal `http` (`HEAD` for a local version only with `--upgrade`), plan trac
 ### 4.5 CZ bbox
 
 A single `exportImage` cutout of the variant service (DMR 5G `dmr5g`, DMR 4G `dmr4g`,
-DMP OK `dmp_obrazova_korelace`, DMP 1G `dmp1g`); a CZ raster area requires
+DMP OK `dmp`, DMP 1G `dmp1g`); a CZ raster area requires
 `--cutout --horizontal-crs` ([ADR-038](DECISIONS.md#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system); without `--cutout` `ValidationError`
 before the network; CZ LAZ for an area means sheets from the index, section 4.7; CZ orthophoto
 for an area means SM5 sheets, section 4.4). The bbox is

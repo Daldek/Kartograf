@@ -18,6 +18,12 @@ Every other file stays as it is.
 
 ### Fixed
 
+- **A cutout of the Czech surface model at 0.5 m (`nmpt`, DMP OK) works again**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 8). CUZK removed the service it came from, so
+  every earlier release ends with an HTTP 404. It comes from the service `dmp`, which gives the same heights: compared pixel by pixel with
+  the published sheets at three places. Cutouts made before stay valid.
+- **A service that CUZK removed is named as such**, with the way to the same data: the sheet files (`--sheet`) or the point cloud. It was a
+  bare HTTP 404.
 - **CORINE as a GeoTIFF with the key file of CLMS can be downloaded.** CLMS answers an accepted request with 201, and Kartograf took
   everything but 200 for a failure, so the download always ended with `CLMS API error: 201`. Read in the code of the server; not tried with
   an account. A refusal while Kartograf waits for the file (401, 403, 404) ends the command at once, not after ten minutes as a timeout.
