@@ -3438,6 +3438,19 @@ record in WMS that WFS lacks. `GugikOrtoProvider` therefore resolves the sheets 
 `layer` name the WFS. The cache key is `orto-wfs`: an entry kept from the WMS index may be cut. The other image
 products stay on WMS: their indexes gave 0 to 3 records of a point in ten cities.
 
+**Erratum 7 (2026-12-26, a report of 800 km² took 189 s):** The measurement of the report burned every
+combination, all its records and each of its campaigns on the 1 m grid, one after another: 33 of the 42 s of
+225 km², and more with every year GUGiK publishes. It counts the same pixels now without them
+(`core/grid_spans.py`): in each row a polygon is one span of columns or more, by GDAL's own rule of the pixel
+centre; a frame is laid on the grid once, and a set of frames that several combinations or campaigns have is counted
+once. The measurement of 225 km² takes 0.2 to 0.6 s, of 800 km² 0.5 to 3 s,
+by the load of the host.
+- No result changes: the reports of seven areas are equal byte for byte before and after (NMT, NMPT, LAZ;
+  rectangles, sheets, the coast, the border with Czechia; 5 to 225 km²), and a unit test compares the
+  counts with `rasterize` on random polygons with holes, on corners at the centres and the borders of pixels too.
+- Rejected: a coarser grid and areas computed from the vectors. Both change `full_m2` and `uncovered_m2`, and frames
+  that differ by centimetres would need a tolerance before `complete` could be true.
+
 ---
 
 ## ADR-042: Channel engines (unit_package, feature_bbox, atom_files) and plan C/D data

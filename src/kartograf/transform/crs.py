@@ -21,7 +21,10 @@ core/geometry.py, core/sheet_parser.py, core/parser_2000.py, providers/corine.py
 and providers/soilgrids.py is deferred (stage 0 spec, section "Out of scope").
 """
 
+import contextlib
+import threading
 import warnings
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, overload
 
@@ -276,9 +279,13 @@ REMEDIES: dict[str, str] = {
 
 
 def _epsg_code(crs: str) -> int | None:
-    """EPSG code of a CRS (None for WKT/proj-string without an authority)."""
+    """EPSG code of a CRS, of the horizontal part of a compound one.
+
+    ``None`` for WKT or a proj-string without an authority.
+    """
     try:
-        return CRS.from_user_input(crs).to_epsg()
+        parsed = CRS.from_user_input(crs)
+        return (parsed.sub_crs_list[0] if parsed.is_compound else parsed).to_epsg()
     except Exception:  # noqa: BLE001
         return None
 
@@ -356,6 +363,22 @@ def _transformer_group(src_crs: str, dst_crs: str) -> TransformerGroup:
         return TransformerGroup(src_crs, dst_crs, always_xy=True, allow_ballpark=False)
 
 
+# PROJ's network switch and Python's warning filters belong to the process.
+_BUILD_LOCK = threading.RLock()
+
+
+@contextlib.contextmanager
+def _network_grids(allowed: bool) -> Iterator[None]:
+    """Let PROJ take grids from the network or not, for one build at a time."""
+    with _BUILD_LOCK:
+        previous = network.is_network_enabled()  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
+        network.set_network_enabled(allowed)  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
+        try:
+            yield
+        finally:
+            network.set_network_enabled(previous)  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
+
+
 def build_pinned_transform(
     src_crs: str, dst_crs: str, policy: TransformPolicy
 ) -> PinnedTransform:
@@ -367,16 +390,14 @@ def build_pinned_transform(
     Raises ``TransformUnavailableError`` when there is no safe operation.
     """
     src_crs, dst_crs = src_crs.strip(), dst_crs.strip()
+    pins = [
+        DATUM_STEP_PINS.get(epsg) if (epsg := _epsg_code(crs)) is not None else None
+        for crs in (src_crs, dst_crs)
+    ]
     required: frozenset[str] = frozenset()
-    for crs in (src_crs, dst_crs):
-        epsg = _epsg_code(crs)
-        if epsg is not None:
-            required |= DATUM_STEP_PINS.get(epsg, frozenset())
-    previous_network_enabled = network.is_network_enabled()  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
-    network.set_network_enabled(  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
-        policy.allow_network_grids
-    )
-    try:
+    if None in pins:  # between two of S-JTSK there is no datum step to pin
+        required = frozenset().union(*(pin for pin in pins if pin))
+    with _network_grids(policy.allow_network_grids):
         group = _transformer_group(src_crs, dst_crs)
         identity = _axis_order_only(src_crs, dst_crs)
         rejected: list[tuple[str, str]] = []
@@ -423,10 +444,6 @@ def build_pinned_transform(
                     )
                     continue
             candidates.append((accuracy, transformer, description))
-    finally:
-        network.set_network_enabled(  # type: ignore[attr-defined]  # re-exported by pyproj.network, stub lacks __all__
-            previous_network_enabled
-        )
 
     if not candidates:
         raise TransformUnavailableError(
