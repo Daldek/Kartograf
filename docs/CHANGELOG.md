@@ -126,9 +126,6 @@ and 2000.
 
 ### Fixed
 
-- **On Windows a stored file keeps its last byte.** A download whose last byte is 0x1A lost it when the version was stored,
-  so the version was broken from the start. 0.8.0 and later are affected, on Windows only: about one file in 256, and the
-  catchments of CAMELS-CZ always.
 - **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
   GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
   names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the
@@ -162,6 +159,44 @@ and 2000.
   from SoilGrids changes.
 - `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
   word.
+
+## [0.16.3] - 2026-12-26
+
+A patch for stores on Windows. On Linux and macOS nothing changes.
+
+**Who should look for damaged files:** those who downloaded into a store on **Windows** with a release from 0.8.0 to 0.16.2. A plain
+directory (`--output-dir`) is not touched.
+
+- **What came out wrong:** a file whose last byte is 0x1A lost that byte when it was stored, so about one file in 256 of the formats that
+  can end so: GeoTIFF, LAZ, GeoPackage. Text files (ASC, XYZ, GML) and ZIP packages do not. The sidecar has the size and the
+  checksum of the whole file.
+- **How to find the files:** no command reads a whole store. This does, in PowerShell; put the root of the store in place of `STORE`. It
+  compares the sizes, changes nothing and names each version to fetch again.
+
+  ```powershell
+  @'
+  import json, sys
+  from pathlib import Path
+  checked = 0
+  for sidecar in Path(sys.argv[1]).glob("**/versions/**/*.meta.json"):
+      data = sidecar.with_name(sidecar.name.removesuffix(".meta.json"))
+      size = json.loads(sidecar.read_text(encoding="utf-8")).get("size_bytes")
+      if data.is_file() and size is not None:
+          checked += 1
+          if data.stat().st_size != size:
+              print(f"{data}: {data.stat().st_size} of {size} bytes")
+  print(f"{checked} files checked")
+  '@ | uv run --no-project python - STORE
+  ```
+
+- **What to do with them:** install this release and repeat the command that fetched the file, with `--force`. An earlier release cuts
+  the file again. `kartograf store sidecar --data-file FILE` shows what was asked for (`request`). Since 0.12.0 a command that meets
+  such a file stops with `broken_version`; what was computed from it with an older release should be computed again.
+
+### Fixed
+
+- **On Windows a stored file keeps its last byte.** The file was opened for writing as text to flush it to the disk, and Windows then cuts
+  a last 0x1A (Ctrl+Z) off. Releases from 0.8.0 are affected.
 
 ## [0.16.2] - 2026-12-26
 
@@ -6492,7 +6527,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.2...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.3...HEAD
+[0.16.3]: https://github.com/Daldek/Kartograf/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/Daldek/Kartograf/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Daldek/Kartograf/compare/v0.15.4...v0.16.0
