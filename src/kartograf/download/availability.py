@@ -309,7 +309,7 @@ class AvailabilityCombination:
     combination does not, over the sea and abroad too, where ``complete`` asks for
     none. A download of the year alone refuses them, except of an archive, which takes
     the sheets of the year. NMT, NMPT, orthophotomap: the
-    sheets of the other years in the same system, height system, format and
+    sheets of the other years asked for in the same system, height system, format and
     resolution (colour), of any scale; LAZ: the tiles of the newest cover of the area
     that the full tiles of the year, of both sheet systems, do not cover.
 
@@ -318,7 +318,7 @@ class AvailabilityCombination:
     given of the newest flight, whose grid is coarser than its 1 m
     (``editions.coarser_edition``). ``False``: the index does not show it. ``None``:
     there is no such image (LAZ, orthophotomap, CZ, a sheet request), or the years
-    asked for leave out newer ones.
+    asked for leave out newer ones, or older ones when theirs do not show it.
 
     CZ: ``year``/``acquisition_dates`` ``None``, ``campaigns`` empty,
     ``published`` = min/max ``Last-Modified`` of the files (``YYYY-MM-DD``),
@@ -682,6 +682,20 @@ def _check_pl(
     refused = _cutouts_refused(request, typed, answers, envelope)
     mask = _land_mask(envelope, sessions, metadata)
     groups, unsupported = _group(request.product, answers, areas)
+    known = groups
+    if request.product == "laz" and groups:
+        # The download judges a year by the newest cover of all years.
+        unasked = [
+            (service, [name for name in types if name not in chosen])
+            for (service, types), (_, chosen) in zip(typed, selected, strict=True)
+        ]
+        rest = [
+            (service, _index_entries(service, names, envelope, sessions, metadata))
+            for service, names in unasked
+            if names
+        ]
+        if rest:
+            known, _ = _group(request.product, [*answers, *rest], areas)
     area_px, land_px, target_px, measured = _measure(
         areas,
         envelope,
@@ -718,7 +732,10 @@ def _check_pl(
             cutout_refused=refused.get(group.vertical_crs),
         )
         for group, measure, others in zip(
-            groups, measured, _other_years(request.product, groups, areas), strict=True
+            groups,
+            measured,
+            _other_years(request.product, groups, areas, known),
+            strict=True,
         )
     ]
     if found and land_px == 0:
@@ -1597,7 +1614,7 @@ def _cutouts_refused(
     typed: Sequence[tuple[_Service, list[str]]],
     answers: Sequence[tuple[_Service, list[_Entry]]],
     envelope: BBox,
-) -> dict[str | None, bool]:
+) -> dict[str | None, bool | None]:
     """Return ``cutout_refused`` by height system, for those with an image."""
     if request.product not in CUTOUT_PRODUCTS or request.sheet is not None:
         return {}
@@ -1607,6 +1624,13 @@ def _cutouts_refused(
         for service, types in typed
         if last is None or all(type_year(name) <= last for name in types)
     }
+    first = request.min_year
+    older = {
+        service.vertical_crs
+        for service, types in typed
+        if first is not None and any(type_year(name) < first for name in types)
+    }
+    # An older coarse grid may be the newest one of a part: not asked, not known.
     return {
         service.vertical_crs: coarser_edition(
             (
@@ -1619,6 +1643,7 @@ def _cutouts_refused(
             envelope,
         )
         is not None
+        or (None if service.vertical_crs in older else False)
         for service, entries in answers
         if service.vertical_crs in newest
         and service.vertical_crs is not None
@@ -1627,12 +1652,15 @@ def _cutouts_refused(
 
 
 def _other_years(
-    product: str, groups: Sequence[_Group], areas: Sequence[Polygon]
+    product: str,
+    groups: Sequence[_Group],
+    areas: Sequence[Polygon],
+    known: Sequence[_Group],
 ) -> list[tuple[str, ...]]:
-    """Return ``sheets_other_years`` of each group."""
+    """Return ``sheets_other_years`` of each group (LAZ: among ``known``)."""
     if product == "laz":
         (area,) = areas  # LAZ: one area, as the tile selection of the download
-        return _other_years_of_tiles(groups, area)
+        return _other_years_of_tiles(groups, area, known)
     kinds = [
         # the orthophotomap has no choice of the pixel
         (g.system, g.color) if product == "orto" else (g.system, g.variant)
@@ -1651,16 +1679,16 @@ def _other_years(
 
 
 def _other_years_of_tiles(
-    groups: Sequence[_Group], area: Polygon
+    groups: Sequence[_Group], area: Polygon, known: Sequence[_Group]
 ) -> list[tuple[str, ...]]:
-    """Return ``sheets_other_years`` of the LAZ groups.
+    """Return ``sheets_other_years`` of the LAZ groups; ``known``: those of all years.
 
     By the rule of the download: it selects the tiles of a year in one height system,
     of both sheet systems, and refuses the year when they leave a part of the newest
     cover of all years uncovered.
     """
     tiles: dict[str | None, list[LazTile]] = {}
-    for group in groups:
+    for group in known:
         found = tiles.setdefault(group.vertical_crs, [])
         found.extend(_laz_tile_of(entry) for entry in group.entries)
     newest = {
