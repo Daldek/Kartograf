@@ -113,8 +113,9 @@ HSG_DESCRIPTIONS = {
 # texture table (loam, silt loam and silt are C); 4: the area of a geometry file is
 # shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
 # operation everywhere. Version 2 of ``usda_texture`` needs no other: it moves decimals
-# on a class limit, and SoilGrids has whole g/kg.
-HSG_COMPUTATION_VERSION = 4
+# on a class limit, and SoilGrids has whole g/kg. 5: the statistics of a plain file
+# (``output_dir``) are of the area asked for, not of the whole raster.
+HSG_COMPUTATION_VERSION = 5
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -742,6 +743,7 @@ class HSGCalculator:
         depth_rule: str | None = None,
         update: "UpdateMode | None" = None,
         plan: "UpdatePlan | None" = None,
+        summary: bool = False,
         on_notice: "Callable[[Notice], None] | None" = None,
     ) -> HsgReport:
         """HSG of one selection (see the module function ``calculate_hsg``).
@@ -757,6 +759,9 @@ class HSGCalculator:
             sheet, bbox, geometry, layer, depth, depth_rule, sink
         )
         report = self._calculate(selection, layers, _HSG_STAT, update, plan, sink)
+        if summary and report.files:
+            found = _statistics(report.files[0].file.path, _area_of(selection))
+            report = replace(report, summary=found)
         return replace(report, notices=sink.notices)
 
     @plans
@@ -1384,9 +1389,10 @@ def calculate_hsg(
     store: ``hsg_from_rasters``.
 
     ``output_dir`` writes the HSG raster as a plain file named as in the store
-    (``<coordinates or sheet>.tif``) and nothing else: the SoilGrids inputs are fetched
-    into the staging directory and removed with it, nothing is reused, and a file of
-    that name that exists is a ``conflict`` before the first byte unless
+    (``<coordinates or sheet>.tif``) with its source line in ``ATTRIBUTION.txt``: the
+    SoilGrids inputs are fetched into the staging directory and removed with it, nothing
+    is reused, and a file of that name that exists is a ``conflict`` before the first
+    byte unless
     ``force``. It excludes ``root``, ``upgrade`` and ``plan``;
     ``report.inputs`` is empty.
 
@@ -1418,7 +1424,7 @@ def calculate_hsg(
     """
     from kartograf.download.fetch import update_mode
 
-    report = _calculator(root, cache, output_dir).calculate_hsg(
+    return _calculator(root, cache, output_dir).calculate_hsg(
         sheet=sheet,
         bbox=bbox,
         geometry=geometry,
@@ -1427,11 +1433,9 @@ def calculate_hsg(
         depth_rule=depth_rule,
         update=update_mode(upgrade, force),
         plan=plan,
+        summary=summary,
         on_notice=on_notice,
     )
-    if summary and report.files:
-        return replace(report, summary=hsg_statistics(report.files[0].file.path))
-    return report
 
 
 def check_hsg(
@@ -1546,12 +1550,16 @@ def hsg_statistics(hsg_path: str | Path) -> dict[str, Any]:
         The cells have no true area: no CRS, one that does not place the raster on
         the Earth, or a raster beyond the domain of its projection.
     """
+    path = Path(hsg_path)
+    return _statistics(path, _request_area(path))
+
+
+def _statistics(path: Path, area: "BBox | None") -> dict[str, Any]:
+    """``hsg_statistics`` of a raster over ``area`` (``None``: all of it)."""
     import rasterio
 
     from kartograf.hydrology.areas import area_shares, cell_areas
 
-    path = Path(hsg_path)
-    area = _request_area(path)
     codes = (0, *HSG_VALUES.values())
     counts = dict.fromkeys(codes, 0)
     parts: dict[int, list[float]] = {code: [] for code in codes}
@@ -1610,8 +1618,6 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     """
     import json
 
-    from kartograf.core.bbox import BBox
-    from kartograf.core.sheet_parser import SheetParser
     from kartograf.stored_names import in_present_names
 
     try:
@@ -1621,8 +1627,14 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     except (OSError, ValueError):
         return None
     request = in_present_names(meta).get("request") if isinstance(meta, dict) else None
-    if not isinstance(request, dict):
-        return None
+    return _area_of(request) if isinstance(request, dict) else None
+
+
+def _area_of(request: dict[str, Any]) -> "BBox | None":
+    """Return the bbox of a request or the frame of its sheet; ``None`` without one."""
+    from kartograf.core.bbox import BBox
+    from kartograf.core.sheet_parser import SheetParser
+
     if request.get("bbox") and request.get("crs"):
         min_x, min_y, max_x, max_y = request["bbox"]
         return BBox(min_x, min_y, max_x, max_y, request["crs"])
@@ -1654,22 +1666,31 @@ def hsg_from_rasters(
     TransformError
         No safe pinned operation from an input CRS to ``crs``.
     ValidationError
-        ``pixel_m`` not positive, or ``crs`` not a projected one in metres.
+        ``pixel_m`` not a positive number, ``crs`` not a projected one in metres, or
+        an input without a CRS.
     """
     import rasterio
     from pyproj import CRS
+    from pyproj.exceptions import CRSError
 
     from kartograf.core.bbox import transform_bbox
     from kartograf.exceptions import ValidationError
     from kartograf.transform.crs import CONTENT_POLICY, build_pinned_transform
     from kartograf.transform.raster import warp_to_grid
 
-    if pixel_m <= 0:
+    if not (math.isfinite(pixel_m) and pixel_m > 0):
         raise ValidationError(
             message("hydrology.pixel_m_not_positive", pixel_m=pixel_m), option="pixel_m"
         )
-    axes = CRS.from_user_input(crs)
-    if not axes.is_projected or axes.axis_info[0].unit_conversion_factor != 1:
+    try:
+        axes = CRS.from_user_input(crs)
+    except CRSError:
+        axes = None
+    if (
+        axes is None
+        or not axes.is_projected
+        or axes.axis_info[0].unit_conversion_factor != 1
+    ):
         raise ValidationError(
             message("hydrology.grid_crs_not_metres", crs=crs), option="crs"
         )
@@ -1681,6 +1702,10 @@ def hsg_from_rasters(
     with tempfile.TemporaryDirectory() as tmp:
         for name, src_path in layers.items():
             with rasterio.open(src_path) as src:
+                if src.crs is None:
+                    raise ValidationError(
+                        message("hydrology.input_no_crs", path=src_path), option=name
+                    )
                 src_crs = src.crs.to_string()
                 nodatas[name] = src.nodata  # tag only, like calculate_hsg
             pinned = build_pinned_transform(src_crs, crs, CONTENT_POLICY)

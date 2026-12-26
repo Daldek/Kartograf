@@ -56,7 +56,7 @@ class SheetParser:
 
     Examples
     --------
-    >>> parser = SheetParser("N-34-130-D-d-2-4", system="1992")
+    >>> parser = SheetParser("N-34-130-D-d-2-4", sheet_system="1992")
     >>> parser.scale
     '1:10000'
     >>> parser.components
@@ -147,7 +147,7 @@ class SheetParser:
 
         Examples
         --------
-        >>> parser = SheetParser("N-34-130-D", system="1992")
+        >>> parser = SheetParser("N-34-130-D", sheet_system="1992")
         >>> parser.scale
         '1:100000'
         """
@@ -181,10 +181,6 @@ class SheetParser:
         else:
             if cleaned in _PL2000_ZONES:
                 raise _zone_number_error(cleaned)
-            if sheet_system is not None and sheet_system == "2000":
-                raise ValidationError(
-                    message("core.sheet_code_has_pl_1992_format", cleaned=cleaned)
-                )
             self._pl2000 = None
             self._original_sheet = cleaned
 
@@ -196,6 +192,10 @@ class SheetParser:
 
             # Determine the scale and validate the format
             self._scale = self._determine_scale()
+            if sheet_system == "2000":
+                raise ValidationError(
+                    message("core.sheet_code_has_pl_1992_format", cleaned=cleaned)
+                )
 
             # Parse the components
             self._components = self._parse_components()
@@ -207,7 +207,7 @@ class SheetParser:
         """
         Normalize the sheet code to the standard format.
 
-        The band letter (first) and the 100k sheet letters are uppercase.
+        The band letter (first) and the 500k and 100k sheet letters are uppercase.
         The 50k sheet letters and smaller are lowercase.
 
         Parameters
@@ -230,8 +230,8 @@ class SheetParser:
             if i == 0:
                 # Letter band - always uppercase
                 normalized.append(part.upper())
-            elif i == 3:
-                # 100k sheet (A-D) - uppercase
+            elif i == 3 or (i == 2 and part.isalpha()):
+                # 500k and 100k sheets (A-D) - uppercase
                 normalized.append(part.upper())
             elif i == 4 and len(part) == 1 and part.upper() in "ABCD":
                 # 50k sheet (a-d) - lowercase
@@ -619,7 +619,8 @@ class SheetParser:
         ValidationError
             If target_scale is not a valid scale
         ValidationError
-            If target_scale is smaller than or equal to the current scale
+            If target_scale is smaller than or equal to the current scale (a
+            PL-2000 sheet at its own scale gives itself)
 
         Examples
         --------
@@ -713,7 +714,8 @@ class SheetParser:
         crs : str, optional
             Target coordinate system.
             Default: "EPSG:2180" for PL-1992, the native zone CRS for PL-2000.
-            Supported: "EPSG:2180", "EPSG:4326", "EPSG:2176"-"EPSG:2179"
+            Supported: "EPSG:2180" and "EPSG:4326"; for PL-2000 also
+            "EPSG:2176"-"EPSG:2179"
 
         Returns
         -------
@@ -962,6 +964,8 @@ def series_scale(parts: int) -> str:
 _EDGE_TOL = 1e-9
 # degrees (~1 cm) - expands a point/line bbox on its max side (PL-1992, sheet_parser.py)
 _DEGENERATE_EPS_DEG = 1e-7
+# Metres around a line in the search for its sheets, more than _EDGE_TOL in degrees
+_LINE_MARGIN_M = 0.01
 # A sheet counts for an area when the area covers more than this share of it: a
 # positive area without the numerical slivers of an edge it only touches (the
 # zone rule of ADR-055 and the geometry rule of ADR-058).
@@ -1111,7 +1115,7 @@ def find_sheets_for_bbox(
         "1:50000", "1:25000", "1:10000" (7-part codes) or "1:5000" (8-part
         codes; ``series_scale`` names a GUGiK series by its members).
         PL-2000: "1:10000", "1:5000", "1:2000", "1:1000" or "1:500".
-    system : str
+    sheet_system : str
         "1992" selects the PL-1992 sheet hierarchy; "2000" selects the
         PL-2000 zonal grid: the sheets of each zone only where they meet the
         area of their zone - its strip with the powiat exceptions of § 22 of
@@ -1125,7 +1129,7 @@ def find_sheets_for_bbox(
     Raises
     ------
     ValidationError
-        If the system, target_scale or CRS is unsupported, and also for an
+        If the sheet_system, target_scale or CRS is unsupported, and also for an
         inverted bbox (min > max) or one with a NaN/inf value
     """
     if sheet_system not in ("1992", "2000"):
@@ -1313,8 +1317,12 @@ def find_sheets_for_shape(
     for dimension, part in ((1, lines), (2, polygons)):
         if part is None:
             continue
+        # A line along the edge of two sheets (19E is x = 500 000 m) lies in both
+        beside = _LINE_MARGIN_M if dimension == 1 else 0.0
         min_x, min_y, max_x, max_y = (float(v) for v in part.bounds)
-        envelope = BBox(min_x, min_y, max_x, max_y, "EPSG:2180")
+        envelope = BBox(
+            min_x - beside, min_y - beside, max_x + beside, max_y + beside, "EPSG:2180"
+        )
         candidates = find_sheets_for_bbox(envelope, target_scale, sheet_system)
         if not candidates:
             continue

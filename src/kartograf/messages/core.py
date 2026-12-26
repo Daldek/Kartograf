@@ -56,6 +56,10 @@ MESSAGES = {
         "No feature tables in the GeoPackage: {filepath}",
         "Brak tabel obiektów w GeoPackage: {filepath}",
     ),
+    "not_a_geopackage": Text(
+        "Not a GeoPackage: {filepath} ({error})",
+        "To nie jest GeoPackage: {filepath} ({error})",
+    ),
     "no_layer_geopackage": Text(
         "No layer '{layer}' in the GeoPackage. Available layers: {tables}",
         "Brak warstwy '{layer}' w GeoPackage. Dostępne warstwy: {tables}",
@@ -248,6 +252,10 @@ MESSAGES = {
         "Nieobsługiwany format geometrii: '{ext}'. Obsługiwane: {supported_extensions}",
     ),
     # ``core.sheet_parser``.
+    "unknown_pl2000_zone": Text(
+        "Unknown PL-2000 zone: {zone}. Allowed: {zones}",
+        "Nieznana strefa PL-2000: {zone}. Dozwolone: {zones}",
+    ),
     "unsupported_crs_supported": Text(
         "Unsupported CRS: '{crs}'. Supported: {pl_bbox_crs}",
         "Nieobsługiwany CRS: '{crs}'. Obsługiwane: {pl_bbox_crs}",

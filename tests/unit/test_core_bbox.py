@@ -8,7 +8,13 @@ import pytest
 from pyproj import Transformer
 
 from kartograf.core import bbox as bbox_mod
-from kartograf.core.bbox import BBox, is_czech_crs, transform_bbox, validate_bbox
+from kartograf.core.bbox import (
+    BBox,
+    is_czech_crs,
+    transform_bbox,
+    validate_bbox,
+    validate_extent,
+)
 from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.providers.cuzk.raster import bbox_to_crs
 
@@ -202,3 +208,9 @@ class TestIsCzechCrs:
     )
     def test_not_czech(self, label):
         assert not is_czech_crs(label)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_an_extent_has_finite_edges(value):
+    with pytest.raises(ValidationError):
+        validate_extent(BBox(0.0, 0.0, value, 1.0, "EPSG:2180"))

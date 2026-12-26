@@ -9,7 +9,7 @@ the zone of its larger part. A zone is therefore its nominal 3-degree strip
 that belong to the neighbouring zone, and with the parts of its own cut
 powiats that lie in the neighbouring strip. Those parts (the exceptions) are
 derived from the GUGiK PRG powiats by ``scripts/build_pl2000_zones.py`` and
-ship in ``_data/pl2000_zones.json``; outside Poland, where § 22 has nothing
+ship in ``_data/pl2000_zones.json.gz``; outside Poland, where § 22 has nothing
 to say, a zone is its nominal strip.
 
 All geometry here is WGS84 (EPSG:4326, longitude and latitude): a meridian
