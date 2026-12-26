@@ -5,7 +5,18 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.16.1] - 2026-12-26
+
+A patch for the summary of soil groups, areas in both countries and rectangles in degrees, with a fast availability report.
+
+**Who has to do something again, with any earlier release:**
+
+- **Compute:** those who took the areas or shares of `soil hsg --summary` with `--output-dir`. They were of a larger raster: run it again.
+  The HSG raster of a store is computed again by itself at the next `soil hsg`; one written by 0.16.0 keeps its classes.
+- **Download:** those who took PL-1992 sheets for a line that runs along the meridian 19°E, because the western sheets may be missing,
+  and those who gave the area as a geometry file in S-JTSK with heights (`EPSG:5514+8357`), if up to 1 m matters.
+
+Every other file stays as it is.
 
 ### Changed
 
@@ -6289,7 +6300,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Daldek/Kartograf/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
