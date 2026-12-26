@@ -2843,6 +2843,16 @@ with data: `Warning` `no_coverage_some`, code 0; none: `NoCoverageError`),
 a year conflict is a single `YearRangeError` for all sheets, and
 `check_failed` remains for a sheet index failure.
 
+**Erratum 5 (2026-12-26, the GeoTIFF of CORINE without an account):** D31 let the credentials decide what a request
+of CORINE is: without them it was the WMS preview, with an `Info:`. A user who wanted the data got a picture, or, when the WMS
+refused the request, an HTTP 403 that said nothing of the missing key. The request decides now. Without `format` it is
+the GeoTIFF, and without usable credentials that is `ForbiddenError` before any request (`forbidden`, exit code 12, reasons
+`missing_credentials` and `invalid_credentials`; the message names the key file). `format="PNG"` (`--format PNG`) is the
+preview, with an account too; 1990 has the preview only. A stored GeoTIFF needs no key, and a plan of `kartograf server`
+is of the GeoTIFF without one, because it runs on the machine of the client. Segments and stored files do not change.
+Rejected: a refusal without a way to the preview (it would take the preview of four years away), and a clearer notice beside the
+picture (a script does not read it).
+
 ---
 
 ## ADR-037: CLI and API consistency

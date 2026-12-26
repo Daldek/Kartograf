@@ -7,6 +7,17 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**Who has to do something again:** those who take the preview of CORINE. Add `--format PNG` (in Python `format="PNG"`) for 2018, 2012, 2006
+and 2000.
+
+### Changed
+
+- **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
+  GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
+  names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the
+  server of the preview refused, all that was left was its HTTP 403. A key file that cannot be used is `invalid_credentials`. The
+  preview is `--format PNG`, with an account or without. A GeoTIFF in the store still needs no key.
+
 ### Added
 
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the

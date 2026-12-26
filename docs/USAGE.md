@@ -807,8 +807,10 @@ kartograf landcover download --product bdot10k --bbox 626000,480000,628000,48200
 #    is in the sidecar extra.parent_request; the same for --sheet and --geometry)
 kartograf landcover download --product corine --year 2018 --sheet N-34-130-D --root ./data
 #   with CLMS credentials: landcover/eu_corine_2018/N-34/130/D/N-34-130-D.tif: nowa wersja V2020_20u1_<sha8>
-#   without: Info: CORINE 2018: podgląd WMS ...
-#            landcover/eu_corine_2018_preview/N-34/130/D/N-34-130-D.png: nowa wersja 2026-10-12_<sha8>
+#   without them: Error (`forbidden`, exit code 12) before any request, which names the key file (section 6)
+kartograf landcover download --product corine --year 2018 --sheet N-34-130-D --format PNG --root ./data
+#   the preview, a picture, needs no account:
+#   landcover/eu_corine_2018_preview/N-34/130/D/N-34-130-D.png: nowa wersja 2026-10-12_<sha8>
 # The WMS preview works for 2018, 2012, 2006, 2000 (EEA; Kartograf reads the year's raster layer
 # from the GetCapabilities of that year's service) and 1990 (DLR). A fully transparent image (the service
 # has no CLC data for that year for the area: 1990 for Poland, an area outside Europe) is an
@@ -876,8 +878,8 @@ table GUGiK misspells as `OT_BIUB_L`, under its own name); an unknown code is an
 the network, a class without objects in the county (absent from the package, e.g. `SWKN` in Sopot)
 is an `Info:` `classes_absent` — the remaining classes are saved, and the absence of all of them is an
 error for the county (as with BDOO). Modes
-`--check`/`--upgrade`/`--force`/`--plan`: section 4.3. CORINE without
-CLMS credentials downloads a PNG preview (section 6). BDOT10k layers,
+`--check`/`--upgrade`/`--force`/`--plan`: section 4.3. The CORINE GeoTIFF
+needs CLMS credentials, the preview (`--format PNG`) does not (section 6). BDOT10k layers,
 SoilGrids parameters and CORINE years: [PRD 3.5](PRD.md#35-feature-bdot10k-land-cover---gugik)–3.7. ZABAGED, Data50 and Data250
 (`--product zabaged|data50|data250`, CZ: an area or a national file): section 1.9.
 
@@ -2268,7 +2270,7 @@ git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the addre
 `uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
 installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
 it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
-exchange (CORINE of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
+exchange (the CORINE GeoTIFF of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
 `CLMS_CREDENTIALS_FILE` names another or, on macOS, that the Keychain holds the item `clms-token` the Auth Proxy
 reads (section 6); else it stops naming the file and the variable. The script reads no key and
 writes none. A development version has no tag: its script pins the commit it was installed from and always runs the
@@ -2731,7 +2733,7 @@ paths = [r.file.path for r in area.files]
 raw_paths = [r.file.path for r in area.raw]
 print(area.ok, area.failed, area.notices)  # failed: errors of individual counties
 download_landcover(product="corine", root="./data",
-                   sheet="N-34-130-D", year=2018)  # CLMS or _preview
+                   sheet="N-34-130-D", year=2018, format="PNG")  # preview
 soil = dict(root="./data", sheet="N-34-130-D",
             property="clay", depth="0-5cm", stat="mean")
 plan = check_soil(**soil)
@@ -3020,7 +3022,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `area_omitted` | info | the area result deliberately omits source layers that are in the country file (PRG special boundaries, HY-NET, ZABAGED, the 34 attribute tables of PGW) | `boundaries`, `hydro`, `landcover download` |
 | `classes_absent` | info | the package has no file for one of the `--layers` classes (no such objects) | `landcover --product bdot10k` and `bdoo` |
 | `older_computation` | info, warning | the stored HSG raster of these inputs is of an older computation, or of one that recorded no version: it is computed again (`info`); a plan leaves it out, so it is kept (`warning`) (section 5) | `soil hsg` |
-| `corine_preview` | info | CORINE without CLMS credentials: WMS preview instead of data | `landcover --product corine` |
+| `corine_preview` | info | CORINE with `--format PNG` or of 1990: a WMS preview, not data | `landcover --product corine` |
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
 | `no_land` | info | the area has no PL land (sea, abroad): every combination is complete and the footer gives no download command (section 1.7) | `elevation availability` |
@@ -3570,14 +3572,13 @@ print(report.stale, report.files.get(godlo, ()))
 
 ## 6. CLMS API configuration (CORINE GeoTIFF)
 
-To download CORINE as a **GeoTIFF with class codes** (instead of a PNG preview),
+To download CORINE as a **GeoTIFF with class codes** (without `--format`)
 you need an account in the Copernicus Land Monitoring Service:
 
 The 2024 CLC dataset on CLMS currently requires account access that has not been
 obtained. Do not treat credentials or a catalogue listing as proof that the 2024
 GeoTIFF can be downloaded; the steps below describe how to configure access,
-not a verified 2024 download. Without credentials Kartograf uses a WMS PNG
-preview where the service offers one.
+not a verified 2024 download.
 
 1. Register at https://land.copernicus.eu
 2. Generate API credentials (JSON with the fields `client_id`, `private_key`,
@@ -3608,8 +3609,8 @@ chmod 600 ~/.config/nogat/keys/kartograf-clms-credentials.key
 The variable `CLMS_CREDENTIALS`, which held the JSON itself, is no longer read (Nogat DEV-13.1): while
 it is set, a CORINE request of a year with CLMS data and `config show` stop with
 `validation_error`, reason `credential_in_environment`, as they do for a blank `CLMS_CREDENTIALS_FILE`
-(`key_file_unnamed`). A file that is open to others or holds no such JSON gives the WMS preview with
-the `warning` `corine_preview`, which says why. `kartograf config show` names the file in use, never
+(`key_file_unnamed`). A file that is open to others or holds no such JSON is `forbidden` (exit code 12),
+reason `invalid_credentials`, and the message says why. `kartograf config show` names the file in use, never
 its content.
 
 On macOS an alternative (a fallback when there is no file) is Keychain:
@@ -3628,8 +3629,11 @@ started it: every `POST` carries a key that the proxy draws at its start. It kee
 server (section 8.8) in `<state_dir>/kartograf/logs`, without addresses, bodies and keys. Details: [PRD 3.6](PRD.md#36-feature-corine-land-cover-copernicus),
 CLAUDE.md (critical rules).
 
-**Without configuration:** CORINE automatically downloads a PNG preview via WMS
-(the sidecar then gets `extra.fallback = "wms_png"`).
+**Without an account:** the GeoTIFF is refused before any request with `forbidden` (exit code 12), reason
+`missing_credentials`; the message names the key file. A GeoTIFF that is already in the store is used without a key.
+`--format PNG` downloads the preview of the WMS instead, a picture without class codes, with an account or without
+(the sidecar gets `extra.fallback = "wms_png"`). 1990 has the preview only. Until 0.16.2 Kartograf took the
+preview by itself when there was no key.
 
 **From the library** you can also pass the credentials directly:
 `CorineProvider(clms_credentials={...})` (direct mode, bypassing the
@@ -4066,7 +4070,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
 | `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
-| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), on a public server the plan of every BDOT10k package of the country (whole_country_plan), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
+| `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), on a public server the plan of every BDOT10k package of the country (whole_country_plan), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site); a CORINE GeoTIFF without the key file of a CLMS account (missing_credentials) or with one that cannot be used (invalid_credentials) |
 | `not_found` | - | `NotFoundError` | 3 | a file given to the call does not exist: a geometry, a plan, a file of the store, or the store it reads (reason path_missing, details.path); of kartograf server also a route it does not have (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
 | `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |

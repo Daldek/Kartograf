@@ -19,6 +19,7 @@ from kartograf.auth.client import PROXY_STARTUP_TIMEOUT, AuthProxyClient
 from kartograf.auth.proxy import CLMSCredentials
 from kartograf.bounds import CallBounds, call_bounds
 from kartograf.cli import main
+from kartograf.config import credential_file
 from kartograf.providers.corine import CorineProvider
 
 NAME = "CLMS_CREDENTIALS"
@@ -77,6 +78,10 @@ def test_the_credentials_come_from_the_fixed_file_first(
     assert SECRET not in out
 
 
+def test_the_file_an_error_names_is_the_one_that_is_read(fixed_file):
+    assert credential_file(NAME) == fixed_file
+
+
 def test_without_a_file_there_are_no_credentials():
     credentials = CLMSCredentials()
 
@@ -92,7 +97,7 @@ def test_a_value_in_the_environment_is_an_error_even_beside_a_file(
     monkeypatch.setenv(NAME, _account("environment"))
 
     with pytest.raises(ConfigError) as caught:
-        CorineProvider().uses_clms(2018)  # what a download and a plan ask
+        CorineProvider().require_credentials(2018)  # what a download and a plan ask
     with pytest.raises(ConfigError):
         CLMSCredentials().load_from_file()
     assert main(["config", "show"]) == 2
@@ -146,8 +151,8 @@ def test_a_call_of_the_server_reads_no_key_of_its_machine(fixed_file):
 
     with patch.object(AuthProxyClient, "is_available", return_value=True) as asked:
         with call_bounds(bounds):
-            in_server = CorineProvider().uses_clms(2018)
-        alone = CorineProvider().uses_clms(2018)
+            in_server = CorineProvider().has_clms_token
+        alone = CorineProvider().has_clms_token
 
     assert (in_server, alone) == (False, True)
     asked.assert_called_once()

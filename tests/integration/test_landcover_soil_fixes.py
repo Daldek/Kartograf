@@ -11,7 +11,7 @@ import zlib
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import PropertyMock, patch
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -21,8 +21,6 @@ from kartograf.cli.commands import main
 from kartograf.core.bbox import BBox
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.hydrology.hsg import _classify_hsg, classify_usda_texture_array
-from kartograf.landcover.manager import LandCoverManager
-from kartograf.notices import NoticeSink
 from kartograf.providers.corine import CorineProvider
 from kartograf.providers.pl.bdot10k import (
     Bdot10kPackage,
@@ -157,25 +155,6 @@ def test_corine_year_error_lists_the_years_with_the_flag():
         "2006, 2000, 1990"
     )
     assert error.value.option == "year"
-
-
-# --- CLMS credentials (P3-08) -----------------------------------------------
-
-
-def test_unusable_clms_credentials_are_a_warning_naming_the_reason(tmp_path):
-    manager = LandCoverManager(CorineProvider(use_proxy=False), root=tmp_path)
-    for year, level in ((2018, "warning"), (1990, "info")):
-        sink = NoticeSink(None)
-        with patch.object(
-            CorineProvider,
-            "clms_credentials_problem",
-            new_callable=PropertyMock,
-            return_value="dane CLMS (x.key) nie sa poprawnym JSON (x)",
-        ):
-            manager._corine_preview({"year": year}, sink)
-        (notice,) = sink.notices
-        assert (notice.level, notice.code) == (level, "corine_preview")
-        assert ("nie sa poprawnym JSON" in notice.message) == (level == "warning")
 
 
 # --- SoilGrids (P2-3, P2-4, P3-06, P3-07) -----------------------------------

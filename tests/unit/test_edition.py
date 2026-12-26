@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 import requests
@@ -134,14 +134,6 @@ class TestCorineEdition:
             2006: "4841f8cb-6e7c-4227-bb35-cd787609c546",
             2000: "19d7fbd8-53ee-4d09-89b6-fe5231247763",
         }
-
-    @pytest.mark.parametrize(
-        ("token", "year", "expected"),
-        [(True, 2018, True), (True, 1990, False), (False, 2018, False)],
-    )
-    def test_uses_clms(self, token, year, expected):
-        with patch.object(CorineProvider, "has_clms_token", new=token):
-            assert CorineProvider(use_proxy=False).uses_clms(year) is expected
 
 
 @pytest.mark.live

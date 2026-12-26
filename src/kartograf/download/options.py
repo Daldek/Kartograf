@@ -1034,7 +1034,7 @@ def _formats() -> dict[str, str]:
     Lower case -> registry spelling of every file format a source offers
     (variants of the sheet products, package variants and channel choices).
     """
-    found: dict[str, str] = {}
+    found: dict[str, str] = {"png": "PNG"}  # the preview of CORINE, no variant
     for source in all_sources():
         for variant in source.variants:
             found.setdefault(variant.format.lower(), variant.format)

@@ -12,15 +12,22 @@ import json
 import os
 import re
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
 import rasterio
 
+from kartograf.bounds import CallBounds, call_bounds
+from kartograf.config import credential_file
 from kartograf.core.sheet_parser import BBox
 from kartograf.download.plan import UpdatePlan
 from kartograf.download.versions import VersionRef, list_versions
-from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    ForbiddenError,
+    NoCoverageError,
+    ValidationError,
+)
 from kartograf.landcover.manager import LandCoverManager
 from kartograf.notices import UNVERIFIED_LOCAL, Notice
 from kartograf.providers.corine import CorineProvider
@@ -274,9 +281,13 @@ class TestCorineStore:
 
     def test_corine_preview_separate_segment_downloaded_label(self, tmp_path):
         session = FakeCorine()
-        with patch.object(CorineProvider, "has_clms_token", new=False):
+        # with an account too: the format alone decides
+        with patch.object(CorineProvider, "has_clms_token", new=True):
             file = (
-                _corine(tmp_path, session).download(bbox=BBOX, year=2018).files[0].file
+                _corine(tmp_path, session)
+                .download(bbox=BBOX, year=2018, format="png")
+                .files[0]
+                .file
             )
             assert file.path == (
                 tmp_path / "landcover/eu_corine_2018_preview/bbox" / f"{COORDS}.png"
@@ -290,11 +301,76 @@ class TestCorineStore:
             assert session.catalogue == 0  # no edition for a preview
             # rerun: local, no signal (none)
             again = (
-                _corine(tmp_path, session).download(bbox=BBOX, year=2018).files[0].file
+                _corine(tmp_path, session)
+                .download(bbox=BBOX, year=2018, format="PNG")
+                .files[0]
+                .file
             )
             assert (again.status, again.unverified) == ("local", "none")
             assert session.previews == 1
         assert not (tmp_path / "landcover/eu_corine_2018").exists()
+
+    @pytest.mark.parametrize("target", ["root", "output_dir"])
+    def test_geotiff_without_credentials_is_refused_before_any_request(
+        self, tmp_path, target
+    ):
+        session = Mock()
+        manager = LandCoverManager(
+            CorineProvider(session=session, use_proxy=False),
+            cache=False,
+            **{target: tmp_path / "out"},
+        )
+        for call in (
+            lambda: manager.download(bbox=BBOX, year=2018),
+            lambda: manager.download(bbox=BBOX, year=2018, update="force"),
+            lambda: manager.check(bbox=BBOX, year=2018),
+        ):
+            with pytest.raises(ForbiddenError) as caught:
+                call()
+            error = caught.value
+            assert (error.code, error.exit_code) == ("forbidden", 12)
+            assert error.reason == "missing_credentials"
+            assert str(credential_file("CLMS_CREDENTIALS")) in str(error)
+            assert "CLMS_CREDENTIALS_FILE" in str(error)
+            assert "--format PNG" in str(error)
+        assert session.mock_calls == [] and not list(tmp_path.rglob("*.tif"))
+
+    def test_an_unusable_key_file_is_refused_with_its_problem(self, tmp_path):
+        with (
+            patch.object(
+                CorineProvider,
+                "clms_credentials_problem",
+                new_callable=PropertyMock,
+                return_value="x.key is not valid JSON",
+            ),
+            pytest.raises(ForbiddenError, match="x.key is not valid JSON") as caught,
+        ):
+            _corine(tmp_path, Mock()).download(bbox=BBOX, year=2018)
+        assert caught.value.reason == "invalid_credentials"
+
+    def test_a_stored_geotiff_needs_no_credentials(self, tmp_path):
+        manager = _corine(tmp_path, FakeCorine())
+        with (
+            patch.object(CorineProvider, "has_clms_token", new=True),
+            self._clms_tiff(manager.provider),
+        ):
+            manager.download(bbox=BBOX, year=2018)
+        again = _corine(tmp_path, FakeCorine()).download(bbox=BBOX, year=2018)
+        assert again.files[0].file.status == "local"
+        with pytest.raises(ForbiddenError):
+            _corine(tmp_path, Mock()).download(bbox=BBOX, year=2018, update="force")
+
+    def test_a_plan_of_the_server_is_of_the_geotiff(self, tmp_path):
+        """The run is on the machine of the client, whose key the server cannot see."""
+        bounds = CallBounds(max_sheets=1, max_requests=1, seconds=1)
+        with call_bounds(bounds):
+            plan = _corine(tmp_path, FakeCorine()).check(bbox=BBOX, year=2018)
+        assert [item.segment for item in plan.items] == ["landcover/eu_corine_2018"]
+
+    def test_corine_has_no_other_format(self, tmp_path):
+        with pytest.raises(ValidationError, match="PNG is the preview") as caught:
+            _corine(tmp_path, Mock()).download(bbox=BBOX, year=2018, format="SHP")
+        assert caught.value.allowed == ("PNG",)
 
     def test_corine_1990_preview_only(self, tmp_path):
         with patch.object(CorineProvider, "has_clms_token", new=True):
@@ -741,17 +817,13 @@ class TestCommandLevel:
         from kartograf.notices import CORINE_PREVIEW, Notice
 
         seen: list[Notice] = []
-        with patch.object(CorineProvider, "has_clms_token", new=False):
-            area = _corine(tmp_path, FakeCorine()).download(
-                bbox=BBOX, year=2018, on_notice=seen.append
-            )
+        area = _corine(tmp_path, FakeCorine()).download(
+            bbox=BBOX, year=2018, format="PNG", on_notice=seen.append
+        )
         expected = Notice(
             "info",
             CORINE_PREVIEW,
-            (
-                "CORINE 2018: WMS preview (styled PNG, not data; CLMS data requires "
-                "the key file of CLMS_CREDENTIALS)"
-            ),
+            "CORINE 2018: WMS preview (a styled PNG, not data)",
         )
         assert area.notices == (expected,) and seen == [expected]
         assert seen[0] == area.notices[0]
