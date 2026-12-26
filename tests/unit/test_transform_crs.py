@@ -1,6 +1,8 @@
 """Tests of the strict transformation policy (kartograf.transform.crs)."""
 
 import math
+import threading
+import time
 import warnings
 from unittest.mock import MagicMock, patch
 
@@ -419,3 +421,49 @@ class TestProbeUnderNetworkPolicy:
             )
         assert states_during_probe == [not before]
         assert network.is_network_enabled() == before
+
+
+@pytest.mark.parametrize("target", ["EPSG:5514", "EPSG:5513", "EPSG:2065"])
+def test_between_two_systems_of_s_jtsk_no_datum_step_is_asked_for(target):
+    pinned = build_pinned_transform("EPSG:5514", target, TransformPolicy())
+
+    x, y = pinned.transform(-598_000.0, -1_160_000.0)
+    assert math.hypot(x, y) == pytest.approx(math.hypot(598_000.0, 1_160_000.0))
+
+
+def test_s_jtsk_with_heights_has_the_same_czech_step():
+    """PROJ prefers another operation for the compound system, 1 m beside."""
+    point = (-598_000.0, -1_160_000.0)
+    policy = TransformPolicy(min_accuracy_m=2.0)
+
+    flat = build_pinned_transform("EPSG:5514", "EPSG:3045", policy)
+    with_heights = build_pinned_transform("EPSG:5514+8357", "EPSG:3045", policy)
+
+    assert with_heights.transform(*point) == pytest.approx(
+        flat.transform(*point), abs=1e-3
+    )
+
+
+def test_two_threads_never_build_at_once():
+    """The network switch of PROJ belongs to the process."""
+    inside, most = 0, 0
+
+    def group(*_args, **_kwargs):
+        nonlocal inside, most
+        inside += 1
+        most = max(most, inside)
+        time.sleep(0.05)
+        inside -= 1
+        return _mock_group([_mock_transformer(0.1, "one")])
+
+    def build():
+        build_pinned_transform("EPSG:2180", "EPSG:4326", TransformPolicy())
+
+    with patch(_GROUP_PATCH, side_effect=group):
+        threads = [threading.Thread(target=build) for _ in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+    assert most == 1
