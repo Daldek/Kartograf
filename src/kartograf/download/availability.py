@@ -69,7 +69,7 @@ from kartograf import _clock
 from kartograf.bounds import carried
 from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
-from kartograf.core.bbox import BBox, bbox_coords
+from kartograf.core.bbox import BBox, bbox_coords, is_czech_crs
 from kartograf.core.coverage import (
     AREA_EPS,
     Polygon,
@@ -85,7 +85,6 @@ from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
     bbox_to_2180,
     geometry_envelope,
-    rectangle_areas,
     resolve_geometry_layer,
 )
 from kartograf.download.arguments import option_error, option_name, require_bool
@@ -224,8 +223,8 @@ _REASONS = {
 class AvailabilityArea:
     """The area of a report in one country.
 
-    ``bounds`` = envelope of the area in ``crs``; ``area_m2`` = the area
-    inside the country, ``land_m2`` = its land (PL: PRG A00 minus the sea
+    ``bounds`` = envelope of the area in ``crs``; ``area_m2`` = the area itself, not
+    its envelope, inside the country, ``land_m2`` = its land (PL: PRG A00 minus the sea
     W02/W03) - the part every combination is measured against. CZ: ``crs``
     EPSG:5514, ``area_m2`` = the rectangle of the CZ part (a sheet code: its
     frame), ``land_m2 = area_m2`` (no land mask).
@@ -294,8 +293,7 @@ class AvailabilityCombination:
     the combination. ``download_hint`` is empty when no command downloads exactly it:
     a colour other than RGB, a PL-1992 sheet of a coarser cut,
     or a pixel for which the same year has a newer record of the sheet with another
-    one; or when a download of the year is refused: LAZ with ``sheets_other_years``;
-    or an archive whose sheets lie in the envelope of the rectangle alone.
+    one; or when a download of the year is refused: LAZ with ``sheets_other_years``.
     ``sheet_records`` (KD-1): the records the hint downloads, by sheet,
     newest first - NMT/NMPT the newest record of each sheet and, when it is
     not full while a full one exists (``--full-sheet``), the newest full one;
@@ -461,14 +459,31 @@ class _CzPart:
 
 
 @dataclass(frozen=True)
+class _PlPart:
+    """The PL area: convex (E, N) polygons in EPSG:2180 and their envelope.
+
+    The index and the land mask are asked by the envelope; it is that of the rectangle
+    asked for, by which a cutout of it finds the kept answer. The coverage is measured
+    on ``measured``: the areas, but a sheet, and a rectangle that is not in EPSG:2180,
+    without a rim of ``EDGE_TOLERANCE_M``. Their edges often lie on an edge of the
+    sheets (51 N, a round kilometre of PL-2000), whose frames in the index are rounded
+    to centimetres: a hair along the edge would be no sheet's.
+    """
+
+    areas: list[Polygon]
+    envelope: BBox
+    measured: list[Polygon]
+
+
+@dataclass(frozen=True)
 class _Parts:
     """Countries of a request in report order and the area of each part.
 
-    PL - convex (E, N) polygons in EPSG:2180, CZ - ``_CzPart``.
+    PL - ``_PlPart``, CZ - ``_CzPart``.
     """
 
     countries: tuple[str, ...]
-    pl: list[Polygon] | None
+    pl: _PlPart | None
     cz: _CzPart | None
 
 
@@ -635,13 +650,13 @@ def check_availability(
 
 def _check_pl(
     request: _Request,
-    areas: list[Polygon],
+    part: _PlPart,
     sessions: SessionPerThread,
     metadata: MetadataCache | None,
     sink: NoticeSink,
 ) -> tuple[AvailabilityArea, list[AvailabilityCombination]]:
     """Check the PL part: GUGiK WFS indexes of the product and the PRG land mask."""
-    envelope = area_envelope(areas)
+    areas, envelope = part.areas, part.envelope
     services = _services(request.product)
     typed = [
         (service, _feature_types(service, sessions, metadata)) for service in services
@@ -672,7 +687,7 @@ def _check_pl(
         envelope,
         mask,
         groups,
-        sheet_frame=request.sheet is not None,
+        inner=part.measured,
     )
     if unsupported:
         sink.emit("info", INDEX_UNSUPPORTED, _unsupported_text(unsupported))
@@ -893,7 +908,7 @@ def _parts(request: _Request, layer_name: str | None, sink: NoticeSink) -> _Part
         return _Parts(("CZ",), None, _CzPart(None, request.cz_sheet))
     explicit = _explicit_area(request, layer_name)
     if request.country == "pl":
-        return _Parts(("PL",), _area_polygons(request, layer_name), None)
+        return _Parts(("PL",), _pl_part(request, layer_name), None)
     if request.country == "cz":
         assert explicit is not None
         return _Parts(("CZ",), None, _CzPart(explicit))
@@ -925,24 +940,29 @@ def _parts(request: _Request, layer_name: str | None, sink: NoticeSink) -> _Part
     pl = None
     if "PL" in countries:
         part = None if request.geometry is not None else split["PL"].bbox
-        pl = _area_polygons(request, layer_name, part)
+        pl = _pl_part(request, layer_name, part)
     cz = _CzPart(area, clip=True) if "CZ" in countries else None
     return _Parts(countries, pl, cz)
 
 
-def _area_polygons(
+def _pl_part(
     request: _Request, layer_name: str | None, bbox: BBox | None = None
-) -> list[Polygon]:
+) -> _PlPart:
     """Return the PL area as convex (E, N) polygons in EPSG:2180.
 
     The area a download of the same choice covers: the sheet frame (LAZ too: tiles
-    of the frame, not of its envelope), the bbox envelope (``bbox``: the PL part of
-    ``auto``), NMT/NMPT the features of the geometry file - a polygon its own
-    convex pieces, a point or a line its envelope (``read_feature_areas``: the
-    sheets the features meet, ADR-058) -, LAZ the envelope of the whole geometry
-    (tiles of one bbox).
+    of the frame, not of its envelope), the rectangle as it was given
+    (``rectangle_areas``; ``bbox``: the PL part of ``auto``), NMT/NMPT the features of
+    the geometry file - a polygon its own convex pieces, a point or a line its envelope
+    (``read_feature_areas``: the sheets the features meet, ADR-058) -, LAZ the envelope
+    of the rectangle or of the whole geometry (tiles of one bbox).
     """
+
+    def alone(areas: list[Polygon]) -> _PlPart:
+        return _PlPart(areas, area_envelope(areas), areas)
+
     from kartograf.core.geometry import (
+        bbox_areas,
         get_overall_bbox,
         read_feature_areas,
         read_feature_bboxes,
@@ -950,11 +970,17 @@ def _area_polygons(
 
     laz = request.product == "laz"
     if request.sheet is not None:
-        return [sheet_frame_2180(request.sheet.sheet)]
+        frame = sheet_frame_2180(request.sheet.sheet)
+        inner = _inner(frame)
+        measured = [] if inner is None else [inner]
+        return _PlPart([frame], area_envelope([frame]), measured)
     area = bbox if bbox is not None else request.bbox
     if area is not None:
         b = bbox_to_2180(area)
-        return [rectangle(b.min_x, b.min_y, b.max_x, b.max_y)]
+        if laz or area.crs == "EPSG:2180" or is_czech_crs(area.crs):
+            return _PlPart([rectangle(*b[:4])], b, [rectangle(*b[:4])])
+        areas = bbox_areas(area)
+        return _PlPart(areas, b, bbox_areas(area, rim_m=EDGE_TOLERANCE_M) or areas)
     assert request.geometry is not None
     boxes = read_feature_bboxes(request.geometry, layer_name, "EPSG:2180")
     if not boxes:
@@ -965,14 +991,14 @@ def _area_polygons(
     if laz:
         b = get_overall_bbox(request.geometry, layer=layer_name, target_crs="EPSG:2180")
         require_geometry_area(b, message("availability.availability_report"))
-        return [rectangle(b.min_x, b.min_y, b.max_x, b.max_y)]
+        return alone([rectangle(b.min_x, b.min_y, b.max_x, b.max_y)])
     if not any(b.min_x < b.max_x and b.min_y < b.max_y for b in boxes):
         # sheets per feature: points and axis-parallel lines add no area
         overall = get_overall_bbox(
             request.geometry, layer=layer_name, target_crs="EPSG:2180"
         )
         raise geometry_area_error(overall, message("availability.availability_report"))
-    return read_feature_areas(request.geometry, layer_name)
+    return alone(read_feature_areas(request.geometry, layer_name))
 
 
 # =============================================================================
@@ -1343,7 +1369,7 @@ def _measure(
     mask: LandMask,
     groups: list[_Group],
     *,
-    sheet_frame: bool,
+    inner: Sequence[Polygon],
 ) -> tuple[int, int, int, list[_Missing]]:
     """Measure the area, its land and the target on the 1 m grid.
 
@@ -1352,8 +1378,8 @@ def _measure(
     ``_STRIP_ROWS`` rows.
 
     ``area_px``/``land_px`` measure the whole area; the coverage of the
-    combinations is measured on ``target``, its land - for a sheet request
-    (``sheet_frame``) without the rim of the frame (``_inner``).
+    combinations is measured on ``target``, the land of ``inner`` (the areas, or
+    without their rim: ``_PlPart.measured``).
 
     The combinations and their campaigns share most frames and often all of them,
     so a frame is laid on the grid once and each set of frames is counted once.
@@ -1362,11 +1388,7 @@ def _measure(
     y0, y1 = math.floor(envelope.min_y), math.ceil(envelope.max_y)
     width, height = max(1, x1 - x0), max(1, y1 - y0)
     outline = edges_of([area] for area in areas)
-    inner = (
-        edges_of([ring] for area in areas if (ring := _inner(area)) is not None)
-        if sheet_frame
-        else outline
-    )
+    inside_rim = outline if inner is areas else edges_of([area] for area in inner)
     country, water = edges_of(mask.country_rings()), edges_of(mask.water_rings())
 
     numbers: dict[Polygon, int] = {}
@@ -1401,7 +1423,9 @@ def _measure(
         land = inside.also(poland).also(sea, held=False)
         area_px += land.count() + inside.also(sea).count()
         land_px += land.count()
-        target = land if inner is outline else land.also(grid.union(inner))
+        target = land
+        if inside_rim is not outline:
+            target = land.also(grid.union(inside_rim))
         target_px += target.count()
         frame, start, end = grid.spans(edges)
         order = np.argsort(start)
@@ -1435,8 +1459,8 @@ def _full_m2(land_px: int, target_px: int, missing: int) -> float:
     """Return the land in the frames of full records.
 
     The covered share of ``target`` applied to the land, rounded down - ``land_px``
-    exactly when nothing is missing, 0 when nothing is covered (a sheet request
-    measures ``target`` without the rim of its frame, which belongs to the land).
+    exactly when nothing is missing, 0 when nothing is covered (``target`` may be
+    without the rim of the area, which belongs to the land).
     """
     if missing == 0:
         return float(land_px)
@@ -2258,8 +2282,7 @@ def _download_hint(
     record of the year is partial while a full one exists. A grid area or sheet code
     whose download would plan a sheet without a record of the combination
     (decided 2026-10-16) gives one ``--sheet`` command per sheet
-    instead. No command: an archive with no sheet in the rectangle itself, only in
-    its envelope, which the report measures.
+    instead.
     """
     sheets = sorted(by_sheet)
     if request.sheet is not None:
@@ -2269,13 +2292,6 @@ def _download_hint(
     else:
         base = [*_area_flags(request, "pl"), "--sheet-system", group.system]
         if group.variant.source_file:
-            if request.bbox is not None and not any(
-                overlaps_area(entry.footprint, area)
-                for area in rectangle_areas(request.bbox)
-                for entry in group.entries
-                if entry.footprint is not None
-            ):
-                return ()
             areas = [base]
         else:
             areas = _grid_areas(

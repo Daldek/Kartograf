@@ -1138,10 +1138,11 @@ How to read the table:
   2018 in Kraków: XYZ/TBD archives only for part of the area).
 - The area is the same one that the download covers: `--sheet` = the sheet code frame
   (the measurement skips the 1 m strip at the frame — the frame computed from the sheet code differs from
-  the GUGiK frame by centimetres), `--bbox` and `--geometry` (the polygons of the features,
-  holes left out, a point or a line by its envelope - like the sheets of `elevation
-  download`, [ADR-058](decisions/0058-geometry-requests-select-by-features.md)) are measured exactly; LAZ — the sheet
-  frame or the envelope of the whole geometry, as when downloading tiles. A sheet
+  the GUGiK frame by centimetres), `--bbox` = the rectangle as it was given, not its envelope in EPSG:2180 (one in degrees or in
+  PL-2000 is turned there; its sheets are measured without a 1 m strip at its edge too, since the edge is often that of a
+  sheet), `--geometry` = the polygons of the features, holes left out, a point or a line by its envelope, exactly - like the sheets of `elevation
+  download`, [ADR-058](decisions/0058-geometry-requests-select-by-features.md); LAZ — the sheet
+  frame or the envelope of the rectangle or of the whole geometry, as when downloading tiles. A sheet
   touching the area only along an edge does not belong to the combination.
 - Order: year descending, then sheet system, resolution, vertical
   CRS and format.
