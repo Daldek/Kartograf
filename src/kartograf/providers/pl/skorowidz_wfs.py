@@ -103,6 +103,8 @@ CELL_M = 10_000.0
 EDGE_TOLERANCE_M = 1.0
 # Points per edge of a sheet frame transformed to EPSG:2180 (curved edges).
 _FRAME_POINTS = 16
+_ROUNDED_M = 0.001
+"""The precision of an envelope in the key of a cached answer (``_mm``)."""
 AREA_WORKERS = 4
 """Types of one area asked at a time, as many as the sheets of a check."""
 # Keys of the shared index answers in the metadata cache (``index_area_cache``).
@@ -718,11 +720,12 @@ def cached_answer_by_type(
 
 
 def _contains(outer: BBox, inner: BBox) -> bool:
+    """Check whether a cached envelope, rounded to a millimetre, holds another."""
     return (
-        outer.min_x <= inner.min_x
-        and outer.min_y <= inner.min_y
-        and outer.max_x >= inner.max_x
-        and outer.max_y >= inner.max_y
+        outer.min_x <= inner.min_x + _ROUNDED_M
+        and outer.min_y <= inner.min_y + _ROUNDED_M
+        and outer.max_x >= inner.max_x - _ROUNDED_M
+        and outer.max_y >= inner.max_y - _ROUNDED_M
     )
 
 

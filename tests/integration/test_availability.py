@@ -850,6 +850,8 @@ def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
             except YearRangeError as error:
                 lacking = sorted(error.sheets)
         assert list(combo.sheets_other_years) == lacking, (combo.year, combo.resolution)
+        # a refused year has no command (NMT: one for each sheet the year has)
+        assert bool(combo.download_hint) == (product == "nmt" or not lacking)
         refused.append(bool(lacking))
     assert any(refused) and not all(refused)
 

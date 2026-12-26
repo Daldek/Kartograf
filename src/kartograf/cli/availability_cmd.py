@@ -529,16 +529,21 @@ def _print_footer(report: AvailabilityReport) -> None:
 
 
 def _print_pl_footer(found: list[AvailabilityCombination], land_m2: float) -> None:
-    # images: a colour or a pixel no command downloads is not proposed
+    # what no command downloads (a colour of images, a refused year) is not proposed
     complete = [c for c in found if c.complete]
-    newest = next((c for c in complete if c.color is None or c.download_hint), None)
+    newest = next((c for c in complete if c.download_hint), None)
     print()
     if land_m2 <= 0:
         # every combination is complete for lack of land: nothing is proposed
         print(localized(message("cli.no_pl_land")))
         return
     if newest is None:
-        text = "cli.no_download_of_complete" if complete else "cli.no_full_combination"
+        if not complete:
+            text = "cli.no_full_combination"
+        elif complete[0].color is None:
+            text = "cli.no_year_of_complete"
+        else:
+            text = "cli.no_download_of_complete"
         print(localized(message(text)))
         return
     _print_newest(newest)

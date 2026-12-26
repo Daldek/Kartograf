@@ -85,6 +85,7 @@ from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
     bbox_to_2180,
     geometry_envelope,
+    rectangle_areas,
     resolve_geometry_layer,
 )
 from kartograf.download.arguments import option_error, option_name, require_bool
@@ -291,7 +292,8 @@ class AvailabilityCombination:
     the combination. ``download_hint`` is empty when no command downloads exactly it:
     a colour other than RGB, a PL-1992 sheet of a coarser cut,
     or a pixel for which the same year has a newer record of the sheet with another
-    one.
+    one; or when a download of the year is refused: LAZ with ``sheets_other_years``;
+    or an archive whose sheets lie in the envelope of the rectangle alone.
     ``sheet_records`` (KD-1): the records the hint downloads, by sheet,
     newest first - NMT/NMPT the newest record of each sheet and, when it is
     not full while a full one exists (``--full-sheet``), the newest full one;
@@ -305,7 +307,8 @@ class AvailabilityCombination:
     ``campaign_coverage`` (KD-1): each campaign of ``campaigns`` on its own.
     ``sheets_other_years``: the sheets of the area that other years have and this
     combination does not, over the sea and abroad too, where ``complete`` asks for
-    none. A download of the year alone refuses them. NMT, NMPT, orthophotomap: the
+    none. A download of the year alone refuses them, except of an archive, which takes
+    the sheets of the year. NMT, NMPT, orthophotomap: the
     sheets of the other years in the same system, height system, format and
     resolution (colour), of any scale; LAZ: the tiles of the newest cover of the area
     that the full tiles of the year, of both sheet systems, do not cover.
@@ -1531,7 +1534,9 @@ def _combination(
         uncovered_m2=float(missing.any),
         size_bytes=None,
         download_hint=(
-            _download_hint(request, group, by_sheet, select) if chosen else ()
+            _download_hint(request, group, by_sheet, select)
+            if chosen and not (request.product == "laz" and other_years)
+            else ()
         ),
         full_m2=_full_m2(land_px, target_px, missing.full),
         sheet_records=tuple(_record(e) for e in records),
@@ -2205,7 +2210,8 @@ def _download_hint(
     record of the year is partial while a full one exists. A grid area or sheet code
     whose download would plan a sheet without a record of the combination
     (decided 2026-10-16) gives one ``--sheet`` command per sheet
-    instead.
+    instead. No command: an archive with no sheet in the rectangle itself, only in
+    its envelope, which the report measures.
     """
     sheets = sorted(by_sheet)
     if request.sheet is not None:
@@ -2215,6 +2221,13 @@ def _download_hint(
     else:
         base = [*_area_flags(request, "pl"), "--sheet-system", group.system]
         if group.variant.source_file:
+            if request.bbox is not None and not any(
+                overlaps_area(entry.footprint, area)
+                for area in rectangle_areas(request.bbox)
+                for entry in group.entries
+                if entry.footprint is not None
+            ):
+                return ()
             areas = [base]
         else:
             areas = _grid_areas(

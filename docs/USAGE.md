@@ -252,8 +252,8 @@ in `--sheet` like any sheet code (since 0.8.0, [ADR-043](DECISIONS.md#adr-043-pl
   (section 7).
 - Archive sheets have different scales (among others 1:25000 and 1:10000, PL-2000),
   so they are determined by the sheet index: variant records from the year range whose
-  frame intersects the task area (`--sheet` = sheet frame, `--bbox`, the polygons of
-  `--geometry` features, a point or a line by its envelope); a sheet touching the area
+  frame intersects the task area (`--sheet` = sheet frame, `--bbox` = the rectangle as it
+  was given, also one in degrees, the polygons of `--geometry` features, a point or a line by its envelope); a sheet touching the area
   only along an edge does not count. No such records gives `Error:
   Skorowidz GUGiK nie ma plików ... - dostępne dane obszaru: kartograf
   elevation availability`.
@@ -1234,10 +1234,12 @@ when the area extends beyond the index sheets — and
 
 `sheets_other_years` are the sheets of the area that other years have and this combination does not. `complete` asks
 for land alone, but a download of one year (`--year`) stops when it leaves such a sheet out, over the sea and abroad too:
-a complete year with an empty list is a year that a download of the whole area takes. For NMT, NMPT and the orthophoto
+a complete year with an empty list is a year that a download of the whole area takes. An archive (`--format`) is the exception:
+its download takes the sheets of the year and stops at none. For NMT, NMPT and the orthophoto
 they are the sheets of the other years in the same sheet system, height system, resolution and format (the orthophoto: colour), of any scale;
 for LAZ the newest tiles of the area that the full tiles of the year do not cover. The table of LAZ adds
-`N tylko z innych lat` to the column KOMPLET. In CZ and for packages of units the list is empty.
+`N tylko z innych lat` to the column KOMPLET, and such a year has an empty `download_hint` and is not the newest complete
+combination of the footer: its command would be refused. In CZ and for packages of units the list is empty.
 
 Beginning of the report (Kraków):
 

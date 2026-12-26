@@ -32,12 +32,15 @@ import requests
 from kartograf.core.bbox import BBox
 from kartograf.core.coverage import Polygon, rectangle
 from kartograf.core.sheet_parser import SheetParser
+from kartograf.download.area import bbox_to_2180
+from kartograf.download.availability import check_availability
 from kartograf.download.data import DataReport, UnitFailure, check_data, download_data
 from kartograf.download.manager import DownloadManager
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.notices import SHEET_LIST, Notice
 from kartograf.providers.pl.gugik import GugikProvider
-from kartograf.providers.pl.skorowidz_wfs import sheet_frame_2180
+from kartograf.providers.pl.prg import LandMask
+from kartograf.providers.pl.skorowidz_wfs import overlaps_area, sheet_frame_2180
 from kartograf.sources.variants import UNKNOWN_VERTICAL, variants
 from tests.conftest import (
     render_wfs_body,
@@ -573,6 +576,40 @@ class TestDownloadArchive:
             ),
         )
         assert _downloads(session) == []
+
+    def test_a_rectangle_takes_the_sheets_it_meets_not_those_of_its_envelope(
+        self, tmp_path
+    ):
+        """A rectangle of degrees 10 m inside the east edge of a sheet, which is a
+        meridian: in EPSG:2180 it is turned and its envelope reaches the neighbour
+        by tens of metres. The archives of one sheet, as the grid; the report, which
+        measures the envelope, gives no command for the year of the neighbour alone."""
+        east = "N-34-58-D-c-4"
+        frame = SheetParser(SHEET).get_bbox(crs="EPSG:4326")
+        edge = frame.max_x - 0.00015
+        drawn = BBox(
+            edge - 0.02, frame.min_y + 0.01, edge, frame.max_y - 0.01, "EPSG:4326"
+        )
+        area = {"bbox": drawn, "country": "pl", "cache": False}
+        turned = bbox_to_2180(drawn)
+        assert overlaps_area(sheet_frame_2180(east), rectangle(*turned[:4]))
+        records = [
+            _record(SHEET),
+            _record(east),
+            _record(east, akt_data="2005-01-01", layer="SkorowidzNMT2005"),
+        ]
+        with patch(SESSION_FACTORY, return_value=_index_session(records)):
+            plan = check_data(
+                product="nmt", root=tmp_path, sheet_system="1992", **area, **TBD_25M
+            )
+            ring = [[0, 0], [0, 9e5], [9e5, 9e5], [9e5, 0], [0, 0]]
+            land = LandMask(({"type": "Polygon", "coordinates": [ring]},), ())
+            with patch("kartograf.download.availability._land_mask", return_value=land):
+                report = check_availability(product="nmt", **area)
+
+        assert [item.unit for item in plan.items] == [SHEET]
+        hints = {c.year: bool(c.download_hint) for c in report.combinations}
+        assert hints == {2010: True, 2005: False}
 
     def test_check_data_plans_the_index_sheet(self, tmp_path):
         """``--check`` of an archive plans the 1:25000 sheet of the

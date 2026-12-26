@@ -1698,14 +1698,12 @@ def _download_pl_bbox(
     if task.cutout:
         return _download_pl_cutout(task, run, bbox, parent_request)
     if is_source_file_request(task):
-        from kartograf.core.coverage import rectangle
-        from kartograf.download.area import bbox_to_2180
+        from kartograf.download.area import rectangle_areas
 
-        area = bbox_to_2180(bbox)
         return _download_pl_archive(
             task,
             run,
-            [rectangle(area.min_x, area.min_y, area.max_x, area.max_y)],
+            rectangle_areas(bbox),
             parent_request,
             what="bbox",
         )

@@ -55,3 +55,5 @@ sea or abroad. On the coast and at the border a year could be complete and refus
   tile of another scale or sheet system may cover the place. A test compares the list with what the plan of each year refuses.
 - `complete` keeps its meaning. Rejected: to count every tile in it, since a year of the coast would never be complete, and
   a list of tiles without land, which does not say whether the year has them.
+- The hint of a LAZ year with such sheets is empty (decision 4: a hint is a promise), and the last line of the report proposes the newest
+  complete combination that has a hint. An archive is downloaded by the sheets of its year, so its hint stays.
