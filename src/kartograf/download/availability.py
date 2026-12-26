@@ -84,6 +84,7 @@ from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
     bbox_to_2180,
     geometry_envelope,
+    rectangle_areas,
     resolve_geometry_layer,
 )
 from kartograf.download.arguments import option_error, option_name, require_bool
@@ -1992,7 +1993,8 @@ def _download_hint(
     record of the year is partial while a full one exists. A grid area or sheet code
     whose download would plan a sheet without a record of the combination
     (decided 2026-10-16) gives one ``--sheet`` command per sheet
-    instead.
+    instead. No command: an archive with no sheet in the rectangle itself, only in
+    its envelope, which the report measures.
     """
     sheets = sorted(by_sheet)
     if request.sheet is not None:
@@ -2002,6 +2004,13 @@ def _download_hint(
     else:
         base = [*_area_flags(request, "pl"), "--sheet-system", group.system]
         if group.variant.source_file:
+            if request.bbox is not None and not any(
+                overlaps_area(entry.footprint, area)
+                for area in rectangle_areas(request.bbox)
+                for entry in group.entries
+                if entry.footprint is not None
+            ):
+                return ()
             areas = [base]
         else:
             areas = _grid_areas(

@@ -18,6 +18,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The archives of a rectangle in degrees (`--format`, `--bbox` with `--crs EPSG:4326`) are those of the sheets it meets**, as
+  the grid already was ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 1). They were taken by its envelope
+  in EPSG:2180, where such a rectangle is turned, so a small one near the edge of a sheet could download the neighbour too.
+  When only the neighbour has an archive of a year, the availability report gives no command for it.
+- A plan of archives right after the availability report of a rectangle in degrees reads the answer of the report; it mostly asked
+  the index again, because the cache keeps the area in whole millimetres.
 - **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
   which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
   groups were those of the raster. The raster itself and a store were not affected. `soil hsg` has `computation_version` 5, so a

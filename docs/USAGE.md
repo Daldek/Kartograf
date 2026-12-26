@@ -252,8 +252,8 @@ in `--sheet` like any sheet code (since 0.8.0, [ADR-043](DECISIONS.md#adr-043-pl
   (section 7).
 - Archive sheets have different scales (among others 1:25000 and 1:10000, PL-2000),
   so they are determined by the sheet index: variant records from the year range whose
-  frame intersects the task area (`--sheet` = sheet frame, `--bbox`, the polygons of
-  `--geometry` features, a point or a line by its envelope); a sheet touching the area
+  frame intersects the task area (`--sheet` = sheet frame, `--bbox` = the rectangle as it
+  was given, also one in degrees, the polygons of `--geometry` features, a point or a line by its envelope); a sheet touching the area
   only along an edge does not count. No such records gives `Error:
   Skorowidz GUGiK nie ma plików ... - dostępne dane obszaru: kartograf
   elevation availability`.
