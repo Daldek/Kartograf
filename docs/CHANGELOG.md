@@ -126,6 +126,9 @@ and 2000.
 
 ### Fixed
 
+- **On Windows a stored file keeps its last byte.** A download whose last byte is 0x1A lost it when the version was stored,
+  so the version was broken from the start. 0.8.0 and later are affected, on Windows only: about one file in 256, and the
+  catchments of CAMELS-CZ always.
 - **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
   GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
   names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the

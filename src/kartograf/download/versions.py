@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import os
+import sys
 import re
 import secrets
 import shutil
@@ -525,7 +526,11 @@ def _discard(staged: Path) -> None:
 
 
 def _fsync(path: Path) -> None:
-    flags = os.O_RDWR if os.name == "nt" else os.O_RDONLY
+    if sys.platform == "win32":
+        # without O_BINARY Windows cuts a last byte 0x1A (Ctrl+Z), as every .dbf has
+        flags = os.O_RDWR | os.O_BINARY
+    else:
+        flags = os.O_RDONLY
     fd = os.open(path, flags)
     try:
         os.fsync(fd)
