@@ -8,12 +8,14 @@ parsing of sheet codes for all supported scales (1:1M to 1:10k).
 from unittest.mock import patch
 
 import pytest
+import shapely
 
 from kartograf.core.sheet_parser import (
     BBox,
     SheetParser,
     _bboxes_intersect,
     find_sheets_for_bbox,
+    find_sheets_for_shape,
     series_scale,
 )
 from kartograf.exceptions import ParseError, ValidationError
@@ -1652,3 +1654,22 @@ class TestFindSheetsOutsideRange:
 
         bbox = BBox(5.0, 45.0, 5.5, 45.5, "EPSG:4326")
         assert find_sheets_for_bbox(bbox, "1:100000", sheet_system="1992") == []
+
+
+def test_the_letter_of_a_500k_sheet_may_be_a_small_one():
+    assert SheetParser("n-34-a").sheet == "N-34-A"
+    assert SheetParser("n-34-036-d").sheet == "N-34-36-D"
+
+
+def test_a_code_of_no_system_is_not_called_one_of_pl_1992():
+    with pytest.raises(ParseError):
+        SheetParser("foo", sheet_system="2000")
+    with pytest.raises(ValidationError, match="PL-1992"):
+        SheetParser("N-34-130-D", sheet_system="2000")
+
+
+def test_a_line_along_19e_lies_in_the_sheets_on_both_sides():
+    """The central meridian of PL-1992 is x = 500 000 m and an edge of sheets."""
+    line = shapely.LineString([(500_000, 480_000), (500_000, 490_000)])
+
+    assert find_sheets_for_shape(line, "1:200000", "1992") == ["N-34-134", "N-34-135"]
