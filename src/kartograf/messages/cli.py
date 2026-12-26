@@ -137,6 +137,12 @@ MESSAGES = {
         "Obszar nie ma lądu PL (morze albo poza granicą państwa) - nie ma czego "
         "pobierać, więc bez podpowiedzi pobrania (arkusze w obszarze: --verbose)",
     ),
+    "no_year_of_complete": Text(
+        "No command downloads a complete combination for the whole area: other years "
+        "have sheets that it does not. Give a range of years (--years).",
+        "Żadne polecenie nie pobiera kompletnej kombinacji dla całego obszaru: inne "
+        "lata mają arkusze, których ona nie ma. Podaj zakres lat (--years).",
+    ),
     "no_download_of_complete": Text(
         "No command downloads a complete combination: `imagery download` fetches RGB, "
         "PL-1992 in 1:10 000 sheets, the newest record of a sheet in a year",

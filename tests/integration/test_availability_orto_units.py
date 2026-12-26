@@ -328,7 +328,10 @@ def test_the_unit_table(packages, capsys, tmp_path, monkeypatch):
     }
 
 
-def test_a_plan_of_bdot10k_has_the_size_of_its_zip(tmp_path, plan_file_sizes):
+def test_a_plan_of_bdot10k_has_the_size_of_its_zip(
+    tmp_path, plan_file_sizes, monkeypatch
+):
+    monkeypatch.setattr("kartograf.landcover.manager.head_signal", lambda *a, **k: None)
     url = "https://opendata.geoportal.gov.pl/bdot10k/schemat2021/SHP/14/1465_SHP.zip"
     plan_file_sizes[url] = 88_000_000
 
