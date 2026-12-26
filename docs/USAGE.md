@@ -28,10 +28,10 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
-uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -252,8 +252,8 @@ in `--sheet` like any sheet code (since 0.8.0, [ADR-043](DECISIONS.md#adr-043-pl
   (section 7).
 - Archive sheets have different scales (among others 1:25000 and 1:10000, PL-2000),
   so they are determined by the sheet index: variant records from the year range whose
-  frame intersects the task area (`--sheet` = sheet frame, `--bbox`, the polygons of
-  `--geometry` features, a point or a line by its envelope); a sheet touching the area
+  frame intersects the task area (`--sheet` = sheet frame, `--bbox` = the rectangle as it
+  was given, also one in degrees, the polygons of `--geometry` features, a point or a line by its envelope); a sheet touching the area
   only along an edge does not count. No such records gives `Error:
   Skorowidz GUGiK nie ma plików ... - dostępne dane obszaru: kartograf
   elevation availability`.
@@ -1305,9 +1305,8 @@ has each list value on a separate line and contains all fields.)
   2026-10-15: 0.6–1.5 s instead of approx. 5–7 s for 16 km2). `--force`
   skips reading the cache, queries the sheet index, PRG and CUZK again and overwrites
   the entries.
-- **Time:** the land mask is rasterised on a 1 m grid in strips of
-  4 Mpx, so the report for a large area (e.g. an entire catchment) takes
-  correspondingly longer (section 7).
+- **Time:** the requests to the index take most of it: about 6 s for 225 km2 and 10 s
+  for 800 km2 the first time, 1 to 2 s from the cache.
 
 **Czechia (CUZK).** CUZK does not publish flight years, so a CZ combination is a
 model and sheet system with files in the native vertical CRS: NMT —
@@ -1964,7 +1963,8 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
 
 - *Names.* A file has the name it has in the store: `<sheet>.<ext>` (`N-34-130-D-d-2-4.asc`),
   `<unit><ext>` for a package (`0208.zip`, `1465.gpkg`), `<coordinates>.tif` for a SoilGrids layer
-  and the HSG raster, `<sheet>.laz` for a CZ point cloud. There is no sidecar, no `versions/`, no
+  and the HSG raster, `<sheet>.laz` for a CZ point cloud. The images of an area in both countries
+  (`--country auto --cutout`) are `pl_<coordinates>.tif` and `cz_<coordinates>.tif`, where the store has two directories. There is no sidecar, no `versions/`, no
   standard path, no `full_sheet/` and no hard link, so a plain write works on FAT, exFAT and SMB.
   `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`. Every plain
   write also keeps `ATTRIBUTION.txt` with the provider lines of its files (*Provider lines* below).
@@ -3751,9 +3751,6 @@ proxy).
   data, and the report does not measure file contents (section 1.7). In CZ it checks
   only that files exist (`HEAD`), does not know survey years, and `area_m2` of the CZ part
   is a rectangle, not land.
-- The availability report rasterises the land of the area on a 1 m grid (strips of
-  4 Mpx): for large areas it takes long to compute, and a repeated report of the
-  same area uses the metadata cache (section 1.7).
 - `provider.download_bbox` (WCS: NMT KRON86 TIFF, NMT EVRF2007
   and NMPT ASC multipart) gives float32 heights at a resolution of
   1 m outside the version store, without the PRG land mask and without a sidecar;
@@ -4332,7 +4329,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4352,8 +4349,8 @@ claude mcp add kartograf -- kartograf mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4372,7 +4369,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.15.4", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.16.1", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and

@@ -332,7 +332,7 @@ def coarse_share(path: Path, nodata: float | None = None, cells: int = 5) -> flo
     where most values change. A square counts when it and its neighbours in the row are
     of one value each and both neighbours differ from it: the squares of a lake have one
     value too, but the same one, and its shore has a neighbour of many. Level squares
-    are left out of the share.
+    are left out of the share, and so is a square with ``nodata`` in it or beside it.
     """
     coarse = seen = 0
     with rasterio.open(path) as src:
@@ -347,13 +347,15 @@ def coarse_share(path: Path, nodata: float | None = None, cells: int = 5) -> flo
             squares = squares.reshape(down, cells, across, cells)
             first = squares[:, 0, :, 0]
             single = (squares == squares[:, :1, :, :1]).all(axis=(1, 3))
+            known = np.ones(first.shape, dtype=bool)
             if nodata is not None:
-                single &= first != nodata
+                known = (squares != nodata).all(axis=(1, 3))
+            known = known[:, :-2] & known[:, 1:-1] & known[:, 2:]
             single = single[:, :-2] & single[:, 1:-1] & single[:, 2:]
             differs = first[:, 1:] != first[:, :-1]
             west, east = differs[:, :-1], differs[:, 1:]
-            coarse += int(np.count_nonzero(single & west & east))
-            seen += int(np.count_nonzero(~(single & ~west & ~east)))
+            coarse += int(np.count_nonzero(known & single & west & east))
+            seen += int(np.count_nonzero(known & ~(single & ~west & ~east)))
     return coarse / seen if seen else 0.0
 
 

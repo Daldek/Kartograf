@@ -9,7 +9,7 @@ Kartograf downloads official spatial data for GIS and hydrology work: elevation 
 Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.15.4"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.1"
 ```
 
 Check: `kartograf --version`.

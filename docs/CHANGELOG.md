@@ -9,6 +9,82 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
+  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
+  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
+  GDAL each have a smoke test. No result changes.
+- **Stored files are read by the present names of Nogat's data model too (DAT-1.1, DAT-10.1).** `read_sidecar`,
+  `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
+  `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
+  as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
+  ordered by moments, not by their texts. Kartograf writes the names it wrote.
+- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
+  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
+  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
+  amounts in g/kg. No result changes.
+
+### Fixed
+
+- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
+  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
+  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
+  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
+- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
+  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
+  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
+  from SoilGrids changes.
+
+## [0.16.1] - 2026-12-26
+
+A patch for the summary of soil groups, areas in both countries and rectangles in degrees, with a fast availability report.
+
+**Who has to do something again, with any earlier release:**
+
+- **Compute:** those who took the areas or shares of `soil hsg --summary` with `--output-dir`. They were of a larger raster: run it again.
+  The HSG raster of a store is computed again by itself at the next `soil hsg`; one written by 0.16.0 keeps its classes.
+- **Download:** those who took PL-1992 sheets for a line that runs along the meridian 19°E, because the western sheets may be missing,
+  and those who gave the area as a geometry file in S-JTSK with heights (`EPSG:5514+8357`), if up to 1 m matters.
+
+Every other file stays as it is.
+
+### Changed
+
+- **The availability report of a large area takes seconds, not minutes**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
+  [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s
+  (before: 189 s), 225 km² in about 6 s (42 s), and 1 to 2 s when it is asked again. The report is the same to the
+  square metre: it still counts on a 1 m grid, without going through its pixels. GUGiK gets no more requests, at most
+  four at a time, and the border of the country (2 MB) is fetched once, not for every area.
+
+### Fixed
+
+- **`--country auto --cutout` with `--output-dir` works for an area across the border**
+  ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) erratum 3). The images of both countries had one name, so
+  the command always stopped with `conflict`, `duplicate_output_name` (exit code 4). They are `pl_<coordinates>.tif` and
+  `cz_<coordinates>.tif`. An image of one country and a store keep their names.
+- **The archives of a rectangle in degrees (`--format`, `--bbox` with `--crs EPSG:4326`) are those of the sheets it meets**, as
+  the grid already was ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 1). They were taken by its envelope
+  in EPSG:2180, where such a rectangle is turned, so a small one near the edge of a sheet could download the neighbour too.
+  When only the neighbour has an archive of a year, the availability report gives no command for it.
+- A plan of archives right after the availability report of a rectangle in degrees reads the answer of the report; it mostly asked
+  the index again, because the cache keeps the area in whole millimetres.
+- **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
+  which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
+  groups were those of the raster. The raster itself and a store were not affected. `soil hsg` has `computation_version` 5, so a
+  stored raster is computed again at the next run. **Releases up to 0.16.0 are affected:** run such a summary again.
+- **The coarser grid of a PL cutout (`extra.grid.coarser_percent` of its sidecar) is a share of the heights alone.** Cells without
+  data, such as those outside the land mask, counted as fine ones: a cutout with a fifth of land, all of it a 5 m grid,
+  had 17 % for 100 %. The heights are the same. A sidecar written before keeps its number.
+- A line along the meridian 19°E takes the PL-1992 sheets on both its sides, as along any other edge; it took the eastern ones.
+  An area downloaded for such a line may lack the western sheets.
+- A geometry file in S-JTSK with heights (`EPSG:5514+8357`) goes by the same Czech operation as one without; its place in EPSG:3045 and
+  EPSG:4326 was up to 1 m beside. `hsg_from_rasters` takes rasters and a grid both in S-JTSK, which it refused.
+
+## [0.16.0] - 2026-12-25
+
+### Added
+
 - **BDOT10k of the whole of Poland in one command:
   `kartograf landcover download --product bdot10k --whole-country`
   ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),
@@ -23,19 +99,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
   for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
   areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
-- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
-  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
-  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
-  GDAL each have a smoke test. No result changes.
-- **Stored files are read by the present names of Nogat's data model too (DAT-1.1, DAT-10.1).** `read_sidecar`,
-  `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
-  `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
-  as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
-  ordered by moments, not by their texts. Kartograf writes the names it wrote.
-- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
-  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
-  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
-  amounts in g/kg. No result changes.
 
 ### Changed
 
@@ -64,7 +127,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `--path` | `--data-file` | `store sidecar` |
   | `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
   | `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
-
   | `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
   | `--details` | `--verbose` | `elevation availability` |
   | `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
@@ -97,16 +159,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
   `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
   it was `validation_error` (2).
+- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
+  registry, `nogat_interface.py`, `nogat_cli.py` and `nogat_logging.py` are those of standard 1.13 (Nogat
+  `6edf297`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
+  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
+  and a log record written with `exc_info=False` is no longer lost. No document changes.
 - The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
   called itself 0.15.4, a release it is not. Its `script generate`
   pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
   not known, such as a checkout, still refuses (`development_version`).
-- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
-  registry, `nogat_interface.py`, `nogat_cli.py` and `nogat_logging.py` are those of standard 1.14 (Nogat
-  `0f8d4bd`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
-  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
-  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
-  and a log record written with `exc_info=False` is no longer lost. No document changes.
 
 ### Removed
 
@@ -175,15 +237,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A hint about sheets without data that holds for several of them is one line with their number
   (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
   lines. `DownloadResult.no_coverage_hints` keeps all.
-- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
-  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
-  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
-  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
-- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
-  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
-  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
-  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
-  from SoilGrids changes.
 
 ## [0.15.4] - 2026-12-25
 
@@ -6277,7 +6330,9 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.4...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/Daldek/Kartograf/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2

@@ -70,3 +70,11 @@ Archiwista also wants to pass its area as a WGS84 GeoJSON file instead of a GPKG
   needs them for the envelope tracks (`read_feature_bboxes`).
 - Offline tests (`tests/unit/test_geometry.py`) compare the selection with an oracle computed
   apart (pyproj and shapely in the test, the zone areas of [ADR-055](0055-pl2000-zones-by-powiat.md) for PL-2000).
+
+**Erratum 1 (2026-12-26, a small rectangle with one sheet of the grid and two of an archive):** decision 3 gave the archives of a
+`--geometry` its polygons, while those of a `--bbox` kept its envelope in EPSG:2180. A rectangle in degrees is turned there, by up to
+4 degrees at the edges of the country, and the envelope reaches sheets the rectangle does not meet; the grid sheets are chosen in
+degrees. A rectangle of WGS84 or of a zone of PL-2000 is now its own shape (`bbox_areas`), by the rules of decision 2. A rectangle in a Czech
+CRS keeps the envelope, by which its grid sheets are chosen too.
+
+The availability report still measures the envelope of a `--bbox`. An archive whose sheets lie only there has an empty `download_hint`.

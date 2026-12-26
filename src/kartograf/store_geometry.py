@@ -91,8 +91,6 @@ _WGS84_DECIMALS = 7
 # least this share of the smaller of the two, or the outline is not drawn.
 _OUTLINE_OVERLAP = 0.5
 
-# One build at a time: it switches PROJ's process-wide network flag.
-_BUILD_LOCK = threading.Lock()
 # Operations from a pyproj TransformerGroup are not thread-safe: one per thread.
 _LOCAL = threading.local()
 
@@ -228,8 +226,7 @@ def pinned_transform(src_crs: str, dst_crs: str) -> PinnedTransform:
         cache = _LOCAL.pinned = {}
     pinned = cache.get((src_crs, dst_crs))
     if pinned is None:
-        with _BUILD_LOCK:
-            pinned = build_pinned_transform(src_crs, dst_crs, _ENVELOPE_POLICY)
+        pinned = build_pinned_transform(src_crs, dst_crs, _ENVELOPE_POLICY)
         cache[(src_crs, dst_crs)] = pinned
     return pinned
 

@@ -1467,3 +1467,20 @@ class TestLeastPermeableProfile:
         groups = [TEXTURE_TO_HSG[name] for name in by_ksat]
         assert groups == sorted(groups, reverse=True)
         assert set(RAWLS_1982_KSAT_CM_H) == set(TEXTURE_CLASSES)
+
+
+def test_the_summary_of_a_plain_file_is_that_of_the_area(tmp_path):
+    """A plain file has no sidecar to read the area from; its raster reaches beyond."""
+    quarter = BBOX._replace(max_x=455000, max_y=555000)
+    with TestCalculateHsgSummary._soilgrids(RasterSoilGrids()):
+        stored, plain = (
+            calculate_hsg(
+                **where, bbox=quarter, depth="0-5cm", summary=True, cache=False
+            )
+            for where in ({"root": tmp_path / "s"}, {"output_dir": tmp_path / "o"})
+        )
+
+    assert plain.summary == stored.summary
+    assert plain.summary is not None
+    total = sum(group["area_ha"] for group in plain.summary.values())
+    assert total == pytest.approx(2500, rel=0.01)

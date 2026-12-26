@@ -109,3 +109,12 @@ disk).
 - Rejected: one request with every layer of the orthophoto index (faster by half, but a record would not name
   its layer, which its sidecar keeps); the whole area in one request (above 1000 features the server's pages
   of several types repeat and omit, so each type is asked on its own).
+
+**Erratum 2 (2026-12-26, the availability report of a large area):**
+
+- An area with more than 1000 features across the yearly types is still asked type by type, but four types at a
+  time (`AREA_WORKERS`, as many as the sheets of a check). The requests are the same: 1438 features of 800 km² in
+  3.4 s in place of 6.7 s. A query of one sheet or of a 10 km cell stays at one request at a time.
+- The border of the country (`A00`, 2 MB) is one entry, `prg-country`, for every area, and the sea of an area its own,
+  `prg-sea|<envelope>`. It was fetched and kept again for each area. An entry of an earlier version (`prg|<envelope>`)
+  is not read, so the first report asks again once.

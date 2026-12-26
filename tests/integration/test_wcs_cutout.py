@@ -1214,7 +1214,7 @@ class TestCli:
         provider.download_bbox.side_effect = fake_bbox
         return provider
 
-    def _border(self, tmp_path, pl_session):
+    def _border(self, tmp_path, pl_session, *more, target="--root"):
         """``--country auto`` over a small PL+CZ rectangle (18.80E, 49.70N)."""
         with (
             patch(
@@ -1252,9 +1252,35 @@ class TestCli:
                         "--horizontal-crs",
                         "EPSG:2180",
                     ]
-                    + ["--vertical-crs", "EVRF2007", "--root", str(tmp_path), "-q"]
+                    + ["--vertical-crs", "EVRF2007", target, str(tmp_path), "-q"]
+                    + [*more]
                 )
             )
+
+    def test_cli_auto_two_plain_cutouts_are_named_by_their_country(
+        self, tmp_path, capsys
+    ):
+        """In one CRS both images have the same grid name, which the store keeps in
+        two segments; in one directory the name takes the country. The plan names the
+        files that the run writes; an image of one country keeps its name."""
+        out = tmp_path / "out"
+        session = _synthetic_session(lambda xs, ys: xs * 0 + 300)
+        planned = self._border(out, session, "--check", "--json", target="--output-dir")
+        plan = json.loads(capsys.readouterr().out)["result"]
+        rc = self._border(out, session, target="--output-dir")
+
+        assert (planned, rc) == (0, 0)
+        written = sorted(path.name for path in out.glob("*.tif"))
+        cz, pl = written
+        assert (cz[:3], pl[:3]) == ("cz_", "pl_") and cz[3:] == pl[3:]
+        assert {item["path"] for item in plan["items"]} == {
+            (out / name).as_posix() for name in (cz, pl, "ATTRIBUTION.txt")
+        }
+
+        alone = tmp_path / "alone"
+        one = ("--country", "pl", "--resolution", "1m")
+        assert self._border(alone, session, *one, target="--output-dir") == 0
+        assert [path.name for path in alone.glob("*.tif")] == [cz[3:]]
 
     def test_cli_auto_two_cutouts_shared_parent(self, tmp_path):
         rc = self._border(tmp_path, _synthetic_session(lambda xs, ys: xs * 0 + 300))
