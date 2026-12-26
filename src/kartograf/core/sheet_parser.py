@@ -962,6 +962,8 @@ def series_scale(parts: int) -> str:
 _EDGE_TOL = 1e-9
 # degrees (~1 cm) - expands a point/line bbox on its max side (PL-1992, sheet_parser.py)
 _DEGENERATE_EPS_DEG = 1e-7
+# Metres around a line in the search for its sheets, more than _EDGE_TOL in degrees
+_LINE_MARGIN_M = 0.01
 # A sheet counts for an area when the area covers more than this share of it: a
 # positive area without the numerical slivers of an edge it only touches (the
 # zone rule of ADR-055 and the geometry rule of ADR-058).
@@ -1313,8 +1315,12 @@ def find_sheets_for_shape(
     for dimension, part in ((1, lines), (2, polygons)):
         if part is None:
             continue
+        # A line along the edge of two sheets (19E is x = 500 000 m) lies in both
+        beside = _LINE_MARGIN_M if dimension == 1 else 0.0
         min_x, min_y, max_x, max_y = (float(v) for v in part.bounds)
-        envelope = BBox(min_x, min_y, max_x, max_y, "EPSG:2180")
+        envelope = BBox(
+            min_x - beside, min_y - beside, max_x + beside, max_y + beside, "EPSG:2180"
+        )
         candidates = find_sheets_for_bbox(envelope, target_scale, sheet_system)
         if not candidates:
             continue
