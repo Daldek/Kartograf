@@ -5,6 +5,27 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**Who has to do something again, with any earlier release:**
+
+- **Download:** those whose CORINE GeoTIFF with a key of CLMS ended with `CLMS API error: 201`, and those who use the CORINE preview (PNG)
+  of an area so large that its longer side has 4096 pixels.
+- **Look at the edition:** those who ran a plan of BDOT10k with `--keep-raw` that held only the ZIP package. The run may have put a newer
+  edition of the data file beside it in the store; the one before is still there, among the versions.
+
+Every other file stays as it is.
+
+### Fixed
+
+- **CORINE as a GeoTIFF with the key file of CLMS can be downloaded.** CLMS answers an accepted request with 201, and Kartograf took
+  everything but 200 for a failure, so the download always ended with `CLMS API error: 201`. Read in the code of the server; not tried with
+  an account. A refusal while Kartograf waits for the file (401, 403, 404) ends the command at once, not after ten minutes as a timeout.
+- **A plan of the raw BDOT10k package alone leaves the data file.** With `--keep-raw`, where the store had the data file and lacked only the
+  ZIP, the run of the plan replaced the data file by the newest edition too.
+- The CORINE preview of a large area keeps its shape: only the longer side was limited to 4096 pixels when both had to shrink, so 600 by
+  100 km came out stretched.
+
 ## [0.16.1] - 2026-12-26
 
 A patch for the summary of soil groups, areas in both countries and rectangles in degrees, with a fast availability report.
