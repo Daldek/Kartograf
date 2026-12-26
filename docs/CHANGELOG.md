@@ -225,6 +225,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A cutout of the Czech surface model at 0.5 m (`nmpt`, DMP OK) works again**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 8). CUZK removed the service it came from, so
+  every earlier release ends with an HTTP 404. It comes from the service `dmp`, which gives the same heights: compared pixel by pixel with
+  the published sheets at three places. Cutouts made before stay valid.
+- **A service that CUZK removed is named as such**, with the way to the same data: the sheet files (`--sheet`) or the point cloud. It was a
+  bare HTTP 404.
+- **`--country auto` tells when the file of one country is missing**
+  ([ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3). When one country was refused or failed and the other was saved, the command ended with 0 and
+  a warning. It ends with the status `partial` (exit code 10) and lists the country among the failed `items`; `report.ok` is `False`. A
+  country that has no data in the area still gives 0 with the warning. `--check` is unchanged.
 - **CORINE as GeoTIFF works with a key file.** The CLMS service answers an accepted request with 201, which the helper process that
   holds the account passed on and Kartograf took for a failure (`CLMS API error: 201`). 0.16.1 and earlier are affected. A refusal (401,
   404) while the file is prepared ends the call at once, not after ten minutes as a timeout.

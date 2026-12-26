@@ -950,7 +950,7 @@ The CZ descriptors (plan B) have open-data file channels `DIRECT_FILES`
 with Bpv heights (`EPSG:8357`) and ETRS89/TM33N `EPSG:3045` with EVRF2007
 (`EPSG:5621`); the NMT/NMPT rasters also have an `ARCGIS_IMAGE` channel
 (`bbox_raster`, signal `none`, `EPSG:5514`/Bpv; DMP OK: service
-`dmp_obrazova_korelace`), and the raster `cz.cuzk.dmr5g` and `cz.cuzk.dmp1g`
+`dmp`), and the raster `cz.cuzk.dmr5g` and `cz.cuzk.dmp1g`
 have only this channel (the files of these models are LAZ only). A single channel
 is selected by `registry.channel_for(key, transport, horizontal_crs)`
 (`ValidationError` when there is none or it is ambiguous);
@@ -3244,7 +3244,7 @@ Bpv. Signal `http` (`HEAD` for a local version only with `--upgrade`), plan trac
 ### 4.5 CZ bbox
 
 A single `exportImage` cutout of the variant service (DMR 5G `dmr5g`, DMR 4G `dmr4g`,
-DMP OK `dmp_obrazova_korelace`, DMP 1G `dmp1g`); a CZ raster area requires
+DMP OK `dmp`, DMP 1G `dmp1g`); a CZ raster area requires
 `--cutout --horizontal-crs` ([ADR-038](DECISIONS.md#adr-038-explicit-cutout-mode-and-crs-names---cutout---horizontal-crs---sheet-system); without `--cutout` `ValidationError`
 before the network; CZ LAZ for an area means sheets from the index, section 4.7; CZ orthophoto
 for an area means SM5 sheets, section 4.4). The bbox is
@@ -3328,8 +3328,8 @@ also `--year`, `--years`, `--all-campaigns`
 and `--min-points-per-m2`; `download/area.py::pl_only_flags`
 reads the registries) RESOLVES the country to `pl` with an `Info:` message instead of
 failing the task; (3) a failure of one country
-when the other succeeds gives code 0 and a `Warning:` (also in collections, section
-4.10) — an explicit `--country` and a failure of all countries stay a failure (exit code 10 or 11).
+when the other succeeds gives a `Warning:`, and code 0 when that country has no data, else
+`partial` (10; also in collections, section 4.10) — an explicit `--country` and a failure of all countries stay a failure (exit code 10 or 11).
 `Info:`/`Warning:` go to stderr,
 so `-q` does not suppress them. `--cutout` does NOT resolve the country in either direction,
 because since [ADR-027](DECISIONS.md#adr-027---target-crs-for-pl--merged-bbox-cutout-mosaic--pinned-warp) it works on both sides of the border.
@@ -3356,8 +3356,9 @@ DE/SK/UA/BY/LT/RU, `auto` queries only PL; inside the CZ rectangle
 CUZK is added even over Poland/Saxony, because the envelope is not
 a boundary polygon. An entirely nodata result (CZ or a PL cutout) gives a
 `Warning:` and code 0. A partial success of
-PL or CZ under `auto` gives `DataReport.ok = True` (code 0), the failure of the other
-part in `failed` and a `Notice` `AUTO_PARTIAL_SUCCESS`; `--resolution 1m`
+PL or CZ under `auto` gives the failure of the other
+part in `failed` and a `Notice` `AUTO_PARTIAL_SUCCESS`; `DataReport.ok` is `True` (code 0)
+when every failure is `no_coverage`, else `False` (status `partial`, code 10). `--resolution 1m`
 resolves to PL. The vertical CRS and, where the product offers a choice, the
 resolution are required (0.8.0, no
 defaults); one value applies to every country of the task and must be available for
@@ -4203,9 +4204,9 @@ kind)` (`no_coverage` for `NoCoverageError`, `download` for
 inputs, failed, stale, notices, ok)` (`inputs`: the national archive an area result was read
 from, PGW), `ok` = no errors and no stale plan
 items, except `--country auto` in PL and CZ (rule of `download_data`,
-section 4.6): a country with errors alongside a country without errors is a partial success -
-`ok = True` (code 0), `Notice` `auto_partial_success`
-(`download/area.py::emit_partial_success`, shared with `download_data`), the errors
+section 4.6): a country with errors alongside a country without errors gives the `Notice`
+`auto_partial_success` (`download/area.py::emit_partial_success`, shared with
+`download_data`), and `ok = True` (code 0) when the errors are only `no_coverage`; the errors
 remain in `failed`. A country in which the area has no units (no KU in RUIAN,
 county, sheet, tile - the rectangular CZ envelope covers PL territory)
 or in which the unit query failed is an error of that country

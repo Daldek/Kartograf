@@ -1184,8 +1184,9 @@ from kartograf import (
   PL sheets from the geometry; a bbox entirely outside the countries = error before the network.
   On the DE/SK/UA/BY/LT/RU borders auto queries PL with clipping;
   inside the CZ rectangle CUZK is added (no border polygon required)
-- Partial success in auto mode (one country downloaded, the other failed — no
-  data or source failure) is exit code 0 + Warning: on stderr; a failure for
+- Partial success in auto mode (one country downloaded, the other failed) is
+  Warning: on stderr and exit code 0 when the other country has no data there,
+  exit code 10 (`partial`) after a source failure or a refusal; a failure for
   explicit --country and for failure of all countries stays a failure (the outcome
   `failed` or an error, with its registry exit code; ADR-023 points
   4-5). Code 0 therefore does not guarantee a file from each country. Info:/Warning: go

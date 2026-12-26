@@ -942,6 +942,17 @@ and `--resolution 1m`; `--system` (required for the PL part) and per-country
 values do not select the country, and a PL+CZ task with `--system` is no longer
 an error on the CZ side.
 
+**Erratum 3 (2026-12-26, one country of `auto` fails):** Point 4 gave exit code 0 to every
+failure of one country when the other succeeded. Its reason, the rectangular envelopes, covers
+only a country that has no data in the area. A grid that is refused or a service that does not answer
+is a file the user asked for and did not get, and code 0 hid that from scripts. The rule goes by the
+kind of the failures of that country: only `no_coverage` - code 0 with the `Warning:`, as before; any
+other - `ok` is `False`, the status is `partial` (exit code 10) and the country is a failed item
+([ADR-051](decisions/0051-result-envelope-and-outcome-exit-codes.md) erratum 2). The file of the other country is saved either
+way. The same rule holds for collections ([ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) erratum 7). A
+check (`--check`) is unchanged: a country it cannot check is a `Warning:` `check_failed`, code 0.
+Rejected: `partial` also for `no_coverage` - `auto` in Prague or Brno would never end with 0.
+
 ---
 
 ## ADR-024: Reprojection of CZ content only locally (no `imageSR` != native)
@@ -3471,6 +3482,15 @@ products stay on WMS: their indexes gave 0 to 3 records of a point in ten cities
    counts with `rasterize` on random polygons with holes, on corners at the centres and the borders of pixels too.
  - Rejected: a coarser grid and areas computed from the vectors. Both change `full_m2` and `uncovered_m2`, and frames
    that differ by centimetres would need a tolerance before `complete` could be true.
+
+**Erratum 8 (2026-12-26, CUZK removed a service):** Erratum 2 rejected the endpoint `dmp` as a second name of
+`dmp_obrazova_korelace`. CUZK removed the latter (404, `Service not found`), so the image channel of DMP OK
+is `dmp`. It is the same product: the metadata of the service differ from those recorded on 2026-10-15 only in the
+name (extent, pixel 0.5 m, EPSG:5514 with EPSG:8357, statistics, request limits), and at three places
+(600 x 600 pixels in the SM5 sheets CTES96, BRNO90 and PRAH61) every pixel on the grid of the service equals the
+pixel of the published sheet file, 0.000 m. Its grid lies 0.145 m and 0.119 m beside that of the files, as before.
+Stored cutouts stay valid. A service that answers 404 is an error that says the provider changed it and names
+the way round: the sheet files of the model, or its point cloud where it has no raster files.
 
 ---
 

@@ -32,6 +32,7 @@ from kartograf.exceptions import (
 from kartograf.marker import prepare_store
 from kartograf.notices import (
     ALL_NODATA,
+    AUTO_PARTIAL_SUCCESS,
     CUTOUT_GAP_ZEROS,
     CUTOUT_PARTS,
     CUTOUT_SIZE,
@@ -1392,13 +1393,23 @@ class TestCli:
         assert parents[0]["countries"] == ["CZ", "PL"]
         assert all(_meta(p)["horizontal_crs"] == "EPSG:2180" for p in (*pl, *cz))
 
-    def test_cli_auto_pl_wcs_error_with_cz_success_is_warning(self, tmp_path, capsys):
+    def test_cli_auto_pl_wcs_error_with_cz_success_is_partial(self, tmp_path, capsys):
         failing = Mock(spec=requests.Session)
         failing.get = Mock(
             return_value=recorded_response(WCS_FIXTURES / "exception_report.xml")
         )
-        rc = self._border(tmp_path, failing)
+        rc = self._border(tmp_path, failing, "--json")
 
-        assert rc == 0
-        assert "Warning:" in capsys.readouterr().err
+        assert rc == 10
+        document = json.loads(capsys.readouterr().out)
+        assert document["status"] == "partial"
+        codes = [notice["code"] for notice in document["notices"]]
+        assert AUTO_PARTIAL_SUCCESS in codes
+        cz, pl = document["items"]
+        assert cz["status"] == "ok"
+        assert (pl["id"], pl["status"], pl["code"]) == (
+            "PL",
+            "failed",
+            "source_unavailable",
+        )
         assert not (tmp_path / "nmt" / "pl_1992_1m_evrf2007").exists()

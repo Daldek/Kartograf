@@ -7250,20 +7250,26 @@ class TestAutoSplitBBox:
         # an unpinned transformer never targets a Czech CRS
         assert not any(is_czech_crs(call.args[1]) for call in plain.call_args_list)
 
+    @staticmethod
+    def _saved(task, run, *_args, **_kwargs):
+        """Return the track of a country that wrote one file."""
+        run.files.append(Mock(unit="bbox"))
+        return 0
+
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.data._download_pl_cutout")
     def test_cz_failure_does_not_skip_pl_and_warns(
         self, mock_pl, mock_cz, tmp_path, capsys
     ):
         """A failure of the first country cancels neither the second nor the task."""
-        mock_pl.return_value = 0
+        mock_pl.side_effect = self._saved
         mock_cz.return_value = 1  # CZ goes first (sorting) and fails
 
         result = main(
             last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
         )
 
-        assert result == 0
+        assert result == 10
         assert mock_cz.called
         mock_pl.assert_called_once()
         err = capsys.readouterr().err
@@ -7273,19 +7279,19 @@ class TestAutoSplitBBox:
 
     @patch("kartograf.download.data._download_cz")
     @patch("kartograf.download.data._download_pl_cutout")
-    def test_pl_failure_with_cz_success_warns_and_returns_0(
+    def test_pl_failure_with_cz_success_warns_and_is_partial(
         self, mock_pl, mock_cz, tmp_path, capsys
     ):
         mock_pl.side_effect = lambda task, run, bbox, parent: run.fail(
             "PL", "PL", "WCS GUGiK 503", "download"
         )
-        mock_cz.return_value = 0
+        mock_cz.side_effect = self._saved
 
         result = main(
             last_of_each(self._BORDER + self._CUTOUT + ["--root", str(tmp_path)])
         )
 
-        assert result == 0
+        assert result == 10
         assert mock_cz.called
         err = capsys.readouterr().err
         assert "Error: WCS GUGiK 503" in err

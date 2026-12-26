@@ -31,6 +31,9 @@ from kartograf.transport.chunks import (
 from kartograf.transport.http import download_to, get_with_retry, make_session
 
 _TIFF_MAGIC = (b"II*\x00", b"MM\x00*")
+# ArcGIS answers a service it does not have with 404 ("Service not found"): the HTTP
+# status of an image, the ``error.code`` of a JSON answer sent with HTTP 200.
+_GONE = 404
 
 
 def wkid(crs: str) -> str:
@@ -106,8 +109,11 @@ class CuzkClient:
                     message("providers.query_failed", url=url, error=reason(e))
                 ) from e
             if "error" in data:
+                error = data["error"]
+                if isinstance(error, dict) and error.get("code") == _GONE:
+                    raise DownloadError(message("providers.service_gone", url=endpoint))
                 raise DownloadError(
-                    message("providers.arcgis_error", url=url, data_error=data["error"])
+                    message("providers.arcgis_error", url=url, data_error=error)
                 )
             page = data.get("features", [])
             features.extend(page)
@@ -240,7 +246,14 @@ class CuzkClient:
             "noDataInterpretation": "esriNoDataMatchAny",
         }
         url = f"{endpoint}/exportImage?{urlencode(params)}"
-        download_to(self._session, url, output_path, timeout=self._timeout)
+        try:
+            download_to(self._session, url, output_path, timeout=self._timeout)
+        except DownloadError as e:
+            if e.status_code != _GONE:
+                raise
+            raise DownloadError(
+                message("providers.service_gone", url=endpoint), status_code=_GONE
+            ) from e
         with open(output_path, "rb") as f:
             head = f.read(4)
         if head not in _TIFF_MAGIC:
