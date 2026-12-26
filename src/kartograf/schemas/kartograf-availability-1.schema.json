@@ -137,7 +137,8 @@
         "color",
         "lod",
         "segment",
-        "sheets_other_years"
+        "sheets_other_years",
+        "cutout_refused"
       ],
       "properties": {
         "country": {
@@ -292,6 +293,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "cutout_refused": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       }
     },

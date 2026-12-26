@@ -2659,6 +2659,14 @@ first other heights to the left, right, up and down are all over 10 m becomes no
 (`void_gaps`). A gap beside lower ground stays 0.0: nothing in the raster
 tells it from a polder.
 
+**Erratum 5 (2026-12-26, a plan that promised what the download refused):** the plan of a cutout asks no service, so it said
+"to download" where erratum 4 refuses. The index can warn, as erratum 4 says, and now it does: `check_pl_cutout` reads
+the answer of the sheet index that the cache keeps, for example from an availability report of the area, and emits
+`cutout_coarser_edition` when a full sheet coarser than 1 m lies there and no newer or equally old finer one covers it, on
+at least the share the download refuses (`download/editions.py`). It asks nothing, so without that answer, or with one that leaves out
+the newest types, it is silent. Compared with the WCS in 14 places over the country on 2026-12-26: the newest flight by its
+day (`akt_data`) told each of the 8 refusals and the 6 files. The plan stays `ok`: the heights decide, not the index.
+
 ---
 
 ## ADR-036: Versioned store

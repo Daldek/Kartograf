@@ -95,7 +95,9 @@ from kartograf.download.countries import (
     outside_country,
     split_bbox_by_country,
 )
+from kartograf.download.cutout import CUTOUT_PRODUCTS, wcs_variant
 from kartograf.download.data import UnitFailure, failure_kind
+from kartograf.download.editions import Edition, coarser_edition, is_grid
 from kartograf.download.options import (
     canonical_bbox,
     canonical_country,
@@ -313,6 +315,13 @@ class AvailabilityCombination:
     resolution (colour), of any scale; LAZ: the tiles of the newest cover of the area
     that the full tiles of the year, of both sheet systems, do not cover.
 
+    ``cutout_refused``: one image of the area (``--cutout``) in the product and height
+    system of the row is expected to be refused, whatever the year of the row: it is
+    given of the newest flight, whose grid is coarser than its 1 m
+    (``editions.coarser_edition``). ``False``: the index does not show it. ``None``:
+    there is no such image (LAZ, orthophotomap, CZ, a sheet request), or the years
+    asked for leave out newer ones.
+
     CZ: ``year``/``acquisition_dates`` ``None``, ``campaigns`` empty,
     ``published`` = min/max ``Last-Modified`` of the files (``YYYY-MM-DD``),
     ``sheets_full`` = index sheets with a file, ``sheets_missing`` = without
@@ -351,6 +360,7 @@ class AvailabilityCombination:
     lod: str | None = None
     segment: str | None = None
     sheets_other_years: tuple[str, ...] = ()
+    cutout_refused: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -654,6 +664,7 @@ def _check_pl(
         for service, chosen in selected
         if chosen
     ]
+    refused = _cutouts_refused(request, typed, answers, envelope)
     mask = _land_mask(envelope, sessions, metadata)
     groups, unsupported = _group(request.product, answers, areas)
     area_px, land_px, target_px, measured = _measure(
@@ -689,6 +700,7 @@ def _check_pl(
             select,
             chosen=_chosen(group, groups),
             other_years=others,
+            cutout_refused=refused.get(group.vertical_crs),
         )
         for group, measure, others in zip(
             groups, measured, _other_years(request.product, groups, areas), strict=True
@@ -1491,6 +1503,7 @@ def _combination(
     *,
     chosen: bool = True,
     other_years: tuple[str, ...] = (),
+    cutout_refused: bool | None = None,
 ) -> AvailabilityCombination:
     """Build the combination of a group of records, its sheets and download hint.
 
@@ -1551,7 +1564,42 @@ def _combination(
         color=group.color,
         segment=_segment(variant.source, group.system, group.vertical_crs, group.color),
         sheets_other_years=other_years,
+        cutout_refused=cutout_refused,
     )
+
+
+def _cutouts_refused(
+    request: _Request,
+    typed: Sequence[tuple[_Service, list[str]]],
+    answers: Sequence[tuple[_Service, list[_Entry]]],
+    envelope: BBox,
+) -> dict[str | None, bool]:
+    """Return ``cutout_refused`` by height system, for those with an image."""
+    if request.product not in CUTOUT_PRODUCTS or request.sheet is not None:
+        return {}
+    last = request.max_year
+    newest = {
+        service.vertical_crs
+        for service, types in typed
+        if last is None or all(type_year(name) <= last for name in types)
+    }
+    return {
+        service.vertical_crs: coarser_edition(
+            (
+                Edition(e.date, e.resolution_m, e.full, e.footprint)
+                for e in entries
+                if e.resolution_m is not None
+                and e.footprint is not None
+                and is_grid(e.format, e.url)
+            ),
+            envelope,
+        )
+        is not None
+        for service, entries in answers
+        if service.vertical_crs in newest
+        and service.vertical_crs is not None
+        and wcs_variant(request.product, service.vertical_crs) is not None
+    }
 
 
 def _other_years(

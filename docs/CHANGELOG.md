@@ -37,6 +37,11 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `cutout_parts` says how many there are. Heights and images alike.
 - A PL cutout prints a line for each part that is done (`[3/12] part of the cutout`), and `--check` of a cutout of heights tells the number of
   requests and their time (`cutout_size`), which only the download did.
+- **A plan warns of a cutout of heights that the download will refuse** (`cutout_coarser_edition`,
+  [ADR-035](DECISIONS.md#adr-035-pl-cutouts-from-gugik-wcs-with-a-prg-land-mask) erratum 5). GUGiK's WCS gives the newest flight, in many
+  places a 5 m grid, and a 1 m cutout is refused there; `--check` said it was to be downloaded. The plan reads the answer of the sheet
+  index that an availability report of the area left in the cache; without it the plan is silent, as before. The rows
+  of `elevation availability` say it as `cutout_refused` ([USAGE 1.7](USAGE.md#17-availability-report-elevation-availability)).
 - **A combination of the availability report names the sheets that only other years have** (`sheets_other_years`,
   [USAGE 1.7](USAGE.md#17-availability-report-elevation-availability),
   [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md) amendment 1). `complete` counts land alone, while a

@@ -14,7 +14,7 @@
     },
     {
       "name": "AvailabilityCombination",
-      "signature": "class (country: str, product: str, source: str, year: int | None, acquisition_dates: tuple[str, str] | None, published: tuple[str, str] | None, campaigns: tuple[str, ...], horizontal: str, resolution: str | None, vertical_crs: str | None, format: str, densities: tuple[int, ...], complete: bool, sheets_full: tuple[str, ...], sheets_partial: tuple[str, ...], sheets_missing: tuple[str, ...], uncovered: bool, uncovered_m2: float, size_bytes: int | None, download_hint: tuple[str, ...], full_m2: float, sheet_records: tuple[kartograf.download.availability.AvailabilityRecord, ...], campaign_coverage: tuple[kartograf.download.availability.AvailabilityCampaign, ...], color: str | None = None, lod: str | None = None, segment: str | None = None, sheets_other_years: tuple[str, ...] = ())"
+      "signature": "class (country: str, product: str, source: str, year: int | None, acquisition_dates: tuple[str, str] | None, published: tuple[str, str] | None, campaigns: tuple[str, ...], horizontal: str, resolution: str | None, vertical_crs: str | None, format: str, densities: tuple[int, ...], complete: bool, sheets_full: tuple[str, ...], sheets_partial: tuple[str, ...], sheets_missing: tuple[str, ...], uncovered: bool, uncovered_m2: float, size_bytes: int | None, download_hint: tuple[str, ...], full_m2: float, sheet_records: tuple[kartograf.download.availability.AvailabilityRecord, ...], campaign_coverage: tuple[kartograf.download.availability.AvailabilityCampaign, ...], color: str | None = None, lod: str | None = None, segment: str | None = None, sheets_other_years: tuple[str, ...] = (), cutout_refused: bool | None = None)"
     },
     {
       "name": "AvailabilityRecord",

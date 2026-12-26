@@ -65,6 +65,7 @@ from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
 from kartograf.messages import message
 from kartograf.notices import (
     ALL_NODATA,
+    CUTOUT_COARSER_EDITION,
     CUTOUT_GAP_ZEROS,
     CUTOUT_PARTS,
     CUTOUT_SIZE,
@@ -353,6 +354,35 @@ def _announce_size(cutout: PlCutout, chunks: int, sink: NoticeSink | None) -> No
     )
 
 
+def _warn_of_coarser(cutout: PlCutout, cache: MetadataCache, sink: NoticeSink) -> None:
+    """Tell of a newest flight with a coarser grid, by the kept answer of the index."""
+    from kartograf.download.editions import coarser_edition, kept_editions
+
+    variant = wcs_variant(cutout.product, cutout.vertical_crs)
+    assert variant is not None and variant.index_ref is not None
+    area = cutout.bbox_source_2180
+    editions = kept_editions(cache, variant.index_ref, cutout.bbox_2180)
+    found = None if editions is None else coarser_edition(editions, cutout.bbox_2180)
+    if found is None:
+        return
+    hint = message(
+        "transport.wcs_coarser_grid_hint",
+        product=cutout.product,
+        bbox=",".join(
+            f"{v:.0f}" for v in (area.min_x, area.min_y, area.max_x, area.max_y)
+        ),
+        vertical_crs=cutout.vertical_crs,
+        step_m=cutout.pixel_size,
+    )
+    text = message(
+        "cutouts.cutout_coarser_edition",
+        date=found.date,
+        found_m=found.resolution_m,
+        hint=hint,
+    )
+    sink.emit("warning", CUTOUT_COARSER_EDITION, text)
+
+
 def _cutout_descriptor_key(product: str, vertical_crs: str) -> str:
     """Source descriptor of the cutout (the WCS variant: 1 m grid)."""
     variant = wcs_variant(product, vertical_crs)
@@ -542,15 +572,17 @@ def check_pl_cutout(
     """Update plan of ``download_pl_cutout`` with the same arguments, no download.
 
     The WCS channel has no remote version signal, so the plan reads only the
-    local store: no PRG, WCS or metadata cache request is made. ``on_notice``
-    receives ``CUTOUT_SIZE`` of a cutout to download, with its time; ``cache`` is
-    accepted for symmetry with ``download_pl_cutout``. With
+    local store and what ``cache`` keeps: no request is made. ``on_notice``
+    receives ``CUTOUT_SIZE`` of a cutout to download, with its time, and
+    ``CUTOUT_COARSER_EDITION`` when the kept answer of the sheet index, such as an
+    availability report of the area leaves, says that the download will be refused;
+    without that answer the plan does not know. With
     ``output_dir`` the position is the target of a plain write (``action``, ``path``).
 
     Raises ``ValidationError`` for invalid choices and ``TransformError``
     when no safe pinned reprojection exists, exactly as the download does.
     """
-    del cache  # same signature as the download (Z2); unused here
+    sink = NoticeSink(on_notice)
     with writing(output_dir=output_dir, root=root, guard=False) as store:
         cutout = _prepare_pl_cutout(
             bbox,
@@ -566,7 +598,11 @@ def check_pl_cutout(
             chunks = _wcs_cutout_provider(cutout).plan_wcs_chunks(
                 cutout.bbox_source_2180
             )
-            _announce_size(cutout, len(chunks), NoticeSink(on_notice))
+            _announce_size(cutout, len(chunks), sink)
+            # a kept answer is enough for a warning: never a refreshing cache
+            with open_cache(cache, force=False) as metadata:
+                if metadata is not None:
+                    _warn_of_coarser(cutout, metadata, sink)
         return checked
 
 

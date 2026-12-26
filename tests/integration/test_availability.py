@@ -856,6 +856,57 @@ def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
     assert any(refused) and not all(refused)
 
 
+def _cutout_notices(cache, bbox, root) -> list[str]:
+    """The warnings of the plan of a 1 m cutout, which may ask nothing."""
+    with patch(SESSION, side_effect=AssertionError("a plan of a cutout asks nothing")):
+        plan = check_data(
+            product="nmt",
+            country="pl",
+            bbox=bbox,
+            cutout=True,
+            horizontal_crs="EPSG:2180",
+            vertical_crs="EVRF2007",
+            root=root,
+            cache=cache,
+        )
+    return [notice.code for notice in plan.notices if notice.level == "warning"]
+
+
+@pytest.mark.parametrize(
+    ("place", "bbox", "years", "refused"),
+    [
+        ("pomorze", POMORZE, {}, True),
+        ("krakow", KRAKOW, {}, False),
+        # flights newer than these are not in the answer: nobody knows
+        ("pomorze", POMORZE, {"years": "2020-2023"}, None),
+        ("pomorze", POMORZE, {"years": "2023-"}, True),
+    ],
+)
+def test_a_refused_cutout_is_told_by_the_report_and_by_the_plan_after_it(
+    tmp_path, place, bbox, years, refused
+):
+    """Pomorze: the newest flight, of 2025, is a 5 m grid; Krakow: a 1 m one. The plan
+    knows only what the report has left in the cache."""
+    store, cache = tmp_path / "store", MetadataCache(tmp_path / "cache.db")
+    assert _cutout_notices(cache, bbox, store) == []
+    session = RecordedIndex(_areas("nmt", place), coast=place == "pomorze")
+    report = _check(
+        session, product="nmt", country="pl", bbox=bbox, cache=cache, **years
+    )
+
+    rows = [c for c in report.combinations if c.vertical_crs == "EVRF2007"]
+    assert {row.cutout_refused for row in rows} == {refused}
+    warned = ["cutout_coarser_edition"] if refused else []
+    assert _cutout_notices(cache, bbox, store) == warned
+
+
+def test_there_is_no_cutout_of_a_sheet_and_of_a_point_cloud():
+    assert {c.cutout_refused for c in _report("laz", "krakow").combinations} == {None}
+    session = RecordedIndex(_areas("nmt", "krakow"))
+    report = _check(session, product="nmt", sheet="M-34-64-D-d-1-4")
+    assert {c.cutout_refused for c in report.combinations} == {None}
+
+
 def test_check_asks_the_index_despite_cached_records(tmp_path):
     """Live test 0.8.0 (P2-2): ``--check`` always asks the source - a
     sheet record in the metadata cache (TTL 7 days) is refreshed, not read,

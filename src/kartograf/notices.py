@@ -33,6 +33,9 @@ CUTOUT_SIZE = "cutout_size"
 # it.
 CUTOUT_PARTS = "cutout_parts"
 CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
+# Plan of a PL cutout of heights: by the kept answer of the sheet index the newest
+# flight has a coarser grid, which the download refuses.
+CUTOUT_COARSER_EDITION = "cutout_coarser_edition"
 ALL_NODATA = "all_nodata"
 SOME_NODATA = "some_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
