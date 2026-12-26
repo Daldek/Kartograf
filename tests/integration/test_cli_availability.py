@@ -404,14 +404,14 @@ def test_auto_part_failed_exit_code(capsys):
     assert "Warning: --country auto: nie udało się sprawdzić części CZ" in err
 
 
-class _SeaMask:
+def _sea_mask():
     """PRG mask of an area that is neither land nor abroad (the sea within the
     territorial waters)."""
+    from kartograf.providers.pl.prg import LandMask
 
-    def burn(self, transform, shape):
-        import numpy as np
-
-        return np.full(shape, 99, dtype=np.uint8)
+    ring = [[0, 0], [0, 9e5], [9e5, 9e5], [9e5, 0], [0, 0]]
+    everywhere = {"type": "Polygon", "coordinates": [ring]}
+    return LandMask((everywhere,), (everywhere,))
 
 
 def test_area_without_land_says_so_and_proposes_no_download(capsys):
@@ -424,7 +424,7 @@ def test_area_without_land_says_so_and_proposes_no_download(capsys):
 
     with (
         patch(SESSION, return_value=RecordedIndex(_areas("nmt", "krakow"))),
-        patch("kartograf.download.availability._land_mask", return_value=_SeaMask()),
+        patch("kartograf.download.availability._land_mask", return_value=_sea_mask()),
     ):
         report = check_availability(
             product="nmt",

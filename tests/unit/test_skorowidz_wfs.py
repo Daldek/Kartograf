@@ -204,7 +204,8 @@ class TestFeatures:
         assert requested[1] == page1.get("next")
         assert parse_qs(urlparse(requested[0]).query)["COUNT"] == ["5"]
 
-    def test_several_types_with_next_are_queried_per_type(self, monkeypatch):
+    @pytest.mark.parametrize("workers", [1, 4])
+    def test_several_types_with_next_are_queried_per_type(self, monkeypatch, workers):
         # The server pages an answer of several types inconsistently (the
         # recorded COUNT=10 pages repeat 2 features and miss 2); one type
         # pages consistently (README): a `next` on the answer of several types
@@ -213,16 +214,18 @@ class TestFeatures:
         session = _session(lambda params: wfs_fixture(_per_type_page(params)))
         types = wfs_types("nmt_evrf2007")
 
-        found = list(_index(session).features(POMORZE, types))
+        found = list(_index(session).features(POMORZE, types, workers=workers))
 
         ids = _ids(found)
+        layers = [f.tag for f in found]  # in the order of the types
+        assert layers == sorted(layers, reverse=True)
         expected = _ids(_features(wfs_fixture("area_nmt_evrf2007_pomorze.xml.gz")))
         assert len(ids) == len(set(ids)) == 26
         assert set(ids) == set(expected)
         requested = wfs_requests(session)
         assert requested[0]["TYPENAMES"] == ",".join(types)
         first_types = [p["TYPENAMES"] for p in requested[1:] if "STARTINDEX" not in p]
-        assert first_types == list(types)
+        assert sorted(first_types) == sorted(types)
         # never the `next` of the answer of several types
         assert all("," not in p["TYPENAMES"] for p in requested[1:])
         assert len(requested) == 1 + len(types) + 2  # 2025 and 2022 have 2 pages

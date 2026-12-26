@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from kartograf.core.bbox import BBox, bbox_coords, is_czech_crs, transform_bbox
+from kartograf.core.coverage import Polygon, rectangle
 from kartograf.exceptions import missing_file
 from kartograf.messages import message
 from kartograf.notices import (
@@ -40,6 +41,19 @@ def bbox_to_2180(bbox: BBox) -> BBox:
 
         return bbox_to_crs(bbox, "EPSG:2180")
     return transform_bbox(bbox, "EPSG:2180")
+
+
+def rectangle_areas(bbox: BBox) -> list[Polygon]:
+    """Return a request rectangle as convex EPSG:2180 polygons, not its envelope.
+
+    The area of the archive sheet selection. In a Czech CRS it is the envelope of
+    ``bbox_to_2180``, which the selection of the grid sheets takes too.
+    """
+    if is_czech_crs(bbox.crs):
+        return [rectangle(*bbox_to_2180(bbox)[:4])]
+    from kartograf.core.geometry import bbox_areas
+
+    return bbox_areas(bbox)
 
 
 def resolve_geometry_layer(

@@ -16,7 +16,7 @@ import logging
 import math
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,6 +30,7 @@ from rasterio.windows import Window
 
 from kartograf.cache.metadata import MetadataCache
 from kartograf.core.bbox import BBox
+from kartograf.core.grid_spans import Rings
 from kartograf.exceptions import DownloadError
 from kartograf.messages import message, reason
 from kartograf.transport.http import SessionPerThread, get_with_retry
@@ -206,12 +207,28 @@ def feature_geometry(feature: ET.Element | None, layer: str) -> dict[str, Any]:
 ABROAD, LAND, SEA = 0, 1, 2
 
 
+def _polygons(geometries: Iterable[dict[str, Any]]) -> Iterator[Rings]:
+    for geometry in geometries:
+        if geometry["type"] == "MultiPolygon":
+            yield from geometry["coordinates"]
+        else:
+            yield geometry["coordinates"]
+
+
 @dataclass(frozen=True)
 class LandMask:
     """Polish country polygon minus territorial and internal sea water."""
 
     country: tuple[dict[str, Any], ...]
     water: tuple[dict[str, Any], ...]
+
+    def country_rings(self) -> Iterator[Rings]:
+        """Rings of each polygon of the country."""
+        return _polygons(self.country)
+
+    def water_rings(self) -> Iterator[Rings]:
+        """Rings of each polygon of the sea."""
+        return _polygons(self.water)
 
     def burn(
         self, transform: Affine, shape: tuple[int, int]
@@ -286,25 +303,19 @@ class LandMask:
         logger.debug("PRG land mask: masked=%s zero_on_land=%s", masked, zero_on_land)
         return masked, zero_on_land
 
-    def to_payload(self) -> dict[str, Any]:
-        """JSON payload of the mask (metadata cache)."""
-        return {"country": list(self.country), "water": list(self.water)}
-
-    @classmethod
-    def from_payload(cls, payload: object) -> "LandMask | None":
-        """Mask of a cached payload; ``None`` for an unreadable one (a miss)."""
-        if not isinstance(payload, dict):
-            return None
-        country, water = payload.get("country"), payload.get("water")
-        if not isinstance(country, list) or not isinstance(water, list) or not country:
-            return None
-        return cls(country=tuple(country), water=tuple(water))
-
 
 def fetch_land_mask(
-    area: BBox, *, session: requests.Session | None = None, timeout: float = 30
+    area: BBox,
+    *,
+    session: requests.Session | None = None,
+    timeout: float = 30,
+    country: Sequence[dict[str, Any]] = (),
 ) -> LandMask:
-    """Fetch A00 country and W02/W03 sea polygons intersecting an EPSG:2180 area."""
+    """Fetch A00 country and W02/W03 sea polygons intersecting an EPSG:2180 area.
+
+    ``country`` = the A00 polygons of an earlier mask, which are the same for every
+    area (2 MB): only the sea is asked for.
+    """
     current_session = session or _sessions.get()
     common = {"SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature"}
     bbox = (
@@ -312,8 +323,8 @@ def fetch_land_mask(
         f"{_mm(area.max_y, math.ceil)},{_mm(area.max_x, math.ceil)},"
         "urn:ogc:def:crs:EPSG::2180"
     )
-    layers = (_LAND_LAYER, *_WATER_LAYERS)
-    results = []
+    layers = _WATER_LAYERS if country else (_LAND_LAYER, *_WATER_LAYERS)
+    results = [tuple(country)] if country else []
     for layer in layers:
         params = {**common, "TYPENAMES": layer}
         if layer != _LAND_LAYER:
