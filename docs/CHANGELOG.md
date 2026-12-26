@@ -7,19 +7,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-**Who has to do something again:** those who take the preview of CORINE. Add `--format PNG` (in Python `format="PNG"`) for 2018, 2012, 2006
-and 2000.
-
 ### Added
 
-- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
-  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
-  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
-  GDAL each have a smoke test. No result changes.
-- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
-  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
-  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
-  amounts in g/kg. No result changes.
 - **`soil hsg --summary` says how its areas are measured**: `area_method` is `"ellipsoidal"` in `kartograf-download/1`,
   beside `summary` (Nogat DAT-5.3); it is `null` in a document without a `summary`. No number changes. `soil hsg` has
   `computation_version` 6 for the new field, so a stored HSG raster is computed again, once, from the local inputs and with the same classes.
@@ -78,11 +67,6 @@ and 2000.
   server does not answer. However slow the server is, sizes hold a plan for half a minute at most.
 - **The sidecar of a LAZ tile names its survey work** (`extra.source.survey_work_id`, `nr_zglosz` of the index), as the
   sidecar of a sheet and the availability report do; `LazTile` has `survey_work_id`. A tile stored before keeps its sidecar.
-- **Stored files are read by the present names of Nogat's data model too (DAT-1.1, DAT-10.1).** `read_sidecar`,
-  `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
-  `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
-  as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
-  ordered by moments, not by their texts.
 - **Every document has a JSON Schema in the package** (`kartograf/schemas/`, AGI-4.1), the sidecar's among them.
 - **`kartograf-replica.json` makes a root a read-only copy of a store (DAT-8.1,
   [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)).** Every write refuses it (`conflict`, `replica`) before any
@@ -126,17 +110,12 @@ and 2000.
 
 ### Removed
 
-- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
+- **The old names of commands and options**, which 0.17 took with a warning (their table stands under 0.16.0): they are unknown options
   and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
   --json > FILE`), and `config show --json` has `settings` without `keys`.
 
 ### Fixed
 
-- **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
-  GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
-  names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the
-  server of the preview refused, all that was left was its HTTP 403. A key file that cannot be used is `invalid_credentials`. The
-  preview is `--format PNG`, with an account or without. A GeoTIFF in the store still needs no key.
 - **`--check` with `--country auto` says so too:** the plan (`kartograf-plan/1`) has a new key `failed` with the countries that could not be
   checked, by the same rule: status `partial`, exit code 10, unless the country has no data there. It was a warning and 0. A direct script
   names such a country among the files it leaves out. Plans saved by an older version are read as before.
@@ -154,6 +133,40 @@ and 2000.
   not called one of PL-1992.
 - `hsg_from_rasters` refuses a `pixel_m` that is no number and an input without a coordinate system, and `hsg_statistics` a raster
   whose latitudes lie beyond the poles: its areas were `NaN`.
+- `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
+  word.
+
+## [0.17.0] - 2026-12-26
+
+**Who has to do something again:** those who take the preview of CORINE. Add `--format PNG` (in Python `format="PNG"`) for 2018, 2012, 2006
+and 2000.
+
+### Changed
+
+- **CORINE without a CLMS account says so** ([ADR-036](DECISIONS.md#adr-036-versioned-store) erratum 5). A request without `--format` is the
+  GeoTIFF. Without the key file it ends before any request with `forbidden` (exit code 12, reason `missing_credentials`), and the message
+  names the file and the way without an account. Kartograf took the preview, a picture, and mentioned the key in a notice only; when the
+  server of the preview refused, all that was left was its HTTP 403. A key file that cannot be used is `invalid_credentials`. The
+  preview is `--format PNG`, with an account or without. A GeoTIFF in the store still needs no key.
+
+### Added
+
+- **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
+  codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
+  checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
+  GDAL each have a smoke test. No result changes.
+- **Stored files are read by the present names of Nogat's data model too (DAT-1.1, DAT-10.1).** `read_sidecar`,
+  `iter_store`, `command_for_file` and the provider lines take a sidecar with the provider's id (`GUGIK`),
+  `release` and `crs` in `request`, a system of heights by its key and the lines as arrays, and give the same
+  as for today's names. `file_footprint` takes a raster with both systems (`EPSG:2180+9651`), and versions are
+  ordered by moments, not by their texts. Kartograf writes the names it wrote.
+- **FORMULAS has the soil formulas of `soil hsg`** (Nogat CMP-1.1): the USDA texture class, its hydrologic
+  soil group and its saturated conductivity, each with its sources, units, ranges and conventions, and a
+  card in `formulas/`. The first two are Hydrolog's too and give the same classes and groups for whole
+  amounts in g/kg. No result changes.
+
+### Fixed
+
 - **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
   gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
   `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
@@ -163,8 +176,6 @@ and 2000.
   erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
   sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
   from SoilGrids changes.
-- `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
-  word.
 
 ## [0.16.3] - 2026-12-26
 
@@ -6533,7 +6544,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.3...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Daldek/Kartograf/compare/v0.16.3...v0.17.0
 [0.16.3]: https://github.com/Daldek/Kartograf/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/Daldek/Kartograf/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1
