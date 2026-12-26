@@ -74,12 +74,12 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
     failure_kind,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import (
     EditionLookup,
     FileSlot,
@@ -87,9 +87,9 @@ from kartograf.download.fetch import (
     VersionedFile,
     discard_staging,
     emit_file_notices,
+    has_local,
     inspect_version,
     local_only,
-    local_version,
     memoized_edition,
     new_staging,
     refreshes_cache,
@@ -117,6 +117,7 @@ from kartograf.download.plan import (
     select_planned,
     store_id,
 )
+from kartograf.download.plan_sizes import with_sizes
 from kartograf.download.storage import content_segment, unit_slot
 from kartograf.download.versions import ContentDigest, VersionRef
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
@@ -152,7 +153,6 @@ from kartograf.providers.soilgrids import (
     units_for,
     zero_pixels,
 )
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     AccessChannel,
@@ -400,7 +400,7 @@ class LandCoverReport(WriteTarget, Document):
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
         key: DOWNLOAD_FILL[key]
-        for key in ("inputs", "skipped", "superseded", "summary")
+        for key in ("inputs", "skipped", "superseded", "summary", "area_method")
     }
 
     files: tuple[UnitFile, ...]
@@ -427,7 +427,14 @@ class SoilReport(WriteTarget, Document):
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
         key: DOWNLOAD_FILL[key]
-        for key in ("raw", "inputs", "skipped", "superseded", "summary")
+        for key in (
+            "raw",
+            "inputs",
+            "skipped",
+            "superseded",
+            "summary",
+            "area_method",
+        )
     }
 
     files: tuple[UnitFile, ...]
@@ -490,7 +497,7 @@ class _Job:
     """One file of a request: slot, selection, signal and its version label.
 
     ``selection`` is the sidecar ``request`` of the file without content
-    parameters (``teryt``, ``bbox``/``bbox_crs`` or ``sheet``); ``bbox`` /
+    parameters (``teryt``, ``bbox``/``crs`` or ``sheet``); ``bbox`` /
     ``sheet`` the raster download selection. ``source`` and ``fetch`` are what its
     plan position says of where the file comes from (``fetch`` ``None``: built).
     """
@@ -545,7 +552,7 @@ def _transfers(
     """
     if planned is not None:
         return job.key in planned
-    return update == "force" or local_version(job.slot) is None
+    return update == "force" or not has_local(job.slot)
 
 
 _PowiatOutcome = _UnitResult | UnitFailure
@@ -1611,7 +1618,7 @@ class LandCoverManager:
             return
         if provider.is_preview(options["year"], options.get("format")):
             return
-        if update is None and all(local_version(job.slot) for job in jobs):
+        if update is None and all(has_local(job.slot) for job in jobs):
             return
         provider.require_credentials(options["year"])
 
@@ -1833,7 +1840,7 @@ class LandCoverManager:
         if bbox is not None:
             request: dict[str, Any] = {
                 "bbox": bbox_coords(bbox),
-                "bbox_crs": bbox.crs,
+                "crs": bbox.crs,
             }
         else:
             request = {"sheet": unit}
@@ -1924,7 +1931,7 @@ class LandCoverManager:
             return whole, get_country("PL").extent_wgs84
         parent = {
             "bbox": bbox_coords(bbox),
-            "bbox_crs": bbox.crs,
+            "crs": bbox.crs,
             "countries": ["PL"],
         }
         return parent, bbox
@@ -2313,7 +2320,6 @@ def _soil_manager(
     return LandCoverManager("soilgrids", root=root, output_dir=output_dir, cache=cache)
 
 
-@old_keywords("upgrade", "force")
 def download_landcover(
     *,
     product: str | None,
@@ -2488,7 +2494,7 @@ def check_landcover(
         The PRG powiat query of an area failed.
     """
     manager = _landcover_manager(product, root, cache, output_dir)
-    return manager.check(
+    plan = manager.check(
         teryt=teryt,
         sheet=sheet,
         bbox=bbox,
@@ -2498,6 +2504,7 @@ def check_landcover(
         force=force,
         **_given(locals(), _LANDCOVER_CHOICES),
     )
+    return replace(plan, items=with_sizes(plan.items))
 
 
 def validate_landcover_request(
@@ -2537,7 +2544,6 @@ def validate_landcover_request(
     )
 
 
-@old_keywords("upgrade", "force")
 def download_soil(
     *,
     root: str | Path | None = None,

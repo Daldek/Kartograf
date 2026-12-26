@@ -217,7 +217,7 @@ def test_the_json_of_a_plain_run_lists_files_and_says_where_it_wrote(
     [
         (["--root", "STORE"], "exclusive_options", "root"),
         (["--upgrade"], "store_only_option", "--upgrade"),
-        (["--check", "--plan", "PLAN"], "store_only_option", "--plan"),
+        (["--upgrade", "--plan", "PLAN"], "store_only_option", "--plan"),
         (["--all-campaigns"], "store_only_option", "--all-campaigns"),
     ],
     ids=["root", "upgrade", "plan", "all-campaigns"],

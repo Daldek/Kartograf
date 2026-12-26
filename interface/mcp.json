@@ -513,9 +513,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the boundaries group (offline)"
+        "title": "List the sources of the boundaries group (offline)"
       },
-      "description": "List the registered data sources of the boundaries group (offline)\n\nFor each source of the boundaries group: the options that select it in `boundaries download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the boundaries group (offline)\n\nFor each source of the boundaries group: the options that select it in `boundaries download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1280,9 +1280,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the cadastre group (offline)"
+        "title": "List the sources of the cadastre group (offline)"
       },
-      "description": "List the registered data sources of the cadastre group (offline)\n\nFor each source of the cadastre group: the options that select it in `cadastre download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the cadastre group (offline)\n\nFor each source of the cadastre group: the options that select it in `cadastre download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2639,7 +2639,7 @@
           },
           "form": {
             "default": false,
-            "description": "Also give each option its section and its Polish texts (`section`, `i18n.pl`: the description, the section and the meaning of each allowed value), what a form of the command reads; a longer page.",
+            "description": "Also give each option its label, its section and its Polish texts (`label`, `section`, `i18n.pl`: the label, the description, the section and the meaning of each allowed value), what a form of the command reads; a longer page.",
             "type": "boolean"
           }
         },
@@ -3499,6 +3499,11 @@
             "description": "Directory for plain files named as in the store (no sidecar, no versions). A repeated name, a store or an existing file (without `force`) is a `conflict` and nothing is written. Store only: `upgrade` and `plan`. PL sheets: the newest FULL flight, not the newest one; a sheet with none is skipped (warning `skipped_incomplete`), all skipped is `no_data`. Give at most one of `output_dir`, `root`. This server only plans: nothing is written there.",
             "type": "string"
           },
+          "prj": {
+            "default": false,
+            "description": "With `output_dir`: write `<sheet>.prj` beside each ASC sheet of NMT or NMPT in PL - its horizontal CRS as ESRI WKT, which an ASC grid does not name.",
+            "type": "boolean"
+          },
           "product": {
             "description": "Product.",
             "enum": [
@@ -3977,9 +3982,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the elevation group (offline)"
+        "title": "List the sources of the elevation group (offline)"
       },
-      "description": "List the registered data sources of the elevation group (offline)\n\nFor each source of the elevation group: the options that select it in `elevation download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the elevation group (offline)\n\nFor each source of the elevation group: the options that select it in `elevation download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4786,9 +4791,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the geodesy group (offline)"
+        "title": "List the sources of the geodesy group (offline)"
       },
-      "description": "List the registered data sources of the geodesy group (offline)\n\nFor each source of the geodesy group: the options that select it in `geodesy download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the geodesy group (offline)\n\nFor each source of the geodesy group: the options that select it in `geodesy download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5120,9 +5125,9 @@
         "idempotentHint": true,
         "openWorldHint": true,
         "readOnlyHint": true,
-        "title": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)"
+        "title": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)"
       },
-      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage), read from that archive in the store. CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180), read from its Zenodo ZIP by range requests. Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
+      "description": "Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)\n\nHY-NET of CUZK: streams and nodes crossing an area (GeoPackage, EPSG:5514) or the national ZIP (EPSG:3045). PGW Wody Polskie: the national ZIP of the IIaPGW geodatabase (EPSG:2180) or its layers crossing an area (GeoPackage). From Zenodo, CAMELS-PL: the catchments and gauges of a release (two GeoPackages, EPSG:2180); CAMELS-CZ of CHMU: its catchments (a shapefile, EPSG:4326). Never overwrites. `output_dir` writes plain files, not the store.\n\nThis server only plans: nothing is written.",
       "inputSchema": {
         "additionalProperties": false,
         "dependentRequired": {
@@ -5151,7 +5156,7 @@
           "check": {
             "const": true,
             "default": true,
-            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS-PL files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice). Always true here: this server only plans.",
+            "description": "Plan without effects: compare the local versions with the source and return the plan (kartograf-plan/1: current, newer, to download, or cannot be checked without downloading); nothing is fetched or written. With `output_dir`: write, replace or conflict per target. Signal: the HTTP headers of the national HY-NET file; the network of an area and the PGW archive have none (cannot be checked without downloading); a PGW area GeoPackage is current when it was written from the local archive. The CAMELS files are current when a version holds the bytes the registry pins for the release (no transfer), and the record of its concept DOI tells of a newer release (a notice). Always true here: this server only plans.",
             "type": "boolean"
           },
           "country": {
@@ -5206,10 +5211,12 @@
             "type": "string"
           },
           "release": {
-            "description": "CAMELS-PL only: the release whose files are read (its Zenodo record); without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
+            "description": "CAMELS only: the release whose files are read, X.Y.Z of CAMELS-PL or the Zenodo record of CAMELS-CZ; without it the newest the registry supports. A release the registry refuses (1.0.0) or does not know is an error that names the releases it reads.",
             "enum": [
               "2.0.0",
-              "2.1.0"
+              "2.1.0",
+              "2.2.0",
+              "17769325"
             ],
             "type": "string"
           },
@@ -5219,7 +5226,7 @@
           },
           "whole_country": {
             "default": false,
-            "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045, with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `version`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
+            "description": "National file: with `country=cz` HY-NET.zip with a GeoPackage in EPSG:3045 or, for `product=camels`, the shapefile of the catchments of CAMELS-CZ (EPSG:4326); with `country=pl` the ZIP of the IIaPGW geodatabase (File Geodatabase, EPSG:2180, edition 2023-09-15) or, for `product=camels`, the catchments and the gauging stations of a CAMELS-PL release (two GeoPackages, EPSG:2180; `release`). The size is in a notice before the download. Give exactly one of `bbox`, `geometry`, `whole_country`.",
             "type": "boolean"
           }
         },
@@ -5545,9 +5552,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the hydro group (offline)"
+        "title": "List the sources of the hydro group (offline)"
       },
-      "description": "List the registered data sources of the hydro group (offline)\n\nFor each source of the hydro group: the options that select it in `hydro download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the hydro group (offline)\n\nFor each source of the hydro group: the options that select it in `hydro download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5564,6 +5571,413 @@
         "type": "object"
       },
       "name": "kartograf_hydro_list_sources",
+      "outputSchema": {
+        "$defs": {
+          "code": {
+            "enum": [
+              "internal_error",
+              "validation_error",
+              "not_found",
+              "conflict",
+              "source_unavailable",
+              "missing_dependency",
+              "data_error",
+              "store_unavailable",
+              "io_error",
+              "forbidden",
+              "calculation_error",
+              "no_data",
+              "unsupported",
+              "cancelled",
+              "terminated",
+              "unauthorized",
+              "method_not_allowed",
+              "rate_limited"
+            ]
+          },
+          "command_name": {
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `docs` are reserved and never a group; `jobs` is one of an `app` alone, which the checker's NC-CLI holds, since a document does not name its project's profile (AGI-6.1)",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "document": {
+            "properties": {
+              "schema": {
+                "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+/[1-9][0-9]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema"
+            ],
+            "type": "object"
+          },
+          "item": {
+            "description": "Outcome of one unit of a batch",
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              }
+            },
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/$defs/reason"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "then": {
+              "required": [
+                "code"
+              ]
+            },
+            "type": "object"
+          },
+          "notice": {
+            "properties": {
+              "code": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "info",
+                  "warning"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "page": {
+            "if": {
+              "properties": {
+                "truncated": {
+                  "const": true
+                }
+              }
+            },
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "truncated": {
+                "description": "true when more results exist than this page holds",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "truncated"
+            ],
+            "then": {
+              "properties": {
+                "next_cursor": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "next_cursor"
+              ]
+            },
+            "type": "object"
+          },
+          "reason": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "partial"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "allOf": [
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "ok"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "failed"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "minItems": 1,
+                  "not": {
+                    "contains": {
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          }
+        ],
+        "description": "Result envelope of every command (AGI-4.2). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
+        "properties": {
+          "check": {
+            "description": "true when the run was a plan without effects",
+            "type": "boolean"
+          },
+          "command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/item"
+            },
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/$defs/notice"
+            },
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/$defs/page"
+          },
+          "result": {
+            "description": "Domain document, a list of them, or null when nothing was produced",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/document"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/document"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "pattern": "^[a-z][a-z0-9]*-result/1$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "tool": {
+            "pattern": "^[a-z][a-z0-9]*$",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "result"
+        ],
+        "title": "kartograf-result/1",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Report the years and pixels of the PL orthophoto"
+      },
+      "description": "Report the years and pixels of the PL orthophoto\n\nRead only. The years, sheet systems, pixels and colours (RGB, CIR, B/W) for which the area has full sheets in the GUGiK index. Use it before `imagery download`, which fetches RGB; it fetches no data.\n\nRun the `download_hint` of a complete combination; a combination without a hint has no download command.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "bbox": [
+            "crs"
+          ]
+        },
+        "properties": {
+          "bbox": {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "examples": [
+              [
+                565000,
+                242000,
+                566000,
+                243000
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "country": {
+            "description": "Country: `pl` (CUZK publishes the newest sheets only, without years); required with `bbox` or `geometry`.",
+            "enum": [
+              "pl"
+            ],
+            "type": "string"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
+            ],
+            "type": "string"
+          },
+          "force": {
+            "default": false,
+            "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+            "type": "boolean"
+          },
+          "geometry": {
+            "description": "Vector file (SHP, GPKG or GeoJSON): the area is its features, not its extent. Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "layer": {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "type": "string"
+          },
+          "product": {
+            "description": "Product.",
+            "enum": [
+              "orto"
+            ],
+            "type": "string"
+          },
+          "sheet": {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "year": {
+            "description": "Only this year (the yearly layer of the GUGiK index). Excludes `years`.",
+            "type": "integer"
+          },
+          "years": {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      },
+      "name": "kartograf_imagery_availability",
       "outputSchema": {
         "$defs": {
           "code": {
@@ -6408,9 +6822,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the imagery group (offline)"
+        "title": "List the sources of the imagery group (offline)"
       },
-      "description": "List the registered data sources of the imagery group (offline)\n\nFor each source of the imagery group: the options that select it in `imagery download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the imagery group (offline)\n\nFor each source of the imagery group: the options that select it in `imagery download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6428,6 +6842,411 @@
         "type": "object"
       },
       "name": "kartograf_imagery_list_sources",
+      "outputSchema": {
+        "$defs": {
+          "code": {
+            "enum": [
+              "internal_error",
+              "validation_error",
+              "not_found",
+              "conflict",
+              "source_unavailable",
+              "missing_dependency",
+              "data_error",
+              "store_unavailable",
+              "io_error",
+              "forbidden",
+              "calculation_error",
+              "no_data",
+              "unsupported",
+              "cancelled",
+              "terminated",
+              "unauthorized",
+              "method_not_allowed",
+              "rate_limited"
+            ]
+          },
+          "command_name": {
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `docs` are reserved and never a group; `jobs` is one of an `app` alone, which the checker's NC-CLI holds, since a document does not name its project's profile (AGI-6.1)",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "document": {
+            "properties": {
+              "schema": {
+                "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+/[1-9][0-9]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema"
+            ],
+            "type": "object"
+          },
+          "item": {
+            "description": "Outcome of one unit of a batch",
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              }
+            },
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/$defs/reason"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "then": {
+              "required": [
+                "code"
+              ]
+            },
+            "type": "object"
+          },
+          "notice": {
+            "properties": {
+              "code": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "info",
+                  "warning"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "page": {
+            "if": {
+              "properties": {
+                "truncated": {
+                  "const": true
+                }
+              }
+            },
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "truncated": {
+                "description": "true when more results exist than this page holds",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "truncated"
+            ],
+            "then": {
+              "properties": {
+                "next_cursor": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "next_cursor"
+              ]
+            },
+            "type": "object"
+          },
+          "reason": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "partial"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "allOf": [
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "ok"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "failed"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "minItems": 1,
+                  "not": {
+                    "contains": {
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          }
+        ],
+        "description": "Result envelope of every command (AGI-4.2). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
+        "properties": {
+          "check": {
+            "description": "true when the run was a plan without effects",
+            "type": "boolean"
+          },
+          "command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/item"
+            },
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/$defs/notice"
+            },
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/$defs/page"
+          },
+          "result": {
+            "description": "Domain document, a list of them, or null when nothing was produced",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/document"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/document"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "pattern": "^[a-z][a-z0-9]*-result/1$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "tool": {
+            "pattern": "^[a-z][a-z0-9]*$",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "result"
+        ],
+        "title": "kartograf-result/1",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Report the GUGiK releases of bdot10k, bdoo"
+      },
+      "description": "Report the GUGiK releases of bdot10k, bdoo\n\nRead only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.\n\nFor many counties give `year` or `years`: a report asks about at most 100 packages.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "bbox": [
+            "crs"
+          ]
+        },
+        "properties": {
+          "bbox": {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "examples": [
+              [
+                565000,
+                242000,
+                566000,
+                243000
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
+            ],
+            "type": "string"
+          },
+          "force": {
+            "default": false,
+            "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+            "type": "boolean"
+          },
+          "geometry": {
+            "description": "Vector file (SHP, GPKG or GeoJSON): the units that its extent intersects. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "layer": {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "type": "string"
+          },
+          "product": {
+            "description": "Product.",
+            "enum": [
+              "bdot10k",
+              "bdoo"
+            ],
+            "type": "string"
+          },
+          "sheet": {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "teryt": {
+            "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "year": {
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
+            "type": "integer"
+          },
+          "years": {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      },
+      "name": "kartograf_landcover_availability",
       "outputSchema": {
         "$defs": {
           "code": {
@@ -7531,9 +8350,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the landcover group (offline)"
+        "title": "List the sources of the landcover group (offline)"
       },
-      "description": "List the registered data sources of the landcover group (offline)\n\nFor each source of the landcover group: the options that select it in `landcover download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the landcover group (offline)\n\nFor each source of the landcover group: the options that select it in `landcover download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8313,9 +9132,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the maps group (offline)"
+        "title": "List the sources of the maps group (offline)"
       },
-      "description": "List the registered data sources of the maps group (offline)\n\nFor each source of the maps group: the options that select it in `maps download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the maps group (offline)\n\nFor each source of the maps group: the options that select it in `maps download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8330,6 +9149,411 @@
         "type": "object"
       },
       "name": "kartograf_maps_list_sources",
+      "outputSchema": {
+        "$defs": {
+          "code": {
+            "enum": [
+              "internal_error",
+              "validation_error",
+              "not_found",
+              "conflict",
+              "source_unavailable",
+              "missing_dependency",
+              "data_error",
+              "store_unavailable",
+              "io_error",
+              "forbidden",
+              "calculation_error",
+              "no_data",
+              "unsupported",
+              "cancelled",
+              "terminated",
+              "unauthorized",
+              "method_not_allowed",
+              "rate_limited"
+            ]
+          },
+          "command_name": {
+            "description": "`<group> <verb>` as typed in the CLI; `server` and `docs` are reserved and never a group; `jobs` is one of an `app` alone, which the checker's NC-CLI holds, since a document does not name its project's profile (AGI-6.1)",
+            "pattern": "^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "computation_version": {
+            "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "document": {
+            "properties": {
+              "schema": {
+                "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+/[1-9][0-9]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema"
+            ],
+            "type": "object"
+          },
+          "item": {
+            "description": "Outcome of one unit of a batch",
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              }
+            },
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/$defs/reason"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "then": {
+              "required": [
+                "code"
+              ]
+            },
+            "type": "object"
+          },
+          "notice": {
+            "properties": {
+              "code": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "info",
+                  "warning"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "page": {
+            "if": {
+              "properties": {
+                "truncated": {
+                  "const": true
+                }
+              }
+            },
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "truncated": {
+                "description": "true when more results exist than this page holds",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "truncated"
+            ],
+            "then": {
+              "properties": {
+                "next_cursor": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "next_cursor"
+              ]
+            },
+            "type": "object"
+          },
+          "reason": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "partial"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "allOf": [
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "ok"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "contains": {
+                        "properties": {
+                          "status": {
+                            "const": "failed"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "items": {
+                  "minItems": 1,
+                  "not": {
+                    "contains": {
+                      "properties": {
+                        "status": {
+                          "const": "ok"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          }
+        ],
+        "description": "Result envelope of every command (AGI-4.2). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
+        "properties": {
+          "check": {
+            "description": "true when the run was a plan without effects",
+            "type": "boolean"
+          },
+          "command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "computation_version": {
+            "$ref": "#/$defs/computation_version",
+            "description": "The computation version of the command that produced the result (CMP-2.9)"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/item"
+            },
+            "type": "array"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/$defs/notice"
+            },
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/$defs/page"
+          },
+          "result": {
+            "description": "Domain document, a list of them, or null when nothing was produced",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/document"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/document"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "pattern": "^[a-z][a-z0-9]*-result/1$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "tool": {
+            "pattern": "^[a-z][a-z0-9]*$",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "result"
+        ],
+        "title": "kartograf-result/1",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Report the GUGiK releases of buildings, trees"
+      },
+      "description": "Report the GUGiK releases of buildings, trees\n\nRead only. For each release and format: the counties (`bdoo`: voivodeships) that have a package, those without one, the publication date and the size. One `HEAD` request per unit, release and format, at most 100 in a report; it fetches no data.\n\nFor many counties give `year` or `years`: a report asks about at most 100 packages.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "bbox": [
+            "crs"
+          ]
+        },
+        "properties": {
+          "bbox": {
+            "description": "Area rectangle [min_x, min_y, max_x, max_y] in the CRS of crs, as numbers (metres, or degrees for EPSG:4326). Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "examples": [
+              [
+                565000,
+                242000,
+                566000,
+                243000
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "crs": {
+            "description": "CRS of bbox, required with it.",
+            "enum": [
+              "EPSG:2180",
+              "EPSG:4326",
+              "EPSG:2176",
+              "EPSG:2177",
+              "EPSG:2178",
+              "EPSG:2179",
+              "EPSG:5514",
+              "EPSG:3045"
+            ],
+            "type": "string"
+          },
+          "force": {
+            "default": false,
+            "description": "Skip the metadata cache: ask the services again and overwrite the cache entries.",
+            "type": "boolean"
+          },
+          "geometry": {
+            "description": "Vector file (SHP, GPKG or GeoJSON): the units that its extent intersects. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "layer": {
+            "description": "GPKG layer of geometry (default: the first one).",
+            "type": "string"
+          },
+          "product": {
+            "description": "Product.",
+            "enum": [
+              "buildings",
+              "trees"
+            ],
+            "type": "string"
+          },
+          "sheet": {
+            "description": "Sheet code: PL (PL-1992 or PL-2000); the area is the sheet frame. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "teryt": {
+            "description": "TERYT code of the unit: 4 digits of a county, for `bdoo` 2 digits of a voivodeship. Give exactly one of `teryt`, `sheet`, `bbox`, `geometry`.",
+            "type": "string"
+          },
+          "year": {
+            "description": "Only the release of this year; the current edition of BDOT10k has no year (`years` as `2023-` has it too). Excludes `years`.",
+            "type": "integer"
+          },
+          "years": {
+            "description": "Years, both included: `2018-2022`, `2018-` (from), `-2022` (to) or one year.",
+            "examples": [
+              "2018-2022"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "type": "object"
+      },
+      "name": "kartograf_models3d_availability",
       "outputSchema": {
         "$defs": {
           "code": {
@@ -9083,9 +10307,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the models3d group (offline)"
+        "title": "List the sources of the models3d group (offline)"
       },
-      "description": "List the registered data sources of the models3d group (offline)\n\nFor each source of the models3d group: the options that select it in `models3d download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the models3d group (offline)\n\nFor each source of the models3d group: the options that select it in `models3d download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9846,9 +11070,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the names group (offline)"
+        "title": "List the sources of the names group (offline)"
       },
-      "description": "List the registered data sources of the names group (offline)\n\nFor each source of the names group: the options that select it in `names download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the names group (offline)\n\nFor each source of the names group: the options that select it in `names download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11035,9 +12259,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the sea group (offline)"
+        "title": "List the sources of the sea group (offline)"
       },
-      "description": "List the registered data sources of the sea group (offline)\n\nFor each source of the sea group: the options that select it in `sea download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the sea group (offline)\n\nFor each source of the sea group: the options that select it in `sea download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -13279,9 +14503,9 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true,
-        "title": "List the registered data sources of the soil group (offline)"
+        "title": "List the sources of the soil group (offline)"
       },
-      "description": "List the registered data sources of the soil group (offline)\n\nFor each source of the soil group: the options that select it in `soil download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
+      "description": "List the sources of the soil group (offline)\n\nFor each source of the soil group: the options that select it in `soil download`, its directory in the store and the `dataset` key of its sidecar. Use it to see which variants exist; to see what exists for an area use `elevation availability`.\n\nOffline: nothing is fetched.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

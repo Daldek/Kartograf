@@ -45,7 +45,7 @@ from kartograf.providers.pl.gugik_laz import (
     LazTileSelection,
     SupersededLazTile,
 )
-from kartograf.store import iter_store
+from kartograf.store import iter_store, read_sidecar
 from kartograf.store_geometry import file_footprint
 from tests.support.command_lines import last_of_each
 from tests.support.interrupt_fakes import FirstThenTransfer
@@ -53,7 +53,7 @@ from tests.support.interrupt_fakes import FirstThenTransfer
 LAZ_FIXTURES = Path(__file__).parent.parent / "fixtures" / "gugik_laz"
 REAL_LAZ = LAZ_FIXTURES / "real_2026_10_06"
 W2_AREA = BBox(637400, 487000, 637450, 487050, "EPSG:2180")
-PARENT = {"bbox": [637400, 487000, 637450, 487050], "bbox_crs": "EPSG:2180",
+PARENT = {"bbox": [637400, 487000, 637450, 487050], "crs": "EPSG:2180",
           "countries": ["PL"]}  # fmt: skip
 # recorded area -> (directory, file prefix, query window N,E in EPSG:2180)
 _WINDOWS = {
@@ -225,6 +225,19 @@ class TestRunLazDownload:
         assert meta["extra"]["nominal_density"] == tile.density
         assert not {"godlo_kafla", "rok", "gestosc"} & set(meta["extra"])
         assert "parent_request" not in meta["extra"]  # not given
+        assert "source" not in meta["extra"]  # the index named no survey work
+
+    def test_the_sidecar_names_the_survey_work_as_the_report_does(self, tmp_path):
+        """Archiwista finds the stored tiles of a campaign of the report by it."""
+        tile = replace(
+            _tile("N-33-131-B-a-1-1-4", "PL-1992"), survey_work_id="GK.6640.1.2024"
+        )
+        result = _run_laz_download(
+            _selection(tile), provider=FakeProvider(), bbox=BBOX, root=tmp_path
+        )
+
+        (file,) = result.files
+        assert read_sidecar(file.version_path).survey_work_id == "GK.6640.1.2024"
 
     def test_parent_request_written_to_every_tile_sidecar(self, tmp_path):
         """N15: ADR-023 (f).1 — LAZ tiles from an area carry the grouping key."""
@@ -429,6 +442,23 @@ class TestRunLazDownload:
         )
         assert removed.files == () and removed.stale == plan.items
         assert provider.calls == []
+
+    def test_a_run_of_a_plan_asks_for_no_size(self, tmp_path, monkeypatch):
+        tile = _tile("N-33-131-B-a-1-1-4")
+        provider = FakeProvider()
+        plan = _check_selection(_selection(tile), provider=provider, root=tmp_path)
+        monkeypatch.setattr("kartograf.download.plan_sizes._length", pytest.fail)
+
+        outcome = _run_laz_download(
+            _selection(tile),
+            provider=provider,
+            bbox=BBOX,
+            root=tmp_path,
+            update="upgrade",
+            plan=plan,
+        )
+
+        assert [file.status for file in outcome.files] == ["new"]
 
     def test_laz_upgrade_plan_skips_removed_items(self, tmp_path):
         first, removed = (_tile(f"N-33-131-B-a-1-1-{i}") for i in (1, 2))
@@ -964,7 +994,7 @@ class TestCliOnRealWfs:
         extra = json.loads(sidecar.read_text("utf-8"))["extra"]
         assert extra["parent_request"] == {
             "bbox": [637400.0, 487000.0, 637450.0, 487050.0],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "countries": ["PL"],
         }
 
@@ -982,7 +1012,7 @@ class TestCliOnRealWfs:
             p for p in tmp_path.rglob("*.meta.json") if "versions" not in p.parts
         )
         parent = json.loads(sidecar.read_text("utf-8"))["extra"]["parent_request"]
-        assert parent["bbox_crs"] == "EPSG:4326"
+        assert parent["crs"] == "EPSG:4326"
         assert parent["bbox"] == [float(v) for v in bbox.split(",")]
         assert parent["countries"] == ["PL"]
 

@@ -192,6 +192,7 @@ def fetch_chunks(
     fetch: Callable[[Chunk, Path], None],
     *,
     nodata: float | None = None,
+    on_failure: Callable[[dict[Chunk, Path]], None] | None = None,
 ) -> Path:
     """Fetch every chunk and stitch them into ``output_path``; return it.
 
@@ -202,7 +203,8 @@ def fetch_chunks(
     ``bbox`` by ``mosaic_and_crop`` without resampling and removed in any case.
     A ``fetch`` error propagates unchanged (retries are per chunk, inside
     ``fetch``); a stitching error other than ``ValidationError`` becomes
-    ``DownloadError`` and no partial result is left.
+    ``DownloadError`` and no partial result is left. ``on_failure`` gets the chunks
+    that came before a ``fetch`` that failed, with their files, which it may move.
     """
     output_path = Path(output_path)
     if len(chunks) == 1 and chunks[0].bbox == bbox:
@@ -215,7 +217,12 @@ def fetch_chunks(
                 f"{output_path.name}.{os.getpid()}_{threading.get_ident()}.part{i}.tif"
             )
             parts.append(part)
-            fetch(chunk, part)
+            try:
+                fetch(chunk, part)
+            except BaseException:  # also an interruption
+                if on_failure is not None:
+                    on_failure(dict(zip(chunks, parts[:-1], strict=False)))
+                raise
         try:
             mosaic_and_crop(
                 parts, bbox, output_path, nodata=nodata, dst_kwds=_result_kwds(parts[0])

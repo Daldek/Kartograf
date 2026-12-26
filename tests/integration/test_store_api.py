@@ -371,6 +371,39 @@ def test_segment_inverse_names_the_registered_variant(
     info = describe_segment(segment)
     assert (info.dataset_key, info.product, info.known) == (dataset, product, True)
     assert variant.lower() in info.name.lower()
+    assert variant.lower() in info.name_pl.lower()
+
+
+@pytest.mark.parametrize(
+    ("segment", "name", "name_pl"),
+    [
+        (
+            "landcover/pl_bdot10k_gpkg",
+            "BDOT10k - topographic objects database · GPKG",
+            "BDOT10k - baza danych obiektów topograficznych · GPKG",
+        ),
+        (
+            "nmt/pl_1992_0.5m_evrf2007",
+            "Digital Terrain Model 0.5 m (ASC grid) · PL-1992 · EVRF2007",
+            "Numeryczny model terenu 0,5 m (siatka ASC) · PL-1992 · EVRF2007",
+        ),
+        (
+            "nmt/pl_1992_tbd_10m_evrf2007",
+            "Digital Terrain Model - TBD archive 10 m (ASCII TBD - structure points "
+            "and lines, ZIP; source file) · PL-1992 · EVRF2007",
+            "Numeryczny model terenu - archiwum TBD 10 m (ASCII TBD - punkty i linie "
+            "struktury, ZIP; plik źródłowy) · PL-1992 · EVRF2007",
+        ),
+        (
+            "hsg/global_soilgrids_0-5cm_mean",
+            "Hydrologic soil groups HSG (from SoilGrids) · 0-5cm · mean",
+            "Grupy hydrologiczne gleb HSG (z SoilGrids) · 0-5cm · mean",
+        ),
+    ],
+)
+def test_segment_is_named_in_english_and_in_polish(segment, name, name_pl):
+    info = describe_segment(segment)
+    assert (info.name, info.name_pl) == (name, name_pl)
 
 
 def _sea_segments(key: str) -> Iterator[str]:
@@ -534,7 +567,7 @@ def test_every_segment_the_writers_produce_is_known_with_its_source():
 def test_unknown_segment_does_not_guess_descriptor(segment):
     info = describe_segment(segment)
     assert (info.known, info.dataset_key, info.product) == (False, None, None)
-    assert info.name == segment
+    assert (info.name, info.name_pl) == (segment, segment)
 
 
 # --- list_segments and the full scan --------------------------------------------

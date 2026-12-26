@@ -44,7 +44,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 from urllib.parse import urlparse
 
-from kartograf._version import build_version
+from kartograf._version import agent, build_version
 from kartograf.auth.client import KEY_HEADER
 from kartograf.config import CLMS_CREDENTIALS, TOOL, credential_source, state_dir
 from kartograf.messages import message, reason
@@ -235,6 +235,7 @@ class CLMSCredentials:
 
             response = requests.post(
                 creds.get("token_uri") or "",
+                headers={"User-Agent": agent()},
                 data={
                     "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
                     "assertion": assertion,
@@ -383,6 +384,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 return
 
             headers["Authorization"] = f"Bearer {token}"
+            headers.setdefault("User-Agent", agent())
 
             # Proxy the request
             try:
@@ -442,7 +444,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 )
                 return
 
-            headers = {}
+            headers = {"User-Agent": agent()}
             if _host_allowed(url):
                 token = self.credentials.get_access_token()
                 if not token:

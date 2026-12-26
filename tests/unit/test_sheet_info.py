@@ -40,12 +40,15 @@ _PL_COMMANDS = (
     "elevation download",
     "elevation availability",
     "imagery download",
+    "imagery availability",
     "landcover download",
+    "landcover availability",
     "soil download",
     "soil hsg",
     "boundaries download",
     "cadastre download",
     "models3d download",
+    "models3d availability",
     "names download",
     "maps download",
     "geodesy download",
@@ -460,7 +463,7 @@ def test_find_sheets_equals_library_functions():
         None,
         None,
     )
-    assert fine.request.bbox_crs == "EPSG:2177"
+    assert fine.request.crs == "EPSG:2177"
 
 
 def test_find_sheets_does_not_truncate():
@@ -501,7 +504,7 @@ def test_find_sheets_of_a_geometry_file(shapefile_path):
     assert document.sheets == as_path.sheets == expected
     assert len(expected) >= 2  # scattered features: the sheets they intersect only
     assert document.request.geometry == shapefile_path
-    assert (document.request.bbox, document.request.bbox_crs) == (None, None)
+    assert (document.request.bbox, document.request.crs) == (None, None)
     assert document.request.layer is None
     encoded = document.to_dict()["request"]
     assert isinstance(encoded, dict)
@@ -545,7 +548,7 @@ def test_find_sheets_document_keys():
         "scale",
         "sheet_system",
         "bbox",
-        "bbox_crs",
+        "crs",
         "geometry",
         "layer",
     ]

@@ -3,6 +3,10 @@
 from kartograf.messages import Text
 
 MESSAGES = {
+    "example_buildings_availability_county": Text(
+        "Releases of the 3D buildings of a county",
+        "Wydania modeli 3D budynków powiatu",
+    ),
     "lod_description": Text(
         "Level of detail of the packages; required when the product has several "
         "(buildings: 1 or 2; trees: 1), may be omitted for the only "

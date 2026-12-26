@@ -108,6 +108,17 @@ MESSAGES = {
         "Planuj na swoim komputerze, bez limitu: kartograf <grupa> download ... "
         "--check.",
     ),
+    "availability_limit": Text(
+        "Too many availability reports: {limit} in {window} s from one client. Try "
+        "again in {seconds} s.",
+        "Zbyt wiele sprawdzeń dostępności: {limit} w {window} s od jednego klienta. "
+        "Spróbuj ponownie za {seconds} s.",
+    ),
+    "availability_limit_hint": Text(
+        "Ask on your own machine, as often as you like: kartograf <group> "
+        "availability ...",
+        "Sprawdzaj na swoim komputerze, bez limitu: kartograf <grupa> availability ...",
+    ),
     # ``server.app``: the routes and the bodies.
     "not_served": Text(
         "{command} works on the store, cache or settings of its own machine: kartograf "

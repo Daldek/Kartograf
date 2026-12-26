@@ -260,8 +260,8 @@ def _command_endpoint(
                 functools.partial(prepare, served, options, check=check, state=state)
             )
             client = caller(request.scope).client
-            if call.limited:
-                state.hit_plan(client)
+            if call.counted is not None:
+                state.hit(call.counted, client)
 
             def answer() -> bytes:
                 return call.run().to_json(indent=None).encode("utf-8")

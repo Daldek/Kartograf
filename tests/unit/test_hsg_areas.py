@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from rasterio.transform import from_origin
 
 from kartograf.exceptions import NoTrueAreaError
 from kartograf.hydrology.hsg import hsg_statistics
@@ -121,4 +122,13 @@ def test_a_rotated_geographic_raster_is_refused(tmp_path: Path) -> None:
     path = _write(tmp_path / "hsg.tif", "EPSG:4326", turned, _codes())
 
     with pytest.raises(NoTrueAreaError, match="rotated"):
+        hsg_statistics(path)
+
+
+def test_a_latitude_beyond_the_poles_is_refused(tmp_path: Path) -> None:
+    """Metres of EPSG:2180 called degrees gave areas of NaN and shares of 0 %."""
+    path = _write(
+        tmp_path / "a.tif", "EPSG:4326", from_origin(5e5, 5.5e5, 250, 250), _codes()
+    )
+    with pytest.raises(NoTrueAreaError):
         hsg_statistics(path)

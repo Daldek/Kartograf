@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-config-1.schema.json",
+  "title": "kartograf-config/1",
+  "description": "The settings in force and where each comes from. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "tool",
+    "version",
+    "config_file",
+    "settings",
+    "credentials",
+    "store"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-config/1"
+    },
+    "tool": {
+      "const": "kartograf"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version of Kartograf."
+    },
+    "config_file": {
+      "$ref": "#/$defs/ConfigFileInfo",
+      "description": "The path of nogat.toml, whether it exists, why it cannot be used and the keys of [kartograf] that nothing reads."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NamedSetting"
+      }
+    },
+    "credentials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Credential"
+      },
+      "description": "Each credential with where it comes from; the value is never given."
+    },
+    "store": {
+      "$ref": "#/$defs/StoreInfo",
+      "description": "The store root with its source and size."
+    }
+  },
+  "$defs": {
+    "ConfigFileInfo": {
+      "type": "object",
+      "description": "The settings file as config show reports it.",
+      "required": [
+        "path",
+        "source",
+        "exists",
+        "error",
+        "ignored"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "default",
+            "NOGAT_CONFIG"
+          ]
+        },
+        "exists": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ignored": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IgnoredKey"
+          }
+        }
+      }
+    },
+    "Credential": {
+      "type": "object",
+      "description": "Where a credential comes from, never its value (DEV-18.6).",
+      "required": [
+        "name",
+        "state",
+        "files",
+        "source",
+        "hidden"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The variable the credential is known by (CLMS_CREDENTIALS)."
+        },
+        "state": {
+          "enum": [
+            "present",
+            "missing"
+          ],
+          "description": "Whether one of its places has it."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its two places in their order: the key file of the configuration directory and the variable that names another file."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The place it comes from; None when missing."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Whether the key file takes the place of the one the variable names."
+        }
+      }
+    },
+    "IgnoredKey": {
+      "type": "object",
+      "description": "A key of [kartograf] that no setting uses (config_file.ignored).",
+      "required": [
+        "key",
+        "reason"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "credential",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "NamedSetting": {
+      "type": "object",
+      "description": "A Setting with its key: a row of config show (DEV-18.6).",
+      "required": [
+        "key",
+        "value",
+        "source",
+        "name",
+        "error"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "source": {
+          "enum": [
+            "default",
+            "env",
+            "file"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "StoreInfo": {
+      "type": "object",
+      "description": "The store root with its source and size (DEV-18.6).",
+      "required": [
+        "root",
+        "source",
+        "name",
+        "exists",
+        "size_bytes"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "description": "The store root of DEV-19.2: root of the settings, else <data_dir>/kartograf."
+        },
+        "source": {
+          "enum": [
+            "default",
+            "env",
+            "file"
+          ],
+          "description": "The layer of root and its variable or table (None for the default)."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The layer of root and its variable or table (None for the default)."
+        },
+        "exists": {
+          "type": "boolean",
+          "description": "Whether the root is a directory."
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Bytes of the files below the root, a hard-linked file counted once; None while the directory does not exist."
+        }
+      }
+    }
+  }
+}

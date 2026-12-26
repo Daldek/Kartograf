@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import (
     DETACHED,
     TRACKS,
@@ -92,6 +93,7 @@ def test_plan_to_dict_schema_first():
         "checked_at",
         "kartograf_version",
         "items",
+        "failed",
         "notices",
         "ok",
         "sources",
@@ -274,6 +276,24 @@ def test_a_plan_of_a_plain_write_names_its_directory_and_the_action_of_each_targ
     assert _plan().mode == "store"
 
 
+def test_the_failed_parts_of_a_plan_are_saved_and_joined():
+    cz = UnitFailure("CZ", "CZ", "CUZK 503", "download")
+    pl = UnitFailure("PL", "PL", "no data", "no_coverage")
+    plan = dataclasses.replace(_plan(_item()), failed=(cz,))
+
+    read = UpdatePlan.from_dict(plan.to_dict())
+
+    assert read == plan and not read.ok
+    assert plan.merge(dataclasses.replace(_plan(), failed=(pl, cz))).failed == (cz, pl)
+    older = plan.to_dict()  # a plan of 0.16 has no such key
+    del older["failed"]
+    assert UpdatePlan.from_dict(older).failed == ()
+    unknown = plan.to_dict()
+    unknown["failed"][0]["kind"] = "x"
+    with pytest.raises(ValidationError, match="unknown kind"):
+        UpdatePlan.from_dict(unknown)
+
+
 def test_a_plan_of_0_8_dev_with_the_key_store_is_not_read():
     old = {**_plan(_item()).to_dict(), "store": "/srv/data"}
     del old["root"]
@@ -314,10 +334,10 @@ def test_new_plan_lists_each_source_once_in_the_order_of_its_first_position(
 
     assert [source.key for source in plan.sources] == [LAZ, NMT]
     nmt = get_source(NMT)
-    assert plan.sources[1] == PlanSource(NMT, nmt.provider_name, nmt.license, nmt.auth)
+    assert plan.sources[1] == PlanSource(NMT, nmt.provider, nmt.license, nmt.auth)
     assert plan.to_dict()["sources"][1] == {
         "key": NMT,
-        "provider": "GUGiK",
+        "provider": "GUGIK",
         "license": {
             "id": nmt.license.id,
             "attribution": nmt.license.attribution,

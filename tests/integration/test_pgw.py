@@ -126,7 +126,7 @@ def test_whole_country_stores_the_archive_under_its_edition(
     assert (meta["dataset"], meta["product"], meta["provider"]) == (
         "pl.pgw.pgw",
         "pgw",
-        "PGW Wody Polskie",
+        "PGW",
     )
     assert meta["horizontal_crs"] == "EPSG:2180"
     assert meta["request"] == {"whole_country": True}
@@ -238,7 +238,7 @@ def test_area_downloads_the_archive_once_and_reads_its_layers(
     assert "34 attribute tables" in first.notices[0].message
     assert _meta(stored.file.version_path)["extra"]["parent_request"] == {
         "bbox": [380000.0, 540000.0, 390000.0, 550000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "countries": ["PL"],
     }
     (area,) = first.files
@@ -267,7 +267,7 @@ def test_area_sidecar_names_the_archive_version_and_the_layers(tmp_path):
     meta = _meta(area.file.version_path)
     assert meta["request"] == {
         "bbox": [380000.0, 540000.0, 390000.0, 550000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "layers": ["PGW_WP", "JCWPd"],
     }
     assert (meta["dataset"], meta["horizontal_crs"], meta["license"]["id"]) == (

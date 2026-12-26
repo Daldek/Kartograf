@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-sheet-1.schema.json",
+  "title": "kartograf-sheet/1",
+  "description": "What a sheet code is. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "sheet",
+    "system",
+    "country",
+    "sheet_system",
+    "scale",
+    "components",
+    "zone",
+    "crs",
+    "bounds",
+    "commands",
+    "hierarchy",
+    "children",
+    "descendants"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-sheet/1"
+    },
+    "sheet": {
+      "type": "string",
+      "description": "The code in its canonical form (SheetParser.sheet; a CZ code as given, without padding)."
+    },
+    "system": {
+      "type": "string",
+      "description": "pl1992, pl2000, cz_sm5, cz_tm33 (the ids of core.parser_registry.SYSTEMS) or cz_ztm (a ZTM map sheet)."
+    },
+    "country": {
+      "type": "string",
+      "description": "PL or CZ."
+    },
+    "sheet_system": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The value of the option sheet_system: 1992 or 2000 (PL), sjtsk or etrs89 (ZTM); None for SM5 and TM33."
+    },
+    "scale": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "1:10000...; None for a CZ code."
+    },
+    "components": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The parts of a PL code in order (pas, slup, arkusz_200k...; PL-2000: strefa, pas, slup, ark_2k); None for CZ."
+    },
+    "zone": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "PL-2000 zone (5-8)."
+    },
+    "crs": {
+      "type": "string",
+      "description": "Native CRS of the sheet (EPSG:2180, EPSG:2176-EPSG:2179, EPSG:5514, EPSG:3045)."
+    },
+    "bounds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BBox"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The sheet's bounding box in crs; None for SM5 and ZTM sheets (their frame is in the CUZK index, which needs the network)."
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ids of the catalog commands that take this code in --sheet."
+    },
+    "hierarchy": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SheetLevel"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "From the sheet (first) up to 1:1000000 (PL-1992) or 1:10000 (PL-2000); only when asked for (PL codes only)."
+    },
+    "children": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SheetLevel"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The direct children; only when asked for (PL codes only)."
+    },
+    "descendants": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SheetDescendants"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Every sheet down to the asked scale; only when asked for (PL only)."
+    }
+  },
+  "$defs": {
+    "BBox": {
+      "type": "object",
+      "description": "A box: min_x, min_y, max_x, max_y, x east and y north.",
+      "required": [
+        "bbox",
+        "crs"
+      ],
+      "properties": {
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "crs": {
+          "type": "string"
+        }
+      }
+    },
+    "SheetDescendants": {
+      "type": "object",
+      "description": "The sheets below a sheet down to the scale asked for (never truncated).",
+      "required": [
+        "scale",
+        "count",
+        "sheets"
+      ],
+      "properties": {
+        "scale": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "SheetLevel": {
+      "type": "object",
+      "description": "A sheet with its scale: a step of the hierarchy or a child.",
+      "required": [
+        "sheet",
+        "scale"
+      ],
+      "properties": {
+        "sheet": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

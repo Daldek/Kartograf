@@ -232,6 +232,15 @@
         {
           "kind": "http",
           "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "endpoint",
+          "path": "/api/v1/imagery/availability"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "POST"
           ],
           "name": "endpoint",
@@ -245,6 +254,15 @@
           ],
           "name": "endpoint",
           "path": "/api/v1/imagery/list-sources"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "endpoint",
+          "path": "/api/v1/landcover/availability"
         },
         {
           "kind": "http",
@@ -288,6 +306,15 @@
           ],
           "name": "endpoint",
           "path": "/api/v1/maps/list-sources"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "endpoint",
+          "path": "/api/v1/models3d/availability"
         },
         {
           "kind": "http",

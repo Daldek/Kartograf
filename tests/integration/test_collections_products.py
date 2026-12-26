@@ -113,7 +113,7 @@ def test_prg_level_to_layer(tmp_path, monkeypatch, frozen_clock):
     assert meta["dataset"] == "pl.gugik.prg"
     assert meta["request"] == {
         "bbox": [566000.0, 244000.0, 566400.0, 244400.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "level": "obreb",
     }
     assert meta["horizontal_crs"] == "EPSG:2180"
@@ -182,7 +182,7 @@ def test_egib_bbox_two_layers_without_data_field(tmp_path, monkeypatch, frozen_c
     meta = _meta(unit_file.file.version_path)
     assert meta["request"] == {
         "bbox": [654800.0, 588600.0, 655000.0, 588800.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
     }
     source = meta["extra"]["source"]
     assert source["service"] == EGIB_ENDPOINT
@@ -352,7 +352,7 @@ def test_bdot10k_year_area_powiats(tmp_path, frozen_clock):
     assert meta["request"] == {"teryt": "0208", "format": "GML", "year": 2018}
     assert meta["extra"]["parent_request"] == {
         "bbox": [340000.0, 290000.0, 350000.0, 300000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "countries": ["PL"],
     }
     assert not (tmp_path / "landcover/pl_bdot10k_gml_2018/teryt/0224.zip").exists()

@@ -43,7 +43,8 @@ from kartograf.catalog.commands import declared
 from kartograf.cli import main
 from kartograf.cli._json import emit_error, emit_result
 from kartograf.core.bbox import BBox
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import PlanItem, UpdatePlan, new_plan
 from kartograf.envelope import wrap
 from kartograf.error_report import error_report
@@ -329,6 +330,7 @@ def test_json_hsg_with_summary(tmp_path):
     document = _same_document(run, "kartograf-download/1", "soil hsg")
     assert set(document["summary"]) >= {"A", "B", "nodata"}
     assert document["summary"] == run.api_result.summary
+    assert document["area_method"] == "ellipsoidal"
     assert len(document["files"]) == 1
     assert len(document["inputs"]) == 3  # clay, sand, silt
 
@@ -346,19 +348,6 @@ def test_json_check_plan(tmp_path):
     document = _same_document(run, "kartograf-plan/1", "elevation download", check=True)
     assert document["items"] and document["ok"] is True
     assert isinstance(run.api_result, UpdatePlan)
-
-
-def test_a_check_with_a_plan_file_still_writes_it_and_warns(tmp_path, capsys):
-    """The old form, for the time of the old names: a check writes nothing now."""
-    plan_file = tmp_path / "plan.json"
-    with _pl_store(FakeCampaignProvider(C14)):
-        argv = [*ELEVATION, "--root", str(tmp_path / "s"), "--check", "--json"]
-        assert main([*argv, "--plan", str(plan_file)]) == 0
-
-    envelope = json.loads(capsys.readouterr().out)
-    assert json.loads(plan_file.read_text(encoding="utf-8")) == envelope["result"]
-    (notice,) = envelope["notices"]
-    assert notice["code"] == "deprecated" and "--check --json" in notice["message"]
 
 
 @pytest.mark.usefixtures("frozen_clock")
@@ -700,10 +689,11 @@ def test_query_and_management_commands_print_one_document(
 
 def test_every_cli_command_has_a_json_test():
     """A command added to the catalog is a data command (the parity tests above),
-    ``elevation availability`` or one of ``OFFLINE``."""
+    an ``availability`` or one of ``OFFLINE``."""
     leaves = {c.id for c in declared().commands}
     data = {c.id for c in declared().commands if c.kind == "data"}
-    data.add("elevation availability")
+    # the documents of the others: tests/integration/test_availability_orto_units.py
+    data |= {c.id for c in declared().commands if c.family == "availability"}
 
     assert set(OFFLINE) | data == leaves
     assert not set(OFFLINE) & data

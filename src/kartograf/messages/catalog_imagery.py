@@ -17,6 +17,45 @@ MESSAGES = {
         "Plik geometrii obszaru (SHP, GPKG albo GeoJSON): arkusze przecinające "
         "obiekty; wycinek (--cutout) - obwiednia geometrii",
     ),
+    "imagery_availability_summary": Text(
+        "Report the years and pixels of the PL orthophoto",
+        "Raport dostępności ortofotomapy PL dla obszaru (bez pobierania)",
+    ),
+    "imagery_availability_description": Text(
+        "Read only. The years, sheet systems, pixels and colours (RGB, CIR, B/W) for "
+        "which the area has full sheets in the GUGiK index. Use it before `imagery "
+        "download`, which fetches RGB; it fetches no data.",
+        "Bez pobierania danych: dla jakich lat, układów arkuszy, pikseli i barw (RGB, "
+        "CIR, B/W) obszar ma komplet pełnych arkuszy wg skorowidza GUGiK (kompletna "
+        "kombinacja: cały ląd obszaru leży w arkuszach pełnych). `imagery download` "
+        "pobiera RGB. Stopka podaje polecenia pobrania najnowszej kompletnej "
+        "kombinacji.",
+    ),
+    "imagery_availability_rule": Text(
+        "Run the `download_hint` of a complete combination; a combination without a "
+        "hint has no download command.",
+        "Użyj `download_hint` kompletnej kombinacji; kombinacja bez niego nie ma "
+        "polecenia pobrania.",
+    ),
+    "availability_country_description": Text(
+        "Country: `pl` (CUZK publishes the newest sheets only, without years); "
+        "required with `bbox` or `geometry`.",
+        "Kraj: pl (CUZK publikuje tylko najnowsze arkusze, bez lat); wymagany z "
+        "--bbox/--geometry",
+    ),
+    "availability_geometry_description": Text(
+        "Vector file (SHP, GPKG or GeoJSON): the area is its features, not its extent.",
+        "Plik geometrii obszaru (SHP, GPKG albo GeoJSON): obszar = obiekty, nie ich "
+        "obwiednia",
+    ),
+    "example_orto_availability_rectangle": Text(
+        "Orthophoto availability for a rectangle",
+        "Dostępność ortofotomapy dla prostokąta",
+    ),
+    "example_orto_availability_sheet": Text(
+        "Orthophoto availability of a sheet since 2015",
+        "Dostępność ortofotomapy arkusza od 2015",
+    ),
     "direction_description": Text(
         "Oblique orthophotos only: view directions `n`, `e`, `s`, `w`; default all "
         "four. A sheet is one file per direction (`<code>_<direction>.tif`).",
@@ -234,9 +273,9 @@ MESSAGES = {
     ),
     "download_plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (JSON kartograf-plan/1, "
-        "przy --country auto jeden plan PL i CZ); z --upgrade: wykonaj plan (pozycje "
-        "zmienione od planu = błąd, bez pobrania)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (przy "
+        "--country auto jeden plan PL i CZ; pozycje zmienione od planu = błąd, bez "
+        "pobrania)",
     ),
     "imagery_download_description": Text(
         "Fetches orthophoto, LIDAR intensity, true and oblique orthophoto of GUGiK "

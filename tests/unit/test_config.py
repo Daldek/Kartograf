@@ -511,7 +511,9 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "kartograf",
         kartograf.__version__,
     )
-    assert list(report["keys"]) == [
+    assert "keys" not in report
+    settings = {entry["key"]: entry for entry in report["settings"]}
+    assert list(settings) == [
         "root",
         "data_dir",
         "cache_dir",
@@ -523,6 +525,7 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "index_max_age",
         "plan_limit",
         "plan_window",
+        "availability_limit",
         "plan_max_units",
         "plan_max_requests",
         "search_max_sheets",
@@ -532,17 +535,15 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "trusted_proxies",
         "allowed_hosts",
     ]
-    assert report["keys"]["trusted_proxies"]["value"] == ["127.0.0.1"]
-    assert report["keys"]["lang"] == {
+    assert settings["trusted_proxies"]["value"] == ["127.0.0.1"]
+    assert settings["lang"] == {
+        "key": "lang",
         "value": "en",
         "source": "env",
         "name": "KARTOGRAF_LANG",
         "error": None,
     }
-    assert report["keys"]["debug"]["source"] == "default"
-    assert report["settings"] == [
-        {"key": key, **setting} for key, setting in report["keys"].items()
-    ]
+    assert settings["debug"]["source"] == "default"
     assert report["credentials"][0] == {
         "name": "KARTOGRAF_FRONT_KEY",
         "state": "missing",

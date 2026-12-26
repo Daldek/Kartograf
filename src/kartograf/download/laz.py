@@ -63,6 +63,7 @@ from kartograf.download.plan import (
     source_of,
     store_id,
 )
+from kartograf.download.plan_sizes import with_sizes
 from kartograf.download.storage import FileStorage
 from kartograf.download.versions import ContentDigest, VersionRef
 from kartograf.exceptions import DownloadError, NoCoverageError, ValidationError
@@ -183,14 +184,16 @@ def write_laz_sidecar(
     ``extra.nominal_density`` is the NOMINAL value from GUGiK WFS
     (``char_przestrz``); actual density is often several times higher.
     ``extra.acquisition_date`` and ``extra.full_sheet`` come from WFS when
-    known. ``extra.parent_request`` is only present when passed (ADR-023 (f).1).
+    known, ``extra.source.survey_work_id`` (the number of the survey work, as in the
+    sidecar of a sheet) too. ``extra.parent_request`` is only present when passed
+    (ADR-023 (f).1).
     """
     from kartograf.sources.registry import horizontal_crs_for_system
     from kartograf.sources.sidecar import emit_sidecar
 
     request: dict[str, Any] = {
         "bbox": bbox_coords(bbox),
-        "bbox_crs": bbox.crs,
+        "crs": bbox.crs,
     }
     if year is not None or (min_year is not None and min_year == max_year):
         request["year"] = year if year is not None else min_year
@@ -212,6 +215,8 @@ def write_laz_sidecar(
         extra["acquisition_date"] = tile.date
     if tile.full_sheet is not None:
         extra["full_sheet"] = tile.full_sheet
+    if tile.survey_work_id is not None:
+        extra["source"] = {"survey_work_id": tile.survey_work_id}
     if parent_request is not None:
         extra["parent_request"] = parent_request
     key = getattr(provider, "descriptor_key", None)
@@ -231,22 +236,22 @@ def write_laz_sidecar(
     )
 
 
-def _check_selection(
+def _positions(
     selection: LazTileSelection,
     *,
     provider: GugikLazProvider,
     root: str | Path,
-) -> UpdatePlan:
+) -> list[PlanItem]:
     """Inspect selected WFS tiles without downloading any LAZ bytes.
 
     A tile is the bytes of its OpenData URL, unchanged: the ``fetch`` of its position
-    (the WFS record names no size).
+    (the WFS record names no size; ``plan_sizes`` asks for it).
     """
     storage = FileStorage(
         root, resolution=None, vertical_crs=provider.vertical_crs, product="laz"
     )
     source = source_of(provider)
-    items = tuple(
+    return [
         inspect_version(
             laz_slot(storage, tile),
             track="laz_tile",
@@ -260,8 +265,18 @@ def _check_selection(
             ),
         )
         for tile in selection.tiles
-    )
-    return new_plan(store_id(root), items)
+    ]
+
+
+def _check_selection(
+    selection: LazTileSelection,
+    *,
+    provider: GugikLazProvider,
+    root: str | Path,
+) -> UpdatePlan:
+    """Return the plan of the selected tiles, with the size of each to download."""
+    items = _positions(selection, provider=provider, root=root)
+    return new_plan(store_id(root), with_sizes(items))
 
 
 def _run_laz_download(
@@ -298,8 +313,8 @@ def _run_laz_download(
     tiles = selection.tiles
     stale: tuple[PlanItem, ...] = ()
     if update == "upgrade" and plan is not None:
-        fresh = _check_selection(selection, provider=provider, root=root).items
-        todo, excluded = select_planned(plan, list(fresh), "laz_tile")
+        fresh = _positions(selection, provider=provider, root=root)
+        todo, excluded = select_planned(plan, fresh, "laz_tile")
         keys = {(item.segment, item.hierarchy, item.name) for item in todo}
         tiles = tuple(
             tile

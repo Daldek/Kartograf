@@ -226,7 +226,7 @@ def test_area_in_other_crs_is_native_with_parent(tmp_path):
     assert part.area is not None and part.area.crs == "EPSG:2180"
     assert part.parent == {
         "bbox": [19.9, 50.05, 19.92, 50.06],
-        "bbox_crs": "EPSG:4326",
+        "crs": "EPSG:4326",
         "countries": ["PL"],
     }
     assert part.segment == "cadastre/pl_egib"
@@ -327,7 +327,7 @@ def test_area_without_feature_channel_uses_powiats(tmp_path, session, frozen_clo
     assert meta["request"] == {"teryt": "0208", "lod": 1, "year": 2024}
     assert meta["extra"]["parent_request"] == {
         "bbox": [340000.0, 290000.0, 350000.0, 300000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "countries": ["PL"],
     }
 
@@ -508,7 +508,7 @@ def test_local_version_reused(tmp_path, session, frozen_clock):
 def test_force_same_bytes_unchanged(tmp_path, session, frozen_clock):
     session.routes.update([_zip_route(LOD1_2024.format(woj="12", teryt="1261"))])
     first = _lod1(tmp_path)
-    forced = _lod1(tmp_path, update="force")
+    forced = _lod1(tmp_path, force=True)
     assert session.gets() == 2
     assert forced.files[0].file.status == "unchanged"
     assert forced.files[0].file.version_path == first.files[0].file.version_path
@@ -525,7 +525,7 @@ def test_force_new_bytes_new_version(tmp_path, session, frozen_clock, monkeypatc
     # to their sha256 (which differs by platform: ZIP headers name the OS).
     later = frozen_clock + timedelta(seconds=1)
     monkeypatch.setattr("kartograf._clock.now", lambda: later)
-    forced = _lod1(tmp_path, update="force")
+    forced = _lod1(tmp_path, force=True)
     new = forced.files[0].file
     assert new.status == "new"
     assert new.version_path != first.files[0].file.version_path
@@ -613,7 +613,7 @@ def test_upgrade_with_plan_executes_planned_and_reports_stale(
         year=2024,
         cache=False,
     )
-    done = _lod1(tmp_path, update="upgrade", plan=plan)
+    done = _lod1(tmp_path, upgrade=True, plan=plan)
     assert done.ok and done.files[0].file.status == "new"
 
     other = check_collection(
@@ -625,7 +625,7 @@ def test_upgrade_with_plan_executes_planned_and_reports_stale(
         cache=False,
     )
     before = session.gets()
-    stale = _lod1(tmp_path, update="upgrade", plan=other)
+    stale = _lod1(tmp_path, upgrade=True, plan=other)
     assert not stale.ok
     assert [item.segment for item in stale.stale] == ["models3d/pl_buildings_lod1_2022"]
     assert session.gets() == before  # nothing downloaded from a stale plan

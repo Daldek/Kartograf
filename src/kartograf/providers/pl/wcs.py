@@ -8,11 +8,13 @@ float32 GeoTIFF per chunk (``transport/aaigrid.py``). The limits below were
 measured live on 2026-10-10 and 2026-10-11.
 """
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlencode
 
 from kartograf.core.bbox import BBox
+from kartograf.exceptions import ResolutionMismatchError
 from kartograf.transport.aaigrid import ASC_MEDIA_TYPE, save_multipart_asc
 from kartograf.transport.chunks import (
     Chunk,
@@ -27,6 +29,7 @@ from kartograf.transport.http import (
     download_to,
     reject_error_document,
 )
+from kartograf.transport.parts import KeptParts
 
 # Heights as float32 GeoTIFF straight from the server, or as ASC converted locally.
 HEIGHT_GTIFF = "GTiff"
@@ -181,6 +184,9 @@ class GugikWcsMixin:
         format: str,
         timeout: float,
         description: str,
+        *,
+        parts: KeptParts | None = None,
+        on_part: Callable[[int, int], None] | None = None,
     ) -> Path:
         """GetCoverage of ``bbox`` into ``output_path``; chunked on ``WCS_GRID``.
 
@@ -194,7 +200,9 @@ class GugikWcsMixin:
         after its size and corner are checked. A chunk of heights that repeats a
         coarser grid ends the download (``_verify_wcs_grid``). Otherwise one request
         with the bbox as given. An OGC exception report (XML/HTML) is never saved as the
-        result.
+        result. ``parts`` gives the chunks an earlier run left and takes those of a
+        run that fails, but not of a refused grid; ``on_part`` hears of each chunk that
+        is there (number, of how many).
         """
         session = self._sessions.get()
         validate = reject_error_document("WCS")
@@ -219,26 +227,47 @@ class GugikWcsMixin:
         aligned, _, _ = align_bbox(bbox, grid.step, grid)
         chunks = self.plan_wcs_chunks(bbox)
         count = len(chunks)
+        if parts is not None:
+            parts.total = count
+
+        def url(chunk: Chunk) -> str:
+            return self._construct_wcs_url(chunk.bbox, request_format, scale)
+
+        refused = False
 
         def fetch(chunk: Chunk, path: Path) -> None:
+            nonlocal refused
             index = chunks.index(chunk) + 1
             label = description if count == 1 else f"{description} [{index}/{count}]"
-            url = self._construct_wcs_url(chunk.bbox, request_format, scale)
-            download_to(
-                session,
-                url,
-                path,
-                timeout=max(timeout, self.WCS_ASC_READ_TIMEOUT) if asc else timeout,
-                retries=self.MAX_RETRIES,
-                validate=validate,
-                save=save_multipart_asc(chunk) if asc else None,
-                description=label,
-            )
-            self._verify_wcs_grid(path, grid.step, aligned, url, label)
+            if parts is None or not parts.take(url(chunk), path):
+                download_to(
+                    session,
+                    url(chunk),
+                    path,
+                    timeout=max(timeout, self.WCS_ASC_READ_TIMEOUT) if asc else timeout,
+                    retries=self.MAX_RETRIES,
+                    validate=validate,
+                    save=save_multipart_asc(chunk) if asc else None,
+                    description=label,
+                )
+            try:
+                self._verify_wcs_grid(path, grid.step, aligned, url(chunk), label)
+            except ResolutionMismatchError:
+                refused = True
+                raise
+            if on_part is not None:
+                on_part(index, count)
+
+        def keep(finished: dict[Chunk, Path]) -> None:
+            if parts is not None and not refused:
+                parts.keep({url(chunk): path for chunk, path in finished.items()})
 
         # WCS declares no nodata (report point 3); the chunks cover the aligned
         # bbox plus at most 1 px east/south, cropped when stitching.
-        return fetch_chunks(chunks, aligned, output_path, fetch, nodata=None)
+        fetch_chunks(chunks, aligned, output_path, fetch, nodata=None, on_failure=keep)
+        if parts is not None:
+            parts.done()
+        return output_path
 
     def get_supported_formats(self) -> list[str]:
         """Return list of supported WCS formats."""

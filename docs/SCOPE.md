@@ -1,8 +1,8 @@
 # SCOPE.md - Scope of the Kartograf project
 **Tool for Downloading Spatial Data**
 
-**Version:** 3.37
-**Date:** 2026-12-24
+**Version:** 3.38
+**Date:** 2026-12-25
 **Status:** v0.12.0 released (2026-12-11), also the member of Nogat v0.9.0 (2026-12-13); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]
 
 ---
@@ -384,7 +384,7 @@ kartograf imagery download --sheet CTES96 --product orto --root ./data # CZ orth
 kartograf landcover download --product zabaged --bbox=... --crs EPSG:5514 --root ./data # ZABAGED (22 layers, EPSG:5514); --whole-country --horizontal-crs EPSG:5514|EPSG:3045
 kartograf boundaries download --product admin --country cz --level obec --bbox=... --crs EPSG:5514 --root ./data # RUIAN; auto: --level pl=gmina,cz=obec
 kartograf hydro download --product network --country cz --bbox=... --crs EPSG:5514 --root ./data # HY-NET; --whole-country (EPSG:3045)
-kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --release 2.0.0|2.1.0
+kartograf hydro download --product camels --country pl --whole-country --root ./data # CAMELS-PL catchments and gauges (2.14.2); --release 2.0.0|2.1.0|2.2.0; --country cz: CAMELS-CZ catchments
 kartograf sea download --product bathymetry --bbox 12.55,55.45,12.85,55.65 --crs EPSG:4326 --vertical-crs LAT --root ./data # EMODnet DTM cutout (2.16.1); --tile D5 --format NETCDF; --product coastline --region europe
 kartograf elevation download --geometry area.shp --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data # NMT from a geometry file
 kartograf elevation download --geometry area.gpkg --layer catchments --product nmt --country pl --resolution 1m --vertical-crs EVRF2007 --sheet-system 1992 --root ./data
@@ -448,7 +448,7 @@ kartograf commands list --json                   # command catalog (groups, comm
 kartograf commands guide --format agents|llms|agents-md-block # guide for AI agents (AGENTS.md, llms.txt) generated from the catalog
 kartograf script generate --shell bash|powershell --command "<line>" [--direct [--target DIR]] # script of a data command for another machine: runs the line with the pinned release, or curl/Invoke-WebRequest of the URLs of its plan; `--direct --plan FILE` of a saved plan (USAGE 1.15)
 kartograf elevation availability --product nmt --sheet <sheet_code> --json # --json in every command: one kartograf-result/1 envelope, error kartograf-error/1 on stderr, exit codes of the Nogat registry (USAGE 8.3)
-kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 39 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
+kartograf mcp                              # MCP server (stdio; extra `kartograf[mcp]`): 42 tools, one per command except `commands guide`, `cache` and `config show`; read only and plans by default; `--allow-writes --allow-dir DIR` allows writing (USAGE 8.6)
 kartograf server [--host 127.0.0.1] [--port 8065] # read-only HTTP server (extra `kartograf[server]`): the catalog, the queries without paths, the plans and `script generate` at /api/v1, OpenAPI, problem documents, limits per client; never runs or writes (USAGE 8.8, ADR-063)
 # Full list of options: kartograf <group> <command> --help
 ```
@@ -850,7 +850,7 @@ from kartograf import (
 ```text
 # `hydro` group, `download --product camels --country pl --whole-country` (pl.camels.camels); ECO-086.
 - source: the ZIP of a CAMELS-PL release on Zenodo (concept DOI 10.5281/zenodo.20133182); read: 2.0.0
-  (record 23102156) and 2.1.0 (record 23275336, the default); 1.0.0 is refused (another layout, CC BY-NC 4.0)
+  (record 23102156), 2.1.0 (record 23275336) and 2.2.0 (record 24725254, the default); 1.0.0 is refused (another layout, CC BY-NC 4.0)
 - the two GeoPackages of the release, read from the ZIP by HTTP range requests (the whole ZIP when the server
   does not answer them) and stored as published, EPSG:2180: hydro/pl_camels/country/pl_catchments.gpkg (869
   catchments of the gauges of IMGW-PIB) and hydro/pl_camels/country/pl_gauging-stations.gpkg (869 points)
@@ -860,9 +860,11 @@ from kartograf import (
   the record of the concept DOI tells of a newer release (Info newer_release)
 - the provider lines S, P and L and the terms line RD (Nogat DEV-20.7, DEV-20.12) in the sidecar and in
   ATTRIBUTION.txt of a plain write
+- `--country cz` (cz.camelschmu.camels, ADR-076): the catchments of the gauges of CHMU from CAMELS-CZ, record 17769325, a
+  shapefile in EPSG:4326 of five files that are one version, hydro/cz_camels_chmu/country/cz_catchments.shp; CC BY-NC 4.0
 - out of scope: the rest of CAMELS-PL (attributes, signatures, forcing, simulations: Obserwator's provider CAMELS)
 
-# Source: CAMELS-PL (Brzezinska et al.), Zenodo; CC BY 4.0 (the record licence of 2.0.0 and 2.1.0)
+# Source: CAMELS-PL (Brzezinska et al.), Zenodo; CC BY 4.0 (the record licence of 2.0.0 to 2.2.0)
 # API: HTTP range requests of the ZIP of a release; the Zenodo records API for the concept DOI
 ```
 
@@ -965,7 +967,7 @@ from kartograf import (
 # - library: `to_dict()`/`to_json()` of every report, exceptions with a stable `code`,
 #   `exit_code` and `hint` (`ValidationError.option`/`allowed`), `error_report`;
 # - MCP server `kartograf-mcp` (stdio; optional extra `kartograf[mcp]`, `mcp>=2.3.0,<3`):
-#   39 tools, one per command except `commands guide`, `cache stats|clear|path` and `config show`
+#   42 tools, one per command except `commands guide`, `cache stats|clear|path` and `config show`
 #   (`kartograf_<group>_<command>`), result = the `kartograf-result/1` envelope
 #   with `outputSchema`, `is_error` only for an error, progress via MCP notifications, absolute paths,
 #   `--tools`, `--allow-dir`, `--allow-writes` (without it only plans), no default values
@@ -1479,6 +1481,7 @@ uvicorn >= 0.54, < 1   # the same extra: its ASGI server
 | CUZK | NMT, NMPT, LAZ, orthophoto, contours, ZABAGED, Data50, Data250, RUIAN, HY-NET, geomorphology, cadastral map, Geonames, ZTM, Bodove pole, QGZU-2013, CZ availability report | ArcGIS REST (query, exportImage), WFS 2.0 (HY-NET), ATOM, sheet index + openzu files and services.cuzk.gov.cz | None |
 | PGW Wody Polskie | IIaPGW geodatabase of the water management plans (national archive; layers of an area) | file download (ZIP) | None |
 | CAMELS-PL (Zenodo) | Catchment boundaries and gauging stations of the gauges of IMGW-PIB (the two GeoPackages of a release) | HTTP range requests of the ZIP of a release, Zenodo records API | None |
+| CAMELS-CZ (Zenodo) | Catchment boundaries of the gauges of ČHMÚ (a shapefile), CC BY-NC 4.0 | as CAMELS-PL | None |
 | EMODnet Bathymetry | DTM of the European seas (cutout, tiles), satellite-derived coastline of Europe | ERDDAP griddap, file download, HTTP range requests | None |
 | National registers EE, FI, LT, LV, SK (Maa- ja Ruumiamet, MML, Registru centras, VZD, GKU) | State territories ([ADR-066](decisions/0066-state-territories-of-national-registers.md)) | file download, WFS 2.0 GetFeature (FI) | None |
 | Copernicus CLMS | CORINE | REST API | OAuth2 RSA |
@@ -1590,9 +1593,10 @@ uvicorn >= 0.54, < 1   # the same extra: its ASGI server
 | 2026-12-10 | 3.35 | EMODnet's bathymetry and coastline of the European seas (2.16.1; [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md)): `sea download`, CLI (2.9), Python API (2.10), MCP tools (2.17), modules (4.1), sources (5), criteria (6.1) |
 | 2026-12-13 | 3.36 | Docs refresh after Nogat v0.9.0: the state territories of the national registers of EE, FI, LT, LV and SK (2.13, CLI 2.9, sources 5; [ADR-066](decisions/0066-state-territories-of-national-registers.md)); CLC 2024 not read (2.6) |
 | 2026-12-24 | 3.37 | The GUI leaves Kartograf ([ADR-070](decisions/0070-the-gui-leaves-kartograf.md)): `gui serve`, the module `gui` and the extra `gui` out of the CLI (2.9), the roadmap (3.1, 3.3), the modules (4.1) and the dependencies; the page is Latarnik's |
+| 2026-12-25 | 3.38 | CAMELS-CZ's catchments (2.14.2, sources 5; [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)); CAMELS-PL 2.2.0 |
 
 ---
 
-**Document version:** 3.37
-**Last updated:** 2026-12-24
+**Document version:** 3.38
+**Last updated:** 2026-12-25
 **Status:** v0.12.0 released (2026-12-11); the changes after it in [`docs/CHANGELOG.md`](CHANGELOG.md) [Unreleased]

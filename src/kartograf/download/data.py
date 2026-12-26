@@ -39,6 +39,9 @@ INCOMPLETE_CAMPAIGN    warning  newest campaign declares an incomplete sheet
 UNVERIFIED_LOCAL       info     ``upgrade``: local version without a signal
 CUTOUT_SIZE            info     (PL cutouts) several WCS requests or >= 1 GiB
 CUTOUT_GAP_ZEROS       warning  (NMT/NMPT cutouts, PL) gaps of 0.0 made nodata
+CUTOUT_COARSER_EDITION warning  (NMT/NMPT cutouts, PL, plan) refused, by the index
+CUTOUT_PARTS           warning  (PL cutouts) requests done before a failure, kept
+                                for the next run; ``info`` when it takes them
 ALL_NODATA             warning  (NMT/NMPT cutouts, CZ sheet) raster without data
 LAZ_SUPERSEDED         info     (download_laz_area) skipped LAZ tiles
 CACHE_DISABLED         warning  (open_cache) metadata cache unusable
@@ -58,7 +61,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from kartograf.attribution import (
     ATTRIBUTION_FILE,
@@ -70,6 +73,7 @@ from kartograf.cache.defaults import open_cache
 from kartograf.cache.metadata import MetadataCache
 from kartograf.config import resolve_root
 from kartograf.core.bbox import BBox
+from kartograf.core.parser_2000 import Parser2000
 from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
 from kartograf.download.area import (
     cz_geometry_bbox,
@@ -89,6 +93,7 @@ from kartograf.download.countries import (
 )
 from kartograf.download.cutout import PlCutoutResult
 from kartograf.download.cz_contours import PRODUCT as CONTOURS
+from kartograf.download.failure import FailureKind, UnitFailure
 from kartograf.download.fetch import (
     UpdateMode,
     VersionedFile,
@@ -130,6 +135,7 @@ from kartograf.download.plan import (
     PlanItem,
     UpdatePlan,
     conflict_plan,
+    fetch_fields,
     is_attribution,
     plain_items,
 )
@@ -167,7 +173,6 @@ from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.gugik import GugikProvider
 from kartograf.providers.pl.gugik_laz import SupersededLazTile
 from kartograf.providers.pl.gugik_orto import image_directions, image_source
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.registry import horizontal_crs_for_sheet, sources_for
 from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
@@ -175,15 +180,6 @@ from kartograf.sources.variants import cz_model_text, cz_models, cz_sheet_system
 if TYPE_CHECKING:
     from kartograf.download.storage import FileStorage
 
-FailureKind = Literal[
-    "no_coverage",
-    "year_out_of_range",
-    "download",
-    "country",
-    "skipped_incomplete",
-    "resolution_mismatch",
-    "broken_version",
-]
 MAX_HINT_LINES = 5
 CHECK_WORKERS = 4
 """How many sheets a check asks the index about at a time (as a download by default)."""
@@ -209,6 +205,7 @@ DOWNLOAD_KEYS = (
     "stale",
     "superseded",
     "summary",
+    "area_method",
     "notices",
     "ok",
     "attribution",
@@ -220,6 +217,7 @@ DOWNLOAD_FILL: Mapping[str, object] = {
     "skipped": (),
     "superseded": (),
     "summary": None,
+    "area_method": None,
 }
 # The ``status`` of a file in a report (DEV-19.19): ``unchanged`` stands for the store
 # words ``local`` (the local version was used, no transfer) and ``reused`` (a derived
@@ -336,51 +334,6 @@ def attribution_files(
     return (UnitFile(ATTRIBUTION_FILE, country, plain_file(write.attribution)),)
 
 
-# The registry code (and ``details.reason``) a failed unit of each ``kind`` stands
-# for: the states of the data are ``no_data`` (the same names as the exception
-# classes ``NoCoverageError`` and ``YearRangeError``), a grid of another cell size
-# than its record declares is ``data_error`` (``ResolutionMismatchError``, ADR-060),
-# a failed transfer or country is ``source_unavailable`` (ERR §4).
-FAILURE_CODES: Mapping[FailureKind, tuple[str, str | None]] = {
-    "no_coverage": ("no_data", "no_coverage"),
-    "year_out_of_range": ("no_data", "year_out_of_range"),
-    "skipped_incomplete": ("no_data", "skipped_incomplete"),
-    "resolution_mismatch": ("data_error", "resolution_mismatch"),
-    "broken_version": ("data_error", "broken_version"),
-    "download": ("source_unavailable", None),
-    "country": ("source_unavailable", None),
-}
-
-
-@dataclass(frozen=True)
-class UnitFailure:
-    """A failed part of the request (country, sheet set or tile set).
-
-    ``kind``: ``no_coverage`` (no data at the source), ``year_out_of_range``
-    (data, but none of the requested years - the code of ``YearRangeError``),
-    ``resolution_mismatch`` (the grid has another cell size than its index record
-    declares, nothing written - ``ResolutionMismatchError``), ``broken_version`` (the
-    stored file has another size than its sidecar says - ``BrokenVersionError``),
-    ``download``
-    (network, server) or ``country`` (the country part of the request failed).
-    """
-
-    unit: str
-    country: str
-    error: str
-    kind: FailureKind
-
-    @property
-    def code(self) -> str:
-        """Return the registry code of the failure (``FAILURE_CODES``)."""
-        return FAILURE_CODES[self.kind][0]
-
-    @property
-    def reason(self) -> str | None:
-        """Return the ``details.reason`` of the failure (``None``: none)."""
-        return FAILURE_CODES[self.kind][1]
-
-
 @dataclass(frozen=True)
 class DataReport(WriteTarget, Document):
     """Outcome of ``download_data`` (spec 4.1; ``kartograf-download/1``).
@@ -392,7 +345,9 @@ class DataReport(WriteTarget, Document):
 
     SCHEMA = DOWNLOAD_SCHEMA
     JSON_KEYS = DOWNLOAD_KEYS
-    JSON_FILL = {key: DOWNLOAD_FILL[key] for key in ("raw", "inputs", "summary")}
+    JSON_FILL = {
+        key: DOWNLOAD_FILL[key] for key in ("raw", "inputs", "summary", "area_method")
+    }
 
     files: tuple[UnitFile, ...]
     failed: tuple[UnitFailure, ...]
@@ -566,6 +521,7 @@ _SELECTION = (
     "all_campaigns",
     "full_sheet",
     "min_points_per_m2",
+    "prj",
 )
 
 
@@ -604,14 +560,58 @@ def _preflight(task: SimpleNamespace, run: _Run) -> None:
     _execute(task, probe)
     write = plain_of(task.root)
     assert write is not None  # only a plain write is checked
+    plans = [_with_prj(plan) for plan in probe.plans] if task.prj else probe.plans
     names = [
-        item.name
-        for plan in probe.plans
-        for item in plan.items
-        if not is_attribution(item)
+        item.name for plan in plans for item in plan.items if not is_attribution(item)
     ]
     refusal = attribution_refusal(write)
     refuse([*write.plan(names), *([] if refusal is None else [refusal])])
+
+
+def _prj_name(name: str) -> str | None:
+    """Name of the ``.prj`` of a file of a plain write; ``None`` for no ASCII grid."""
+    return name[: -len(".asc")] + ".prj" if name.endswith(".asc") else None
+
+
+def _with_prj(plan: UpdatePlan) -> UpdatePlan:
+    """Return a plain plan with the ``.prj`` after each ASCII grid it writes."""
+    items: list[PlanItem] = []
+    for item in plan.items:
+        items.append(item)
+        name = _prj_name(item.name)
+        if name is None or item.status == "check_failed":
+            continue
+        fetch, why = fetch_fields(item.source, None)
+        items.append(
+            replace(
+                item,
+                name=name,
+                available_label=None,
+                available_signal=None,
+                fetch=fetch,
+                fetch_reason=why,
+            )
+        )
+    return replace(plan, items=tuple(items))
+
+
+def _write_prj(write: Staging, files: Sequence[UnitFile]) -> list[UnitFile]:
+    """Write the ``.prj`` of every ASCII grid of the write (ESRI WKT of its CRS)."""
+    from pyproj import CRS
+
+    written = []
+    for file in files:
+        name = _prj_name(file.file.path.name)
+        if name is None:
+            continue
+        sheet = file.file.path.stem
+        system = parse_sheet(sheet).sheet_system
+        crs = Parser2000(sheet).native_crs if system == "2000" else "EPSG:2180"
+        staged = write.stage_path(name)
+        staged.write_text(CRS(crs).to_wkt("WKT1_ESRI"), encoding="ascii")
+        result = write.commit(staged, file.file.path.with_name(name))
+        written.append(UnitFile(file.unit, file.country, plain_file(result)))
+    return written
 
 
 def _rejudged(write: Staging, plans: list[UpdatePlan]) -> list[UpdatePlan]:
@@ -660,6 +660,8 @@ def _start(
     ) as root:
         task = _task(**{**kwargs, "root": root})
         write = plain_of(root)
+        if write is None and task.prj:
+            raise option_error(message("options.prj_needs_output_dir"), "prj", "root")
         if write is None:
             run.root = task.root
             refusal = store_refusal(task.root)
@@ -686,13 +688,16 @@ def _start(
                 _preflight(task, run)
         rc = _execute(task, run)
         if write is not None and check:
+            if task.prj:
+                run.plans = [_with_prj(plan) for plan in run.plans]
             run.plans = _rejudged(write, run.plans)
         elif write is not None:
+            if task.prj:
+                run.files.extend(_write_prj(write, run.files))
             run.files.extend(attribution_files(root, run.files))
     return run, rc
 
 
-@old_keywords(*_SELECTION, "upgrade", "force")
 def download_data(
     *,
     product: str | None,
@@ -719,6 +724,7 @@ def download_data(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
     upgrade: bool = False,
     force: bool = False,
     plan: UpdatePlan | None = None,
@@ -767,7 +773,9 @@ def download_data(
     instead of the store at ``root`` (the default root when neither is given): no
     sidecar, no version, no link; ``force`` replaces existing files, any other
     existing file or a name two files share is a ``conflict`` before the first byte; it
-    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``cache``: ``True``
+    excludes ``root``, ``upgrade``, ``plan`` and ``all_campaigns``. ``prj`` (with
+    ``output_dir``) writes ``<sheet>.prj`` beside each ASC sheet of NMT or NMPT:
+    the horizontal CRS, which an ASC grid does not name. ``cache``: ``True``
     = default metadata cache in the current directory, a ``MetadataCache`` = that
     cache, ``False`` =
     none. ``on_notice`` receives each data notice when it is emitted (e.g.
@@ -811,7 +819,6 @@ def download_data(
     )
 
 
-@old_keywords(*_SELECTION)
 def check_data(
     *,
     product: str | None,
@@ -838,6 +845,7 @@ def check_data(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
     force: bool = False,
     cache: MetadataCache | bool = True,
     on_notice: Callable[[Notice], None] | None = None,
@@ -845,9 +853,10 @@ def check_data(
     """Update plan of ``download_data`` with the same arguments; no download.
 
     ``country="auto"`` gives ONE merged plan of every country. A country
-    that cannot be checked is a ``CHECK_FAILED`` notice when another one
-    was checked, else its error is raised (``DownloadError``; the states of
-    the data keep their class - ``NoCoverageError`` when no sheet has data,
+    that cannot be checked is in ``failed`` of the plan and a ``CHECK_FAILED``
+    notice when another one was checked (``ok`` is ``False`` unless it merely has
+    no data, as in the download), else its error is raised (``DownloadError``; the
+    states of the data keep their class - ``NoCoverageError`` when no sheet has data,
     ``YearRangeError`` when the data are outside the years - as in the
     download, where they are the ``kind`` of the failure). With ``output_dir`` the
     positions are the targets of a plain write, each with its ``action`` (``write``,
@@ -873,10 +882,9 @@ def check_data(
     merged = run.plans[0]
     for other in run.plans[1:]:
         merged = merged.merge(other)
-    return replace(merged, notices=run.sink.notices)
+    return replace(merged, failed=tuple(run.failed), notices=run.sink.notices)
 
 
-@old_keywords(*_SELECTION)
 def validate_data_request(
     *,
     product: str | None,
@@ -902,6 +910,7 @@ def validate_data_request(
     all_campaigns: bool = False,
     full_sheet: bool = False,
     min_points_per_m2: int | None = None,
+    prj: bool = False,
 ) -> None:
     """Check a request completely before its first network access.
 
@@ -2341,6 +2350,12 @@ def _download_pl_cutout(
         "cache": run.cache,
         "on_notice": run.sink.add,
     }
+
+    def on_part(done: int, total: int) -> None:
+        if run.on_progress is not None and total > 1:
+            name = message("cutouts.part_progress")
+            run.on_progress(DownloadProgress(done, total, name, "tiles"))
+
     result: PlCutoutResult | ImageCutoutResult
     try:
         if image_source(task.product) is not None:
@@ -2358,6 +2373,7 @@ def _download_pl_cutout(
                 update=run.update,
                 plan=run.loaded,
                 parent_request=parent_request,
+                on_part=on_part,
                 **image,
             )
         else:
@@ -2374,6 +2390,7 @@ def _download_pl_cutout(
                 update=run.update,
                 plan=run.loaded,
                 parent_request=parent_request,
+                on_part=on_part,
                 **selection,
             )
     except DownloadError as e:
@@ -2543,8 +2560,9 @@ def _download_cz_laz(
         run.add(file.path.stem, "CZ", file)
     rc = run.add_stale(result.stale)
     for failure in result.failed:
-        cause = failure.error
-        rc = run.fail(failure.sheet, "CZ", _error_text(cause), failure_kind(cause))
+        rc = run.fail(
+            failure.sheet, "CZ", _error_text(failure.error), failure_kind(failure.error)
+        )
     return rc
 
 

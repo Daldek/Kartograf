@@ -27,6 +27,7 @@ from kartograf.cache.metadata import MetadataCache
 from kartograf.cli._args import library_arguments
 from kartograf.cli._parser import create_parser
 from kartograf.core.bbox import BBox
+from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.availability import (
     AVAILABILITY_SCHEMA,
     AvailabilityArea,
@@ -34,7 +35,12 @@ from kartograf.download.availability import (
     check_availability,
 )
 from kartograf.download.data import check_data, download_data, validate_data_request
-from kartograf.exceptions import DownloadError, ParseError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    ParseError,
+    ValidationError,
+    YearRangeError,
+)
 from kartograf.notices import (
     AUTO_NARROWED_TO_PL,
     CHECK_FAILED,
@@ -42,6 +48,7 @@ from kartograf.notices import (
     INDEX_UNSUPPORTED,
 )
 from kartograf.providers.cuzk.raster import bbox_to_crs
+from kartograf.providers.pl.skorowidz_wfs import feature_text
 from kartograf.sources.variants import variants
 from kartograf.transport.http import MAX_RETRIES
 from tests.conftest import (
@@ -363,8 +370,8 @@ def test_input_errors_same_as_download_data(tmp_path, kwargs):
 
 def test_choices_of_the_report_are_validated_before_network():
     session = RecordedIndex()
-    with pytest.raises(ValidationError, match=r"--product 'orto': unknown"):
-        _check(session, product="orto", country="pl", bbox=KRAKOW)
+    with pytest.raises(ValidationError, match=r"--product 'bdoo': unknown"):
+        _check(session, product="bdoo", country="pl", bbox=KRAKOW)
     with pytest.raises(ValidationError, match="--product required"):
         _check(session, product=None, country="pl", bbox=KRAKOW)
     with pytest.raises(
@@ -497,12 +504,12 @@ def test_json_round_trip_and_order():
     assert text == again.to_json() and text.endswith("}\n")
     payload = json.loads(text)
     assert payload["schema"] == AVAILABILITY_SCHEMA
-    assert payload["checked_at"] == "2026-10-12T08:30:45+00:00"
+    assert payload["checked_at"] == "2026-10-12T08:30:45Z"
     assert payload["request"] == {
         "product": "nmt",
         "country": "pl",
         "bbox": [565000.0, 242000.0, 569000.0, 246000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "min_year": None,
         "max_year": None,
     }
@@ -796,6 +803,144 @@ def test_full_sheet_records_and_campaigns_on_their_own():
     ]
     full, partial = combo.campaign_coverage
     assert full.full_m2 == combo.full_m2 and partial.full_m2 == 0.0
+
+
+class _WithoutASheet(RecordedIndex):
+    """The recorded index of Pomorze, one 2025 sheet of NMT left out of its year."""
+
+    def __init__(self, product: str) -> None:
+        super().__init__(_areas(product, "pomorze"), coast=True)
+        for endpoint, features in self._features.items():
+            years = [f for f in features if f[0] == "SkorowidzNMT2025"]
+            sheets = sorted({feature_text(f[2], "godlo") or "" for f in years})
+            self._features[endpoint] = [
+                f
+                for f in features
+                if f not in years or feature_text(f[2], "godlo") != sheets[0]
+            ]
+
+
+@pytest.mark.parametrize("product", ["laz", "nmt"])
+def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
+    tmp_path, product
+):
+    """Pomorze, most of it sea: a year whose data leave out a sheet that other years
+    have is refused by the plan of the year with the same sheets, however much land it
+    covers; a year without such sheets is planned."""
+    report = _check(
+        _WithoutASheet(product), product=product, country="pl", bbox=POMORZE
+    )
+    refused = []
+    for combo in report.combinations:
+        if combo.format not in ("LAZ", "ASC"):
+            continue
+        grid = {"sheet_system": "1992", "resolution": combo.resolution}
+        lacking: list[str] = []
+        with patch(SESSION, return_value=_WithoutASheet(product)):
+            try:
+                check_data(
+                    product=product,
+                    country="pl",
+                    bbox=POMORZE,
+                    vertical_crs=combo.vertical_crs,
+                    year=combo.year,
+                    root=tmp_path,
+                    cache=False,
+                    **({} if product == "laz" else grid),
+                )
+            except YearRangeError as error:
+                lacking = sorted(error.sheets)
+        assert list(combo.sheets_other_years) == lacking, (combo.year, combo.resolution)
+        # a refused year has no command (NMT: one for each sheet the year has)
+        assert bool(combo.download_hint) == (product == "nmt" or not lacking)
+        refused.append(bool(lacking))
+        if product == "laz":  # asked of its year alone, the row says the same
+            alone = _check(
+                _WithoutASheet(product),
+                product=product,
+                country="pl",
+                bbox=POMORZE,
+                year=combo.year,
+            )
+            assert combo in alone.combinations
+            assert {row.year for row in alone.combinations} == {combo.year}
+    assert any(refused) and not all(refused)
+
+
+def test_a_rectangle_in_degrees_is_measured_itself():
+    """A rectangle of degrees on the frame of a sheet is that sheet: its area, and not
+    that of its envelope in EPSG:2180, which reaches the neighbours; and it is complete,
+    though the frames of the index are rounded to centimetres."""
+    sheet = "M-34-64-D-d-1-4"
+    drawn = SheetParser(sheet).get_bbox(crs="EPSG:4326")
+
+    def of(**area):
+        session = RecordedIndex(_areas("nmt", "krakow"))
+        return _check(session, product="nmt", **area)
+
+    (one, other) = of(sheet=sheet), of(country="pl", bbox=drawn)
+    area, turned = one.areas[0], other.areas[0]
+    assert turned.area_m2 == pytest.approx(area.area_m2, rel=1e-4)
+    west, south, east, north = turned.bounds
+    assert (east - west) * (north - south) > 1.02 * turned.area_m2
+    for report in (one, other):
+        combo = _combo(report, 2025, "PL-1992", "1m")
+        assert combo.sheets_full == (sheet,)
+        assert combo.complete and combo.full_m2 == report.areas[0].land_m2
+    assert "--bbox" in combo.download_hint[0]
+
+
+def _cutout_notices(cache, bbox, root) -> list[str]:
+    """The warnings of the plan of a 1 m cutout, which may ask nothing."""
+    with patch(SESSION, side_effect=AssertionError("a plan of a cutout asks nothing")):
+        plan = check_data(
+            product="nmt",
+            country="pl",
+            bbox=bbox,
+            cutout=True,
+            horizontal_crs="EPSG:2180",
+            vertical_crs="EVRF2007",
+            root=root,
+            cache=cache,
+        )
+    return [notice.code for notice in plan.notices if notice.level == "warning"]
+
+
+@pytest.mark.parametrize(
+    ("place", "bbox", "years", "refused"),
+    [
+        ("pomorze", POMORZE, {}, True),
+        ("krakow", KRAKOW, {}, False),
+        # flights newer than these are not in the answer: nobody knows
+        ("pomorze", POMORZE, {"years": "2020-2023"}, None),
+        ("pomorze", POMORZE, {"years": "2023-"}, True),
+        # nor of the older ones, which may be the newest of a part of the area
+        ("krakow", KRAKOW, {"years": "2025-"}, None),
+    ],
+)
+def test_a_refused_cutout_is_told_by_the_report_and_by_the_plan_after_it(
+    tmp_path, place, bbox, years, refused
+):
+    """Pomorze: the newest flight, of 2025, is a 5 m grid; Krakow: a 1 m one. The plan
+    knows only what the report has left in the cache."""
+    store, cache = tmp_path / "store", MetadataCache(tmp_path / "cache.db")
+    assert _cutout_notices(cache, bbox, store) == []
+    session = RecordedIndex(_areas("nmt", place), coast=place == "pomorze")
+    report = _check(
+        session, product="nmt", country="pl", bbox=bbox, cache=cache, **years
+    )
+
+    rows = [c for c in report.combinations if c.vertical_crs == "EVRF2007"]
+    assert {row.cutout_refused for row in rows} == {refused}
+    warned = ["cutout_coarser_edition"] if refused else []
+    assert _cutout_notices(cache, bbox, store) == warned
+
+
+def test_there_is_no_cutout_of_a_sheet_and_of_a_point_cloud():
+    assert {c.cutout_refused for c in _report("laz", "krakow").combinations} == {None}
+    session = RecordedIndex(_areas("nmt", "krakow"))
+    report = _check(session, product="nmt", sheet="M-34-64-D-d-1-4")
+    assert {c.cutout_refused for c in report.combinations} == {None}
 
 
 def test_check_asks_the_index_despite_cached_records(tmp_path):

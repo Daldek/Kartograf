@@ -29,7 +29,13 @@ INCOMPLETE_CAMPAIGN = "incomplete_campaign"
 SKIPPED_INCOMPLETE = "skipped_incomplete"
 FULL_SHEET_REDUNDANT = "full_sheet_redundant"
 CUTOUT_SIZE = "cutout_size"
+# Parts of a PL cutout that came before a failure: kept for its next run, or taken by
+# it.
+CUTOUT_PARTS = "cutout_parts"
 CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
+# Plan of a PL cutout of heights: by the kept answer of the sheet index the newest
+# flight has a coarser grid, which the download refuses.
+CUTOUT_COARSER_EDITION = "cutout_coarser_edition"
 ALL_NODATA = "all_nodata"
 SOME_NODATA = "some_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
@@ -69,9 +75,8 @@ CZ_SERVICE_ONLY = "cz_service_only"
 # waters, an area beyond the state border) - every combination is "complete"
 # for lack of land to cover.
 NO_LAND = "no_land"
-
-# An old name of a command or an option was used (``kartograf.renames``, AGI-3.20).
-DEPRECATED = "deprecated"
+# The directory a store reader was given has no marker and no known segment.
+NOT_A_STORE = "not_a_store"
 
 # A file above this size is announced (``DOWNLOAD_SIZE``) before its transfer
 # (K9): collection units and the image sheets of ``download_data``.

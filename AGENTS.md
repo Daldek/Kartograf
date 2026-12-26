@@ -72,36 +72,39 @@ An error is a `kartograf-error/1` document (`code`, `title`, `message`, `hint`, 
 
 ## Command index
 
-One line per command: name, `operation_id`, summary. Options, allowed values, units and examples: `kartograf commands schema --command "<name>"` (MCP: `kartograf_commands_schema`).
+Options, allowed values, units and examples: `kartograf commands schema --command "<name>"` (MCP: `kartograf_commands_schema`).
 
 - `elevation download` (`kartograf_elevation_download`): Download NMT, NMPT, LAZ or contours as sheets, tiles or one WCS cutout
-- `elevation list-sources` (`kartograf_elevation_list_sources`): List the registered data sources of the elevation group (offline)
+- `elevation list-sources` (`kartograf_elevation_list_sources`): List the sources of the elevation group (offline)
 - `elevation availability` (`kartograf_elevation_availability`): Report the years, grids, CRSs and formats of NMT, NMPT or LAZ for an area
 - `imagery download` (`kartograf_imagery_download`): Download orthophotos and other images as sheets or one WCS cutout
-- `imagery list-sources` (`kartograf_imagery_list_sources`): List the registered data sources of the imagery group (offline)
+- `imagery list-sources` (`kartograf_imagery_list_sources`): List the sources of the imagery group (offline)
+- `imagery availability` (`kartograf_imagery_availability`): Report the years and pixels of the PL orthophoto
 - `landcover download` (`kartograf_landcover_download`): Download land cover: BDOT10k, BDOO, CORINE, ZABAGED, Data50 or Data250
-- `landcover list-sources` (`kartograf_landcover_list_sources`): List the registered data sources of the landcover group (offline)
+- `landcover list-sources` (`kartograf_landcover_list_sources`): List the sources of the landcover group (offline)
+- `landcover availability` (`kartograf_landcover_availability`): Report the GUGiK releases of bdot10k, bdoo
 - `landcover list-layers` (`kartograf_landcover_list_layers`): List the layers, classes or years of a land-cover product (offline)
 - `soil download` (`kartograf_soil_download`): Download one SoilGrids layer (property, depth, statistic) for an area
 - `soil hsg` (`kartograf_soil_hsg`): Compute hydrologic soil groups (HSG) from SoilGrids texture for an area
-- `soil list-sources` (`kartograf_soil_list_sources`): List the registered data sources of the soil group (offline)
+- `soil list-sources` (`kartograf_soil_list_sources`): List the sources of the soil group (offline)
 - `soil list-layers` (`kartograf_soil_list_layers`): List the SoilGrids properties, depths and statistics (offline)
 - `boundaries download` (`kartograf_boundaries_download`): Download boundaries or addresses: a unit package, a national file or area objects
-- `boundaries list-sources` (`kartograf_boundaries_list_sources`): List the registered data sources of the boundaries group (offline)
+- `boundaries list-sources` (`kartograf_boundaries_list_sources`): List the sources of the boundaries group (offline)
 - `cadastre download` (`kartograf_cadastre_download`): Download cadastral data: an EGiB or RCN export, or the data of an area
-- `cadastre list-sources` (`kartograf_cadastre_list_sources`): List the registered data sources of the cadastre group (offline)
+- `cadastre list-sources` (`kartograf_cadastre_list_sources`): List the sources of the cadastre group (offline)
 - `models3d download` (`kartograf_models3d_download`): Download 3D models: building and tree county packages or city mesh tiles (PL)
-- `models3d list-sources` (`kartograf_models3d_list_sources`): List the registered data sources of the models3d group (offline)
-- `hydro download` (`kartograf_hydro_download`): Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS-PL catchments (PL)
-- `hydro list-sources` (`kartograf_hydro_list_sources`): List the registered data sources of the hydro group (offline)
+- `models3d list-sources` (`kartograf_models3d_list_sources`): List the sources of the models3d group (offline)
+- `models3d availability` (`kartograf_models3d_availability`): Report the GUGiK releases of buildings, trees
+- `hydro download` (`kartograf_hydro_download`): Download hydrography: HY-NET (CZ), PGW water management plans (PL) or CAMELS catchments (PL, CZ)
+- `hydro list-sources` (`kartograf_hydro_list_sources`): List the sources of the hydro group (offline)
 - `names download` (`kartograf_names_download`): Download geographic names of an area or the national files (PL, CZ, world)
-- `names list-sources` (`kartograf_names_list_sources`): List the registered data sources of the names group (offline)
+- `names list-sources` (`kartograf_names_list_sources`): List the sources of the names group (offline)
 - `maps download` (`kartograf_maps_download`): Download topographic map sheets: BDOT10k visualisations (PL), ZTM (CZ)
-- `maps list-sources` (`kartograf_maps_list_sources`): List the registered data sources of the maps group (offline)
+- `maps list-sources` (`kartograf_maps_list_sources`): List the sources of the maps group (offline)
 - `geodesy download` (`kartograf_geodesy_download`): Download control points, county packages, sheet archives or a quasi-geoid
-- `geodesy list-sources` (`kartograf_geodesy_list_sources`): List the registered data sources of the geodesy group (offline)
+- `geodesy list-sources` (`kartograf_geodesy_list_sources`): List the sources of the geodesy group (offline)
 - `sea download` (`kartograf_sea_download`): Download EMODnet's sea bathymetry (an area or a tile) or coastline
-- `sea list-sources` (`kartograf_sea_list_sources`): List the registered data sources of the sea group (offline)
+- `sea list-sources` (`kartograf_sea_list_sources`): List the sources of the sea group (offline)
 - `script generate` (`kartograf_script_generate`): Write a bash or PowerShell script that runs a data command or downloads its files
 - `sheet parse` (`kartograf_sheet_parse`): Recognise a PL or CZ sheet code and show its properties
 - `commands list` (`kartograf_commands_list`): List the commands with their groups, products and MCP families
@@ -149,10 +152,10 @@ Sources and layers (offline): `kartograf landcover list-layers --product bdot10k
 
 ## Things not to do
 
-- Do not leave out `product`, `resolution` or `vertical_crs` hoping for a default: Kartograf asks, it does not guess.
-- Do not point `--root` at the repository or at `/tmp`, and do not delete versions by hand (a store is hard-linked): to refresh, run with `--upgrade` or `--force`.
+- Do not leave out `product`, `resolution` or `vertical_crs`: Kartograf does not guess.
+- Do not point `--root` at the repository or at `/tmp`, and do not delete versions by hand: to refresh, run with `--upgrade` or `--force`.
 - Do not parse `message` or `hint`: decide by `code`, `details.option`, `details.reason` or the exit code.
 - Do not repeat a call unchanged after `validation_error`, and do not treat `partial` as a failure of the whole run.
-- Do not use it for hydrological computation or for measurement series (see the scope above).
+- Do not use it for hydrological computation or for measurement series.
 
 Developing this repository? Read CLAUDE.md.

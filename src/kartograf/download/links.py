@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Any
@@ -39,6 +40,7 @@ from kartograf.download.versions import ensure_dir, read_version, version_key
 from kartograf.exceptions import DownloadError
 from kartograf.messages import message, reason
 from kartograf.sources.sidecar import file_digest
+from kartograf.stored_names import moment_key
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +117,12 @@ def version_key_of(path: Path) -> tuple[str, str, str] | None:
     """
     version = read_version(path.parent, path.name)
     return version_key(version) if version is not None else None
+
+
+def _downloaded(path: Path) -> str:
+    """Return when a version was downloaded (``""``: not a valid version)."""
+    version = read_version(path.parent, path.name)
+    return moment_key(version.meta.get("downloaded_at")) if version else ""
 
 
 @dataclass(frozen=True)
@@ -286,18 +294,43 @@ def update_sidecar_extra(data_path: Path, updates: dict[str, Any]) -> None:
         )
 
 
+def _link_companions(
+    link: Path, target: Path, names: Iterable[str], *, missing: bool
+) -> bool:
+    """Link the companions ``names`` of the version ``target`` beside ``link``.
+
+    ``missing``: only those that are not there or are not the version's by their size
+    and time, which every name of one file shares. Returns whether any was linked.
+    """
+    changed = False
+    for name in names:
+        source, path = target.with_name(name), link.with_name(name)
+        if missing and path.is_file():
+            held, wanted = path.stat(), source.stat()
+            if (held.st_size, held.st_mtime_ns) == (wanted.st_size, wanted.st_mtime_ns):
+                continue
+        link_atomic(source, path)
+        changed = True
+    return changed
+
+
 def ensure_link(
-    link: Path, target: Path, key: tuple[str, str, str], *, refresh: bool = False
+    link: Path,
+    target: Path,
+    key: tuple[str, str, str],
+    *,
+    refresh: bool = False,
+    companions: Iterable[str] = (),
 ) -> LinkOutcome:
     """Link ``link`` (standard or ``full_sheet/`` path) to the newest LOCAL version.
 
     The version the path holds now (``cur``, see ``linked_version``) stays
     (``changed=False``) when it is ``target`` itself and ``refresh`` is not
     set, or when its key (``version_key_of``) is newer than ``key`` — or
-    equal without ``refresh`` (a new version under the same key, e.g. new
-    content of the same campaign, moves the link only when committed in
-    this call). Then nothing is written, except: a path that holds the
-    content of ``cur`` but is evidently an independent copy (no path
+    equal without ``refresh``, unless ``target`` was downloaded later (new
+    content of the same campaign: ``newest_version`` decides so too). Then nothing
+    is written, except: a path that holds the content of ``cur`` but is
+    evidently an independent copy (no path
     reports a second name, e.g. after ``rsync -a`` without ``-H``) is
     replaced by a hardlink of ``cur`` (``changed=True``, never of another
     version), and a link sidecar that is a symlink is rewritten as a
@@ -305,7 +338,9 @@ def ensure_link(
     removal of ``<link>.aux.xml`` (stale GDAL PAM statistics). A missing
     ``<link>.meta.json`` = unknown path, the link is created anew.
     A swap failure propagates (``DownloadError`` without hardlinks, else
-    ``OSError``); the existing link stays.
+    ``OSError``); the existing link stays. ``companions`` are the names of the files
+    that belong to ``target`` (ADR-076): they are linked with it, and a missing one is
+    linked again when the path stays on ``target``.
 
     Residual risk (race, no locks — a deliberate decision): parallel calls
     on the same ``link`` path may briefly leave the link on an older
@@ -320,14 +355,21 @@ def ensure_link(
         keep = (
             (same and not refresh)
             or (cur_key is not None and cur_key > key)
-            or (cur_key is not None and cur_key == key and not refresh)
+            or (
+                cur_key is not None
+                and cur_key == key
+                and not refresh
+                and _downloaded(cur) >= _downloaded(target)
+            )
         )
         if keep:
             if held.lone:
                 link_atomic(cur, link)
             if _sidecar_of(link).is_symlink():
                 write_link_sidecar(link, cur)
-            return LinkOutcome(cur, held.lone)
+            repaired = same and _link_companions(link, cur, companions, missing=True)
+            return LinkOutcome(cur, held.lone or repaired)
+    _link_companions(link, target, companions, missing=False)
     link_atomic(target, link)
     write_link_sidecar(link, target)
     (link.parent / f"{link.name}.aux.xml").unlink(missing_ok=True)

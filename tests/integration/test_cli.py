@@ -4597,7 +4597,7 @@ class TestCmdDownloadLaz:
         assert payload["vertical_crs"] == "EPSG:9651"
         assert payload["extra"]["tile_sheet"] == tile.sheet
         assert payload["extra"]["year"] == tile.year
-        assert payload["request"]["bbox_crs"] == "EPSG:2180"
+        assert payload["request"]["crs"] == "EPSG:2180"
 
     @patch("kartograf.providers.pl.gugik_laz.GugikLazProvider")
     def test_laz_segment_carries_vertical_crs_from_flag(
@@ -4753,7 +4753,7 @@ def _cz_args(tmp_path, **overrides):
     base = {
         "sheet": "302_5550",
         "bbox": None,
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "geometry": None,
         "layer": None,
         "scale": None,
@@ -5262,7 +5262,7 @@ class TestCmdDownloadCz:
         bbox = BBox(-447000, -1114000, -446000, -1113000, "EPSG:5514")
         parent = {
             "bbox": [bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y],
-            "bbox_crs": "EPSG:5514",
+            "crs": "EPSG:5514",
             "countries": ["CZ"],
         }
         with patch(_CZ_FACTORY_PATCH, return_value=provider):
@@ -5288,7 +5288,7 @@ class TestCmdDownloadCz:
         )
         assert payload["extra"]["parent_request"] == parent
         assert payload["horizontal_crs"] == "EPSG:5514"
-        assert payload["request"]["bbox_crs"] == "EPSG:5514"
+        assert payload["request"]["crs"] == "EPSG:5514"
         assert payload["nodata"] == -9999.0  # GeoTIFF tag unreadable -> default
         assert payload["transform"] is None  # native EPSG:5514: no reprojection
 
@@ -6687,7 +6687,7 @@ class TestCountryDispatch:
         assert (got.min_x, got.min_y, got.max_x, got.max_y) == pytest.approx(
             (expected.min_x, expected.min_y, expected.max_x, expected.max_y), abs=1e-6
         )
-        assert captured["parent"]["bbox_crs"] == "EPSG:5514"
+        assert captured["parent"]["crs"] == "EPSG:5514"
 
 
 # ===========================================================================
@@ -6789,7 +6789,7 @@ class TestAutoSplitBBox:
         assert result == 0
         expected_parent = {
             "bbox": [18.4, 49.55, 18.8, 49.75],
-            "bbox_crs": "EPSG:4326",
+            "crs": "EPSG:4326",
             "countries": ["CZ", "PL"],
         }
         # PL: the cutout received the same parent_request
@@ -6918,7 +6918,7 @@ class TestAutoSplitBBox:
         assert result == 0
         parent = mock_cz.call_args.kwargs["parent_request"]
         assert parent["countries"] == ["CZ"]
-        assert parent["bbox_crs"] == "EPSG:5514"
+        assert parent["crs"] == "EPSG:5514"
         # explicit country: bbox without clipping (the original passed)
         assert mock_cz.call_args.kwargs["bbox"] == BBox(
             -447000, -1114000, -446000, -1113000, "EPSG:5514"
@@ -6946,7 +6946,7 @@ class TestAutoSplitBBox:
         assert mock_manager_class.call_args.kwargs["sidecar_extra"] == {
             "parent_request": {
                 "bbox": [18.4, 49.55, 18.8, 49.75],
-                "bbox_crs": "EPSG:4326",
+                "crs": "EPSG:4326",
                 "countries": ["PL"],
             }
         }
@@ -7801,7 +7801,7 @@ class TestAutoSplitGeometry:
         assert result == 0
         parent = mock_cz.call_args.kwargs["parent_request"]
         assert parent["bbox"] == [465000.0, 200000.0, 485000.0, 220000.0]
-        assert parent["bbox_crs"] == "EPSG:2180"
+        assert parent["crs"] == "EPSG:2180"
         assert parent["countries"] == ["CZ", "PL"]
         assert mock_cz.call_args.kwargs["bbox"].crs == "EPSG:5514"
         assert mock_pl.call_args.args[3] == parent
@@ -7982,7 +7982,7 @@ class TestAutoSplitGeometry:
         assert result == 0
         parent = mock_cz.call_args.kwargs["parent_request"]
         assert parent["countries"] == ["CZ"]
-        assert parent["bbox_crs"] == "EPSG:5514"
+        assert parent["crs"] == "EPSG:5514"
         assert parent["bbox"] == [
             mock_cz.call_args.kwargs["bbox"].min_x,
             mock_cz.call_args.kwargs["bbox"].min_y,

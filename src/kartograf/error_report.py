@@ -200,9 +200,9 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "data_error",
         "broken_version",
         7,
-        "the file of a stored version has another size than its sidecar says "
-        "(details.path): restore the directory it names or run the command again "
-        "with --force",
+        "the current version of a file of the store is broken (details.path, "
+        "details.problem): an older one is never used in its place; restore the "
+        "directory it names or run the command again with --force",
     ),
     ErrorCodeSpec(
         "NoTrueAreaError",
@@ -218,7 +218,7 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         4,
         "the target forbids the write (reasons: output_exists, "
-        "duplicate_output_name, output_in_store, nested_store, not_empty): an "
+        "duplicate_output_name, output_in_store, nested_store, not_empty, replica): an "
         "output file that exists, two targets of one name, a plain directory in a "
         "store, a store in another store or a store root that is not empty",
     ),
@@ -271,7 +271,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         "a client of kartograf server over its limit, with Retry-After (reasons: "
         "request_limit, request_limit per request_window; plan_limit, plan_limit "
-        "plans per plan_window)",
+        "plans per plan_window; availability_limit, availability_limit availability "
+        "reports per plan_window)",
         cli=False,
     ),
     ErrorCodeSpec(

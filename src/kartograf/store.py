@@ -22,7 +22,7 @@ import re
 import stat
 import time
 from collections.abc import Collection, Generator, Iterable, Iterator, Mapping, Set
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path, PurePath
 from typing import Any, Literal
@@ -32,9 +32,18 @@ from kartograf.core import parser_registry
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.campaigns import FULL_SHEET_DIR
 from kartograf.download.links import linked_version
-from kartograf.download.versions import INCOMING_DIR, STALE_AFTER_S, VERSIONS_DIR
+from kartograf.download.versions import (
+    INCOMING_DIR,
+    STALE_AFTER_S,
+    VERSIONS_DIR,
+    BrokenVersion,
+    companions_of,
+    newest_or_broken,
+    pick_current,
+    scan_versions,
+)
 from kartograf.exceptions import InvalidSidecarError, ValidationError
-from kartograf.messages import message, reason
+from kartograf.messages import localize, message, reason
 from kartograf.sources.descriptor import (
     ArchiveLayersParams,
     AtomFilesParams,
@@ -49,7 +58,7 @@ from kartograf.sources.descriptor import (
 from kartograf.sources.registry import all_sources, get_source
 from kartograf.sources.sea import BATHYMETRY_KEY, COASTLINE_KEY, segment_tokens
 from kartograf.sources.variants import parse_resolution
-from kartograf.stored_names import in_old_names
+from kartograf.stored_names import OLD_REQUEST_NAMES, in_present_names
 
 EntryKind = Literal["version", "link", "full_sheet", "problem"]
 ProblemCode = Literal[
@@ -58,6 +67,7 @@ ProblemCode = Literal[
     "unknown_segment",
     "legacy_campaigns",
     "stale_incoming",
+    "size_mismatch",
 ]
 
 
@@ -160,10 +170,18 @@ class StoreEntry:
         ``missing_sidecar``, ``invalid_sidecar`` (unreadable, another schema,
         or a version sidecar not matching its directory), ``unknown_segment``
         (a segment the registry cannot produce), ``legacy_campaigns`` (0.7.x
-        ``kampanie/``) or ``stale_incoming`` (staging older than 24 h).
+        ``kampanie/``), ``stale_incoming`` (staging older than 24 h) or
+        ``size_mismatch`` (a version whose file has another size than its sidecar
+        says, or a companion of it has or is missing; ``store list`` compares it,
+        ``iter_store`` does not).
     skipped : bool
         ``True`` for a version whose directory was listed in
         ``skip_versions``: its sidecar was not read.
+    current : bool or None
+        Whether the entry is the current version of its file (``current_version``); of
+        a link, whether it holds that version. A broken current version is a problem
+        with ``True``. ``None`` where nothing says it: an entry of ``iter_store`` (it
+        reads one directory at a time), a link of ``full_sheet/``, another problem.
 
     Not hashable (the sidecar holds dicts); key by ``path`` (or ``(kind,
     path)``).
@@ -180,6 +198,7 @@ class StoreEntry:
     sidecar: Sidecar | None
     problem: ProblemCode | None
     skipped: bool = False
+    current: bool | None = None
 
     __hash__ = None  # type: ignore[assignment]  # dict fields: explicit, not generated
 
@@ -191,7 +210,8 @@ class SegmentInfo:
     ``known=False``: no registered descriptor produces this segment (another
     release, a development directory, a user's directory); ``product``,
     ``country`` and ``dataset_key`` are then ``None`` and ``name`` is the
-    segment itself - never a guessed descriptor.
+    segment itself - never a guessed descriptor. ``name`` is English and ``name_pl``
+    the same name in Polish (the segment itself too when it is not known).
     """
 
     segment: str
@@ -200,6 +220,7 @@ class SegmentInfo:
     dataset_key: str | None
     name: str
     known: bool
+    name_pl: str
 
 
 _SCHEMA = "kartograf-meta/1"
@@ -404,13 +425,20 @@ def _dataset_key(dataset: str) -> str | None:
 def _typed(raw: dict[str, Any], stem: str | None) -> Sidecar:
     """Return the typed view of a ``kartograf-meta/1`` object; raw stays untouched.
 
-    ``stem`` is the stem of the data file the sidecar belongs to. The present names of
-    the data model are read as the ones Kartograf writes (``stored_names``).
+    ``stem`` is the stem of the data file the sidecar belongs to. An older sidecar is
+    read in the present names of the data model (``stored_names``); ``request`` has its
+    former names too, each with the value of the present one.
     """
     stored = raw
-    raw = dict(in_old_names(stored))
+    raw = dict(in_present_names(stored))
     extra = _normalized_extra(_dict(raw.get("extra")))
     request = _renamed(_dict(raw.get("request")), _REQUEST_KEYS)
+    if request is not None:
+        request = request | {
+            old: request[new]
+            for old, new in OLD_REQUEST_NAMES.items()
+            if new in request
+        }
     extra_data = extra or {}
     request_data = request or {}
     source = _dict(extra_data.get("source")) or {}
@@ -819,9 +847,10 @@ def describe_segment(segment: str) -> SegmentInfo:
     Returns
     -------
     SegmentInfo
-        Product, country, descriptor key and a human name: the descriptor
-        name and the variant (system, height system, resolution, format,
-        year, level...), e.g. ``"Numeryczny Model Terenu 1 m (siatka ASC) ·
+        Product, country, descriptor key and a human name, in English and in Polish:
+        the descriptor name and the variant (system, height system, resolution,
+        format, year, level...), e.g. ``"Digital Terrain Model 1 m (ASC grid) ·
+        PL-1992 · EVRF2007"`` and ``"Numeryczny model terenu 1 m (siatka ASC) ·
         PL-1992 · EVRF2007"``.
     """
     found = _registered_segments().get(segment)
@@ -839,17 +868,19 @@ def describe_segment(segment: str) -> SegmentInfo:
             and tokens[2] == "mean"
         ):
             soil = get_source("global.isric.soilgrids")
+            name = message(
+                "store.hsg_segment_name",
+                separator=_SEPARATOR,
+                tokens=_SEPARATOR.join(tokens),
+            )
             return SegmentInfo(
                 segment,
                 "hsg",
                 soil.country,
                 soil.key,
-                message(
-                    "store.hsg_segment_name",
-                    separator=_SEPARATOR,
-                    tokens=_SEPARATOR.join(tokens),
-                ),
+                name,
                 True,
+                localize(name, "pl"),
             )
     if found is None:
         for descriptor in all_sources():
@@ -862,17 +893,19 @@ def describe_segment(segment: str) -> SegmentInfo:
     if found is None:
         found = _orto_variant(segment)
     if found is None:
-        return SegmentInfo(segment, None, None, None, segment, False)
+        return SegmentInfo(segment, None, None, None, segment, False, segment)
     descriptor, label = found
     if label and not label.startswith(" · "):
         label = " · " + label
+    name = message("store.segment_name", name=descriptor.name, label=label)
     return SegmentInfo(
         segment,
         descriptor.product,
         descriptor.country,
         descriptor.key,
-        message("store.segment_name", name=descriptor.name, label=label),
+        name,
         True,
+        localize(name, "pl"),
     )
 
 
@@ -949,6 +982,27 @@ def _data_names(listing: list[tuple[str, bool]]) -> list[str]:
         for name, is_dir in listing
         if not is_dir and not name.startswith(".") and not name.endswith(_META_SUFFIX)
     ]
+
+
+def _belongs(directory: str, name: str, names: Set[str]) -> bool:
+    """Whether the sidecar of another file there names ``name`` its companion.
+
+    Asked only of a file without a sidecar: the ``.dbf`` of a shapefile (ADR-076) stands
+    beside the ``.shp``, whose sidecar names it, and is no entry of its own. Without the
+    ``.shp`` nothing else would tell of them, so each is a problem then.
+    """
+    stem = os.path.splitext(name)[0]
+    for other in names:
+        main = other.removesuffix(_META_SUFFIX)
+        if main == other or main not in names or os.path.splitext(main)[0] != stem:
+            continue
+        try:
+            meta = _load(os.path.join(directory, other))
+            if any(item.name == name for item in companions_of(meta.raw)):
+                return True
+        except (InvalidSidecarError, ValueError, KeyError, TypeError):
+            continue
+    return False
 
 
 def _matches(name: str, stems: Set[str]) -> bool:
@@ -1096,7 +1150,7 @@ def _link_files(
             continue
         if name + _META_SUFFIX in names:
             yield _link_entry(kind, segment, level, directory, name, slot)
-        else:
+        elif not _belongs(directory, name, names):
             yield _problem("missing_sidecar", segment, level, Path(directory, name))
 
 
@@ -1157,9 +1211,10 @@ def _version_files(
         file = os.path.join(directory, name)
         path = Path(file)
         if name + _META_SUFFIX not in names:
-            yield _problem(
-                "missing_sidecar", segment, level, path, label=label, sha8=sha8
-            )
+            if not _belongs(directory, name, names):
+                yield _problem(
+                    "missing_sidecar", segment, level, path, label=label, sha8=sha8
+                )
             continue
         if skipped:
             yield _skipped(segment, level, name, path, label, sha8)
@@ -1865,6 +1920,83 @@ def iter_store(
     if scope is not None:
         return _partition_entries(base, segment, *scope, skip)
     return _segment_entries(base, segment, skip)
+
+
+def _judge(
+    root: Path, segment: str, hierarchy: str, name: str
+) -> tuple[Path | None, set[Path]]:
+    """Judge the versions of a file.
+
+    Returns the directory of the current one, a broken one too, and the directories
+    whose file, or a companion of it, has another size than its sidecar says or is
+    missing.
+    """
+    valid, broken = scan_versions(root / segment / VERSIONS_DIR / hierarchy, name)
+    found = newest_or_broken(valid, broken)
+    resized = {v.directory for v in broken if v.problem in ("size_mismatch", "no_data")}
+    if isinstance(found, BrokenVersion):
+        return found.directory, resized
+    return None if found is None else found.path.parent, resized
+
+
+def with_current(root: Path, entries: Iterable[StoreEntry]) -> tuple[StoreEntry, ...]:
+    """Say of each entry of the store at ``root`` whether it is current (DAT-8.2).
+
+    The sidecars of the versions of every file among ``entries`` are read, no data. A
+    version whose file has another size than its sidecar says becomes a problem.
+    """
+    known: dict[tuple[str, str, str], tuple[Path | None, set[Path]]] = {}
+
+    def judged(entry: StoreEntry) -> StoreEntry:
+        key = (entry.segment, entry.hierarchy, entry.name)
+        if entry.kind == "full_sheet" or (entry.kind == "problem" and not entry.sha8):
+            return entry
+        if key not in known:
+            known[key] = _judge(root, *key)
+        path = entry.version_path if entry.kind == "link" else entry.path
+        held = None if path is None else path.parent
+        newest, resized = known[key]
+        current = held is not None and held == newest
+        if entry.kind == "version" and held in resized:
+            return replace(
+                entry, kind="problem", problem="size_mismatch", current=current
+            )
+        return replace(entry, current=current)
+
+    return tuple(judged(entry) for entry in entries)
+
+
+def current_version(
+    root: str | Path, *, segment: str, hierarchy: str, name: str
+) -> Path | None:
+    """Return the current version of one file of the store (Nogat DAT-8.2).
+
+    The newest version by the date of its label, then by the moment of its download. The
+    link at the standard path is a cache of this answer: compare its
+    ``StoreEntry.version_path`` with it before use.
+
+    Parameters
+    ----------
+    root : str or Path
+        The store root.
+    segment, hierarchy, name : str
+        The file as a ``StoreEntry`` names it: ``nmt/pl_1992_1m_evrf2007``,
+        ``N-34/130/D/d/2/4``, ``N-34-130-D-d-2-4.asc``.
+
+    Returns
+    -------
+    Path or None
+        The data file of the version; ``None`` for a file without a version.
+
+    Raises
+    ------
+    BrokenVersionError
+        The current version is broken (``data_error``, ``broken_version``): an older one
+        is never given in its place.
+    """
+    versions = Path(root) / segment / VERSIONS_DIR / hierarchy
+    found = pick_current(*scan_versions(versions, name))
+    return None if found is None else found.path
 
 
 def link_target(path: str | Path) -> Path | None:

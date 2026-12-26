@@ -93,6 +93,13 @@ MESSAGES = {
         "segment jest wymagany: <produkt>/<wariant> (otrzymano {segment!r}); segmenty "
         "magazynu: describe_store",
     ),
+    "not_a_store": Text(
+        "{root} is no store of Kartograf: it has no {marker} and none of its "
+        "directories holds a known product; the list names directories of something "
+        "else",
+        "{root} nie jest magazynem Kartografa: nie ma pliku {marker}, a żaden z "
+        "katalogów nie zawiera znanego produktu; lista podaje katalogi czegoś innego",
+    ),
     "root_missing": Text(
         "no store at {root}: the directory does not exist",
         "Brak magazynu {root}: katalog nie istnieje",

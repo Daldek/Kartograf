@@ -123,14 +123,14 @@ class SheetInfo(Document):
 class SheetRequest:
     """The request of a sheet search as the document echoes it.
 
-    The area is a ``bbox`` with its ``bbox_crs`` or a ``geometry`` file with its
+    The area is a ``bbox`` with its ``crs`` or a ``geometry`` file with its
     ``layer`` (the other fields are ``None``).
     """
 
     scale: str
     sheet_system: str
     bbox: tuple[float, ...] | None
-    bbox_crs: str | None
+    crs: str | None
     geometry: Path | None
     layer: str | None
 

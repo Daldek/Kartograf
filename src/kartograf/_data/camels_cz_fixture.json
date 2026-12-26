@@ -1,0 +1,185 @@
+{
+ "source": "kartograf.testing.build_camels_cz_archive: five gauges of CAMELS-CZ (Zenodo record 17769325) with their codes, two of them with the number of one station of ČHMÚ (Žatec), as published; the catchments are fictional rectangles in WGS 84, that of 001000 inside that of 004000, and the areas fictional",
+ "crs": "EPSG:4326",
+ "member_date": [
+  2025,
+  11,
+  30,
+  12,
+  0,
+  0
+ ],
+ "last_update": "2025-11-12",
+ "gauges": [
+  {
+   "gauge_id": "camelscz_H4001000",
+   "id": "001000",
+   "ID_FEWS": "H4001000",
+   "BasinArea": 79700000,
+   "CHMI_Googl": "CHMI_Forecast/Google_Forecast",
+   "catchment": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       15.55,
+       50.68
+      ],
+      [
+       15.55,
+       50.78
+      ],
+      [
+       15.65,
+       50.78
+      ],
+      [
+       15.65,
+       50.68
+      ],
+      [
+       15.55,
+       50.68
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "gauge_id": "camelscz_H4004000",
+   "id": "004000",
+   "ID_FEWS": "H4004000",
+   "BasinArea": 470000000,
+   "CHMI_Googl": "CHMI_Forecast/Google_Forecast",
+   "catchment": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       15.5,
+       50.55
+      ],
+      [
+       15.5,
+       50.85
+      ],
+      [
+       15.7,
+       50.85
+      ],
+      [
+       15.7,
+       50.55
+      ],
+      [
+       15.5,
+       50.55
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "gauge_id": "camelscz_P4163200",
+   "id": "163300",
+   "ID_FEWS": "P4163200",
+   "BasinArea": 318000000,
+   "CHMI_Googl": "CHMI_Forecast/Google_Forecast",
+   "catchment": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       14.0,
+       49.5
+      ],
+      [
+       14.0,
+       49.7
+      ],
+      [
+       14.2,
+       49.7
+      ],
+      [
+       14.2,
+       49.5
+      ],
+      [
+       14.0,
+       49.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "gauge_id": "camelscz_U4216000",
+   "id": "216000",
+   "ID_FEWS": "U4216000",
+   "BasinArea": 236000000,
+   "CHMI_Googl": "CHMI_Forecast/Google_Forecast",
+   "catchment": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       13.4,
+       50.2
+      ],
+      [
+       13.4,
+       50.4
+      ],
+      [
+       13.55,
+       50.4
+      ],
+      [
+       13.55,
+       50.2
+      ],
+      [
+       13.4,
+       50.2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "gauge_id": "camelscz_24042409",
+   "id": "216000",
+   "ID_FEWS": "24042409",
+   "BasinArea": 202000000,
+   "CHMI_Googl": "CHMI_Forecast/Google_Forecast",
+   "catchment": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       13.4,
+       50.22
+      ],
+      [
+       13.4,
+       50.39
+      ],
+      [
+       13.55,
+       50.39
+      ],
+      [
+       13.55,
+       50.22
+      ],
+      [
+       13.4,
+       50.22
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

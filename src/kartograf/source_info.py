@@ -100,7 +100,7 @@ class SourceInfo:
     country : str
         ``PL``, ``CZ``, ``EU`` or ``GLOBAL``.
     provider : str
-        The data provider (``GUGiK``, ``CUZK``, ...).
+        The id of the data provider (``GUGIK``, ``CUZK``, ...).
     product : str
         The value of ``product`` that selects the source.
     directory : str
@@ -379,7 +379,7 @@ def _source_info(group: str, source: SourceDescriptor) -> SourceInfo:
         key=source.key,
         name=source.name,
         country=source.country,
-        provider=source.provider_name,
+        provider=source.provider,
         product=source.product,
         directory=source.storage_subdir.replace("{system}", "<crs>").replace(
             "{vcrs}", "<vertical-crs>"

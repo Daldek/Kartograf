@@ -1,7 +1,7 @@
 """Offline Zenodo and registry entry for the CAMELS-PL tests (ADR-062).
 
 ``ZenodoServer`` answers the requests of a ``requests`` session from memory as Zenodo
-answered them on 2026-11-23 (``tests/fixtures/pl/camels``, its README): a ``Range`` of
+answered them on 2026-12-25 (``tests/fixtures/pl/camels``, its README): a ``Range`` of
 one span with 206 and its ``Content-Range``, and fixed answers such as the recorded
 ``302`` of the concept DOI to the newest record. It records every request and counts
 the bytes read from every body. ``zenodo`` serves the fixture ZIP of every supported
@@ -164,7 +164,7 @@ def answer(
 
 
 def recorded_record() -> dict[str, Any]:
-    """Return the recorded JSON of the newest record (2.1.0), a copy to edit."""
+    """Return the recorded JSON of the newest record (2.2.0), a copy to edit."""
     data: dict[str, Any] = json.loads(
         (FIXTURES / ANSWERS["record"]["body"]).read_text(encoding="utf-8")
     )

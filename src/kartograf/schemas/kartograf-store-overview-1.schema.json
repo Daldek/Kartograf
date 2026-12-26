@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-store-overview-1.schema.json",
+  "title": "kartograf-store-overview/1",
+  "description": "The segments of a store. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "root",
+    "segments"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-store-overview/1"
+    },
+    "root": {
+      "type": "string",
+      "description": "The data/ directory that was listed (absolute in JSON)."
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SegmentInfo"
+      },
+      "description": "Every <product>/<variant> directory, sorted, with the registered source and a human name (known=False for a directory no descriptor produces)."
+    },
+    "replica": {
+      "type": "boolean",
+      "description": "True for a read-only copy of a store: nothing writes to it."
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "description": "not_a_store: the directory has files of something else."
+    }
+  },
+  "$defs": {
+    "Notice": {
+      "type": "object",
+      "description": "A message about data, identified independently of its wording.",
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The message in the other languages, by their codes."
+        }
+      }
+    },
+    "SegmentInfo": {
+      "type": "object",
+      "description": "Registered source and human-readable variant of a store segment.",
+      "required": [
+        "segment",
+        "product",
+        "country",
+        "dataset_key",
+        "name",
+        "known"
+      ],
+      "properties": {
+        "segment": {
+          "type": "string"
+        },
+        "product": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "name_pl": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

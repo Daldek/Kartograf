@@ -1,7 +1,8 @@
 """
 Files of the releases of a published data set, read from the ZIP of a release.
 
-``ReleaseFilesParams`` (ADR-062): the catchments and the gauges of CAMELS-PL.
+``ReleaseFilesParams`` (ADR-062): the catchments and the gauges of CAMELS-PL, the
+catchments of ČHMÚ's CAMELS-CZ (ADR-076).
 ``choose_release`` takes the newest release the registry supports, or the one of
 ``version``; a refused or an unknown version is a ``ValidationError`` naming it,
 before any request. ``run_release`` gives every file of the release:
@@ -21,6 +22,12 @@ before any request. ``run_release`` gives every file of the release:
   name; the lines of its sidecar are merged into ``ATTRIBUTION.txt`` (the generic
   plain write, ``kartograf.attribution.add_lines``).
 
+A file of several members (a shapefile, ``ReleaseMember.companions``, ADR-076) is
+stored whole or not at all: its members are read and checked like any other, stand
+together in the directory of the version, and the sidecar of the main one (``.shp``)
+names each of the others (``extra.companions``). A plain write puts each in place and
+lists each.
+
 The sidecar of a version names the release it was read from (``extra.release``),
 every release the registry knows with these bytes (``extra.releases``) and the
 lines of the release (``kartograf.attribution.release_lines``): its attribution
@@ -38,12 +45,12 @@ import logging
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import requests
 
-from kartograf.attribution import release_lines, split_terms
+from kartograf.attribution import release_lines
 from kartograf.download.data import UnitFile
 from kartograf.download.fetch import (
     FileSlot,
@@ -55,7 +62,9 @@ from kartograf.download.fetch import (
     link_version,
     local_file,
     local_only,
+    local_version,
     new_staging,
+    plain_file,
     store_file,
 )
 from kartograf.download.manager import DownloadProgress
@@ -73,9 +82,10 @@ from kartograf.download.versions import (
     ContentDigest,
     LocalVersion,
     VersionRef,
+    companions_of,
     list_versions,
     newest_version,
-    require_whole,
+    publish_companions,
 )
 from kartograf.exceptions import DownloadError, ReleaseLayoutError, ValidationError
 from kartograf.marker import lenient_store
@@ -137,6 +147,17 @@ class ReleaseJob:
     unit: str
     slot: FileSlot
     label: str
+
+    @property
+    def members(self) -> tuple[tuple[str, ReleaseMember], ...]:
+        """The name in the store and the member of each part, the main one first."""
+        return (
+            (self.slot.name, self.member),
+            *(
+                (f"{self.unit}{PurePosixPath(member.path).suffix}", member)
+                for member in self.member.companions
+            ),
+        )
 
     @property
     def key(self) -> _SlotKey:
@@ -202,13 +223,13 @@ def choose_release(
 
 
 def holders(
-    params: ReleaseFilesParams, theme: str, sha256: str
+    params: ReleaseFilesParams, member: ReleaseMember
 ) -> tuple[DatasetRelease, ...]:
-    """Return the supported releases with these bytes of ``theme``, oldest first."""
+    """Return the supported releases with the bytes of ``member``, oldest first."""
     return tuple(
         release
         for release in supported_releases(params)
-        if release.member(theme).sha256 == sha256
+        if release.member(member.theme).digests == member.digests
     )
 
 
@@ -226,7 +247,7 @@ def release_jobs(
     for file in params.files:
         member = release.member(file.theme)
         unit = f"{country.lower()}_{file.theme}"
-        (first, *_) = holders(params, file.theme, member.sha256)
+        (first, *_) = holders(params, member)
         jobs.append(
             ReleaseJob(
                 file,
@@ -286,11 +307,13 @@ def run_release(
     write = plain_of(root)
     lines = release_lines(params, release)
     if write is not None:
-        preflight(root, [job.slot.name for job in jobs])
+        preflight(root, [name for job in jobs for name, _ in job.members])
     planned: set[_SlotKey] | None = None
     stale: tuple[PlanItem, ...] = ()
     if plan is not None:
-        fresh = [_item(job, release, track, descriptor.key) for job in jobs]
+        fresh = [
+            item for job in jobs for item in _items(job, release, track, descriptor.key)
+        ]
         todo, stale_items = select_planned(plan, fresh, track)
         planned = {(item.segment, item.hierarchy, item.name) for item in todo}
         stale = tuple(stale_items)
@@ -302,32 +325,43 @@ def run_release(
             )
 
     outcomes: dict[_SlotKey, VersionedFile | None] = {}
+    beside: dict[_SlotKey, list[UnitFile]] = {}
     wanted: list[ReleaseJob] = []
     for job in jobs:
         if planned is not None and job.key not in planned:
             outcomes[job.key] = local_only(job.slot)
-        elif (
-            write is None
-            and update != "force"
-            and (stored := _stored(job))
-            and (stored.whole or update is None)
-        ):
-            require_whole(stored)
+        elif write is None and update != "force" and (stored := _stored(job)):
             link_version(job.slot.std, stored, refresh=False)
             outcomes[job.key] = local_file(job.slot.std, stored)
         else:
+            if write is None and update is None:
+                local_version(job.slot)  # a broken current version stops the file here
             wanted.append(job)
             continue
         progress(job, "skipped")
     if wanted or update == "upgrade":
         newer_release(params, session, sink, check=False)
     if wanted:
-        staged, sources = _stage(
+        staged, origins = _stage(
             descriptor, params, release, wanted, session, sink, progress
         )
         done: set[_SlotKey] = set()
         try:
             for job in wanted:
+                if write is not None:
+                    beside[job.key] = [
+                        UnitFile(
+                            name,
+                            country,
+                            plain_file(
+                                write.commit(
+                                    staged[job.key].with_name(name), write.target(name)
+                                ),
+                                lines,
+                            ),
+                        )
+                        for name, _ in job.members[1:]
+                    ]
                 outcomes[job.key] = store_file(
                     job.slot,
                     staged[job.key],
@@ -340,7 +374,8 @@ def run_release(
                         job,
                         request,
                         lines,
-                        sources[job.key],
+                        origins[job.key],
+                        staged[job.key].parent if write is None else None,
                     ),
                     http=None,
                     signal=channel.update_signal,
@@ -356,16 +391,18 @@ def run_release(
         outcome = outcomes.get(job.key)
         if outcome is not None:
             files.append(UnitFile(job.unit, country, outcome))
+            files.extend(beside.get(job.key, ()))
             emit_file_notices(sink, unit_of(outcome.path, root), outcome, update)
     return tuple(files), stale
 
 
 def _stored(job: ReleaseJob) -> LocalVersion | None:
-    """Return the newest version of the slot with the bytes of the job's member."""
+    """Return the newest version of the slot with the bytes of the job's members."""
     return newest_version(
         version
         for version in list_versions(job.slot.versions_root, job.slot.name)
-        if version.sha256 == job.member.sha256
+        if (version.sha256, *(item.sha256 for item in version.companions))
+        == job.member.digests
     )
 
 
@@ -387,36 +424,50 @@ def _sidecar(
     job: ReleaseJob,
     request: dict[str, Any],
     lines: tuple[str, ...],
-    source: dict[str, Any],
+    origin: dict[str, Any],
+    staging: Path | None,
 ) -> WriteSidecar:
-    """Return the sidecar writer of one file of ``release`` (module docstring)."""
-    attribution, terms = split_terms(lines)
+    """Return the sidecar writer of one file of ``release`` (module docstring).
+
+    ``origin``: ``extra.source`` and ``extra.companions`` (``_origin``). ``staging``
+    holds the companions, which are published with the version before its sidecar;
+    ``None`` for a plain write, which has no version.
+    """
 
     def write(
         data: Path, ref: VersionRef, digest: ContentDigest, http: dict[str, Any] | None
     ) -> None:
         extra = {
-            "source": source,
+            **origin,
             "release": _release_document(release),
             "releases": [
-                _release_document(other)
-                for other in holders(params, job.file.theme, digest.sha256)
+                _release_document(other) for other in holders(params, job.member)
             ],
-            "attribution": list(attribution),
-            "terms_notice": list(terms),
         }
-        emit_sidecar(
-            descriptor.key,
-            data,
-            request=request,
-            horizontal_crs=channel.horizontal_crs,
-            capability=min(channel.capabilities),
-            extra=extra,
-            digest=(digest.sha256, digest.size_bytes),
-            version=ref.to_extra(),
-            exclusive=True,
-            attribution="\n".join(lines),
-        )
+        created: list[Path] = []
+        if staging is not None:
+            created = publish_companions(
+                staging, data, companions_of({"extra": origin})
+            )
+        try:
+            emit_sidecar(
+                descriptor.key,
+                data,
+                request=request,
+                horizontal_crs=channel.horizontal_crs,
+                capability=min(channel.capabilities),
+                extra=extra,
+                digest=(digest.sha256, digest.size_bytes),
+                version=ref.to_extra(),
+                exclusive=True,
+                lines=lines,
+            )
+        except FileExistsError:
+            raise  # another writer published the version: the files are its own now
+        except BaseException:
+            for path in created:
+                path.unlink(missing_ok=True)
+            raise
 
     return write
 
@@ -458,15 +509,41 @@ def _check_length(
         )
 
 
-def _entry(
+def _entries(
     params: ReleaseFilesParams,
     release: DatasetRelease,
     job: ReleaseJob,
-    entries: tuple[ZipEntry, ...],
-) -> ZipEntry:
-    """Return the one member of the job's file, as the registry pins it."""
+    listed: tuple[ZipEntry, ...],
+) -> tuple[ZipEntry, ...]:
+    """Return the ZIP entries of the job's members, as the registry pins them.
+
+    The main member is found by the pattern of the file, whatever the root of the ZIP;
+    each companion beside it, under its name with the companion's extension.
+    """
     pattern = re.compile(job.file.pattern)
-    found = [entry for entry in entries if pattern.search(entry.name)]
+    main = _only(
+        params,
+        release,
+        job.file.pattern,
+        [entry for entry in listed if pattern.search(entry.name)],
+    )
+    found = [_checked(params, release, job.member, main)]
+    for member in job.member.companions:
+        name = str(
+            PurePosixPath(main.name).with_suffix(PurePosixPath(member.path).suffix)
+        )
+        entry = _only(params, release, name, [e for e in listed if e.name == name])
+        found.append(_checked(params, release, member, entry))
+    return tuple(found)
+
+
+def _only(
+    params: ReleaseFilesParams,
+    release: DatasetRelease,
+    pattern: str,
+    found: list[ZipEntry],
+) -> ZipEntry:
+    """Return the one entry of ``found``, which ``pattern`` gave."""
     if len(found) != 1:
         raise _layout_error(
             message(
@@ -474,14 +551,22 @@ def _entry(
                 dataset=params.dataset,
                 version=release.version,
                 record=release.record,
-                pattern=job.file.pattern,
+                pattern=pattern,
                 count=len(found),
             ),
             release,
-            job.file.pattern,
+            pattern,
         )
-    (entry,) = found
-    member = job.member
+    return found[0]
+
+
+def _checked(
+    params: ReleaseFilesParams,
+    release: DatasetRelease,
+    member: ReleaseMember,
+    entry: ZipEntry,
+) -> ZipEntry:
+    """Return ``entry`` when it has the size, CRC and a method of ``member``."""
     if (entry.size, f"{entry.crc32:08x}") != (member.size, member.crc32):
         raise _layout_error(
             message(
@@ -517,12 +602,12 @@ def _entry(
 def _check_digest(
     params: ReleaseFilesParams,
     release: DatasetRelease,
-    job: ReleaseJob,
+    member: ReleaseMember,
     entry: ZipEntry,
     digest: MemberDigest,
 ) -> None:
     """Check that the unpacked member has the SHA-256 the registry pins."""
-    if digest.sha256 != job.member.sha256:
+    if digest.sha256 != member.sha256:
         raise _layout_error(
             message(
                 "releases.member_sha256",
@@ -531,21 +616,42 @@ def _check_digest(
                 record=release.record,
                 member=entry.name,
                 sha256=digest.sha256,
-                expected=job.member.sha256,
+                expected=member.sha256,
             ),
             release,
             entry.name,
         )
 
 
-def _source(release: DatasetRelease, entry: ZipEntry, read: str) -> dict[str, Any]:
-    """``extra.source`` of a file: the ZIP, its member and how it was read."""
-    return {
-        "url": release.url,
-        "member": entry.name,
-        "crc32": f"{entry.crc32:08x}",
-        "read": read,
+def _origin(
+    release: DatasetRelease, job: ReleaseJob, entries: tuple[ZipEntry, ...], read: str
+) -> dict[str, Any]:
+    """Return ``extra.source`` of a file, and ``extra.companions`` of one that has any.
+
+    The ZIP, its member and how it was read; each companion with its name beside the
+    file, its member and its bytes.
+    """
+    main, *others = entries
+    origin: dict[str, Any] = {
+        "source": {
+            "url": release.url,
+            "member": main.name,
+            "crc32": f"{main.crc32:08x}",
+            "read": read,
+        }
     }
+    if others:
+        origin["companions"] = [
+            {
+                "name": name,
+                "member": entry.name,
+                "size_bytes": member.size,
+                "crc32": member.crc32,
+                "sha256": member.sha256,
+            }
+            for (name, member), entry in zip(job.members[1:], others, strict=True)
+        ]
+    return origin
 
 
 def _discard(staged: Mapping[_SlotKey, Path], jobs: list[ReleaseJob]) -> None:
@@ -565,8 +671,9 @@ def _stage(
 ) -> tuple[dict[_SlotKey, Path], dict[_SlotKey, dict[str, Any]]]:
     """Read the members of ``jobs`` into staging by range requests; publish nothing.
 
-    Returns the staged file and the ``extra.source`` of each job. A server that
-    does not answer a range request with the range: ``_stage_archive``.
+    Returns the staged main file, its companions beside it, and the ``_origin`` of each
+    job. A server that does not answer a range request with the range:
+    ``_stage_archive``.
     """
     try:
         entries, length = read_directory(session, release.url, timeout=RANGE_TIMEOUT)
@@ -577,7 +684,8 @@ def _stage(
             descriptor, params, release, jobs, session, sink, progress, e
         )
     _check_length(params, release, length)
-    found = {job.key: _entry(params, release, job, entries) for job in jobs}
+    found = {job.key: _entries(params, release, job, entries) for job in jobs}
+    read = [entry for group in found.values() for entry in group]
     sink.emit(
         "warning",
         WHOLE_COUNTRY_SIZE,
@@ -588,9 +696,9 @@ def _stage(
             dataset=params.dataset,
             version=release.version,
             record=release.record,
-            count=len(jobs),
-            size_text=size_text(sum(entry.size for entry in found.values())),
-            transfer=size_text(sum(entry.compressed_size for entry in found.values())),
+            count=len(read),
+            size_text=size_text(sum(entry.size for entry in read)),
+            transfer=size_text(sum(entry.compressed_size for entry in read)),
             zip_size=size_text(release.size),
             url=release.url,
         ),
@@ -599,12 +707,16 @@ def _stage(
     try:
         for job in jobs:
             progress(job, "downloading")
-            entry = found[job.key]
             path = staged[job.key] = new_staging(job.slot)
-            digest = fetch_member(
-                session, release.url, entry, path, timeout=TRANSFER_TIMEOUT
-            )
-            _check_digest(params, release, job, entry, digest)
+            for (name, member), entry in zip(job.members, found[job.key], strict=True):
+                digest = fetch_member(
+                    session,
+                    release.url,
+                    entry,
+                    path.with_name(name),
+                    timeout=TRANSFER_TIMEOUT,
+                )
+                _check_digest(params, release, member, entry, digest)
     except DownloadError as e:
         _discard(staged, jobs)
         if e.reason != RANGE_UNSUPPORTED:
@@ -616,7 +728,7 @@ def _stage(
         _discard(staged, jobs)
         raise
     return staged, {
-        key: _source(release, entry, "range") for key, entry in found.items()
+        job.key: _origin(release, job, found[job.key], "range") for job in jobs
     }
 
 
@@ -641,7 +753,7 @@ def _stage_archive(
             url=release.url,
             error=ascii_text(reason(cause)),
             zip_size=size_text(release.size),
-            count=len(jobs),
+            count=sum(len(job.members) for job in jobs),
         ),
     )
 
@@ -661,7 +773,7 @@ def _stage_archive(
     scratch = new_staging(first.slot)
     archive = scratch.with_name(f"{first.slot.name}.zip")
     staged: dict[_SlotKey, Path] = {}
-    entries: dict[_SlotKey, ZipEntry] = {}
+    found: dict[_SlotKey, tuple[ZipEntry, ...]] = {}
     try:
         progress(first, "downloading")
         download_to(
@@ -675,18 +787,18 @@ def _stage_archive(
         _check_length(params, release, archive.stat().st_size)
         listed = local_directory(archive)
         for job in jobs:
-            entry = entries[job.key] = _entry(params, release, job, listed)
+            entries = found[job.key] = _entries(params, release, job, listed)
             path = staged[job.key] = new_staging(job.slot)
-            _check_digest(
-                params, release, job, entry, extract_member(archive, entry, path)
-            )
+            for (name, member), entry in zip(job.members, entries, strict=True):
+                digest = extract_member(archive, entry, path.with_name(name))
+                _check_digest(params, release, member, entry, digest)
     except BaseException:
         _discard(staged, jobs)
         raise
     finally:
         discard_staging(archive, first.slot)
     return staged, {
-        key: _source(release, entry, "archive") for key, entry in entries.items()
+        job.key: _origin(release, job, found[job.key], "archive") for job in jobs
     }
 
 
@@ -707,7 +819,7 @@ def newer_release(
     One request: the record of the concept DOI, which resolves to the newest
     release. A release the registry knows (read or refused) is no news. A failed
     request is a ``CHECK_FAILED`` warning in a plan (``check``) and a log record in
-    a run; it never stops either.
+    a run; it never stops either. A record without a version is named by its id.
     """
     try:
         response = get_with_retry(
@@ -718,7 +830,7 @@ def newer_release(
         )
         record = response.json()
         latest = str(record["id"])
-        version = str(record["metadata"]["version"])
+        version = str(record["metadata"].get("version") or latest)
         published = str(record["metadata"]["publication_date"])
         doi = str(record["doi"])
     except (DownloadError, ValueError, KeyError, TypeError) as e:
@@ -752,73 +864,78 @@ def newer_release(
     )
 
 
-def _item(
+def _items(
     job: ReleaseJob, release: DatasetRelease, track: Track, source: str
-) -> PlanItem:
-    """Return the plan position of one file, without a request.
+) -> list[PlanItem]:
+    """Return the plan positions of one file, without a request.
 
     In the store: ``current`` when a version has the bytes of the release, ``newer``
     when the slot holds other versions only, ``missing`` without a version; the
-    available label is the version label of the release's bytes and the signal names
-    the release and their SHA-256. In a plain write: the position of its target. The
-    file is a member read out of the ZIP of the release (``fetch_reason`` ``built``):
-    no URL serves its bytes alone, so the position names the ZIP and the SHA-256 of
-    the file as the registry pins them (``archive``, ADR-063 erratum 1).
+    available label is the version label of the release's bytes and the signal names the
+    release and their SHA-256. In a plain write: the position of each target, a
+    companion's too; in the store a file with companions is one position. The file is a
+    member read out of the ZIP of the release (``fetch_reason`` ``built``): no URL
+    serves its bytes alone, so the position names the ZIP and the SHA-256 of the file as
+    the registry pins them (``archive``, ADR-063 erratum 1).
     """
     fetch, why = fetch_fields(source, None)
-    archive = ArchiveMember(
-        url=release.url,
-        size_bytes=release.size,
-        member=job.member.path,
-        sha256=job.member.sha256,
-    )
+    archives = [
+        ArchiveMember(
+            url=release.url,
+            size_bytes=release.size,
+            member=member.path,
+            sha256=member.sha256,
+        )
+        for _, member in job.members
+    ]
     plain = plain_of(job.slot.root)
     if plain is not None:  # the position of a plain target: judged by `new_plan`
-        return PlanItem(
+        return [
+            PlanItem(
+                track=track,
+                segment="",
+                hierarchy="",
+                name=name,
+                unit=job.unit if name == job.slot.name else name,
+                local_label=None,
+                local_sha256=None,
+                available_label=None,
+                available_signal=None,
+                status="missing",
+                action="write",
+                path=plain.target(name),
+                source=source,
+                fetch=fetch,
+                fetch_reason=why,
+                archive=archive,
+            )
+            for (name, _), archive in zip(job.members, archives, strict=True)
+        ]
+    lenient_store(job.slot.root)
+    stored = _stored(job)
+    local = stored or local_version(job.slot)
+    return [
+        PlanItem(
             track=track,
-            segment="",
-            hierarchy="",
+            segment=job.slot.segment,
+            hierarchy=job.slot.hierarchy,
             name=job.slot.name,
             unit=job.unit,
-            local_label=None,
-            local_sha256=None,
-            available_label=None,
-            available_signal=None,
-            status="missing",
-            action="write",
-            path=plain.target(job.slot.name),
+            local_label=local.label if local is not None else None,
+            local_sha256=local.sha256 if local is not None else None,
+            available_label=job.label,
+            available_signal={
+                "version": release.version,
+                "record": release.record,
+                "sha256": job.member.sha256,
+            },
+            status="current" if stored else "newer" if local else "missing",
             source=source,
             fetch=fetch,
             fetch_reason=why,
-            archive=archive,
+            archive=archives[0],
         )
-    lenient_store(job.slot.root)
-    stored = _stored(job)
-    local = stored or newest_version(
-        list_versions(job.slot.versions_root, job.slot.name)
-    )
-    if local is not None:
-        require_whole(local)
-    return PlanItem(
-        track=track,
-        segment=job.slot.segment,
-        hierarchy=job.slot.hierarchy,
-        name=job.slot.name,
-        unit=job.unit,
-        local_label=local.label if local is not None else None,
-        local_sha256=local.sha256 if local is not None else None,
-        available_label=job.label,
-        available_signal={
-            "version": release.version,
-            "record": release.record,
-            "sha256": job.member.sha256,
-        },
-        status="current" if stored else "newer" if local else "missing",
-        source=source,
-        fetch=fetch,
-        fetch_reason=why,
-        archive=archive,
-    )
+    ]
 
 
 def plan_release(
@@ -836,7 +953,7 @@ def plan_release(
 ) -> UpdatePlan:
     """Return the update plan of the files of ``release`` (``--check``).
 
-    The positions of ``_item`` - no transfer, the registry pins the bytes; in a
+    The positions of ``_items`` - no transfer, the registry pins the bytes; in a
     plain write `new_plan` adds the position of ``ATTRIBUTION.txt``. The record of the
     concept DOI is asked for a newer release (``newer_release``).
     """
@@ -844,6 +961,8 @@ def plan_release(
     jobs = release_jobs(
         root, params, release, segment=segment, ext=ext, country=country
     )
-    items = [_item(job, release, track, descriptor.key) for job in jobs]
+    items = [
+        item for job in jobs for item in _items(job, release, track, descriptor.key)
+    ]
     newer_release(params, session, sink, check=True)
     return new_plan(root, items)

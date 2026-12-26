@@ -16,12 +16,12 @@ import json
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
 from kartograf.cli._args import library_arguments, store_dir, target_arguments
-from kartograf.cli._json import add_line_notice, command_id, emit_result, wants_json
+from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
 from kartograf.download.data import DataReport, check_data, download_data
 from kartograf.download.fetch import UpdateMode, VersionedFile, update_mode
@@ -31,9 +31,8 @@ from kartograf.download.plan import PlanItem, UpdatePlan
 from kartograf.envelope import CommandResult, exit_code_of
 from kartograf.exceptions import ValidationError, missing_file
 from kartograf.messages import message, reason
-from kartograf.notices import CACHE_DISABLED, DEPRECATED, SHEET_LIST, Notice
+from kartograf.notices import CACHE_DISABLED, SHEET_LIST, Notice
 from kartograf.output import store_only
-from kartograf.renames import REMOVED_IN
 from kartograf.serialization import Document
 
 
@@ -42,7 +41,7 @@ class _ProgressPrinter:
 
     def __call__(self, progress: DownloadProgress) -> None:
         """Print the line of an event; the start of a transfer has none."""
-        text: str = progress.sheet
+        text: str = localized(progress.sheet)
         match progress.status:
             case "start":
                 text = localized(
@@ -138,13 +137,10 @@ def progress_printer(args: argparse.Namespace) -> _ProgressPrinter | None:
 class _PlanContext:
     """Update plan of one run.
 
-    ``--check`` collects one plan per request (``plans``, written as ONE file);
     ``--upgrade --plan`` reads the file once (``loaded``). ``document``: the result of
-    the run (a plan or a report); with ``--json`` it waits until the plan file is
-    written, then it is printed.
+    the run (a plan or a report), which ``--json`` prints at the end.
     """
 
-    plans: list[UpdatePlan] = field(default_factory=list)
     loaded: UpdatePlan | None = None
     document: Document | None = None
 
@@ -186,7 +182,7 @@ def _ran_nothing(document: Document | None) -> bool:
 def read_plan_file(plan_file: str) -> UpdatePlan:
     """Return the plan of the file of ``--plan``: the output of ``--check --json``.
 
-    A file with the plan alone, as ``--check --plan`` writes it, is read too.
+    A file with the plan alone is read too.
 
     Raises
     ------
@@ -224,18 +220,13 @@ def run_with_plan_file(
 ) -> int:
     """Plan file cycle of a store command (spec 4.4).
 
-    ``--upgrade --plan`` reads the plan before any work; ``--check
-    --plan`` writes the plans collected by ``body`` as ONE file after it -
-    a file in an existing directory, checked before any request. A plan that
-    cannot be read, a directory in place of the file and a directory that does
-    not exist are input errors (``ValidationError`` of the option ``plan``, no
-    work done); a plan that cannot be written is the ``OSError`` of the write
-    (``main`` reports it). ``--upgrade --plan`` that ran no position of the plan
-    (all current, or done already) says so with an ``Info:`` line.
+    ``--upgrade --plan`` reads the plan before any work: one that cannot be read is
+    an input error (``ValidationError`` of the option ``plan``). A run that found
+    nothing to do (every position current, or done already) says so with an ``Info:``
+    line.
 
-    With ``--json`` the body keeps its document (``_present``): the plan file is
-    written first, the document printed after it and the ``Info:`` lines are not
-    (the file is the same document as stdout).
+    With ``--json`` the body keeps its document (``_present``), printed at the end
+    without the ``Info:`` line.
     """
     if getattr(args, "output_dir", None) is not None and getattr(args, "plan", None):
         raise store_only("--plan")
@@ -244,59 +235,18 @@ def run_with_plan_file(
     plan_file = getattr(args, "plan", None)
     if getattr(args, "upgrade", False) and plan_file:
         ctx.loaded = read_plan_file(plan_file)
-    if getattr(args, "check", False) and plan_file:
-        _notice_written_plan(args)
-        if Path(plan_file).is_dir():
-            raise ValidationError(
-                message(
-                    "cli.plan_is_directory",
-                    plan_file=plan_file,
-                    path=Path(plan_file) / "plan.json",
-                ),
-                option="plan",
-            )
-        directory = Path(plan_file).parent
-        if not directory.is_dir():
-            raise ValidationError(
-                message(
-                    "cli.plan_dir_missing", plan_file=plan_file, directory=directory
-                ),
-                option="plan",
-            )
     rc = body(args)
-    wrote_plan = False
-    if getattr(args, "check", False) and plan_file and ctx.plans:
-        plan = ctx.plans[0]
-        for other in ctx.plans[1:]:
-            plan = plan.merge(other)
-        Path(plan_file).write_text(plan.to_json(), encoding="utf-8")
-        wrote_plan = True
     if wants_json(args):
         if ctx.document is None:
             raise RuntimeError("--json: the command left no document to print")
         check = bool(getattr(args, "check", False))
         return emit_result(command_id(args), ctx.document, check=check)
-    if wrote_plan:
-        print(
-            localized(message("cli.plan_saved_info", plan_file=plan_file)),
-            file=sys.stderr,
-        )
-    elif getattr(args, "upgrade", False) and plan_file and _ran_nothing(ctx.document):
+    if getattr(args, "upgrade", False) and plan_file and _ran_nothing(ctx.document):
         print(
             localized(message("cli.plan_nothing_to_do", plan_file=plan_file)),
             file=sys.stderr,
         )
     return rc
-
-
-def _notice_written_plan(args: argparse.Namespace) -> None:
-    """Say that ``--check --plan`` is an old form: a check writes nothing (AGI-3.7)."""
-    notice = Notice(
-        "warning", DEPRECATED, message("renames.check_plan", release=REMOVED_IN)
-    )
-    add_line_notice(notice)
-    if not wants_json(args):
-        _print_notice(notice)
 
 
 def _update_mode(args: argparse.Namespace) -> UpdateMode | None:
@@ -361,12 +311,10 @@ def plan_line(item: PlanItem) -> str:
 
 
 def _report_plan(args: argparse.Namespace, plan: UpdatePlan) -> int:
-    """Run ``--check``.
+    """Print the positions of ``--check`` (stdout, also with ``-q``).
 
-    Print the positions (stdout, also with ``-q``) and keep the plan for ``--plan``. A
-    position that could not be checked = 1.
+    A position that could not be checked = 1.
     """
-    _plan_context(args).plans.append(plan)
 
     def render() -> int:
         for item in plan.items:

@@ -182,6 +182,8 @@ class ScriptFile:
 class LeftOutFile:
     """A file of the plan a direct script leaves out, and why.
 
+    A part of the request the plan could not check (``failed`` of the plan) is one too:
+    ``name`` and ``unit`` are that part (``CZ``) and the reason is ``check_failed``.
     ``reason`` is the ``fetch_reason`` of the position (``credentials``, ``built``,
     ``feed_not_cached``), ``no_url`` (the plan names no URL of it), ``check_failed``
     or the ``reason`` of a conflict of its target (``duplicate_output_name``, ...).
@@ -608,6 +610,11 @@ def _direct_items(
             left_out.append(LeftOutFile(item.name, item.unit, why))
             continue
         downloaded.append(item)
+    left_out += [
+        LeftOutFile(failure.unit, failure.unit, "check_failed")
+        for failure in plan.failed
+        if failure.kind != "no_coverage"
+    ]
     return tuple(downloaded), tuple(left_out)
 
 

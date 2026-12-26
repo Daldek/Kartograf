@@ -87,13 +87,13 @@ Commands are grouped by data type (`kartograf <group> <command>`, [ADR-039](DECI
 | Group | Commands | Data |
 |---|---|---|
 | `elevation` | `download`, `list-sources`, `availability` | NMT (`nmt`), NMPT (`nmpt`) and LAZ point clouds (`laz`) — PL, CZ; ZABAGED contours (`contours`, CZ); availability report for PL, CZ and `auto` |
-| `imagery` | `download`, `list-sources` | orthophoto (`orto`): PL (GUGiK) and CZ (CUZK, SM5) sheets, PL WCS cutout (`--cutout`); PL: LIDAR intensity images (`intensity`), true orthophoto (`true-orto`) and oblique orthophoto (`oblique-orto`) of selected cities |
-| `landcover` | `download`, `list-sources`, `list-layers` | BDOT10k (also the archive of yearly editions `--year`), BDOO (PL), CORINE, ZABAGED, Data50 and Data250 (CZ) (`--product`) |
+| `imagery` | `download`, `list-sources`, `availability` | orthophoto (`orto`): PL (GUGiK) and CZ (CUZK, SM5) sheets, PL WCS cutout (`--cutout`); PL: LIDAR intensity images (`intensity`), true orthophoto (`true-orto`) and oblique orthophoto (`oblique-orto`) of selected cities |
+| `landcover` | `download`, `list-sources`, `list-layers`, `availability` | BDOT10k (also the archive of yearly editions `--year`), BDOO (PL), CORINE, ZABAGED, Data50 and Data250 (CZ) (`--product`) |
 | `soil` | `download`, `hsg`, `list-sources`, `list-layers` | SoilGrids, HSG |
 | `boundaries` | `download`, `list-sources` | unit boundaries (`admin`): PRG (PL), RUIAN (CZ), and national state territories (EE, FI, LT, LV, SK); address points and streets (`addresses`) and special boundaries (`special`) from PRG (PL); geomorphological units (`geomorphology`, CZ) |
 | `cadastre` | `download`, `list-sources` | cadastral map (`map`): EGiB — parcels and buildings (PL), cadastral map (CZ, `--ku`); RCN real estate prices (`prices`, PL) |
-| `models3d` | `download`, `list-sources` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
-| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release; section 1.14) |
+| `models3d` | `download`, `list-sources`, `availability` | 3D models (PL): CityGML LoD1/LoD2 buildings (`buildings`), CityGML trees (`trees`), OBJ city 3D mesh (`mesh`) |
+| `hydro` | `download`, `list-sources` | HY-NET water network (`network`, CZ); water management plan geodatabase of PGW Wody Polskie (`pgw`, PL: national archive, GeoPackage of the layers of an area; section 1.13); catchment boundaries and gauging stations of CAMELS-PL (`camels`, PL: the two GeoPackages of a release) and catchment boundaries of CAMELS-CZ (`camels`, CZ: a shapefile, no commercial use; section 1.14) |
 | `names` | `download`, `list-sources` | geographic names (`geographic`): PRNG RP (PL), Geonames (CZ); Polish names of the world (`world`, PL) |
 | `maps` | `download`, `list-sources` | topographic maps (`topographic`): BDOT10k visualisations (PL), ZTM (CZ) |
 | `geodesy` | `download`, `list-sources` | geodetic control networks (`control`): PL (GUGiK) and CZ (Bodove pole); quasi-geoids (`geoid`): PL-geoid2021 and QGZU-2013 |
@@ -471,8 +471,10 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   1 m cutout:** the WCS would repeat each value on 5 x 5 cells, so the download ends
   at the first request that shows it: a failed unit with code `data_error` and reason
   `resolution_mismatch` (`ResolutionMismatchError` of `download_pl_cutout`), nothing
-  written, and in its message the command for the newest 1 m sheets of the area. `elevation availability` shows such places before a download
-  (the newest combination is `5m`), `--check` does not. Over a 0.5 m flight the 1 m result is
+  written, and in its message the command for the newest 1 m sheets of the area. `elevation availability` says it before a download
+  (`cutout_refused` of its rows, section 1.7), and `--check` after such a report of the area warns `cutout_coarser_edition`: it reads
+  the kept answer of the sheet index and asks nothing, so without the answer it is silent. The index is no proof; it was right
+  in 14 places of 14 (2026-12-26), 8 of them refused. Over a 0.5 m flight the 1 m result is
   decimation, not averaging.
 - The result is a hard link `<segment>/bbox/<coords>.tif` (without a date) to a
   version in `<segment>/versions/bbox/<YYYY-MM-DD>_<sha8>/`. By default
@@ -487,6 +489,10 @@ kartograf elevation download --bbox 530000,382000,533000,386000 --crs EPSG:2180 
   piece or a result >= 1 GiB (only when the cutout will be downloaded):
   WCS GUGiK returns a piece of approx. 1 Mpx in 25–40 s (measurement 2026-10-16/17,
   with retries), e.g. 16 requests = approx. 7–11 min.
+  `--check` tells it too. A line on stderr counts the pieces that are done.
+  When a piece fails for good, those before it are kept for 24 hours in
+  `<cache_dir>/kartograf/parts` (`Warning:` `cutout_parts`): the same command
+  asks only for the rest. `--force` asks for all of them.
 - An area entirely outside PL land (PRG mask: sea, abroad) ends with
   `Error: wycinek NMT: obszar w całości poza lądem PL ...` (exit code 11) before the
   first WCS request, with no version in the store — like the sheet mode
@@ -641,7 +647,8 @@ kartograf sheet find --geometry zlewnia.gpkg --scale 1:2000 --sheet-system 2000 
 
 `kartograf store overview --root ./data` lists the segments of a store (product, country, dataset key),
 `kartograf store list --root ./data --segment nmt/pl_1992_1m_evrf2007 --limit 20 [--units N-34-130-D-d-2-4]`
-— the first entries of a segment (version files with their sidecars; `truncated` in `--json` says whether there were more),
+— the first entries of a segment (version files with their sidecars; `truncated` in `--json` says whether there were more, and
+`current` which version of a file is the current one and whether the link holds it),
 and `kartograf store sidecar --data-file ./data/nmt/.../file.asc` — the sidecar of one file with the `raw` field.
 These three reads leave the data alone (nothing is written or downloaded); in the library they are
 `describe_store`, `list_store_entries` and `read_store_sidecar`.
@@ -690,7 +697,8 @@ in Poland (the CZ part is then sometimes entirely nodata).
   rectangles of the countries overlap) leaves code 0; a refused grid, a source that does not
   answer or any other failure is the status `partial`, exit code 10, with the country among the
   failed `items`. Exit code 11 or an error when no country gave a result, 10 or 11 when
-  `--country` was explicit.
+  `--country` was explicit. `--check` goes by the same rule: `failed` of the plan names the country
+  that could not be checked.
 - Natively S-JTSK/Bpv (EPSG:5514: SM5 sheets, ImageServer service)
   and ETRS89/EVRF2007 (EPSG:3045/5621: TM33 tile files DMR 4G and DMP OK,
   LAZ TM33); `KRON86` is unreachable for CZ.
@@ -1136,10 +1144,11 @@ How to read the table:
   2018 in Kraków: XYZ/TBD archives only for part of the area).
 - The area is the same one that the download covers: `--sheet` = the sheet code frame
   (the measurement skips the 1 m strip at the frame — the frame computed from the sheet code differs from
-  the GUGiK frame by centimetres), `--bbox` and `--geometry` (the polygons of the features,
-  holes left out, a point or a line by its envelope - like the sheets of `elevation
-  download`, [ADR-058](decisions/0058-geometry-requests-select-by-features.md)) are measured exactly; LAZ — the sheet
-  frame or the envelope of the whole geometry, as when downloading tiles. A sheet
+  the GUGiK frame by centimetres), `--bbox` = the rectangle as it was given, not its envelope in EPSG:2180 (one in degrees or in
+  PL-2000 is turned there; its sheets are measured without a 1 m strip at its edge too, since the edge is often that of a
+  sheet), `--geometry` = the polygons of the features, holes left out, a point or a line by its envelope, exactly - like the sheets of `elevation
+  download`, [ADR-058](decisions/0058-geometry-requests-select-by-features.md); LAZ — the sheet
+  frame or the envelope of the rectangle or of the whole geometry, as when downloading tiles. A sheet
   touching the area only along an edge does not belong to the combination.
 - Order: year descending, then sheet system, resolution, vertical
   CRS and format.
@@ -1210,7 +1219,7 @@ key, `year`, `acquisition_dates`, `published`, `campaigns`,
 `horizontal`, `resolution`, `vertical_crs`, `format`, `densities`,
 `complete`, `sheets_full`, `sheets_partial`, `uncovered_m2`,
 `download_hint` — commands without the `kartograf ` prefix, `full_m2`,
-`sheet_records`, `campaign_coverage`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
+`sheet_records`, `campaign_coverage`, `sheets_other_years`, `cutout_refused`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
 with `--country auto`), `notices` and `ok`. `full_m2` is
 the land within full sheets (the lower bound of what certainly has data;
 in PL `complete` if and only if `full_m2 == land_m2`), and
@@ -1230,7 +1239,23 @@ and `size_bytes` are filled only by the CZ part (in PL `[]`/`null`); in CZ
 `full_m2` is the part of the area within sheets with a file — a complete
 combination (every sheet of the index has a file) may have `full_m2 < land_m2`
 when the area extends beyond the index sheets — and
-`sheet_records`/`campaign_coverage` are empty. Beginning of the report (Kraków):
+`sheet_records`/`campaign_coverage` are empty.
+
+`sheets_other_years` are the sheets of the area that other years have and this combination does not. `complete` asks
+for land alone, but a download of one year (`--year`) stops when it leaves such a sheet out, over the sea and abroad too:
+a complete year with an empty list is a year that a download of the whole area takes. An archive (`--format`) is the exception:
+its download takes the sheets of the year and stops at none. For NMT, NMPT and the orthophoto
+they are the sheets of the other years in the same sheet system, height system, resolution and format (the orthophoto: colour), of any scale;
+for LAZ the newest tiles of the area that the full tiles of the year do not cover. The table of LAZ adds
+`N tylko z innych lat` to the column KOMPLET, and such a year has an empty `download_hint` and is not the newest complete
+combination of the footer: its command would be refused. In CZ and for packages of units the list is empty.
+
+`cutout_refused` says of the product and the height system of a row, whatever its year, whether one image of the area
+(`--cutout`) is expected to be refused: `true` when GUGiK's newest flight there has a coarser grid than 1 m on at least 1 % of the
+area or 1 ha, `false` when the index does not show it, which is no promise, and `null` when there is no such image (LAZ, the
+orthophoto, CZ, a report of a sheet) or when `--year` or `--years` leaves out newer flights.
+
+Beginning of the report (Kraków):
 
 ```json
 {
@@ -1239,11 +1264,11 @@ when the area extends beyond the index sheets — and
     "product": "nmt",
     "country": "pl",
     "bbox": [565000.0, 242000.0, 569000.0, 246000.0],
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "min_year": null,
     "max_year": null
   },
-  "checked_at": "2026-10-15T20:50:50+00:00",
+  "checked_at": "2026-10-15T20:50:50Z",
   "areas": [
     {"country": "PL", "crs": "EPSG:2180", "bounds": [565000.0, 242000.0, 569000.0, 246000.0],
      "area_m2": 16000000.0, "land_m2": 16000000.0}
@@ -1364,6 +1389,44 @@ On stderr: `Info: DMP 1G (2m) nie ma plików arkuszy CUZK (raport ich nie
 obejmuje) - jest dla całego CZ jako wycinek (--cutout), kafel TM33
 z usługi ImageServer (--sheet, np. 302_5550) i LAZ (--product laz --model
 dmp1g)`.
+
+**The orthophoto** ([ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)).
+`imagery availability --product orto` reports the Polish orthophoto the same way: a row per year, sheet system, pixel and colour,
+with the column `BARWA` in place of `WYSOKOŚCI`. ČÚZK publishes only the newest sheets, without years, so `--country` is `pl`.
+
+```bash
+kartograf imagery availability --product orto --country pl --bbox 566000,243000,566500,243500 --crs EPSG:2180 --years 2015-
+kartograf imagery availability --product orto --sheet N-34-130-D-d-2-4
+```
+
+A row without a download command (`download_hint` is empty) is there to be seen, and no command fetches exactly it: CIR and
+B/W (`imagery download` fetches RGB), a PL-1992 sheet of a coarser cut than 1:10 000 (seen in flights of 1997 and 2001), or a pixel for
+which the same year has a newer record of the sheet.
+
+**Packages of a county or a voivodeship.** GUGiK has no index of them, so `landcover availability` (`bdot10k`, `bdoo`) and
+`models3d availability` (`buildings`, `trees`) ask its file server for each package with a `HEAD`: a row per release and format, the
+units with and without a package, the date and the size.
+
+```bash
+kartograf landcover availability --product bdot10k --teryt 1465
+kartograf landcover availability --product bdoo --bbox 523000,253000,528000,258000 --crs EPSG:2180 --years 2023-
+kartograf models3d availability --product buildings --teryt 1261 --json
+```
+
+```text
+Dostępność buildings w PL, obszar 100,00 km2 (paczki GUGiK wg jednostek)
+
+  ROK   LOD  WYSOKOŚCI  FORMAT  JEDNOSTKI TAK/NIE  PUBLIKACJA  ROZMIAR   KOMPLET
+  2024  1    EVRF2007   GML     2/0                2025-04-14  75,8 MB   tak
+  ...
+```
+
+- The area is one of `--teryt` (4 digits; 2 for `bdoo`), `--sheet`, `--bbox` and `--geometry` (its extent, as the download takes it).
+- A report asks about at most 100 packages (units × releases × formats). Over it the error gives the numbers; `--year`,
+  `--years` or a smaller area narrow the request.
+- The current edition of BDOT10k has no year (`bieżące`): `--years 2023-` has it, `--year 2023` and `--years -2023` leave it out.
+- In the document the TERYT codes are in `sheets_full` and `sheets_missing`, `vertical_crs` is `null` for a map, and `lod` is the level of
+  detail of a model. A failure of the server is an error, never a missing package.
 
 ### 1.8 Boundaries, cadastre, 3D building models and the BDOT10k archive
 
@@ -1728,7 +1791,7 @@ the units could not be determined) and an `Error:` line — but the other countr
 downloaded, with a `Warning:` `auto_partial_success`. The task ends with code 0
 when that country merely has no data (`no_coverage`), and with the status `partial`, exit code
 10, after any other failure (the same rule as in `elevation` and `imagery`;
-`--check`: `Warning:` `check_failed` and `auto_partial_success`).
+`--check`: `Warning:` `check_failed` and `auto_partial_success`, and `failed` of the plan).
 With an explicit `--country`, and when every country fails, a failed part gives the exit code
 10 or 11 (8.3; no units in either = `no_coverage`).
 
@@ -1972,7 +2035,9 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
   and the HSG raster, `<sheet>.laz` for a CZ point cloud. The images of an area in both countries
   (`--country auto --cutout`) are `pl_<coordinates>.tif` and `cz_<coordinates>.tif`, where the store has two directories. There is no sidecar, no `versions/`, no
   standard path, no `full_sheet/` and no hard link, so a plain write works on FAT, exFAT and SMB.
-  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`. Every plain
+  `landcover download --keep-raw` writes `<teryt>.gpkg` and the original `<teryt>.zip`.
+  `elevation download --prj` writes `<sheet>.prj` beside each ASC sheet of NMT and NMPT in PL, its horizontal CRS as ESRI WKT, which
+  QGIS and GDAL read; an ASC grid itself names none. It is judged like the other targets (conflict, `--force`). Every plain
   write also keeps `ATTRIBUTION.txt` with the provider lines of its files (*Provider lines* below).
 - *Before the first request* the directory is looked at: one that is, or lies in, a store of
   Kartograf or Obserwator (its raw root or its data root) is `conflict` (`output_in_store`,
@@ -2037,13 +2102,18 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
 every data command, and not a failed unit of each sheet or file: a
 root that has the layout of a store and no `kartograf-store.json` is `store_unavailable`
 (`no_marker`, exit 8, the hint is `kartograf store init --root DIR`), a root that holds other
-files is `conflict` (`not_empty`, exit 4), and a root that lies in, holds or has below it a
+files is `conflict` (`not_empty`, exit 4), a read-only copy of a store is `conflict` (`replica`, below), and a root that lies in, holds or has below it a
 store of Kartograf or Obserwator (its raw root or its data root) is `conflict` (`nested_store`,
 exit 4, the hint names the store to keep out of or to move). `--check` lists a root that is a
 `conflict` as the one position of the track `store` (`action` `conflict`, `reason`, the root as
 `path`): the plan is `ok`, exits 0 and asks nothing; the plan of a root without its marker fails
 as the run does (exit 8). An `output_dir` that is, or lies in, a store is refused the same way
 (`output_in_store`).
+
+**A read-only copy.** The file `kartograf-replica.json` in a root, whatever it holds, makes it a copy of a store that lives
+elsewhere ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)). Every command that writes refuses it before any request (`conflict`, `replica`),
+`--check` lists the conflict, and the reads work; `store overview` says that it is a copy. Put the file there before the first
+copying, and leave it out of a push that deletes what the source does not have. Kartograf never writes it.
 
 **What a root is, without writing.** `kartograf.store_state(root)` answers with the
 judgement above and writes nothing: `marked` (a store with its marker), `layout` (the layout
@@ -2163,9 +2233,9 @@ IMGW-PIB and are nested (a catchment holds those of the gauges upstream). The re
 signatures, forcing, simulations) is not Kartograf's: in the ecosystem it belongs to Obserwator (provider `CAMELS`).
 
 ```bash
-# the newest release Kartograf reads (2.1.0): 96 MB of GeoPackages read from the ZIP of 1.67 GB by range requests
+# the newest release Kartograf reads (2.2.0): 96 MB of GeoPackages read from the ZIP of 1.55 GB by range requests
 kartograf hydro download --product camels --country pl --whole-country --root ~/kartograf-data
-#   Warning: camels PL: CAMELS-PL 2.1.0 (rekord Zenodo 23275336): 2 pliki, 95899648 B (ok. 96 MB), czytane z ZIP 1670805350 B (ok. 1671 MB) pod https://zenodo.org/api/records/23275336/files/CAMELS_PL_2.1.zip/content zapytaniami o zakres - 55507931 B (ok. 56 MB) do przesłania
+#   Warning: camels PL: CAMELS-PL 2.2.0 (rekord Zenodo 24725254): 2 pliki, 95899648 B (ok. 96 MB), czytane z ZIP 1550532098 B (ok. 1551 MB) pod https://zenodo.org/api/records/24725254/files/CAMELS_PL_2.2.0.zip/content zapytaniami o zakres - 55507931 B (ok. 56 MB) do przesłania
 #   -> hydro/pl_camels/country/pl_catchments.gpkg (wersja 2026-10-07_dadc37e0)
 #   -> hydro/pl_camels/country/pl_gauging-stations.gpkg (wersja 2026-10-07_a0616fc6)
 # release 2.0.0 holds the same bytes: the versions above, without a request
@@ -2188,15 +2258,15 @@ from kartograf import download_collection, read_sidecar
 # = hydro download --product camels --country pl --whole-country (--release 2.0.0: release="2.0.0")
 report = download_collection(product="camels", country="pl", whole_country=True, root=out)
 meta = read_sidecar(report.files[0].file.path)  # hydro/pl_camels/country/pl_catchments.gpkg
-meta.request                  # {"whole_country": True, "version": "2.1.0"}: the release read
-meta.license["attribution"]   # the provider lines S, P and L and the terms line RD, one per line
-meta.extra["terms_notice"]    # ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]
-meta.extra["releases"]        # every release with these bytes: 2.0.0 and 2.1.0
+meta.request                  # {"whole_country": True, "release": "2.2.0", ...}: the release read
+meta.raw["attribution"]       # the provider lines S, P and L
+meta.raw["terms_notice"]      # ["Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"]
+meta.extra["releases"]        # every release with these bytes: 2.0.0, 2.1.0 and 2.2.0
 ```
 
-**Releases.** Kartograf reads the releases it checked: 2.0.0 (Zenodo record 23102156, 2026-10-07) and 2.1.0
-(record 23275336, 2026-10-11), the default. Both hold the same two files, so they make one version, labelled by the
-date of the first release with these bytes, `2026-10-07`. `--release 1.0.0` is an `Error:` (code 2) that says why:
+**Releases.** Kartograf reads the releases it checked: 2.0.0 (Zenodo record 23102156, 2026-10-07), 2.1.0
+(record 23275336, 2026-10-11) and 2.2.0 (record 24725254, 2026-12-01), the default. They hold the same two files, so
+they make one version, labelled by the date of the first release with these bytes, `2026-10-07`. `--release 1.0.0` is an `Error:` (code 2) that says why:
 its 354 catchments are another file under another root, other files are named otherwise, and its record licenses
 it under CC BY-NC 4.0; a version Kartograf does not know is the same error, and `--release` with another product
 too. A newer release on Zenodo is read by the Kartograf release that adds it after checking its layout: until then
@@ -2214,7 +2284,7 @@ Polygon and 24 MultiPolygon features, 3 of them invalid geometries) and `pl_gaug
 written it checks the length of the ZIP, that each file is found once, the size, CRC and method of each member and,
 after unpacking, its SHA-256 against the values it knows for the release: a difference is `data_error` (exit 7,
 `details.reason` `release_layout`, `ReleaseLayoutError`, the hint names the DOI of the release) and nothing is
-written. When the server does not answer range requests, the whole ZIP (1.67 GB) is downloaded, with the `Warning:`
+written. When the server does not answer range requests, the whole ZIP (1.55 GB) is downloaded, with the `Warning:`
 `whole_archive`, and the members are read from it under the same checks (`extra.source.read` `archive`).
 
 **Versions and freshness.** A stored version with the bytes of the release is used without a request; `--force`
@@ -2225,17 +2295,17 @@ release, `nowsza` when the store holds other bytes only, and `do pobrania` witho
 read from the ZIP on every run. `ATTRIBUTION.txt` is that of every plain write (section 1.12, *Provider lines*):
 the lines below are merged into it, none removed, and `--check` lists it when they would change it.
 
-**Rights.** CC BY 4.0, the licence of the records of 2.0.0 and 2.1.0. The sidecar (`license.attribution`,
-`extra.attribution` and `extra.terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
+**Rights.** CC BY 4.0, the licence of the records of 2.0.0 to 2.2.0. The sidecar (`attribution` and
+`terms_notice`) and `ATTRIBUTION.txt` carry the lines Nogat DEV-20.12 asks for: S and
 P of IMGW-PIB, whose data the catchment boundaries are, and L, the citation that the data description of the
 release read asks for (its authors, year, title, version and DOI; Nogat standard 1.6, ECO-100); and after them RD,
 the terms line of IMGW-PIB (DEV-20.7), since CC BY 4.0 of CAMELS-PL does not lift IMGW-PIB's terms
-(`extra.terms_notice` holds it alone):
+(`terms_notice` holds it alone):
 
 ```text
 Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy
 Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone
-Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Źródło danych: Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D. (2026). CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland (Version 2.2.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.24725254, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations
 ```
 
@@ -2245,6 +2315,26 @@ the release its DOI names, so the report of a download and the `ATTRIBUTION.txt`
 full (DEV-20.4). The GeoPackages stay as published (their bytes are pinned), so their layer descriptions are
 CAMELS-PL's own. Pass the lines on with the data and with what you derive from it. Kartograf's GUGiK, SoilGrids and
 ČÚZK files carry their own lines, G, SG and Z (section 3, *Provider lines in the sidecar*).
+
+**CAMELS-CZ: the catchments of ČHMÚ's gauges** ([ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md)). `--country cz` reads
+the catchment boundaries of CAMELS-CZ, the data set ČHMÚ publishes on Zenodo (concept DOI 10.5281/zenodo.17338510), in
+the same way:
+
+```bash
+kartograf hydro download --product camels --country cz --whole-country --root ~/kartograf-data
+#   Warning: camels CZ: CAMELS-CZ 17769325 (rekord Zenodo 17769325): 5 plików, 53407215 B (ok. 53 MB), czytane z ZIP 706970757 B (ok. 707 MB) pod https://zenodo.org/api/records/17769325/files/CAMELS-CZ.zip/content zapytaniami o zakres - 40166205 B (ok. 40 MB) do przesłania
+#   hydro/cz_camels_chmu/country/cz_catchments.shp: nowa wersja 2025-11-30_92d9fb80
+```
+
+- The file is a shapefile in EPSG:4326: 249 catchments with `gauge_id`, `id` (the number of ČHMÚ's station: `001000` is
+  `0-203-1-001000`), `ID_FEWS` and `BasinArea` (m²). Two of them have the `id` `216000` (Žatec). There is no layer of gauges.
+- Its `.shx`, `.dbf`, `.prj` and `.cpg` stand beside the `.shp`, in the version and at the standard path; copy all five.
+  They have no sidecar: that of the `.shp` names each with its size and SHA-256 (`extra.companions`), and `store list` has
+  one entry. With `-o DIR` the plan and the report list every file.
+- The release is named by its Zenodo record, since it has no version: `--release 17769325`. Record 17593968 (1.1) is an
+  `Error:` that says why.
+- **Rights: CC BY-NC 4.0, no commercial use.** The record names CC BY 4.0 and the licence file in the ZIP CC BY-NC 4.0;
+  Kartograf takes the stricter. The lines are C and CP of ČHMÚ and the citation of CAMELS-CZ (LC).
 
 ### 1.15 Scripts for another machine (`script generate`)
 
@@ -2301,7 +2391,7 @@ with their `reason`:
 | `built` | Kartograf builds it: a cutout, an unpacked, merged or reprojected file, a member of an archive (the files of CAMELS-PL) |
 | `feed_not_cached` | its URL is in an ATOM feed the plain plan did not read (plan again where the metadata cache holds the feed) |
 | `no_url` | the plan names no URL of it (a PL sheet whose index record was missing when the plan was made) |
-| `check_failed` | its source could not be checked when the plan was made |
+| `check_failed` | its source could not be checked when the plan was made; a whole country of the plan (`failed`) is named by its code |
 | `duplicate_output_name`, `output_exists`, ... | a conflict of its target; two files of one name in a store plan are both left out |
 
 The plan's own `ATTRIBUTION.txt` is neither downloaded nor left out: the script writes its own. A plan none of whose
@@ -2379,7 +2469,7 @@ report = download_sea(
     root=out,
 )
 meta = read_sidecar(report.files[0].file.path)
-meta.vertical_crs                     # "EPSG:5861"
+meta.vertical_crs                     # "LAT"
 meta.extra["vertical_reference"]      # {"name": "LAT", "note": "Elevations in metres relative to ..."}
 meta.extra["release"]                 # {"version": "2024", "record": ..., "doi": "10.12770/cf51df64-...", "published": "2024-12-31"}
 ```
@@ -2398,8 +2488,8 @@ says `aktualne` for it and `do pobrania` without it, and `--force` reads the fil
 the request into the cutout's `history`, so a cutout read again is a new version. The Caribbean tile (another grid
 with its own citation) and the OSM-derived coastline (ODbL by its origin) are not offered.
 
-**Vertical reference.** The sidecar's `vertical_crs` is EPSG:5861 for LAT (EPSG has the Lowest Astronomical Tide
-only as a depth; the values are elevations, negative below it), EPSG:5714 for MSL and EPSG:5872 for HAT, and
+**Vertical reference.** The sidecar's `vertical_crs` is `LAT` (EPSG has the Lowest Astronomical Tide
+only as a depth; the values are elevations, negative below it), `MSL`, or `EPSG:5872` for HAT, and
 `extra.vertical_reference` gives `name` and a `note`. The note of the bathymetry in LAT says that its source grids
 keep the datum each provider states, in the Baltic mostly the Baltic Sea Chart Datum 2000, close to mean sea level;
 that in MSL says that EMODnet added the LAT-MSL difference of Deltares' GTSM tide model to its LAT grid, so where a
@@ -2427,8 +2517,8 @@ transfer and the ZIP).
   file: `DownloadError` (`RANGE_UNSUPPORTED`), never the whole ZIP for one member; an ERDDAP answer that is not
   NetCDF of the cells asked for, or a tile ZIP without its file: `DownloadError`.
 
-**Rights.** CC BY 4.0, EMODnet's terms of use; not for navigation. The sidecar (`license.attribution`,
-`extra.attribution`), the plans, the reports and `ATTRIBUTION.txt` of a plain write carry two lines: the citation
+**Rights.** CC BY 4.0, EMODnet's terms of use; not for navigation. The sidecar
+(`attribution`), the plans, the reports and `ATTRIBUTION.txt` of a plain write carry two lines: the citation
 of the release EMODnet asks for and its acknowledgement of data products (Nogat DEV §20 has no EMODnet line yet):
 
 ```text
@@ -2449,7 +2539,8 @@ Every CLI command has one library function with the same choices
 `download_data`/`check_data`, `landcover download` =
 `download_landcover`/`check_landcover`, `soil download` =
 `download_soil`/`check_soil`, `soil hsg` = `calculate_hsg`/`check_hsg`,
-`elevation availability` = `check_availability`,
+`elevation availability` and `imagery availability` = `check_availability`,
+`landcover availability` and `models3d availability` = `check_unit_availability`,
 `boundaries download`, `cadastre download`, `models3d download`, `hydro
 download`, `names download`, `maps download` and `geodesy download` =
 `download_collection`/`check_collection`, `sea download` = `download_sea`/`check_sea` (section 1.17). An input error
@@ -2676,7 +2767,7 @@ pgw = download_collection(product="pgw", country="pl", layers=["PGW_WP"], root=o
 # pgw.inputs = the national archive (downloaded once), pgw.files = the GeoPackage
 # = hydro download --product camels --country pl --whole-country [--release 2.0.0] (section 1.14)
 camels = download_collection(product="camels", country="pl", whole_country=True, root=out,
-                             on_notice=show)  # the newest release Kartograf reads: 2.1.0
+                             on_notice=show)  # the newest release Kartograf reads: 2.2.0
 # camels.files = pl_catchments.gpkg and pl_gauging-stations.gpkg; release="2.0.0" chooses a release
 ```
 
@@ -2893,7 +2984,7 @@ an area by more than an edge sliver, and `SessionPerThread` holds one session pe
 **The public module `kartograf.testing` (Nogat AGI-7.1).** Offline fixtures of the formats
 Kartograf writes, for the tests of a project that reads them: `build_fixture_store` (a small
 store with sidecars and versions, also defective ones), `make_sidecar`, `build_pgw_store` and
-`build_camels_store` with their archives. They come from the real writers, without the network
+`build_camels_store` with their archives, and `build_camels_cz_store` for CAMELS-CZ. They come from the real writers, without the network
 and byte-identical at each build. `import kartograf` does not load the module. Every module
 that is neither the top level nor this one is private.
 
@@ -2915,7 +3006,9 @@ only sidecars (one read per file), does not open data files and does not
 known version directories can be skipped (`skip_versions`: their files come
 back with `skipped=True` and `sidecar=None`; a set of directories — from the
 version directory listing, a mapping directory → file names — even without
-a listing, in which case the caller vouches for the directory contents):
+a listing, in which case the caller vouches for the directory contents).
+`current_version(root, segment=, hierarchy=, name=)` gives the current version of one file, and
+`BrokenVersionError` when it is broken; a link is a cache of that answer:
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -2964,10 +3057,10 @@ for entry in entries:
 `read_sidecar` reads a data file or a `.meta.json` path, keeps the
 raw `dataset` and returns the `dataset_key` recognised in the registry
 (or `None`); `data_year` is not derived from `downloaded_at`, and an
-unreadable sidecar is an `InvalidSidecarError`. A sidecar with the names of Nogat's data
-model (`provider` `GUGIK`, `release` and `crs` in `request`, a system of heights by its
-key, `attribution` and `terms_notice` as arrays) reads as one with the names Kartograf
-writes; `raw` is the file as it stands. `describe_segment`
+unreadable sidecar is an `InvalidSidecarError`. A sidecar of
+0.17 or older reads in the names of today (`provider` `GUGIK`, `release` and `crs` in
+`request`), and `request` also has their former names (`version`, `bbox_crs`); `raw` is the
+file as it stands. `describe_segment`
 gives the name with variants, `known=False` for an unknown segment. The
 `version_path` of a link comes from its sidecar (without reading the
 data); `link_target` confirms the content — on some SMB shares it forces
@@ -3000,7 +3093,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `geometry_layer_default` | info | GPKG with several layers without `--layer`: the first one used | commands with `--geometry` |
 | `auto_narrowed_to_pl`, `auto_narrowed_to_cz` | info | `--country auto` narrowed to one country (the product or the choice allows only that country) | `elevation`, `imagery`, collections, `elevation availability` |
 | `auto_clipped`, `auto_area_outside` | info | `--country auto`: part of the area clipped to the country envelope or lying outside PL and CZ | commands with an area and `--country auto` |
-| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded (exit code 0 when it has no data there, else 10) | `elevation`, `imagery download`, collection groups with an area |
+| `auto_partial_success` | warning | `--country auto`: one country ended with an error, the other downloaded or checked (exit code 0 when it has no data there, else 10) | `elevation`, `imagery download`, collection groups with an area |
 | `legacy_campaigns_dir` | info | the store contains a `kampanie/` directory from 0.7.x | `elevation`, `imagery download` |
 | `newer_available` | info | the source has a newer flight, the local version used (without `--upgrade`) | PL sheets `elevation`, `imagery` |
 | `check_failed` | warning | the source could not be checked (e.g. GUGiK sheet index unavailable; `--check` of CAMELS-PL: the record of its concept DOI), the local version used | data commands, `elevation availability` |
@@ -3011,6 +3104,8 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
+| `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
+| `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
 | `some_nodata` | warning | a SoilGrids raster with some zeros (not `cfvo`): 0 is the value of areas without data, not a measurement; their number is `extra.zero_pixels` of the sidecar (section 7) | `soil download`, `soil hsg` |
@@ -3026,6 +3121,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
 | `no_land` | info | the area has no PL land (sea, abroad): every combination is complete and the footer gives no download command (section 1.7) | `elevation availability` |
+| `not_a_store` | warning | the directory has no marker and no known segment: the listed directories belong to something else | `store overview` |
 
 The area unit list has two codes because of the printout: `sheet_list`
 (`download_data`) is printed by the CLI as the sheet list header on stdout,
@@ -3098,8 +3194,8 @@ linking the files of one task. Full table of fields: [ARCHITECTURE 3.2](ARCHITEC
 A direct call to a provider (e.g. `CuzkRasterProvider` from the library) writes
 only the data file, without a sidecar.
 
-**Provider lines in the sidecar (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).** `license` is
-`{id, attribution, url}`. The `license.attribution` of a GUGiK file is its line G,
+**Provider lines in the sidecar (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).** The lines
+are in the arrays `attribution` and `terms_notice`, and joined in `license.attribution`; those of a GUGiK file are its line G,
 of a SoilGrids file and the HSG raster SG, of a ČÚZK file Z:
 
 ```text
@@ -3156,12 +3252,12 @@ The actual NMT/NMPT/orthophoto files lie as **versions** in
 (`<date>` = acquisition date, `<id>` = campaign number from the GUGiK file name,
 `<sha8>` = the beginning of the SHA-256 sum of the content), and the standard path
 `data/<produkt>/<segment>/<sheet code hierarchy>/<sheet_code>.<ext>` is a
-hard link to the newest local version
+hard link to the current local version, the newest one
 ([ADR-036](DECISIONS.md)). Nothing overwrites a version: downloading the same
 content again is "unchanged", different content is a new version next to the old one.
-When the file of the version a download would use has another size than its sidecar says, the file fails with
-`data_error` (`broken_version`): restore the directory it names, or run the command with `--force`, which writes the
-version again.
+When the current version is broken (its data file or its sidecar is missing or damaged, or the file has another size
+than its sidecar says), the file fails with `data_error` (`broken_version`) and an older version is never used in its
+place: restore the directory it names, or run the command with `--force`, which writes the version again ([ADR-075](decisions/0075-a-broken-current-version-is-an-error.md)).
 Details of the modes: section 4.3.
 
 - **Sheet index unavailable:** when the GUGiK sheet index does not respond (network, HTTP
@@ -3361,6 +3457,7 @@ query the sheet index for the file selection (sheet index records from the cache
 | national RUIAN and HY-NET files, CZ cadastral map packages | `ETag`/`Last-Modified` (`http`) | like SM5 sheets |
 | PGW geodatabase archive and the GeoPackage of an area (`hydro --product pgw`) | none (`none`) | label = edition (`2023-09-15`); a local version without a request; `--check` = `nie da się sprawdzić bez pobrania` for the archive, `aktualne` for a GeoPackage written from the local archive; `--force` downloads the archive again (section 1.13) |
 | catchments and gauging stations of CAMELS-PL (`hydro --product camels`) | the bytes the registry pins for the release (`metadata`) | label = the date of the first release with these bytes (`2026-10-07`); a version with them is used without a request; `--check` = `aktualne` or `nowsza` without a transfer, and the record of the concept DOI tells of a newer release (`Info:` `newer_release`); `--force` reads the files again (section 1.14) |
+| catchments of CAMELS-CZ (`hydro --product camels --country cz`) | as those of CAMELS-PL | label = the date of the release (`2025-11-30`) |
 | national ZABAGED, Data50 and Data250 files | release from the ATOM feed (`metadata`) | label = release date (`2026-10-04`); like CZ orthophoto |
 | PRNG/Geonames areas, PRNG country | none (`none`) | `--force` to check for new content; PRNG RP has two national packages |
 | Geonames country, QGZU-2013 (`geodesy --product geoid --country cz`) | ATOM feed release (`metadata`) | `--check` compares the release date without downloading the ZIP |
@@ -3381,9 +3478,9 @@ the items of each track.
 `--check` downloads and writes nothing. Its `--json` holds the plan
 (`kartograf-plan/1`): keep it with `> plan.json`, and `--upgrade --plan plan.json` executes it later —
 an item whose source has changed since the plan ends with `Error:` without
-a download, and items removed from the file are not executed. `--plan` reads the whole output or the
-plan alone; a file that does not exist is `not_found` (exit code 3). `--check --plan FILE` still writes the plan
-into the file until 0.18.0, with the warning `deprecated`. An `--upgrade --plan` that executed no item (all
+a download, and items removed from the file are not executed; nor is a country in `failed`, which has no items: plan again. `--plan` reads the whole output or the
+plan alone; a file that does not exist is `not_found` (exit code 3). `--plan` goes with `--upgrade` alone.
+An `--upgrade --plan` that executed no item (all
 up to date or already executed) says so with an `Info:` line (not in `--json`).
 `--force` downloads
 again and refreshes the metadata cache, but does not overwrite: the same content =
@@ -3745,7 +3842,7 @@ proxy).
   store, each time with `-o DIR`); the area GeoPackage has the 25 spatial layers only, not the 34
   attribute tables; `--check` cannot see a newer edition (the source has no validators); the portal
   names no licence (section 1.13).
-- CAMELS-PL (`hydro --product camels`): only the releases Kartograf checked are read (2.0.0, 2.1.0); a newer
+- CAMELS-PL (`hydro --product camels`): only the releases Kartograf checked are read (2.0.0, 2.1.0, 2.2.0); a newer
   release waits for the Kartograf release that adds it (`newer_release`), and a ZIP that differs from what Kartograf
   knows is `data_error` with nothing written. The files keep the 3 invalid geometries of the published catchments
   (section 1.14).
@@ -3845,8 +3942,8 @@ the error line. In MCP only an error is `isError`. The units, by document:
 
 | Document (`kartograf` prefix left out) | A unit is | A failed unit |
 |---|---|---|
-| `-download/1` | a unit with a file (not `ATTRIBUTION.txt` of a plain write, a file of the report but no unit) | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country down) stays a notice |
-| `-plan/1` | a position, named by its path below the store (not the position of `ATTRIBUTION.txt` of a plain write) | a position the source could not be asked about (`source_unavailable`, reason `check_failed`) |
+| `-download/1` | a unit with a file (not `ATTRIBUTION.txt` of a plain write, a file of the report but no unit) | a failed unit (`no_data` with the reason `no_coverage` or `year_out_of_range`, else `source_unavailable`), or a planned position the source changed since the plan (`conflict`, reason `stale_plan`); a failed part of a successful report (`--country auto` with one country without data) stays a notice |
+| `-plan/1` | a position, named by its path below the store (not the position of `ATTRIBUTION.txt` of a plain write) | a position the source could not be asked about (`source_unavailable`, reason `check_failed`), or a country of `--country auto` that could not be checked (`failed` of the plan; one without data stays a notice) |
 | `-availability/1` | a country | a country that could not be checked |
 
 A document with no verdict (a sheet, sources, layers, the cache, the settings, the store,
@@ -3857,8 +3954,8 @@ the catalog, a script) is `ok` with no items, and the envelope carries the `noti
 |---|---|---|---|
 | `kartograf-result/1` | every command with `--json` (MCP: every tool), around the document of its own row | `run_command`, `check_command` (`CommandResult`) | never: `status` is the verdict |
 | `kartograf-download/1` | `elevation download`, `imagery download`, `boundaries`/`cadastre`/`models3d`/`hydro`/`names`/`maps`/`geodesy download`, `sea download`, `landcover download`, `soil download`, `soil hsg` (MCP: `kartograf_<group>_download`, `kartograf_soil_hsg`) | `download_data`, `download_collection`, `download_sea`, `download_landcover`, `download_soil`, `calculate_hsg` | `ok: false` |
-| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed` (`ok: false`) |
-| `kartograf-availability/1` | `elevation availability` (MCP: `kartograf_elevation_availability`) | `check_availability` | `ok: false` |
+| `kartograf-plan/1` | each of the above with `--check` (MCP: the same tool with `check: true`), `store init --check` | `check_data`, `check_collection`, `check_sea`, `check_landcover`, `check_soil`, `check_hsg`, `check_store` | item `check_failed`, or a country in `failed` other than `no_coverage` (`ok: false`) |
+| `kartograf-availability/1` | `elevation`, `imagery`, `landcover` and `models3d` `availability` (MCP: `kartograf_elevation_availability` and so on) | `check_availability`, `check_unit_availability` | `ok: false` |
 | `kartograf-sheet/1` | `sheet parse` (MCP: `kartograf_sheet_parse`) | `describe_sheet` | - |
 | `kartograf-sheets/1` | `sheet find` (MCP: `kartograf_sheet_find`) | `find_sheets` | - |
 | `kartograf-sources/1` | `<group> list-sources` (12 groups; MCP: `kartograf_<group>_list_sources`) | `list_sources` | - |
@@ -3881,8 +3978,8 @@ Common rules of the documents:
 - the first key is `schema`, then keys in a fixed order; a key is
   always present (a missing value is `null`, no elements `[]`; left out when empty: `code`, `reason` and `message` of an item of the envelope, `hint` and `command` of `kartograf-error/1`);
 - paths are absolute strings with `/`; time is ISO 8601 UTC
-  (`2026-10-18T12:00:00+00:00`), data dates `YYYY-MM-DD`; `bbox` is
-  `[min_x, min_y, max_x, max_y]` next to a key with the CRS (`bbox_crs`, `crs`);
+  (`2026-10-18T12:00:00Z`), data dates `YYYY-MM-DD`; `bbox` is
+  `[min_x, min_y, max_x, max_y]` next to `crs`;
 - notices (`Info:` and `Warning:` of the text mode) are in the `notices` array as
   `{level, code, message}` (the text key is `message`, as in an error), with `i18n` `{"pl": …}` beside the
   English `message` when it is a catalog message, in the document of the command and in the envelope;
@@ -3890,7 +3987,9 @@ Common rules of the documents:
   documents `-download/1` and `-plan/1`: the provider lines of Nogat DEV §20 of the files of
   the document and the terms lines (DEV-20.6, DEV-20.7; [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)), `[]` when no file has one.
   Show them with the data and carry them on;
-- `ok` is present in the documents `-download/1`, `-plan/1` and `-availability/1`.
+- `ok` is present in the documents `-download/1`, `-plan/1` and `-availability/1`;
+- the JSON Schema of each document, and of the sidecar (`kartograf-meta-1.schema.json`), is in the package:
+  `importlib.resources.files("kartograf") / "schemas"`. An unknown field is allowed in all of them.
   `ok: false` is a **result** (units in
   `failed`, stale positions in `stale`, a `check_failed` position), not an error: the
   status of the envelope is `partial` or `failed` and the CLI exits with 10 or 11. An error
@@ -3903,9 +4002,18 @@ Common rules of the documents:
   of each document:
   [ARCHITECTURE.md 3.5](ARCHITECTURE.md#35-json-documents-kartograf-1).
 
+**Files that are not JSON.** A file whose form is Kartograf's holds the id of its schema under
+`kartograf_schema`, in the metadata of the dataset (Nogat DAT-6.4): `gdalinfo` and `ogrinfo` print it. A raster or a
+package that a provider publishes keeps the provider's form and has no id; the sidecar says what it is.
+
+| File | `kartograf_schema` | Form |
+|---|---|---|
+| GeoTIFF of `soil hsg` and `hsg_from_rasters` | `kartograf-hsg-raster/1` | one band `uint8`: 1 = A, 2 = B, 3 = C, 4 = D, 0 = no data; the tags `COMPUTATION_VERSION` and `TEXTURE_TABLE` of the dataset, `LAYER_NAME` and `LAYER_DESCRIPTION` of the band |
+| GeoPackage of an area (`--bbox`, `--geometry`) that Kartograf writes from a service or from the archive of PGW | `kartograf-features/1` | one layer for each source layer, in the CRS of the source: the identifier of the feature, the fields of the source and a multi-geometry, in the order of the identifiers |
+
 ### 8.2 The `--json` contract
 
-Every command (44) has the general flags `--json`, `--lang`, `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` and
+Every command (47) has the general flags `--json`, `--lang`, `-v`/`--verbose`, `-q`/`--quiet`, `-V`/`--version` and
 `-h`/`--help`; they stand after the command or before it (`kartograf --json elevation list-sources`). `--verbose` puts the
 whole log on stderr, `--quiet` only its errors and no progress; both together are an error. Without them the setting
 `log_level` decides (section 9). A switch has its opposite, `--cutout` and `--no-cutout`. A flag of one value is given once.
@@ -3924,7 +4032,8 @@ whole log on stderr, `--quiet` only its errors and no progress; both together ar
    transformations are chosen by the pinned operations policy ([ARCHITECTURE 2](ARCHITECTURE.md#2-layers-and-module-dependencies)).
 3. `Info:`/`Warning:` notices are in the `notices` field of the document; the plan of `--check` is
    the `result`, and `--upgrade --plan` reads the whole envelope.
-   `soil hsg --json --summary` returns statistics in the `summary` field.
+   `soil hsg --json --summary` returns statistics in the `summary` field. Its areas are
+   measured on the ellipsoid, which `area_method` says (`"ellipsoidal"`; `null` without a `summary`).
 4. **Exit code** (8.3): 0 for the status `ok`, 10 for `partial` and 11 for `failed` (the
    envelope is printed all the same: they are outcomes, ERR §1), the registry exit code of the
    error otherwise (2 for an input error, 5 for a source failure, ...), 130 after Ctrl-C, 143
@@ -4066,14 +4175,14 @@ failed units; the result lists them (`items`) and no error document is written.
 | `data_error` | `invalid_layout` | `InvalidLayoutError` | 7 | a root without a marker is not the layout of a Kartograf store, or the marker is not a kartograf-store/1 document (details.problems lists what is wrong) |
 | `data_error` | `resolution_mismatch` | `ResolutionMismatchError` | 7 | a downloaded grid has another cell size than its index record declares (details.declared_m, details.found_m): nothing is written; another flight of the sheet (--year, --years) may have the declared grid. Also a PL cutout where GUGiK's WCS repeats a coarser grid: take the sheets |
 | `data_error` | `release_layout` | `ReleaseLayoutError` | 7 | the ZIP of a release of a published data set (CAMELS-PL) differs from what the registry pins for it (its length, a file not found by its path pattern or one of another size, CRC, method or SHA-256; details.version, details.member): nothing is written; a Kartograf release that checked the new layout reads it |
-| `data_error` | `broken_version` | `BrokenVersionError` | 7 | the file of a stored version has another size than its sidecar says (details.path): restore the directory it names or run the command again with --force |
+| `data_error` | `broken_version` | `BrokenVersionError` | 7 | the current version of a file of the store is broken (details.path, details.problem): an older one is never used in its place; restore the directory it names or run the command again with --force |
 | `data_error` | `no_true_area` | `NoTrueAreaError` | 7 | the cells of an HSG raster have no true area: no CRS, one that is not of the Earth, or a raster beyond the domain of its projection (details.path) |
-| `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
+| `conflict` | - | `ConflictError` | 4 | the target forbids the write (reasons: output_exists, duplicate_output_name, output_in_store, nested_store, not_empty, replica): an output file that exists, two targets of one name, a plain directory in a store, a store in another store or a store root that is not empty |
 | `missing_dependency` | - | `MissingDependencyError` | 6 | an optional extra is not installed (kartograf[mcp] for the MCP server); the hint is the install command, with the release tag of this version |
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), on a public server the plan of every BDOT10k package of the country (whole_country_plan), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site); a CORINE GeoTIFF without the key file of a CLMS account (missing_credentials) or with one that cannot be used (invalid_credentials) |
 | `not_found` | - | `NotFoundError` | 3 | a file given to the call does not exist: a geometry, a plan, a file of the store, or the store it reads (reason path_missing, details.path); of kartograf server also a route it does not have (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
-| `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
+| `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window; availability_limit, availability_limit availability reports per plan_window) |
 | `calculation_error` | `transform_failed` | `TransformError` | 13 | coordinate transformation failed (for example an infinite result) |
 | `unsupported` | `transform_unavailable` | `TransformUnavailableError` | 15 | no safe operation for the pair of coordinate systems |
 | `unsupported` | `command_not_rebuildable` | `CommandNotRebuildableError` | 15 | command_for_file: no command selects the stored file again (details.family; details.field names a missing sidecar field): a land cover, soil or collection file chosen by an area, soil hsg, a reprojected PL cutout |
@@ -4232,13 +4341,30 @@ a path that the MCP server checks), and the rules among the options that a form 
 requires `horizontal_crs` and excludes `sheet`), `applies_to` and `required_when` (where the option applies
 and where it is required: `{option: true | [values]}`, `true` for an option given, e.g. `model` applies to
 `{"product": ["laz"]}`). A rule that asks for at least one of several options (`any_of`) has no field.
-A value per country (`resolution`, `vertical_crs`) is a string or an object with the keys `pl` and `cz`.
+An option with `per_country` (`resolution`, `vertical_crs`) takes a string or an object with the keys `pl` and `cz`,
+each with a value of `enum`.
 
-**The page of a form** (`--form`, `form=True`, MCP `form`; up to about 31 thousand characters, at most 50,000,
+**The page of a form** (`--form`, `form=True`, MCP `form`; up to about 41 thousand characters, at most 50,000,
 DOC-1.7) is the same document whose options also carry `section` (the English title of the section of
 `--help`) and `i18n.pl`: the Polish `description` (the text of `--help --lang pl`, with its diacritics), `section`
 and `enum`, the Polish meaning of each allowed value by the value as text ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), the Nogat command form
 `<nogat-command-form>`). The default page has neither.
+
+For `elevation download` and `imagery download` it also has `combinations`, the calls the command takes
+([ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md)): a list of rows, so that a form offers no call that is refused.
+
+| Key | Meaning |
+|---|---|
+| `product`, `country` | the values of these two options (`pl` or `cz`) |
+| `area` | the options that may give the area: `bbox`, `geometry`, `sheet` |
+| `sheets` | the systems a `sheet` may have: `pl1992`, `pl2000`, `cz_sm5`, `cz_tm33` |
+| `options` | the options of the call with their values: one value of each, any with any. With a `sheet`, `sheet_system` and `scale` may be left out |
+| `optional` | the options that may be added: years, `full_sheet`, density, `direction` |
+
+An option of the command that another row names and this one does not is no part of its calls: a cutout and the 100 m
+grid take no years. With `country=auto` a call follows a row of each country and takes an option only when
+both rows have it, which leaves point clouds without years and density; where Czechia has no such row (sheets
+of heights by a rectangle, cutouts of images), Poland alone is asked.
 
 The exit codes and error codes are not in the catalog any more: the tables are in 8.3, and the codes of a command in its `errors`.
 The command descriptions are in English (AGI-9.1); the CLI text and `--help` are Polish by default and
@@ -4299,27 +4425,10 @@ print(format_command(call.command, call.options))
 plan = check_command(call.command, call.options, root="/dane/kartograf")  # network
 ```
 
-**Old names.** The names of the left column work until 0.18.0, which removes them
-([ADR-072](decisions/0072-old-names-live-for-one-minor-release.md)). A call with one does the same as with the new name and has the
-warning `deprecated`, which names both: in `notices` of the envelope, on stderr of a run in text or of a failed one, and
-in `--help` of the command. In MCP and REST an option has the same name without the dashes (`bbox_crs`, `min_year`), as a
-keyword of a library function, which warns with `DeprecationWarning`. An old name beside its new one is `validation_error`.
-
-| Old | New | Where |
-|---|---|---|
-| `store entries` | `store list` | the command, its MCP tool |
-| `--bbox-crs` | `--crs` | every command with `--bbox` |
-| `--bbox` without a CRS (EPSG:2180) | `--bbox` with `--crs` | the CLI |
-| `--min-year`, `--max-year` | `--years 2018-2022` | `elevation download`, `imagery download`, `elevation availability` |
-| `--min-density` | `--min-points-per-m2` | `elevation download` |
-| `--version` | `--release` | `hydro download`, `sea download` |
-| `--path` | `--data-file` | `store sidecar` |
-| `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
-| `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
-| `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
-| `--details` | `--verbose` | `elevation availability` |
-| `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
-| `keys` of `config show --json` | `settings`, a list whose rows have `key` | the document `kartograf-config/1`, without a warning |
+**Names that are gone.** The old names of 0.17 (`store entries`, `--bbox-crs`, `--bbox` without `--crs`, `--min-year`,
+`--max-year`, `--min-density`, `--version` of a release, `--path`, `update`, five short flags, `--details`, `sheet parse CODE`,
+`--check --plan`) ended with it ([ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md)): they are unknown now. The table with the new ones is in the
+[CHANGELOG](CHANGELOG.md).
 
 ### 8.6 MCP server
 
@@ -4423,8 +4532,10 @@ not write does with the tool.
 | `kartograf_elevation_availability` | `elevation availability` | `check_availability` | `availability`, `core` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_imagery_download` | `imagery download` | `download_data` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_imagery_list_sources` | `imagery list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_imagery_availability` | `imagery availability` | `check_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_landcover_download` | `landcover download` | `download_landcover` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_landcover_list_sources` | `landcover list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_landcover_availability` | `landcover availability` | `check_unit_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_landcover_list_layers` | `landcover list-layers` | `list_layers` | `discovery` | `kartograf-layers/1` | RO, I | same |
 | `kartograf_soil_download` | `soil download` | `download_soil` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_soil_hsg` | `soil hsg` | `calculate_hsg` | `data`, `core` | `kartograf-download/1` | I, OW | plan |
@@ -4436,6 +4547,7 @@ not write does with the tool.
 | `kartograf_cadastre_list_sources` | `cadastre list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_models3d_download` | `models3d download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_models3d_list_sources` | `models3d list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
+| `kartograf_models3d_availability` | `models3d availability` | `check_unit_availability` | `availability` | `kartograf-availability/1` | RO, I, OW | same |
 | `kartograf_hydro_download` | `hydro download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
 | `kartograf_hydro_list_sources` | `hydro list-sources` | `list_sources` | `discovery` | `kartograf-sources/1` | RO, I | same |
 | `kartograf_names_download` | `names download` | `download_collection` | `data` | `kartograf-download/1` | I, OW | plan |
@@ -4533,9 +4645,9 @@ them with the meaning of every allowed value. The same task, run and then planne
   client cancels does not stop a running download (versions are committed atomically, the
   result is dropped); closing stdio ends the server process.
 - Cost for the context of the agent: `tools/list` is long, because every property has its
-  catalog description and every tool the 3,700-character `outputSchema`: about 244,000
-  characters of compact JSON for the 39 tools of a server that writes (101,000 without the
-  `outputSchema`), 239,000 (96,000) for the same 39 tools of a server that does not, and 72,000
+  catalog description and every tool the 3,700-character `outputSchema`: about 255,000
+  characters of compact JSON for the 42 tools of a server that writes (101,000 without the
+  `outputSchema`), 250,000 (96,000) for the same 42 tools of a server that does not, and 72,000
   (35,000) for `--tools core`; the answer of `kartograf_commands_list` is about 19,000
   characters, and `structuredContent` repeats `content`. Claude Code defers the definitions
   and loads only the names and the `alwaysLoad` tools; for a client that loads all of them,
@@ -4552,7 +4664,7 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 
 <!-- generated: mcp-instructions from kartograf.mcp_server by scripts/generate_docs.py; do not edit -->
 ```text
-Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability. Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
+Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability (also of imagery, landcover and models3d). Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
 Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, data_file) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt or ku, and whole_country is unsupported where a product is not offered for a whole country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. A call fetches what is missing, upgrade fetches newer content when the source signals it (store only), force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with upgrade and plan.
 This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
@@ -4672,7 +4784,7 @@ printf 'latarnik %s\n' "$(openssl rand -hex 32)" >> ~/.config/nogat/keys/kartogr
 - A client has two lines while its key changes: add the new line, start the server again, give the
   client the new key, remove the old line and start the server again.
 - Each key is one client of every limit below, whatever address `X-Forwarded-For` names, so a
-  front's server needs `request_limit`, `plan_limit` and `client_calls` for its whole traffic; the
+  front's server needs `request_limit`, `plan_limit`, `availability_limit` and `client_calls` for its whole traffic; the
   front limits each visitor.
 - A client with a key gets what the public gets: the run of a data command answers `403
   forbidden`, `public_read_only`.
@@ -4691,7 +4803,7 @@ Without the file the server asks for no key.
 | `public_read_only` | a data command without `check=true` asked by a client with a key |
 | `path_option` | an option with a `path_role`: a target (`root`, `output_dir`), an input file (`geometry`) or a plan file; also the input file of a line `script generate` would plan (`--geometry` in the `command` of a direct script). A saved plan goes to `script generate` as the document in `plan`, never as a file |
 | `not_served` | a command whose `rest` is `null`: `store *`, `cache *` and `config show` work on the user's own machine (any method) |
-| `force_option` | `force=true` of `elevation availability`: it asks the source again, and the server answers through its index cache |
+| `force_option` | `force=true` of an `availability`: it asks the source again, and the server answers through its index cache |
 | `whole_country_plan` | on a public server (one with a file of its clients' keys): the plan of BDOT10k with `whole_country`, also of a line of a direct script; it asks GUGiK for the size of each of 380 packages, so run it on your own machine |
 | `invalid_host` | a request under a name that is not the server's: it answers at `localhost`, the loopback addresses, the address of `--host` and those of `allowed_hosts` (section 9), whatever the port; `/health` answers at every name |
 | `cross_site` | a write that a page of another site sends (`Sec-Fetch-Site: cross-site`, or an `Origin` that is none of those hosts) |
@@ -4744,9 +4856,10 @@ for its window only and is written nowhere.
 | Limit | Default | Over it |
 |---|---|---|
 | `request_limit` per `request_window`: every request but `/health` | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `elevation availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_limit` per `plan_window`: each plan and each direct script of a line (it plans) | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `availability_limit` per `plan_window`: each `availability` | 60 in any 600 s | `429 rate_limited`, reason `availability_limit` |
 | `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
-| `plan_max_requests`: the requests of one plan, direct script or `elevation availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
+| `plan_max_requests`: the requests of one plan, direct script or `availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
 | `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
 
 A `429` carries `Retry-After` in seconds and `details` `retry_after_s`.
@@ -4851,6 +4964,7 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `port` | `KARTOGRAF_PORT` | `8065` | the TCP port of `kartograf server` without `--port`; no shared key gives it |
 | `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
 | `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
+| `availability_limit` | `KARTOGRAF_AVAILABILITY_LIMIT` | `60` | `kartograf server`: availability reports of one client per `plan_window` |
 | `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
 | `plan_max_requests` | `KARTOGRAF_PLAN_MAX_REQUESTS` | `2500` | `kartograf server`: requests to the sources of one plan or availability report |
 | `search_max_sheets` | `KARTOGRAF_SEARCH_MAX_SHEETS` | `25000` | `kartograf server`: sheets of one search |
@@ -4903,8 +5017,7 @@ value and source, where each credential comes from, and the store root with its 
 }
 ```
 
-(`settings` and `credentials` are shortened here: the real document has every one. Until 0.18.0 it also has `keys`,
-the settings as an object by their key. `source` of a setting is
+(`settings` and `credentials` are shortened here: the real document has every one. `source` of a setting is
 `default`, `env` or `file`; `name` is the variable or the table. A credential (Nogat DEV-18.6) has its `state`,
 `present` or `missing`, its two places in their order, the one it comes from and whether the key file hides the one
 the variable names.) `config_file.ignored` lists the keys of

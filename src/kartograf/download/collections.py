@@ -99,13 +99,12 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    FailureKind,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
     failure_kind,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import (
     FileSlot,
     UpdateMode,
@@ -113,6 +112,7 @@ from kartograf.download.fetch import (
     discard_staging,
     emit_file_notices,
     fetch_version,
+    has_local,
     inspect_version,
     link_version,
     local_file,
@@ -152,6 +152,7 @@ from kartograf.download.plan import (
     select_planned,
     store_id,
 )
+from kartograf.download.plan_sizes import with_sizes
 from kartograf.download.releases import (
     choose_release,
     plan_release,
@@ -201,7 +202,6 @@ from kartograf.output import (
 )
 from kartograf.providers.pl.bdot10k import WOJEWODZTWO_NAMES
 from kartograf.providers.pl.prg import discover_teryts_for_bbox
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 from kartograf.sources.descriptor import (
     FILE_SUFFIX,
@@ -644,7 +644,8 @@ class CollectionReport(WriteTarget, Document):
     SCHEMA = DOWNLOAD_SCHEMA
     JSON_KEYS = DOWNLOAD_KEYS
     JSON_FILL = {
-        key: DOWNLOAD_FILL[key] for key in ("raw", "skipped", "superseded", "summary")
+        key: DOWNLOAD_FILL[key]
+        for key in ("raw", "skipped", "superseded", "summary", "area_method")
     }
 
     files: tuple[UnitFile, ...]
@@ -1609,7 +1610,7 @@ def _release_content(
             allowed=(crs,),
         )
     release = choose_release(params, version, product=product)
-    choice: dict[str, Any] = {"version": release.version}
+    choice: dict[str, Any] = {"release": release.version}
     if horizontal_crs is not None:
         choice["horizontal_crs"] = horizontal_crs
     return CollectionPart(
@@ -1954,7 +1955,6 @@ def _codes_example(descriptors: Mapping[str, SourceDescriptor]) -> str:
     return "['ADJA', 'PTWP']"
 
 
-@old_keywords("release")
 def validate_collection_request(
     *,
     product: str | None,
@@ -2567,7 +2567,7 @@ def _feature_job(root: Path, part: CollectionPart) -> UnitJob:
         slot=slot,
         request={
             "bbox": bbox_coords(part.area),
-            "bbox_crs": part.area.crs,
+            "crs": part.area.crs,
             **part.choice,
         },
         parent=part.parent,
@@ -2876,7 +2876,7 @@ def _sheet_jobs(
         for sheet in sheets
     }
     local = (
-        {s for s in sheets if local_version(slots[s]) is not None}
+        {s for s in sheets if has_local(slots[s])}
         if skip_local and params.index is not None
         else set()
     )
@@ -3220,10 +3220,9 @@ def _jobs(
         except DownloadError as e:
             if len(request.parts) < 2:
                 raise
-            kind: FailureKind = (
-                "no_coverage" if isinstance(e, NoCoverageError) else "download"
+            failures.append(
+                UnitFailure(part.country, part.country, reason(e), failure_kind(e))
             )
-            failures.append(UnitFailure(part.country, part.country, reason(e), kind))
             errors.append(e)
     if failures and not jobs:
         raise _no_units(errors)
@@ -3469,7 +3468,7 @@ def _layers_version(slot: FileSlot, archive_sha256: str) -> LocalVersion | None:
     return newest_version(
         version
         for version in list_versions(slot.versions_root, slot.name)
-        if written_from(version) == (archive_sha256,) and version.whole
+        if written_from(version) == (archive_sha256,)
     )
 
 
@@ -3737,7 +3736,7 @@ def _fetch_features(
             requested = f"--sheet {parent['sheet']}"
         elif "bbox" in parent:
             coords = ",".join(str(value) for value in parent["bbox"])
-            requested = f"{coords} w {parent['bbox_crs']}"
+            requested = f"{coords} w {parent['crs']}"
         else:  # the unit is the requested bbox itself
             raise
         raise NoCoverageError(
@@ -4073,7 +4072,6 @@ _CHOICE_NAMES = (
 )
 
 
-@old_keywords("release", "upgrade", "force")
 def download_collection(
     *,
     product: str | None,
@@ -4283,7 +4281,7 @@ def _transfers(
         return [job for job in jobs if job.key in planned]
     if update == "force":
         return list(jobs)
-    return [job for job in jobs if local_version(job.slot) is None]
+    return [job for job in jobs if not has_local(job.slot)]
 
 
 def _spread(jobs: Sequence[UnitJob], count: int) -> list[UnitJob]:
@@ -4780,8 +4778,6 @@ def run_request(
                 if not isinstance(archive, VersionedFile):
                     return None  # the archive failed or is out of the plan
                 return run_layers_job(job, archive, planned=planned)
-            except NoCoverageError as e:
-                return UnitFailure(job.unit, job.country, reason(e), "no_coverage")
             except DownloadError as e:
                 logger.debug("%s %s: %s", request.product, job.unit, e)
                 return UnitFailure(job.unit, job.country, reason(e), failure_kind(e))
@@ -4880,10 +4876,9 @@ def plan_request(
     for failure in unlisted:
         sink.emit("warning", CHECK_FAILED, f"{failure.unit}: {failure.error}")
     _auto_partial_success(request, unlisted, sink, check=True)
-    return new_plan(request.root, items)
+    return replace(new_plan(request.root, with_sizes(items)), failed=tuple(unlisted))
 
 
-@old_keywords("release")
 def check_collection(
     *,
     product: str | None,

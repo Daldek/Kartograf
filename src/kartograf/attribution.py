@@ -247,15 +247,16 @@ def release_lines(
     The lines of the codes ``params.lines`` (`provider_lines`): L is the citation that
     the data description of the release asks for (DEV-20.12, ECO-100), its authors,
     year, title and version as ``_data/release_citations.json`` records them for the
-    DOI of the release, and that DOI, never the concept DOI.
+    DOI of the release, and that DOI, never the concept DOI. LC of CAMELS-CZ has no
+    value to fill: it names the one record that is read (ADR-076).
 
     Raises
     ------
     KeyError
-        A release whose DOI has no citation recorded (a release of the registry added
-        without the citation of its data description).
+        L of a release whose DOI has no citation recorded (a release of the registry
+        added without the citation of its data description).
     """
-    return provider_lines(params.lines, **_citations()[release.doi])
+    return provider_lines(params.lines, **_citations().get(release.doi, {}))
 
 
 def period_text(years: Iterable[int]) -> str:

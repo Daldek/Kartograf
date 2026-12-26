@@ -9,8 +9,9 @@ quasi-geoids) from GUGiK, CUZK, Copernicus and ISRIC.
 
 Every CLI command has one library function with the same choices and the same
 result (ADR-037, ADR-044): ``elevation download`` and ``imagery download`` =
-``download_data``/``check_data``, ``elevation availability`` =
-``check_availability``, ``landcover download`` =
+``download_data``/``check_data``, ``elevation availability`` and ``imagery
+availability`` = ``check_availability``, ``landcover availability`` and ``models3d
+availability`` = ``check_unit_availability``, ``landcover download`` =
 ``download_landcover``/``check_landcover``, ``soil download`` =
 ``download_soil``/``check_soil``, ``soil hsg`` = ``calculate_hsg``/
 ``check_hsg`` (``--summary``: ``hsg_statistics``), the collection groups
@@ -22,7 +23,8 @@ result (ADR-037, ADR-044): ``elevation download`` and ``imagery download`` =
 The store is read without writing to it (ADR-045): ``list_segments``,
 ``list_partitions``, ``iter_store``, ``read_sidecar``, ``describe_segment``,
 ``file_footprint`` (with ``UnitExtent``, the boundaries of TERYT units and KUs:
-ADR-065), ``link_target`` and ``pinned_transform``; ``store_state`` says what
+ADR-065), ``link_target``, ``current_version`` (the one an update keeps, ADR-075) and
+``pinned_transform``; ``store_state`` says what
 a directory is to a write into the store (``marked``, ``layout``, ``new``,
 ``foreign``), the judgement of the writer, for a consumer that reads a store;
 ``command_for_file`` gives the command that selects a stored file again, from its
@@ -196,11 +198,11 @@ from kartograf.download.cz_sheets import (
 )
 from kartograf.download.data import (
     DataReport,
-    UnitFailure,
     UnitFile,
     check_data,
     download_data,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import UpdateMode, VersionedFile
 from kartograf.download.laz import (
     LazDownloadResult,
@@ -217,6 +219,7 @@ from kartograf.download.orto_cutout import (
 from kartograf.download.plan import PlanItem, UpdatePlan
 from kartograf.download.sea import check_sea, download_sea
 from kartograf.download.storage import FileStorage
+from kartograf.download.unit_availability import check_unit_availability
 from kartograf.download.versions import VersionRef
 from kartograf.envelope import CommandResult, ResultItem
 from kartograf.error_report import ErrorReport, error_report
@@ -262,7 +265,13 @@ from kartograf.landcover.manager import (
     download_landcover,
     download_soil,
 )
-from kartograf.marker import StoreInit, check_store, init_store, store_state
+from kartograf.marker import (
+    REPLICA_MARKER,
+    StoreInit,
+    check_store,
+    init_store,
+    store_state,
+)
 from kartograf.notices import Notice
 from kartograf.providers.base import BaseProvider, LandCoverProvider
 from kartograf.providers.corine import CorineProvider
@@ -299,6 +308,7 @@ from kartograf.store import (
     SegmentInfo,
     Sidecar,
     StoreEntry,
+    current_version,
     describe_segment,
     iter_store,
     link_target,
@@ -329,7 +339,7 @@ from kartograf.transport.http import (
 )
 from kartograf.transport.mosaic import check_source_grid, mosaic_and_crop
 
-__version__ = "0.17.0"
+__version__ = "0.18.0.dev0"
 
 __all__ = [
     # Cache
@@ -363,8 +373,10 @@ __all__ = [
     # Download (`sea download`: EMODnet's bathymetry and coastline; ADR-067)
     "download_sea",
     "check_sea",
-    # Availability report (`elevation availability`, ADR-041)
+    # Availability report (`elevation availability`, ADR-041; `imagery availability`)
     "check_availability",
+    # (`landcover availability`, `models3d availability`; ADR-077)
+    "check_unit_availability",
     "AvailabilityReport",
     "AvailabilityCombination",
     "AvailabilityRecord",
@@ -471,6 +483,7 @@ __all__ = [
     "iter_store",
     "StoreEntry",
     "read_sidecar",
+    "current_version",
     "Sidecar",
     "describe_segment",
     "SegmentInfo",
@@ -479,6 +492,7 @@ __all__ = [
     "check_store",
     "StoreInit",
     "store_state",
+    "REPLICA_MARKER",
     "StoreOverview",
     "list_store_entries",
     "StoreEntries",
@@ -495,7 +509,6 @@ __all__ = [
     "ParseError",
     "ValidationError",
     "UsageError",
-    "BrokenVersionError",
     "DownloadError",
     "NoCoverageError",
     "YearRangeError",
@@ -505,6 +518,7 @@ __all__ = [
     "CacheError",
     "ConfigError",
     "InvalidSidecarError",
+    "BrokenVersionError",
     "InvalidLayoutError",
     "StoreUnavailableError",
     "ConflictError",

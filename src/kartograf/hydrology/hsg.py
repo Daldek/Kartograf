@@ -38,11 +38,11 @@ from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
     DOWNLOAD_SCHEMA,
-    UnitFailure,
     UnitFile,
     WriteTarget,
     attribution_files,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import plans
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message, reason
@@ -56,7 +56,6 @@ from kartograf.output import (
     unit_of,
     writes,
 )
-from kartograf.renames import old_keywords
 from kartograf.serialization import Document
 
 if TYPE_CHECKING:
@@ -115,8 +114,14 @@ HSG_DESCRIPTIONS = {
 # shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
 # operation everywhere. Version 2 of ``usda_texture`` needs no other: it moves decimals
 # on a class limit, and SoilGrids has whole g/kg. 5: the statistics of a plain file
-# (``output_dir``) are of the area asked for, not of the whole raster.
-HSG_COMPUTATION_VERSION = 5
+# (``output_dir``) are of the area asked for, not of the whole raster. 6: the report
+# with statistics says ``area_method``; no class and no number changes.
+HSG_COMPUTATION_VERSION = 6
+# The schema of the HSG raster, in the tag ``kartograf_schema`` of its dataset
+# (Nogat DAT-6.4; the form is in docs/USAGE.md 8.1).
+HSG_RASTER_SCHEMA = "kartograf-hsg-raster/1"
+# How ``hsg_statistics`` measures an area (Nogat DAT-5.3).
+_AREA_METHOD = "ellipsoidal"
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -520,7 +525,10 @@ def _write_hsg_geotiff(
         dst.write(hsg, 1)
         # In the file too: a raster of another version is another content, so a new
         # version of the store with its own sidecar even when no cell differs.
-        dst.update_tags(**{k.upper(): v for k, v in _computation().items()})
+        dst.update_tags(
+            kartograf_schema=HSG_RASTER_SCHEMA,
+            **{k.upper(): v for k, v in _computation().items()},
+        )
         dst.update_tags(
             1,
             LAYER_NAME="Hydrologic Soil Group",
@@ -627,7 +635,8 @@ class HsgReport(WriteTarget, Document):
     ``notices``: data messages (e.g. the geometry layer choice). ``ok``: no
     failure and no stale position. ``summary``: ``hsg_statistics`` of the
     HSG raster, only when ``calculate_hsg(summary=True)`` and the report has
-    the raster; else ``None``.
+    the raster; else ``None``. ``area_method``: ``"ellipsoidal"`` with a
+    ``summary``, whose areas are measured on the ellipsoid; else ``None``.
     """
 
     SCHEMA = DOWNLOAD_SCHEMA
@@ -643,6 +652,7 @@ class HsgReport(WriteTarget, Document):
     summary: "dict[str, Any] | None" = None
     root: "Path | None" = None
     output_dir: "Path | None" = None
+    area_method: str | None = None
 
 
 class HSGCalculator:
@@ -762,7 +772,7 @@ class HSGCalculator:
         report = self._calculate(selection, layers, _HSG_STAT, update, plan, sink)
         if summary and report.files:
             found = _statistics(report.files[0].file.path, _area_of(selection))
-            report = replace(report, summary=found)
+            report = replace(report, summary=found, area_method=_AREA_METHOD)
         return replace(report, notices=sink.notices)
 
     @plans
@@ -1040,7 +1050,7 @@ class HSGCalculator:
         input that failed leaves the HSG out (its failure in ``failed``);
         a plan without the HSG position keeps its local version.
         """
-        from kartograf.download.data import UnitFailure, UnitFile
+        from kartograf.download.data import UnitFile, failure_kind
         from kartograf.download.fetch import local_only, local_version, validate_update
         from kartograf.download.plan import require_store, select_planned, store_id
         from kartograf.exceptions import DownloadError, ValidationError
@@ -1123,7 +1133,9 @@ class HSGCalculator:
                     )
                 except DownloadError as e:  # the store: a failure of the HSG
                     logger.debug("HSG %s: %s", unit, e)
-                    failed.append(UnitFailure(unit, country, reason(e), "download"))
+                    failed.append(
+                        UnitFailure(unit, country, reason(e), failure_kind(e))
+                    )
         files = (UnitFile(unit, country, hsg),) if hsg is not None else ()
         stored, plain = report_target(self._root)
         return HsgReport(
@@ -1154,6 +1166,7 @@ class HSGCalculator:
         directory, under its slot name, and its line SG reaches ``ATTRIBUTION.txt``
         there (listed after it, DEV-20.5). An input that failed leaves the HSG out.
         """
+        from kartograf.download.data import failure_kind
         from kartograf.exceptions import DownloadError
         from kartograf.sources.registry import get_source
 
@@ -1183,7 +1196,9 @@ class HSGCalculator:
                     hsg = self._compute_plain(slot, layers, files, sink)
                 except DownloadError as e:
                     logger.debug("HSG %s: %s", unit, e)
-                    failed.append(UnitFailure(unit, country, reason(e), "download"))
+                    failed.append(
+                        UnitFailure(unit, country, reason(e), failure_kind(e))
+                    )
         found = (UnitFile(unit, country, hsg),) if hsg is not None else ()
         return HsgReport(
             files=(*found, *attribution_files(self._root, found)),
@@ -1337,7 +1352,6 @@ def _calculator(
     return HSGCalculator(root=root, output_dir=output_dir, cache=cache)
 
 
-@old_keywords("upgrade", "force")
 def calculate_hsg(
     *,
     root: str | Path | None = None,
@@ -1610,12 +1624,12 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     """Return the request area of an HSG raster from its sidecar.
 
     The request area of an HSG raster from its sidecar: ``request.bbox``
-    in ``request.bbox_crs`` or the frame of ``request.sheet``; ``None``
+    in ``request.crs`` or the frame of ``request.sheet``; ``None``
     without a readable sidecar or area.
     """
     import json
 
-    from kartograf.stored_names import in_old_names
+    from kartograf.stored_names import in_present_names
 
     try:
         meta = json.loads(
@@ -1623,7 +1637,7 @@ def _request_area(hsg_path: Path) -> "BBox | None":
         )
     except (OSError, ValueError):
         return None
-    request = in_old_names(meta).get("request") if isinstance(meta, dict) else None
+    request = in_present_names(meta).get("request") if isinstance(meta, dict) else None
     return _area_of(request) if isinstance(request, dict) else None
 
 
@@ -1632,9 +1646,9 @@ def _area_of(request: dict[str, Any]) -> "BBox | None":
     from kartograf.core.bbox import BBox
     from kartograf.core.sheet_parser import SheetParser
 
-    if request.get("bbox") and request.get("bbox_crs"):
+    if request.get("bbox") and request.get("crs"):
         min_x, min_y, max_x, max_y = request["bbox"]
-        return BBox(min_x, min_y, max_x, max_y, request["bbox_crs"])
+        return BBox(min_x, min_y, max_x, max_y, request["crs"])
     if request.get("sheet"):
         return SheetParser(request["sheet"]).get_bbox()
     return None
@@ -1663,22 +1677,31 @@ def hsg_from_rasters(
     TransformError
         No safe pinned operation from an input CRS to ``crs``.
     ValidationError
-        ``pixel_m`` not positive, or ``crs`` not a projected one in metres.
+        ``pixel_m`` not a positive number, ``crs`` not a projected one in metres, or
+        an input without a CRS.
     """
     import rasterio
     from pyproj import CRS
+    from pyproj.exceptions import CRSError
 
     from kartograf.core.bbox import transform_bbox
     from kartograf.exceptions import ValidationError
     from kartograf.transform.crs import CONTENT_POLICY, build_pinned_transform
     from kartograf.transform.raster import warp_to_grid
 
-    if pixel_m <= 0:
+    if not (math.isfinite(pixel_m) and pixel_m > 0):
         raise ValidationError(
             message("hydrology.pixel_m_not_positive", pixel_m=pixel_m), option="pixel_m"
         )
-    axes = CRS.from_user_input(crs)
-    if not axes.is_projected or axes.axis_info[0].unit_conversion_factor != 1:
+    try:
+        axes = CRS.from_user_input(crs)
+    except CRSError:
+        axes = None
+    if (
+        axes is None
+        or not axes.is_projected
+        or axes.axis_info[0].unit_conversion_factor != 1
+    ):
         raise ValidationError(
             message("hydrology.grid_crs_not_metres", crs=crs), option="crs"
         )
@@ -1690,6 +1713,10 @@ def hsg_from_rasters(
     with tempfile.TemporaryDirectory() as tmp:
         for name, src_path in layers.items():
             with rasterio.open(src_path) as src:
+                if src.crs is None:
+                    raise ValidationError(
+                        message("hydrology.input_no_crs", path=src_path), option=name
+                    )
                 src_crs = src.crs.to_string()
                 nodatas[name] = src.nodata  # tag only, like calculate_hsg
             pinned = build_pinned_transform(src_crs, crs, CONTENT_POLICY)
@@ -1733,7 +1760,7 @@ def _write_rasters_sidecar(
         output_path,
         request={
             "bbox": bbox_coords(grid),
-            "bbox_crs": crs,
+            "crs": crs,
         },
         horizontal_crs=crs,
         capability="bbox_raster",
@@ -1758,7 +1785,7 @@ def _bbox_request(bbox: "BBox") -> dict[str, Any]:
 
     return {
         "bbox": bbox_coords(bbox),
-        "bbox_crs": bbox.crs,
+        "crs": bbox.crs,
         "bbox_obj": bbox,
     }
 
@@ -1796,8 +1823,7 @@ def _versions_of_inputs(
 
     for version in list_versions(slot.versions_root, slot.name):
         files = (version.meta.get("extra") or {}).get("source_files") or []
-        read = tuple(str(f.get("sha256")) for f in files if isinstance(f, dict))
-        if shas == read and version.whole:  # a damaged one is computed again
+        if shas == tuple(str(f.get("sha256")) for f in files if isinstance(f, dict)):
             yield version
 
 

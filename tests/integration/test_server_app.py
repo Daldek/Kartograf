@@ -174,6 +174,7 @@ def settings(tmp_path) -> ServerSettings:
     return ServerSettings(
         index_max_age=3600,
         plan_limit=100,
+        availability_limit=100,
         plan_window=600,
         plan_max_units=10,
         plan_max_requests=2000,
@@ -534,19 +535,6 @@ def test_query_bbox_joined_by_commas_is_four_numbers(client):
     result = response.json()["result"]
     assert result["request"]["bbox"] == [565000.0, 242000.0, 566000.0, 243000.0]
     assert result["count"] > 0
-
-
-def test_an_old_option_of_a_query_works_and_warns(client):
-    query = {**BBOX_QUERY, "bbox_crs": BBOX_QUERY["crs"]}
-    del query["crs"]
-
-    new = client.get("/api/v1/sheet/find", params=BBOX_QUERY).json()
-    old = client.get("/api/v1/sheet/find", params=query).json()
-
-    (notice,) = old["notices"]
-    assert notice["code"] == "deprecated" and new["notices"] == []
-    assert "bbox_crs is now crs;" in notice["message"]
-    assert old["result"] == new["result"]
 
 
 def test_a_line_that_asks_for_the_version_is_a_validation_error(client):
@@ -1123,13 +1111,17 @@ def asked(monkeypatch) -> list[dict[str, object]]:
 AVAILABILITY = "/api/v1/elevation/availability"
 
 
-def test_availability_counts_by_the_plan_limit(open_server, asked):
-    client = open_server({"plan_limit": 2})
+def test_availability_has_a_limit_of_its_own(open_server, asked, fake_check):
+    client = open_server({"plan_limit": 1, "availability_limit": 2})
     params = {"product": "nmt", "sheet": SHEET}
 
-    codes = [client.get(AVAILABILITY, params=params).status_code for _ in range(3)]
+    planned = [client.post(CHECK, json=OPTIONS).status_code for _ in range(2)]
+    answers = [client.get(AVAILABILITY, params=params) for _ in range(3)]
 
-    assert codes == [200, 200, 429]
+    assert planned == [200, 429]
+    assert [answer.status_code for answer in answers] == [200, 200, 429]
+    details = answers[-1].json()["details"]
+    assert (details["reason"], details["limit"]) == ("availability_limit", 2)
     assert client.get("/api/v1/sheet/parse?sheet=N-34").status_code == 200
 
 

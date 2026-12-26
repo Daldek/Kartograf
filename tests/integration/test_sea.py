@@ -203,7 +203,7 @@ def test_cutout_sidecar_names_its_cells_release_and_vertical_reference(
     tmp_path, monkeypatch
 ):
     """The request is the edges of the cells (it selects them again), the parent
-    request the area asked; LAT is EPSG:5861 with its note; the release with its DOI
+    request the area asked; LAT is its own key with its note; the release with its DOI
     and both of its lines."""
     serve(monkeypatch, EmodnetServer(cutout_files()))
 
@@ -214,15 +214,15 @@ def test_cutout_sidecar_names_its_cells_release_and_vertical_reference(
         "eu.emodnet.bathymetry",
         "EU",
         "bathymetry",
-        "EMODnet",
+        "EMODNET",
     )
-    assert (meta["horizontal_crs"], meta["vertical_crs"]) == ("EPSG:4326", "EPSG:5861")
+    assert (meta["horizontal_crs"], meta["vertical_crs"]) == ("EPSG:4326", "LAT")
     assert meta["request"] == {
         "bbox": CUTOUT_EDGES,
-        "bbox_crs": "EPSG:4326",
+        "crs": "EPSG:4326",
         "vertical_crs": "LAT",
         "format": "NETCDF",
-        "version": "2024",
+        "release": "2024",
     }
     assert meta["license"] == {
         "id": "CC-BY-4.0",
@@ -242,15 +242,14 @@ def test_cutout_sidecar_names_its_cells_release_and_vertical_reference(
             "name": "LAT",
             "note": message("sea.reference_bathymetry_lat"),
         },
-        "attribution": [DTM_2024, PRODUCT],
-        "terms_notice": [],
         "parent_request": {
             "bbox": [12.7001, 55.5501, 12.7039, 55.5529],
-            "bbox_crs": "EPSG:4326",
+            "crs": "EPSG:4326",
             "countries": ["EU"],
         },
         "version": {"label": "2024-12-31", "label_source": "edition"},
     }
+    assert (meta["attribution"], meta["terms_notice"]) == ([DTM_2024, PRODUCT], [])
     assert (meta["sha256"], meta["size_bytes"]) == (
         hashlib.sha256(CUTOUT_NC).hexdigest(),
         len(CUTOUT_NC),
@@ -421,15 +420,15 @@ def test_tile_is_stored_as_published_after_the_notice_of_its_size(
     ]
     meta = _meta(file.version_path)
     assert (meta["vertical_crs"], meta["request"]) == (
-        "EPSG:5861",
-        {"tile": "D5", "vertical_crs": "LAT", "format": "NETCDF", "version": "2024"},
+        "LAT",
+        {"tile": "D5", "vertical_crs": "LAT", "format": "NETCDF", "release": "2024"},
     )
     assert meta["extra"]["source"] == {"url": D5_URL}
 
 
 def test_tile_in_msl_is_its_one_format_without_a_size_notice(tmp_path, monkeypatch):
     """D6 in MSL: ESRI ASCII without ``format`` (the only one published), 80 MB under
-    the size of a large file: no notice; MSL is EPSG:5714 with its note."""
+    the size of a large file: no notice; MSL is its own key with its note."""
     server = serve(monkeypatch, tile_server())
 
     report = download_sea(**MSL_TILE, root=tmp_path)
@@ -441,7 +440,7 @@ def test_tile_in_msl_is_its_one_format_without_a_size_notice(tmp_path, monkeypat
     assert report.notices == ()
     assert server.asked == [Asked("HEAD", D6_URL, None), Asked("GET", D6_URL, None)]
     meta = _meta(item.file.version_path)
-    assert (meta["vertical_crs"], meta["request"]["format"]) == ("EPSG:5714", "ASC")
+    assert (meta["vertical_crs"], meta["request"]["format"]) == ("MSL", "ASC")
     assert meta["extra"]["vertical_reference"] == {
         "name": "MSL",
         "note": message("sea.reference_bathymetry_msl"),
@@ -567,8 +566,8 @@ def test_coastline_level_is_read_out_of_the_release_zip_by_ranges(
     meta = _meta(file.version_path)
     assert (meta["dataset"], meta["vertical_crs"], meta["request"]) == (
         "eu.emodnet.coastline",
-        "EPSG:5714",
-        {"region": "europe", "vertical_crs": "MSL", "version": "2022"},
+        "MSL",
+        {"region": "europe", "vertical_crs": "MSL", "release": "2022"},
     )
     assert meta["license"]["attribution"] == f"{COASTLINE_2022}\n{PRODUCT}"
     assert {
@@ -726,7 +725,7 @@ def test_refused_release_asks_nothing_and_writes_nothing(tmp_path, monkeypatch):
 
     for call in (download_sea, check_sea):
         with pytest.raises(ValidationError) as raised:
-            call(**COAST, root=root, version="2024")
+            call(**COAST, root=root, release="2024")
         assert raised.value.option == "release"
 
     assert server.asked == []

@@ -28,6 +28,11 @@ _CAMELS_ATTRIBUTION = (
     "gauges of IMGW-PIB; the sidecar of a file carries the provider lines S, P and L "
     "and the terms line RD of its release"
 )
+# The descriptor's text of CAMELS-CZ, in the same way (ADR-076).
+_CAMELS_CZ_ATTRIBUTION = (
+    "CAMELS-CZ (Krejci, Nearing; CHMU), Zenodo, CC BY-NC 4.0; catchment boundaries of "
+    "the gauges of CHMU; the sidecar of a file carries the provider lines C, CP and LC"
+)
 # The registers of the state territories (ADR-066), each in the words its licence asks
 # for, read on 2026-12-08; the date a formula adds (the delivery month of the National
 # Land Survey, the validity date of the Estonian data) is the file's: the day of
@@ -55,6 +60,7 @@ MESSAGES = {
     "gugik_attribution": Text(_GUGIK_ATTRIBUTION, _GUGIK_ATTRIBUTION),
     "pgw_attribution": Text(_PGW_ATTRIBUTION, _PGW_ATTRIBUTION),
     "camels_attribution": Text(_CAMELS_ATTRIBUTION, _CAMELS_ATTRIBUTION),
+    "camels_cz_attribution": Text(_CAMELS_CZ_ATTRIBUTION, _CAMELS_CZ_ATTRIBUTION),
     "maru_attribution": Text(_MARU_ATTRIBUTION, _MARU_ATTRIBUTION),
     "mml_attribution": Text(_MML_ATTRIBUTION, _MML_ATTRIBUTION),
     "rc_attribution": Text(_RC_ATTRIBUTION, _RC_ATTRIBUTION),

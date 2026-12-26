@@ -7,7 +7,8 @@ orthophoto sheets (CZ) (ADR-039, ADR-042 D13, D14, plan E1).
 
 from dataclasses import replace
 
-from kartograf.catalog import shared
+from kartograf.catalog import combinations, shared
+from kartograf.catalog.commands._availability import IMAGERY_AVAILABILITY
 from kartograf.catalog.shared import (
     OUTPUT_TITLE,
     PL_SHEETS,
@@ -352,8 +353,10 @@ COMMANDS = (
         errors=shared.DATA_ERRORS,
         family="data",
         core=True,
+        combinations=combinations.imagery,
     ),
     shared.list_sources_command("imagery", lambda: IMAGERY_PRODUCTS),
+    IMAGERY_AVAILABILITY,
 )
 
 GROUPS = (

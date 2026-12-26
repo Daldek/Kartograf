@@ -234,10 +234,10 @@ def test_bbox_feature_layers(data, monkeypatch, tmp_path):
         assert info["crs"] == "EPSG:5514" and "OBJECTID" in list(info["fields"])
     meta = _meta(item.file.version_path)
     assert (meta["dataset"], meta["horizontal_crs"]) == (data.key, "EPSG:5514")
-    assert meta["request"]["bbox_crs"] == "EPSG:5514"
+    assert meta["request"]["crs"] == "EPSG:5514"
     assert meta["extra"]["parent_request"] == {
         "bbox": [18.566, 49.757, 18.572, 49.761],
-        "bbox_crs": "EPSG:4326",
+        "crs": "EPSG:4326",
         "countries": ["CZ"],
     }
     pages = sum(1 for _, params in fake.calls if "resultOffset" in params)

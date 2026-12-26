@@ -267,3 +267,11 @@ sidecar is never rewritten ([ADR-036](../DECISIONS.md#adr-036-versioned-store); 
 as published (decision 5, their SHA-256 pinned), so Kartograf writes no layer description: L stands in the sidecar
 and in `ATTRIBUTION.txt`. LK, the short form of a strip, is not used: the strip of `kartograf gui serve` shows the
 plans of `elevation download` and `imagery download` only ([ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) decision 9), never CAMELS-PL.
+
+**Erratum 3 (2026-12-25, CAMELS-PL 2.2.0):** the registry reads 2.2.0 too (record 24725254, published 2026-12-01,
+`CAMELS_PL_2.2.0.zip`, 1,550,532,098 B, the root `CAMELS_PL_2.2.0/`, CC BY 4.0), now the release without `--release`
+(decision 3). Its central directory gives both members the size and CRC of 2.1.0, so the version `2026-10-07` stays
+the one content of 2.0.0, 2.1.0 and 2.2.0. The SHA-256 of the gauging stations was read from 2.2.0 and is that of
+2.1.0; that of the catchments (55.5 MB to transfer) is taken as 2.1.0's and checked by every read. Its data
+description (`CAMELS_PL_Data_Description.pdf`, MD5 a835e5f5b645e34ff2f498cbf0f7454c, read on 2026-12-25) asks for the
+same authors, year and title. What 2.2.0 adds, attributes of geology and human influence, is not Kartograf's.

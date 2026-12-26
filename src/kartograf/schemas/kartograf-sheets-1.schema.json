@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-sheets-1.schema.json",
+  "title": "kartograf-sheets/1",
+  "description": "The sheets of an area. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "request",
+    "sheets",
+    "count"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-sheets/1"
+    },
+    "request": {
+      "$ref": "#/$defs/SheetRequest",
+      "description": "What was asked."
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The sheet codes in the order of find_sheets_for_bbox/ find_sheets_for_geometry (sorted)."
+    },
+    "count": {
+      "type": "integer"
+    }
+  },
+  "$defs": {
+    "SheetRequest": {
+      "type": "object",
+      "description": "The request of a sheet search as the document echoes it.",
+      "required": [
+        "scale",
+        "sheet_system",
+        "bbox",
+        "crs",
+        "geometry",
+        "layer"
+      ],
+      "properties": {
+        "scale": {
+          "type": "string"
+        },
+        "sheet_system": {
+          "type": "string"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "crs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "geometry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "layer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

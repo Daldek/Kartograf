@@ -53,14 +53,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--check",
               "negative": null,
@@ -230,14 +222,6 @@
             {
               "default": 1,
               "name": "--workers",
-              "required": false,
-              "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
               "required": false,
               "type": "integer"
             }
@@ -541,14 +525,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--check",
               "negative": null,
@@ -711,14 +687,6 @@
             {
               "default": 1,
               "name": "--workers",
-              "required": false,
-              "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
               "required": false,
               "type": "integer"
             }
@@ -1230,14 +1198,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "auto",
                 "cz",
@@ -1263,14 +1223,6 @@
               "name": "--crs",
               "required": false,
               "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--details",
-              "removed_in": "0.18.0",
-              "replaced_by": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "default": false,
@@ -1305,22 +1257,6 @@
             {
               "default": null,
               "name": "--layer",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--max-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--min-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
               "required": false,
               "type": "string"
             },
@@ -1391,14 +1327,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -1504,35 +1432,11 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--max-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--min-density",
-              "removed_in": "0.18.0",
-              "replaced_by": "--min-points-per-m2",
-              "required": false,
-              "type": "integer"
-            },
-            {
               "default": null,
               "name": "--min-points-per-m2",
               "required": false,
               "type": "integer",
               "unit": "1/m2"
-            },
-            {
-              "deprecated": true,
-              "name": "--min-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
-              "required": false,
-              "type": "string"
             },
             {
               "default": null,
@@ -1552,6 +1456,13 @@
               "name": "--plan",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--prj",
+              "negative": "--no-prj",
+              "required": false,
+              "type": "boolean"
             },
             {
               "choices": [
@@ -1659,22 +1570,6 @@
               "name": "--years",
               "required": false,
               "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-r",
-              "removed_in": "0.18.0",
-              "replaced_by": "--resolution",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -1782,14 +1677,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -1952,14 +1839,6 @@
               "name": "--workers",
               "required": false,
               "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -2065,14 +1944,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -2219,14 +2090,6 @@
               "type": "boolean"
             },
             {
-              "deprecated": true,
-              "name": "--version",
-              "removed_in": "0.18.0",
-              "replaced_by": "--release",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--whole-country",
               "negative": "--no-whole-country",
@@ -2333,6 +2196,128 @@
           ]
         },
         {
+          "name": "imagery availability",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "pl"
+              ],
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "orto"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "imagery download",
           "options": [
             {
@@ -2345,14 +2330,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -2458,22 +2435,6 @@
             {
               "default": null,
               "name": "--layer",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--max-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--min-year",
-              "removed_in": "0.18.0",
-              "replaced_by": "--years",
               "required": false,
               "type": "string"
             },
@@ -2590,22 +2551,6 @@
               "name": "--years",
               "required": false,
               "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-r",
-              "removed_in": "0.18.0",
-              "replaced_by": "--resolution",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -2749,7 +2694,7 @@
           ]
         },
         {
-          "name": "landcover download",
+          "name": "landcover availability",
           "options": [
             {
               "default": null,
@@ -2758,10 +2703,122 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "bdoo",
+                "bdot10k"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "landcover download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
               "required": false,
               "type": "string"
             },
@@ -2952,22 +3009,6 @@
               "name": "--year",
               "required": false,
               "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-f",
-              "removed_in": "0.18.0",
-              "replaced_by": "--format",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -3140,14 +3181,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--check",
               "negative": null,
@@ -3311,14 +3344,6 @@
               "name": "--workers",
               "required": false,
               "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -3455,7 +3480,7 @@
           ]
         },
         {
-          "name": "models3d download",
+          "name": "models3d availability",
           "options": [
             {
               "default": null,
@@ -3464,10 +3489,122 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
+              "choices": [
+                "EPSG:2176",
+                "EPSG:2177",
+                "EPSG:2178",
+                "EPSG:2179",
+                "EPSG:2180",
+                "EPSG:3045",
+                "EPSG:4326",
+                "EPSG:5514"
+              ],
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "buildings",
+                "trees"
+              ],
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--version",
+              "negative": null,
+              "required": false,
+              "short": "-V",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "models3d download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
               "required": false,
               "type": "string"
             },
@@ -3636,14 +3773,6 @@
               "name": "--year",
               "required": false,
               "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
-              "required": false,
-              "type": "integer"
             }
           ]
         },
@@ -3750,14 +3879,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -3918,14 +4039,6 @@
             {
               "default": 1,
               "name": "--workers",
-              "required": false,
-              "type": "integer"
-            },
-            {
-              "deprecated": true,
-              "name": "-w",
-              "removed_in": "0.18.0",
-              "replaced_by": "--workers",
               "required": false,
               "type": "integer"
             }
@@ -4158,14 +4271,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--check",
               "negative": null,
@@ -4306,14 +4411,6 @@
               "required": false,
               "short": "-V",
               "type": "boolean"
-            },
-            {
-              "deprecated": true,
-              "name": "--version",
-              "removed_in": "0.18.0",
-              "replaced_by": "--release",
-              "required": false,
-              "type": "string"
             },
             {
               "default": null,
@@ -4459,14 +4556,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -4676,14 +4765,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
               "name": "--check",
               "negative": null,
@@ -4821,22 +4902,6 @@
               "negative": "--no-whole-country",
               "required": false,
               "type": "boolean"
-            },
-            {
-              "deprecated": true,
-              "name": "-d",
-              "removed_in": "0.18.0",
-              "replaced_by": "--depth",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "-p",
-              "removed_in": "0.18.0",
-              "replaced_by": "--property",
-              "required": false,
-              "type": "string"
             }
           ]
         },
@@ -4846,14 +4911,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.18.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -4989,14 +5046,6 @@
               "required": false,
               "short": "-V",
               "type": "boolean"
-            },
-            {
-              "deprecated": true,
-              "name": "-d",
-              "removed_in": "0.18.0",
-              "replaced_by": "--depth",
-              "required": false,
-              "type": "string"
             }
           ]
         },
@@ -5139,13 +5188,6 @@
               "type": "boolean"
             }
           ]
-        },
-        {
-          "deprecated": true,
-          "name": "store entries",
-          "options": [],
-          "removed_in": "0.18.0",
-          "replaced_by": "store list"
         },
         {
           "name": "store init",
@@ -5348,14 +5390,6 @@
               ],
               "default": null,
               "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--path",
-              "removed_in": "0.18.0",
-              "replaced_by": "--data-file",
               "required": false,
               "type": "string"
             },
