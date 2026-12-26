@@ -74,6 +74,18 @@ def test_read_content_malformed_asc_keeps_digest_without_coverage(tmp_path, capl
     assert "3 cells" in caplog.text
 
 
+def test_a_file_that_ends_with_0x1a_is_stored_whole(tmp_path):
+    """Windows cuts a last 0x1A (Ctrl+Z) off a file opened for writing as text."""
+    body = b"LASF\x00\r\n\x1a"
+    staged = stage(tmp_path)
+    staged.write_bytes(body)
+    digest = v.read_content(staged, ext=".laz", coverage=False)
+    stored = v.commit_version(
+        staged, tmp_path, NAME, v.VersionRef("2026", "edition"), digest, sidecar_writer
+    )
+    assert stored.path.read_bytes() == body
+
+
 def test_commit_same_content_same_label_is_unchanged(tmp_path):
     first = commit(tmp_path)
     again = commit(tmp_path)
