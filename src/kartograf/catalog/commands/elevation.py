@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from kartograf.catalog import shared
+from kartograf.catalog import combinations, shared
 from kartograf.catalog.shared import OUTPUT_TITLE, PL_SHEETS, PRODUCT_TITLE
 from kartograf.catalog.spec import Command, Constraint, Example, Group, Param
 from kartograf.download.availability import (
@@ -484,6 +484,7 @@ COMMANDS = (
         errors=shared.DATA_ERRORS,
         family="data",
         core=True,
+        combinations=combinations.elevation,
     ),
     shared.list_sources_command("elevation", lambda: ELEVATION_PRODUCTS),
     Command(

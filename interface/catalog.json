@@ -467,6 +467,7 @@
             }
           ],
           "name": "level",
+          "per_country": true,
           "required": false,
           "type": "string"
         },
@@ -2630,6 +2631,7 @@
             }
           ],
           "name": "resolution",
+          "per_country": true,
           "required": false,
           "type": "string"
         },
@@ -2679,6 +2681,7 @@
             }
           ],
           "name": "vertical_crs",
+          "per_country": true,
           "required": false,
           "type": "string"
         },
@@ -3325,6 +3328,7 @@
             }
           ],
           "name": "network",
+          "per_country": true,
           "required": false,
           "type": "string"
         },
@@ -4688,6 +4692,7 @@
             }
           ],
           "name": "resolution",
+          "per_country": true,
           "required": false,
           "type": "string"
         },

@@ -52,6 +52,7 @@ from urllib.parse import urlencode
 
 import requests
 
+from kartograf.bounds import carried
 from kartograf.cache.metadata import MetadataCache
 from kartograf.core.bbox import BBox
 from kartograf.core.coverage import (
@@ -65,6 +66,7 @@ from kartograf.core.coverage import (
 )
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.exceptions import DownloadError, ParseError, ValidationError
+from kartograf.interrupt import run_parallel
 from kartograf.messages import message, reason
 from kartograf.providers.pl.skorowidz import (
     SkorowidzLayersMixin,
@@ -101,6 +103,8 @@ CELL_M = 10_000.0
 EDGE_TOLERANCE_M = 1.0
 # Points per edge of a sheet frame transformed to EPSG:2180 (curved edges).
 _FRAME_POINTS = 16
+AREA_WORKERS = 4
+"""Types of one area asked at a time, as many as the sheets of a check."""
 # Keys of the shared index answers in the metadata cache (``index_area_cache``).
 _AREA = "wfs"
 _TYPES = "wfs-types"
@@ -337,7 +341,9 @@ class WfsIndex:
             )
         return found
 
-    def features(self, bbox: BBox, types: Sequence[str]) -> Iterator[ET.Element]:
+    def features(
+        self, bbox: BBox, types: Sequence[str], *, workers: int = 1
+    ) -> Iterator[ET.Element]:
         """Features of ``types`` intersecting an EPSG:2180 ``bbox`` (all pages).
 
         One ``GetFeature`` with every type; further pages only through the
@@ -345,8 +351,9 @@ class WfsIndex:
         The server pages several types inconsistently (repeats AND
         omissions, recorded 2026-10-15), one type consistently: when the
         answer of several types has a ``next`` page, it is dropped and each
-        type is queried (and paged) on its own. A feature repeated on a
-        later page is a ``DownloadError``, never a silently incomplete result.
+        type is queried (and paged) on its own, ``workers`` types at a time.
+        A feature repeated on a later page is a ``DownloadError``, never a
+        silently incomplete result.
         """
         if bbox.crs != "EPSG:2180":
             raise ValidationError(message("providers.area_crs_not_2180", crs=bbox.crs))
@@ -360,9 +367,16 @@ class WfsIndex:
                 f"{len(types)} types - querying per type (server paging across "
                 f"multiple types is inconsistent)",
             )
-            for name in types:
-                for page_features, _ in self._pages(bbox, [name]):
-                    yield from page_features
+
+            def of_type(name: str) -> list[ET.Element]:
+                return [
+                    feature
+                    for page_features, _ in self._pages(bbox, [name])
+                    for feature in page_features
+                ]
+
+            for answer in run_parallel(carried(of_type), types, workers=workers):
+                yield from answer
             return
         yield from found
         for page_features, _ in pages:
@@ -641,7 +655,7 @@ def area_features(
         restored = cached_features(cache, key)
         if restored is not None:
             return restored
-    features = list(index.features(bbox, types))
+    features = list(index.features(bbox, types, workers=AREA_WORKERS))
     if cache is not None:
         cache.set_index_area(
             key, [ET.tostring(feature, encoding="unicode") for feature in features]

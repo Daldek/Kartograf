@@ -369,6 +369,7 @@ def _option(
         examples=param.examples or None,
         one_of=group.group if group is not None else None,
         path_role=param.path_role,
+        per_country=param.kind == "per_country",
         label=localize(LABELS[param.name], "en") if form else None,
         section=section,
         requires=_named(command, "requires", param.name, options),
@@ -445,8 +446,8 @@ def command_entry(
 ) -> CommandEntry:
     """Return the entry of one declared command (``kartograf-commands/1``).
 
-    With ``form`` each option also has its section and its Polish texts (the page of a
-    form, ``commands schema --form``).
+    With ``form`` each option also has its section and its Polish texts, and a download
+    command the calls it takes (the page of a form, ``commands schema --form``).
 
     Raises
     ------
@@ -494,6 +495,7 @@ def command_entry(
             )
         ),
         computation_version=command.computation_version,
+        combinations=command.combinations() if form and command.combinations else (),
     )
 
 
