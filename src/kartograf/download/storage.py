@@ -20,6 +20,7 @@ from kartograf.download.fetch import FileSlot
 from kartograf.download.versions import INCOMING_DIR, VERSIONS_DIR
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message
+from kartograf.output import plain_of
 from kartograf.sources.registry import get_source, sources_for
 from kartograf.sources.variants import variants
 
@@ -715,11 +716,18 @@ def bbox_slot(root: str | Path, subdir: str, bbox: BBox, extension: str) -> File
 
     Link path ``<output>/<segment>/bbox/<coords><ext>`` (``bbox_cutout_path``,
     no date), versions in ``<output>/<segment>/versions/bbox/<label>_<sha8>/``.
+    A plain file of a request for an image of each country is ``pl_<coords><ext>`` or
+    ``cz_<coords><ext>``, by the first word of its segment (``Staging.by_country``).
     """
     base = Path(root) / subdir / VERSIONS_DIR
+    std = bbox_cutout_path(root, subdir, bbox, extension)
+    plain = plain_of(root)
+    if plain is not None and plain.by_country:
+        country = Path(subdir).name.partition("_")[0]
+        std = std.with_name(f"{country}_{std.name}")
     return FileSlot(
         root=Path(root),
-        std=bbox_cutout_path(root, subdir, bbox, extension),
+        std=std,
         versions_base=base,
         versions_root=base / "bbox",
         ext=extension,
