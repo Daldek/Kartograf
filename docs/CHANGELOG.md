@@ -37,6 +37,11 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `cutout_parts` says how many there are. Heights and images alike.
 - A PL cutout prints a line for each part that is done (`[3/12] part of the cutout`), and `--check` of a cutout of heights tells the number of
   requests and their time (`cutout_size`), which only the download did.
+- **`commands schema --form` of `elevation download` and `imagery download` lists the calls the command takes**
+  (`combinations`, [USAGE 8.4](USAGE.md#84-command-catalog),
+  [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md)): for each product and country which resolutions, height
+  systems, formats, sheet systems and cutouts go together and which rows take years, so a form offers no call that is
+  refused. An option that takes a value for each country says so (`per_country`).
 - **`commands schema --form` gives each option a label**, its name for a person, in English (`label`) and in
   Polish (`i18n.pl.label`): `bbox` is "Rectangle" and „Prostokąt”. A form shows it in place of the name, which
   stays the key.
@@ -83,6 +88,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The availability report of a large area takes seconds, not minutes**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
+  [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s
+  (before: 189 s), 225 km² in about 6 s (42 s), and 1 to 2 s when it is asked again. The report is the same to the
+  square metre: it still counts on a 1 m grid, without going through its pixels. GUGiK gets no more requests, at most
+  four at a time, and the border of the country (2 MB) is fetched once, not for every area.
 - **The first plan of many sheets takes seconds, not a minute or more
   ([ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).** `--check`, `check_data`, a
   plan of `kartograf server` and a direct script ask the GUGiK index for the NMT and NMPT sheets of a 10 km

@@ -790,7 +790,7 @@ class MetadataCache:
 
         The caller builds the key (``"wfs|<endpoint>|<types>|<bbox in mm>"``
         -> the features of a WFS index answer, ``"wfs-types|<endpoint>"``,
-        ``"prg|<bbox in mm>"``); TTL as the records (``ttl_seconds``; in refresh
+        ``"prg-sea|<bbox in mm>"``); TTL as the records (``ttl_seconds``; in refresh
         mode ``refresh_ttl_seconds``).
         """
         max_age = self._max_age(self._ttl_seconds)

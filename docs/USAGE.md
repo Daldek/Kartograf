@@ -1310,9 +1310,8 @@ has each list value on a separate line and contains all fields.)
   2026-10-15: 0.6–1.5 s instead of approx. 5–7 s for 16 km2). `--force`
   skips reading the cache, queries the sheet index, PRG and CUZK again and overwrites
   the entries.
-- **Time:** the land mask is rasterised on a 1 m grid in strips of
-  4 Mpx, so the report for a large area (e.g. an entire catchment) takes
-  correspondingly longer (section 7).
+- **Time:** the requests to the index take most of it: about 6 s for 225 km2 and 10 s
+  for 800 km2 the first time, 1 to 2 s from the cache.
 
 **Czechia (CUZK).** CUZK does not publish flight years, so a CZ combination is a
 model and sheet system with files in the native vertical CRS: NMT —
@@ -3827,9 +3826,6 @@ proxy).
   data, and the report does not measure file contents (section 1.7). In CZ it checks
   only that files exist (`HEAD`), does not know survey years, and `area_m2` of the CZ part
   is a rectangle, not land.
-- The availability report rasterises the land of the area on a 1 m grid (strips of
-  4 Mpx): for large areas it takes long to compute, and a repeated report of the
-  same area uses the metadata cache (section 1.7).
 - `provider.download_bbox` (WCS: NMT KRON86 TIFF, NMT EVRF2007
   and NMPT ASC multipart) gives float32 heights at a resolution of
   1 m outside the version store, without the PRG land mask and without a sidecar;
@@ -4305,13 +4301,30 @@ a path that the MCP server checks), and the rules among the options that a form 
 requires `horizontal_crs` and excludes `sheet`), `applies_to` and `required_when` (where the option applies
 and where it is required: `{option: true | [values]}`, `true` for an option given, e.g. `model` applies to
 `{"product": ["laz"]}`). A rule that asks for at least one of several options (`any_of`) has no field.
-A value per country (`resolution`, `vertical_crs`) is a string or an object with the keys `pl` and `cz`.
+An option with `per_country` (`resolution`, `vertical_crs`) takes a string or an object with the keys `pl` and `cz`,
+each with a value of `enum`.
 
-**The page of a form** (`--form`, `form=True`, MCP `form`; up to about 31 thousand characters, at most 50,000,
+**The page of a form** (`--form`, `form=True`, MCP `form`; up to about 41 thousand characters, at most 50,000,
 DOC-1.7) is the same document whose options also carry `section` (the English title of the section of
 `--help`) and `i18n.pl`: the Polish `description` (the text of `--help --lang pl`, with its diacritics), `section`
 and `enum`, the Polish meaning of each allowed value by the value as text ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md), the Nogat command form
 `<nogat-command-form>`). The default page has neither.
+
+For `elevation download` and `imagery download` it also has `combinations`, the calls the command takes
+([ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md)): a list of rows, so that a form offers no call that is refused.
+
+| Key | Meaning |
+|---|---|
+| `product`, `country` | the values of these two options (`pl` or `cz`) |
+| `area` | the options that may give the area: `bbox`, `geometry`, `sheet` |
+| `sheets` | the systems a `sheet` may have: `pl1992`, `pl2000`, `cz_sm5`, `cz_tm33` |
+| `options` | the options of the call with their values: one value of each, any with any. With a `sheet`, `sheet_system` and `scale` may be left out |
+| `optional` | the options that may be added: years, `full_sheet`, density, `direction` |
+
+An option of the command that another row names and this one does not is no part of its calls: a cutout and the 100 m
+grid take no years. With `country=auto` a call follows a row of each country and takes an option only when
+both rows have it, which leaves point clouds without years and density; where Czechia has no such row (sheets
+of heights by a rectangle, cutouts of images), Poland alone is asked.
 
 The exit codes and error codes are not in the catalog any more: the tables are in 8.3, and the codes of a command in its `errors`.
 The command descriptions are in English (AGI-9.1); the CLI text and `--help` are Polish by default and

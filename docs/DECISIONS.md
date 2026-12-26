@@ -99,6 +99,7 @@ each relation is recorded on both sides.
 | [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) | A broken current version is an error, a copy of a store is not written, and every request names Kartograf | 2026-12-25 | Accepted |
 | [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md) | The catchments of CAMELS-CZ: a shapefile is one file of the store, its other files beside it and named in its sidecar | 2026-12-25 | Accepted; amends [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) and [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) |
 | [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md) | Availability of the orthophoto and of the packages of a unit: one document, a hint only where a command keeps it, at most 100 `HEAD` requests | 2026-12-25 | Accepted; amends [ADR-041](#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) and [ADR-047](#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) |
+| [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md) | The calls a download takes are rows on the page of a form | 2026-12-26 | Accepted; extends [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 1) |
 
 ---
 
@@ -3449,6 +3450,19 @@ record in WMS that WFS lacks. `GugikOrtoProvider` therefore resolves the sheets 
 `ORTO_INDEX` (`ORTO/WFS/Skorowidze`, 49 yearly types). The fields of the sidecar keep their names and values; `index_url` and
 `layer` name the WFS. The cache key is `orto-wfs`: an entry kept from the WMS index may be cut. The other image
 products stay on WMS: their indexes gave 0 to 3 records of a point in ten cities.
+
+ **Erratum 7 (2026-12-26, a report of 800 km² took 189 s):** The measurement of the report burned every
+ combination, all its records and each of its campaigns on the 1 m grid, one after another: 33 of the 42 s of
+ 225 km², and more with every year GUGiK publishes. It counts the same pixels now without them
+ (`core/grid_spans.py`): in each row a polygon is one span of columns or more, by GDAL's own rule of the pixel
+ centre; a frame is laid on the grid once, and a set of frames that several combinations or campaigns have is counted
+ once. The measurement of 225 km² takes 0.2 to 0.6 s, of 800 km² 0.5 to 3 s,
+ by the load of the host.
+ - No result changes: the reports of nine areas are equal byte for byte before and after (NMT, NMPT, LAZ, the
+   orthophoto; rectangles, sheets, the coast; 1.6 to 225 km²), and a unit test compares the
+   counts with `rasterize` on random polygons with holes, on corners at the centres and the borders of pixels too.
+ - Rejected: a coarser grid and areas computed from the vectors. Both change `full_m2` and `uncovered_m2`, and frames
+   that differ by centimetres would need a tolerance before `complete` could be true.
 
 ---
 

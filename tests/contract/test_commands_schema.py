@@ -125,6 +125,11 @@ def test_the_page_of_a_form_adds_only_the_labels_sections_and_polish_texts(name)
         values = [str(item["value"]) for item in plain.get("enum", ())]
         assert list(polish.get("enum", {})) == values, where
         assert all(polish.get("enum", {}).values()), where
+    # what the rows of a download say: test_combinations.py
+    assert ("combinations" in entry) == (
+        name in ("elevation download", "imagery download")
+    )
+    entry.pop("combinations", None)
     assert {k: v for k, v in entry.items() if k != "options"} == {
         k: v for k, v in default.items() if k != "options"
     }

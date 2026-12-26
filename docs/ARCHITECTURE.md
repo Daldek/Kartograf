@@ -560,7 +560,8 @@ kartograf/
 │   │                       # (SM5: 2 or 4 letters + 2 digits, e.g. CTES96, AS91)
 │   ├── geometry.py         # Reading SHP/GPKG/GeoJSON, resolve_layer (layer choice),
 │   │                       # find_sheets_for_geometry, read_feature_areas, get_overall_bbox
-│   └── coverage.py         # Convex polygons: intersection, difference, buffer (LAZ tile selection)
+│   ├── coverage.py         # Convex polygons: intersection, difference, buffer (LAZ tile selection)
+│   └── grid_spans.py       # Pixels under polygons counted by the spans of rows (availability report)
 ├── sources/             # Source descriptors as data (zero IO on import)
 │   ├── descriptor.py    # SourceDescriptor (+ resolve_subdir, variants), AccessChannel,
 │   │                    # TransportKind (ERDDAP: an EMODnet griddap subset, ADR-067), LicenseInfo, CountryProfile;
@@ -724,6 +725,7 @@ kartograf/
 │   │                    # PolishTexts
 │   ├── build.py         # list_commands(), command_schema(command, form=), is_option, effects, rest
 │   │                    # (the route on kartograf server); the rules as option fields; entries built once
+│   ├── combinations.py  # the calls elevation and imagery download take, as rows for a form (ADR-078)
 │   ├── shared.py        # shared command parameters (area, output, update modes, --json...)
 │   ├── kinds.py         # value kinds: flag text parsers, convert_arguments (JSON options ->
 │   │                    # library arguments)
@@ -2484,7 +2486,7 @@ the envelope of the squares of its sheets, and each sheet reads its own square f
 The server ignores `FILTER`, so every filter is client-side;
 further pages only through the `next` attribute (from the same service).
 A multi-type response that has `next` (does not fit on a page) is
-rejected and each type is queried separately — the server paginates several
+rejected and each type is queried separately, four at a time for an area — the server paginates several
 types inconsistently (repetitions and omissions, measurement 2026-10-15), a single type
 consistently. `numberReturned` different from the number of objects, an object repeated on
 a subsequent page, `next` from outside the service, a page loop, `ExceptionReport` or
@@ -3929,17 +3931,19 @@ or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
    INDEX_UNSUPPORTED, ...)` (`index_unsupported`) with the format,
    resolution, vertical CRS, years, count of sheets and the reason.
 6. **Measurement** (`_measure`): a 1 m grid aligned to whole metres of the
-   envelope, pixel centres (`rasterize`, `all_touched=False`), strips
-   of rows of 4 Mpx (`_STRIP_PX`, like `LandMask.apply`); in each strip the
-   mask classes from `LandMask.burn`. `area_m2` = pixels of the area in the country,
+   envelope, pixel centres, counted without the pixels (`core/grid_spans.py`): a polygon is
+   one span of columns or more in each row, by the rule of GDAL's `rasterize` with
+   `all_touched=False`, so the counts are those of the burned polygons
+   ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
+   erratum 7). Strips of `_STRIP_ROWS` rows bound the memory. `area_m2` = pixels of the area in the country,
    `land_m2` = land pixels (1 px = 1 m2). `target` = area & land; for
    `sheet` NMT/NMPT without the `EDGE_TOLERANCE_M` strip = 1 m at the frame
    (`_inner`: the frame computed from the sheet code differs from the GUGiK frame by centimetres),
    `bbox`/`geometry` measured exactly. Per combination: `target` pixels
    outside the sum of outlines of sheets with a record YES (`missing`), outside the
    outlines of all sheets of the combination (`uncovered`) and outside the outlines of
-   YES records of each campaign separately (one `rasterize` per campaign
-   in a strip). `complete` <=> `missing == 0`; `uncovered_m2` = `uncovered`;
+   YES records of each campaign separately. A frame is laid on the grid once and each set of
+   frames is counted once, however many combinations and campaigns share it. `complete` <=> `missing == 0`; `uncovered_m2` = `uncovered`;
    without a threshold. `full_m2` (KD-2) = `land_px * (target_px - missing) //
    target_px` (`land_px` when `missing == 0`): the share of the covered part of
    `target` moved onto land, rounded down — for `bbox`/`geometry` exactly
@@ -4584,7 +4588,9 @@ for the parser only (`dest`, `metavar`...). The declarations produce:
   `required_when` rules join the values of one option; another merge is a `ValueError` of the build), the
   command's `one_of` the first non-optional `one_of` constraint, one alternative per option (`soil hsg`'s
   `depth` group stays a group of its options); an `any_of` constraint has no field, only its message. `form=True`
-  (`commands schema --form`, J2) builds a second set of entries whose options also carry `section` and
+  (`commands schema --form`, J2) builds a second set of entries with the calls the two sheet downloads take
+  (`combinations`, `catalog/combinations.py`: rows read from the variant registry and the cutout choices, compared with
+  `validate_command` by `tests/contract/test_combinations.py`, [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md)), whose options also carry `section` and
   `i18n.pl` (the Polish `description`, `section` and the meaning of each allowed value: the catalog messages
   rendered with `localize`, the meanings from `messages/meanings.py`); its page may have 50,000 characters.
   `build.rest(command)` derives the route on `kartograf server` of every entry and list row (decision 2):
