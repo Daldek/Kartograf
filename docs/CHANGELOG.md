@@ -9,20 +9,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **BDOT10k of the whole of Poland in one command:
-  `kartograf landcover download --product bdot10k --whole-country`
-  ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),
-  [ADR-071](decisions/0071-a-whole-country-is-one-selection.md),
-  [#5](https://github.com/Daldek/Kartograf/issues/5)).** It downloads the package of every county of PRG
-  (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
-  again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
-  counties and gives the bytes to download and the disk space; a run without that space, or without
-  room in `TMPDIR` for the merges, stops before its first transfer. `--year` does the same for a yearly
-  archive. A public `kartograf server` does not make this plan (403, `whole_country_plan`): it asks
-  GUGiK for the size of every package.
-- **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
-  for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
-  areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
 - **[FORMULAS](FORMULAS.md): what Kartograf decides on the numbers of its providers** (Nogat CMP-1.8): the
   codes of gaps, resolutions, units and heights, and which of two sources wins. Each declaration is
   checked against a piece of a provider's file, and the computations left to PROJ, GeographicLib and
@@ -107,12 +93,166 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   edge of the country, more for a long rectangle); `sheets_full`, `sheets_partial`, `sheet_records` and `sheets_other_years` lose the sheets that only the envelope reaches, and a year that
   has only such sheets loses its row; `complete` can become true and `uncovered_m2` smaller. `bounds` stays the envelope. A rectangle in EPSG:2180
   or in a Czech CRS, a sheet, a geometry, point clouds and Czechia do not change.
+- **New sidecars and documents have the names of Nogat's data model
+  ([ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md)).** Stored files stay as they are and are read as
+  before. A program that reads a sidecar itself reads both forms; `read_sidecar` gives one, with `bbox_crs` and `version`
+  beside the new names in `request`.
+
+  | Before | Now | Where |
+  |---|---|---|
+  | `"provider": "GUGiK"` | `"GUGIK"` (`PGW`, `CAMELS`, `CLMS`, `EMODNET`, `MARU`) | sidecar, plan, `list-sources` |
+  | `version` | `release` | `request` of a sidecar |
+  | `bbox_crs` | `crs` | `request`, `extra.parent_request`, `sheet find`, `elevation availability` |
+  | `EPSG:5861`, `EPSG:5714` | `LAT`, `MSL` | `vertical_crs` of a sidecar |
+  | `extra.attribution`, `extra.terms_notice` | `attribution`, `terms_notice`, in every sidecar | sidecar |
+  | `2026-10-18T12:00:00+00:00` | `2026-10-18T12:00:00Z` | every document |
+- **A new raster of heights has both its systems (`EPSG:2180+9651`).** This holds for the cutouts of GUGiK and every GeoTIFF of ČÚZK;
+  the cells do not change. `to_epsg()` of rasterio gives `None` for such a file: take the horizontal part of the CRS. A raster
+  that `--force` fetches again is a new version once.
+- **A broken current version is `data_error` (`broken_version`)**, where an older one was used with a line in the log. The error
+  names the directory: restore it, or run the command with `--force`, which writes the version again.
+- `store list` names a stored file of another size than its sidecar says (`size_mismatch`).
+- **Every request to a provider names Kartograf and its address** (DAT-9.3, Nogat's `nogat_http.py`), SoilGrids, CORINE and ČÚZK among them. A 408 is
+  sent again; a provider that asks in `Retry-After` for more than a minute is not asked again (it was, after a minute).
+
+### Removed
+
+- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
+  and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
+  --json > FILE`), and `config show --json` has `settings` without `keys`.
+
+### Fixed
+
+- **`--check` with `--country auto` says so too:** the plan (`kartograf-plan/1`) has a new key `failed` with the countries that could not be
+  checked, by the same rule: status `partial`, exit code 10, unless the country has no data there. It was a warning and 0. A direct script
+  names such a country among the files it leaves out. Plans saved by an older version are read as before.
+- `elevation availability` for LAZ and chosen years judges a year by the newest tiles of all years, as the download does: it gave a command
+  that the download refuses. `cutout_refused` is `null`, not `false`, when the chosen years leave out older flights.
+- A download by a plan of every flight of a range lists the flights already in the store in the sidecar too, and calls no full flight of
+  the range one outside it. A version found broken after the plan is told as broken, not as a failed download. A sheet served from the store
+  while the index is down says when its link leads to a flight outside the range.
+- **The availability report proposes no LAZ download that is refused.** `download_hint` of a year is empty when it leaves out a tile
+  that other years have (`sheets_other_years`), and the last line proposes the newest complete year without such tiles.
+- A shapefile in capitals (`AREA.SHP`, `AREA.PRJ`) is read on Linux. A GeoPackage names its coordinate system by its WKT 2 or its
+  organization, not by the key of its row, and a file that is no GeoPackage is a `validation_error`, not an internal error.
+- The search of PL-2000 sheets refuses a coordinate system outside Poland and a zone other than 5 to 8. A sheet code of the
+  500k series may be written in small letters (`n-34-a`), and a code of no system given with the system 2000 is
+  not called one of PL-1992.
+- `hsg_from_rasters` refuses a `pixel_m` that is no number and an input without a coordinate system, and `hsg_statistics` a raster
+  whose latitudes lie beyond the poles: its areas were `NaN`.
+- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
+  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
+  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
+  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
+- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
+  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
+  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
+  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
+  from SoilGrids changes.
+- `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
+  word.
+
+## [0.16.2] - 2026-12-26
+
+**Who has to do something again, with any earlier release:**
+
+- **Download:** those whose CORINE GeoTIFF with a key of CLMS ended with `CLMS API error: 201`, and those who use the CORINE preview (PNG)
+  of an area so large that its longer side has 4096 pixels.
+- **Look at the edition:** those who ran a plan of BDOT10k with `--keep-raw` that held only the ZIP package. The run may have put a newer
+  edition of the data file beside it in the store; the one before is still there, among the versions.
+- **Look at the exit code:** scripts that use `--country auto`. When the file of one country could not be made and the other one was saved,
+  the code is 10 (`partial`), not 0; in Python `report.ok` is `False`. Runs that ended with 0 and
+  the warning `auto_partial_success` may lack a file.
+
+Every other file stays as it is.
+
+### Fixed
+
+- **A cutout of the Czech surface model at 0.5 m (`nmpt`, DMP OK) works again**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 8). CUZK removed the service it came from, so
+  every earlier release ends with an HTTP 404. It comes from the service `dmp`, which gives the same heights: compared pixel by pixel with
+  the published sheets at three places. Cutouts made before stay valid.
+- **A service that CUZK removed is named as such**, with the way to the same data: the sheet files (`--sheet`) or the point cloud. It was a
+  bare HTTP 404.
+- **`--country auto` tells when the file of one country is missing**
+  ([ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3). When one country was refused or failed and the other was saved, the command ended with 0 and
+  a warning. It ends with the status `partial` (exit code 10) and lists the country among the failed `items`; `report.ok` is `False`. A
+  country that has no data in the area still gives 0 with the warning. `--check` is unchanged.
+- **CORINE as a GeoTIFF with the key file of CLMS can be downloaded.** CLMS answers an accepted request with 201, and Kartograf took
+  everything but 200 for a failure, so the download always ended with `CLMS API error: 201`. Read in the code of the server; not tried with
+  an account. A refusal while Kartograf waits for the file (401, 403, 404) ends the command at once, not after ten minutes as a timeout.
+- **A plan of the raw BDOT10k package alone leaves the data file.** With `--keep-raw`, where the store had the data file and lacked only the
+  ZIP, the run of the plan replaced the data file by the newest edition too.
+- The CORINE preview of a large area keeps its shape: only the longer side was limited to 4096 pixels when both had to shrink, so 600 by
+  100 km came out stretched.
+
+## [0.16.1] - 2026-12-26
+
+A patch for the summary of soil groups, areas in both countries and rectangles in degrees, with a fast availability report.
+
+**Who has to do something again, with any earlier release:**
+
+- **Compute:** those who took the areas or shares of `soil hsg --summary` with `--output-dir`. They were of a larger raster: run it again.
+  The HSG raster of a store is computed again by itself at the next `soil hsg`; one written by 0.16.0 keeps its classes.
+- **Download:** those who took PL-1992 sheets for a line that runs along the meridian 19°E, because the western sheets may be missing,
+  and those who gave the area as a geometry file in S-JTSK with heights (`EPSG:5514+8357`), if up to 1 m matters.
+
+Every other file stays as it is.
+
+### Changed
+
 - **The availability report of a large area takes seconds, not minutes**
   ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
   [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s
   (before: 189 s), 225 km² in about 6 s (42 s), and 1 to 2 s when it is asked again. The report is the same to the
   square metre: it still counts on a 1 m grid, without going through its pixels. GUGiK gets no more requests, at most
   four at a time, and the border of the country (2 MB) is fetched once, not for every area.
+
+### Fixed
+
+- **`--country auto --cutout` with `--output-dir` works for an area across the border**
+  ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) erratum 3). The images of both countries had one name, so
+  the command always stopped with `conflict`, `duplicate_output_name` (exit code 4). They are `pl_<coordinates>.tif` and
+  `cz_<coordinates>.tif`. An image of one country and a store keep their names.
+- **The archives of a rectangle in degrees (`--format`, `--bbox` with `--crs EPSG:4326`) are those of the sheets it meets**, as
+  the grid already was ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 1). They were taken by its envelope
+  in EPSG:2180, where such a rectangle is turned, so a small one near the edge of a sheet could download the neighbour too.
+  When only the neighbour has an archive of a year, the availability report gives no command for it.
+- A plan of archives right after the availability report of a rectangle in degrees reads the answer of the report; it mostly asked
+  the index again, because the cache keeps the area in whole millimetres.
+- **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
+  which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
+  groups were those of the raster. The raster itself and a store were not affected. `soil hsg` has `computation_version` 5, so a
+  stored raster is computed again at the next run. **Releases up to 0.16.0 are affected:** run such a summary again.
+- **The coarser grid of a PL cutout (`extra.grid.coarser_percent` of its sidecar) is a share of the heights alone.** Cells without
+  data, such as those outside the land mask, counted as fine ones: a cutout with a fifth of land, all of it a 5 m grid,
+  had 17 % for 100 %. The heights are the same. A sidecar written before keeps its number.
+- A line along the meridian 19°E takes the PL-1992 sheets on both its sides, as along any other edge; it took the eastern ones.
+  An area downloaded for such a line may lack the western sheets.
+- A geometry file in S-JTSK with heights (`EPSG:5514+8357`) goes by the same Czech operation as one without; its place in EPSG:3045 and
+  EPSG:4326 was up to 1 m beside. `hsg_from_rasters` takes rasters and a grid both in S-JTSK, which it refused.
+
+## [0.16.0] - 2026-12-25
+
+### Added
+
+- **BDOT10k of the whole of Poland in one command:
+  `kartograf landcover download --product bdot10k --whole-country`
+  ([USAGE 1.5](USAGE.md#15-land-cover-soils-hsg-cache),
+  [ADR-071](decisions/0071-a-whole-country-is-one-selection.md),
+  [#5](https://github.com/Daldek/Kartograf/issues/5)).** It downloads the package of every county of PRG
+  (380, about 18 GB; 54 GB as GeoPackages), without the limit of 100 files and 10 GB of an area. Run
+  again after an interruption or a failure, it downloads only the missing counties. `--check` lists the
+  counties and gives the bytes to download and the disk space; a run without that space, or without
+  room in `TMPDIR` for the merges, stops before its first transfer. `--year` does the same for a yearly
+  archive. A public `kartograf server` does not make this plan (403, `whole_country_plan`): it asks
+  GUGiK for the size of every package.
+- **`--whole-country` in every `download` command**, with one meaning. A product that is not offered
+  for a whole country refuses it with `unsupported` (exit code 15, `no_whole_country`) and names the
+  areas and units it takes ([USAGE 1.8](USAGE.md#18-boundaries-cadastre-3d-building-models-and-the-bdot10k-archive)).
+
+### Changed
+
 - **The first plan of many sheets takes seconds, not a minute or more
   ([ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 1).** `--check`, `check_data`, a
   plan of `kartograf server` and a direct script ask the GUGiK index for the NMT and NMPT sheets of a 10 km
@@ -138,7 +278,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `--path` | `--data-file` | `store sidecar` |
   | `update` (`upgrade`, `force`) | `upgrade`, `force` | MCP, REST and the library, every command that downloads |
   | `-r`, `-d`, `-p`, `-f`, `-w` | `--resolution`, `--depth`, `--property`, `--format`, `--workers` | the CLI |
-
   | `sheet parse CODE` | `sheet parse --sheet CODE` | the CLI |
   | `--details` | `--verbose` | `elevation availability` |
   | `--check --plan FILE` | `--check --json > FILE` | the CLI, every command that downloads |
@@ -171,37 +310,16 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `--whole-country` of a product without a national file (`boundaries --product geomorphology`,
   `geodesy --product control`, `landcover --product bdoo` and `corine`) is `unsupported` (exit code 15);
   it was `validation_error` (2).
+- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
+  registry, `nogat_interface.py`, `nogat_cli.py` and `nogat_logging.py` are those of standard 1.13 (Nogat
+  `6edf297`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
+  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
+  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
+  and a log record written with `exc_info=False` is no longer lost. No document changes.
 - The code between two releases carries the development version `0.16.0.dev0` (Nogat REL-1.1); it
   called itself 0.15.4, a release it is not. Its `script generate`
   pins the commit it was installed from and runs the line with `uvx` alone; only a build whose commit is
   not known, such as a checkout, still refuses (`development_version`).
-- **New sidecars and documents have the names of Nogat's data model
-  ([ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md)).** Stored files stay as they are and are read as
-  before. A program that reads a sidecar itself reads both forms; `read_sidecar` gives one, with `bbox_crs` and `version`
-  beside the new names in `request`.
-
-  | Before | Now | Where |
-  |---|---|---|
-  | `"provider": "GUGiK"` | `"GUGIK"` (`PGW`, `CAMELS`, `CLMS`, `EMODNET`, `MARU`) | sidecar, plan, `list-sources` |
-  | `version` | `release` | `request` of a sidecar |
-  | `bbox_crs` | `crs` | `request`, `extra.parent_request`, `sheet find`, `elevation availability` |
-  | `EPSG:5861`, `EPSG:5714` | `LAT`, `MSL` | `vertical_crs` of a sidecar |
-  | `extra.attribution`, `extra.terms_notice` | `attribution`, `terms_notice`, in every sidecar | sidecar |
-  | `2026-10-18T12:00:00+00:00` | `2026-10-18T12:00:00Z` | every document |
-- **A new raster of heights has both its systems (`EPSG:2180+9651`).** This holds for the cutouts of GUGiK and every GeoTIFF of ČÚZK;
-  the cells do not change. `to_epsg()` of rasterio gives `None` for such a file: take the horizontal part of the CRS. A raster
-  that `--force` fetches again is a new version once.
-- The copies of Nogat's schemas (`command-list-1`, `commands-1`, `result-1`, `server-1`), error
-  registry, `nogat_interface.py`, `nogat_cli.py`, `nogat_http.py` and `nogat_logging.py` are those of standard 1.14 (Nogat
-  `0f8d4bd`, DEV-15.6); `schemas/nogat/README.md` is generated by Nogat's `sync` and lists each with its
-  SHA-256. The output schema of the MCP tools allows the optional `computation_version`, the
-  meanings of the codes `forbidden` and `unauthorized` name the reasons of a server behind a front,
-  and a log record written with `exc_info=False` is no longer lost. No document changes.
-- **A broken current version is `data_error` (`broken_version`)**, where an older one was used with a line in the log. The error
-  names the directory: restore it, or run the command with `--force`, which writes the version again.
-- `store list` names a stored file of another size than its sidecar says (`size_mismatch`).
-- **Every request to a provider names Kartograf and its address** (DAT-9.3, Nogat's `nogat_http.py`), SoilGrids, CORINE and ČÚZK among them. A 408 is
-  sent again; a provider that asks in `Retry-After` for more than a minute is not asked again (it was, after a minute).
 
 ### Removed
 
@@ -219,64 +337,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **BREAKING: `[nogat.gui]` no longer names hosts of `kartograf server`.** A server without a file of its clients' keys that is
   called by such a name needs it in `KARTOGRAF_ALLOWED_HOSTS`. `gui` and `terms` are gone from the description of
   `nogat-server/1` in its OpenAPI document.
-- **The old names of commands and options**, which 0.17 took with a warning (its table is in „Changed”): they are unknown options
-  and commands now, in the CLI, the library, MCP and REST. `--bbox` needs `--crs`, `--check` writes no plan file (`--check
-  --json > FILE`), and `config show --json` has `settings` without `keys`.
 
 ### Fixed
 
-- **A cutout of the Czech surface model at 0.5 m (`nmpt`, DMP OK) works again**
-  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 8). CUZK removed the service it came from, so
-  every earlier release ends with an HTTP 404. It comes from the service `dmp`, which gives the same heights: compared pixel by pixel with
-  the published sheets at three places. Cutouts made before stay valid.
-- **A service that CUZK removed is named as such**, with the way to the same data: the sheet files (`--sheet`) or the point cloud. It was a
-  bare HTTP 404.
-- **`--country auto` tells when the file of one country is missing**
-  ([ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3). When one country was refused or failed and the other was saved, the command ended with 0 and
-  a warning. It ends with the status `partial` (exit code 10) and lists the country among the failed `items`; `report.ok` is `False`. A
-  country that has no data in the area still gives 0 with the warning.
-- **`--check` with `--country auto` says so too:** the plan (`kartograf-plan/1`) has a new key `failed` with the countries that could not be
-  checked, by the same rule: status `partial`, exit code 10, unless the country has no data there. It was a warning and 0. A direct script
-  names such a country among the files it leaves out. Plans saved by an older version are read as before.
-- **CORINE as GeoTIFF works with a key file.** The CLMS service answers an accepted request with 201, which the helper process that
-  holds the account passed on and Kartograf took for a failure (`CLMS API error: 201`). 0.16.1 and earlier are affected. A refusal (401,
-  404) while the file is prepared ends the call at once, not after ten minutes as a timeout.
-- The WMS preview of CORINE of an area over 409.6 km long keeps the shape of the area: both sides were cut to 4096 pixels, each alone.
-- `landcover download --upgrade` by a plan of the raw ZIP of BDOT10k alone (`--keep-raw`) leaves the data file, which it replaced with the
-  new edition.
-- `elevation availability` for LAZ and chosen years judges a year by the newest tiles of all years, as the download does: it gave a command
-  that the download refuses. `cutout_refused` is `null`, not `false`, when the chosen years leave out older flights.
-- A download by a plan of every flight of a range lists the flights already in the store in the sidecar too, and calls no full flight of
-  the range one outside it. A version found broken after the plan is told as broken, not as a failed download. A sheet served from the store
-  while the index is down says when its link leads to a flight outside the range.
-- **`--country auto --cutout` with `--output-dir` works for an area across the border**
-  ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) erratum 3). The images of both countries had one name, so
-  the command always stopped with `conflict`, `duplicate_output_name` (exit code 4). They are `pl_<coordinates>.tif` and
-  `cz_<coordinates>.tif`. An image of one country and a store keep their names.
-- **The archives of a rectangle in degrees (`--format`, `--bbox` with `--crs EPSG:4326`) are those of the sheets it meets**, as
-  the grid already was ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 1). They were taken by its envelope
-  in EPSG:2180, where such a rectangle is turned, so a small one near the edge of a sheet could download the neighbour too.
-- **The availability report proposes no LAZ download that is refused.** `download_hint` of a year is empty when it leaves out a tile
-  that other years have (`sheets_other_years`), and the last line proposes the newest complete year without such tiles.
-- A plan of archives right after the availability report of a rectangle in degrees reads the answer of the report; it mostly asked
-  the index again, because the cache keeps the area in whole millimetres.
-- **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
-  which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
-  groups were those of the raster. A store was not affected. `soil hsg` has `computation_version` 5, so a stored raster is
-  computed again. **Releases up to 0.16.0 are affected.**
-- **The coarser grid of a PL cutout (`extra.grid.coarser_percent` of its sidecar) is a share of the heights alone.** Cells without
-  data, such as those outside the land mask, counted as fine ones: a cutout with a fifth of land, all of it a 5 m grid,
-  had 17 % for 100 %.
-- A line along the meridian 19°E takes the PL-1992 sheets on both its sides, as along any other edge; it took the eastern ones.
-- A geometry file in S-JTSK with heights (`EPSG:5514+8357`) goes by the same Czech operation as one without; its place was up to
-  1 m beside. `hsg_from_rasters` takes rasters and a grid both in S-JTSK, which it refused.
-- A shapefile in capitals (`AREA.SHP`, `AREA.PRJ`) is read on Linux. A GeoPackage names its coordinate system by its WKT 2 or its
-  organization, not by the key of its row, and a file that is no GeoPackage is a `validation_error`, not an internal error.
-- The search of PL-2000 sheets refuses a coordinate system outside Poland and a zone other than 5 to 8. A sheet code of the
-  500k series may be written in small letters (`n-34-a`), and a code of no system given with the system 2000 is
-  not called one of PL-1992.
-- `hsg_from_rasters` refuses a `pixel_m` that is no number and an input without a coordinate system, and `hsg_statistics` a raster
-  whose latitudes lie beyond the poles: its areas were `NaN`.
 - A LAZ year, or a range of years, that GUGiK's service does not have (`--product laz --year 2001`) is `no_data`,
   reason `year_out_of_range`, as for the NMT: exit code 11 for a download and 14 for `--check`. It was
   `source_unavailable`, exit code 5, as if the service were down. In Python a `YearRangeError`, still a `DownloadError`.
@@ -325,25 +388,6 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A hint about sheets without data that holds for several of them is one line with their number
   (`arkuszy: 4`), also when only the sheet code in it differs; an area printed up to five such
   lines. `DownloadResult.no_coverage_hints` keeps all.
-- **Soil input that is none is refused** (`ValidationError`), as Hydrolog refuses it: `classify_usda_texture`
-  gave a class to a negative or infinite amount, NaN, text or `True`, and `loam` to three zeros;
-  `hsg_from_rasters` and `soil hsg` gave a group to a cell with a negative amount that is not the
-  nodata value of its raster. **Migration:** give a raster its fill value as the nodata tag.
-- **Percent with decimals on a limit of the USDA texture classes have the class of the Soil Survey
-  Manual** ([ADR-025](DECISIONS.md#adr-025-texture---hsg-mapping-and-the-canonical-usda-triangle-070-audit)
-  erratum 4): 5.4 % clay with 87.7 % sand and 6.9 % silt is loamy sand; `classify_usda_texture` said
-  sand, by the rounding of the binary values. Whole amounts keep their class, so no raster of `soil hsg`
-  from SoilGrids changes.
-- **`imagery download --product orto` finds every flight of a sheet of the Polish orthophoto
-  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report)
-  erratum 6).** Kartograf asked GUGiK's WMS index, which gives at most 20 records of a point and leaves out the
-  newest years before 2024, without a word. Where many flights overlap, mostly in cities, a year that exists was
-  "no data" (`--year 2023`), a PL-2000 sheet got an older flight (Poznań, `6.177.11.10`: 2017 instead of 2023)
-  or was said to have no orthophoto. The sheets now come from the WFS index, as those of NMT and NMPT, in one
-  request instead of four. For sheets of the orthophoto downloaded before, run the same command with `--check`:
-  `newer` marks a sheet that has a newer flight.
-- `store overview` of a directory that is no store warns of it (`not_a_store`); it listed its folders as segments without a
-  word.
 
 ## [0.15.4] - 2026-12-25
 
@@ -6437,7 +6481,10 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.15.4...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.16.2...HEAD
+[0.16.2]: https://github.com/Daldek/Kartograf/compare/v0.16.1...v0.16.2
+[0.16.1]: https://github.com/Daldek/Kartograf/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/Daldek/Kartograf/compare/v0.15.4...v0.16.0
 [0.15.4]: https://github.com/Daldek/Kartograf/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/Daldek/Kartograf/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/Daldek/Kartograf/compare/v0.15.1...v0.15.2

@@ -28,10 +28,15 @@ def stage(root: Path, body: str = ASC) -> Path:
 
 
 def sidecar_writer(data: Path, ref: v.VersionRef, digest: v.ContentDigest) -> None:
-    """Exclusive like the real version sidecar: an existing one raises."""
+    """Exclusive and whole at once like the real version sidecar: a second raises."""
     payload = {"sha256": digest.sha256, "extra": {"version": ref.to_extra()}}
-    with open(data.parent / f"{data.name}.meta.json", "x", encoding="utf-8") as f:
-        f.write(json.dumps(payload))
+    sidecar = data.parent / f"{data.name}.meta.json"
+    written = sidecar.with_name(f"{sidecar.name}.{threading.get_ident()}.tmp")
+    written.write_text(json.dumps(payload), encoding="utf-8")
+    try:
+        os.link(written, sidecar)
+    finally:
+        written.unlink()
 
 
 def commit(root: Path, label="2025-06-02_91234", source="campaign", body=ASC):
