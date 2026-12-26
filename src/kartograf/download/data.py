@@ -1159,6 +1159,10 @@ def _dispatch_area(
             sheet_files=task.product == "laz",
         )
 
+    plain = plain_of(task.root)
+    if plain is not None:
+        plain.by_country = bool(task.cutout) and len(countries) > 1
+
     results: list[tuple[str, int]] = []
     for code in countries:
         part = parts[code].bbox

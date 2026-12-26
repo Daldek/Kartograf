@@ -18,6 +18,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`--country auto --cutout` with `--output-dir` works for an area across the border**
+  ([ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) erratum 3). The images of both countries had one name, so
+  the command always stopped with `conflict`, `duplicate_output_name` (exit code 4). They are `pl_<coordinates>.tif` and
+  `cz_<coordinates>.tif`. An image of one country and a store keep their names.
 - **The archives of a rectangle in degrees (`--format`, `--bbox` with `--crs EPSG:4326`) are those of the sheets it meets**, as
   the grid already was ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 1). They were taken by its envelope
   in EPSG:2180, where such a rectangle is turned, so a small one near the edge of a sheet could download the neighbour too.

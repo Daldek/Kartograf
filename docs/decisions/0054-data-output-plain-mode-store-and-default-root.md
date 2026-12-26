@@ -222,6 +222,13 @@ the path that the writer's error carries. It is the one judgement `prepare_store
 plan of a store and in `store init`, no longer `invalid_layout` (`data_error`): that the file cannot be
 read says nothing of its schema, and a consumer tells an unreadable store from a broken one.
 
+**Erratum 3 (2026-12-26, an image of each country in one directory):** decision 3 holds that the unit names of one request are
+distinct by construction. The two images of `--country auto --cutout` are not: in one `--horizontal-crs` both are named by the same grid,
+which the store keeps apart in the segments `pl_...` and `cz_...`, so every such plain request ended with `duplicate_output_name`.
+In plain mode they are `pl_<coords>.tif` and `cz_<coords>.tif` now, by the first word of their segments; so are the units of the
+report. A request that reaches one country, and the store, keep `<coords>.tif`. A sub-path for each country (DEV-19.5) was
+rejected: the directory is flat for every other request, and a direct script takes plain names only.
+
 **Open questions:**
 - Whether a plain `--force` should compare the source signal before it replaces a file (it replaces on
   `--force` only, as DEV-19.9 says).

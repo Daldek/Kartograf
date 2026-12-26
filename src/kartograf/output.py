@@ -354,6 +354,10 @@ class Staging:
     ``attribution`` is that file as the write left it, ``None`` while it changed
     nothing of it (DEV-20.5).
 
+    ``by_country`` is set by a request for one image of the area from each of two
+    countries: the images have one name in the store, in the segments ``pl_...`` and
+    ``cz_...``, so here the name takes the country (``storage.bbox_slot``).
+
     Parameters
     ----------
     directory : pathlib.Path
@@ -373,6 +377,7 @@ class Staging:
         self.directory = directory
         self.force = force
         self.attributed = attributed
+        self.by_country = False
         self.root = directory / STAGING
         self.path = (
             self.root / f"{socket.gethostname()}_{os.getpid()}_{secrets.token_hex(4)}"
