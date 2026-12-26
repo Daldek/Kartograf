@@ -8,7 +8,7 @@ described by ``Notice``s and every area file carries ``parent_request``.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -332,17 +332,21 @@ def emit_partial_success(
     failed: Sequence[str],
     succeeded: Sequence[str],
     *,
+    kinds: Collection[str],
     check: bool = False,
-) -> None:
+) -> bool:
     """Emit the ``AUTO_PARTIAL_SUCCESS`` notice of a partly failed ``auto`` request.
 
-    Under ``country="auto"`` the countries ``failed`` failed and the countries
-    ``succeeded`` did not - the request ends with code 0 and this warning (ADR-023
-    points 4-5). The countries come from RECTANGULAR envelopes, so an area deep
-    inside one country routinely reaches the other one; code 1 stays for an explicit
-    ``--country`` and for the failure of every country. ``check``: the plan of the
-    failed countries could not be made (``--check``).
+    Under ``country="auto"`` the countries ``failed`` failed, with failures of
+    ``kinds`` (``UnitFailure.kind``), and the countries ``succeeded`` did not.
+    Returns whether the request is still a success (ADR-023 points 4-5 and erratum
+    3): it is when the failed countries merely have no data there (``no_coverage``),
+    because the countries come from RECTANGULAR envelopes, so an area deep inside one
+    country routinely reaches the other one. Any other failure (a refused grid, a
+    service that does not answer) leaves the result partial (code 10). ``check``: the
+    plan of the failed countries could not be made (``--check``).
     """
+    no_data = set(kinds) == {"no_coverage"}
     if check:
         text = message(
             "download.partial_check_failed",
@@ -351,8 +355,11 @@ def emit_partial_success(
         )
     else:
         text = message(
-            "download.partial_download_failed",
+            "download.partial_download_failed"
+            if no_data
+            else "download.partial_result",
             failed=", ".join(failed),
             succeeded=", ".join(succeeded),
         )
     sink.emit("warning", AUTO_PARTIAL_SUCCESS, text)
+    return no_data
