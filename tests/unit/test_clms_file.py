@@ -167,12 +167,19 @@ def test_the_running_proxy_reads_the_file_and_logs_no_address_and_no_key(
         key = AuthProxyClient._proxy_key
         refused = requests.post(f"{client.proxy_url}/proxy?token=x", timeout=5)
         unknown = requests.put(f"{client.proxy_url}/proxy", timeout=5)
+        # a record is written after its answer: the proxy is stopped once it is there
+        logs = tmp_path / "state" / "kartograf" / "logs"
+        limit = time.monotonic() + 10
+        while time.monotonic() < limit and not any(
+            '"PUT"' in path.read_text(encoding="utf-8")
+            for path in logs.glob("access-*.jsonl")
+        ):
+            time.sleep(0.05)
     finally:
         client.shutdown()
 
     assert available is True
     assert (refused.status_code, unknown.status_code) == (403, 501)
-    logs = tmp_path / "state" / "kartograf" / "logs"
     written = {
         kind: [
             json.loads(line)

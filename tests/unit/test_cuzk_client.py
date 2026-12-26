@@ -136,6 +136,16 @@ class TestQuery:
         with pytest.raises(DownloadError, match="Invalid query"):
             client.query(KLADY, 24, where="zle")
 
+    def test_service_that_is_gone_is_a_change_of_the_provider(self):
+        """ArcGIS answers a missing service with HTTP 200 and ``error.code`` 404."""
+        session = Mock()
+        session.get.return_value = _json_response(
+            {"error": {"code": 404, "message": "Service not found", "details": []}}
+        )
+        with pytest.raises(DownloadError, match="removed or renamed it") as caught:
+            CuzkClient(session=session).query(KLADY, 24, where="1=1")
+        assert f"the service {KLADY} (404" in str(caught.value)
+
     def test_real_fixture_shape_parses(self):
         """A reconnaissance fixture (Task 1) goes through query 1:1."""
         fixture = json.loads(

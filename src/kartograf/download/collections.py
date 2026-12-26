@@ -4153,11 +4153,12 @@ def download_collection(
     notices of ``auto``).
 
     ``ok`` = no failure and no stale plan position, except ``auto`` in PL
-    and CZ: failures in one country while the other one has none is a
-    success (``AUTO_PARTIAL_SUCCESS``, as ``download_data``); the failures
-    stay in ``failed``. A country whose units could not be found (no
-    cadastral area, powiat, sheet or tile in the part of the area in that
-    country) is such a failure and does not stop the other one.
+    and CZ: one country without data (``no_coverage``) while the other one
+    has no failure is a success (``AUTO_PARTIAL_SUCCESS``, as
+    ``download_data``); the failures stay in ``failed``. A country whose units
+    could not be found (no cadastral area, powiat, sheet or tile in the part of
+    the area in that country) is such a failure; a failure of any kind does not
+    stop the other country.
 
     Raises
     ------
@@ -4621,18 +4622,19 @@ def _auto_partial_success(
     ``download_data`` for ``country="auto"`` (ADR-023 points 4-5, SCOPE 3.2).
 
     A request in PL and CZ whose failures are all in one country while the
-    other one has none is a partial success: ``AUTO_PARTIAL_SUCCESS`` (code
-    0); the failures stay in ``failed``. An explicit country, a request of
-    one country (also ``auto`` narrowed to one) and the failure of every
-    country are failures. ``check``: the notice of a plan.
+    other one has none gets ``AUTO_PARTIAL_SUCCESS``; it is a success (code 0)
+    when that country merely has no data (``no_coverage``), else its result is
+    partial (code 10). The failures stay in ``failed``. An explicit country, a
+    request of one country (also ``auto`` narrowed to one) and the failure of
+    every country are failures. ``check``: the notice of a plan.
     """
     countries = [part.country for part in request.parts]
     failing = [c for c in countries if any(f.country == c for f in failed)]
     working = [c for c in countries if c not in failing]
     if len(countries) < 2 or not failing or not working:
         return False
-    emit_partial_success(sink, failing, working, check=check)
-    return True
+    kinds = {f.kind for f in failed}
+    return emit_partial_success(sink, failing, working, kinds=kinds, check=check)
 
 
 def run_request(

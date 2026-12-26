@@ -518,7 +518,7 @@ def test_auto_laz_year_narrows_to_pl(tmp_path):
 
 @pytest.mark.usefixtures("frozen_clock")
 def test_auto_partial_success(tmp_path):
-    """Border bbox, CZ fails: code 0 and the same partial-success notice."""
+    """Border bbox, CZ fails: the outcome of the CLI and the API is the same."""
     from kartograf.download.cutout import PlCutoutResult
     from kartograf.exceptions import DownloadError
 
@@ -566,7 +566,8 @@ def test_auto_partial_success(tmp_path):
         )
     report = run.api_result
     _same(run, report)
-    assert report.ok and run.cli_code == 0
+    # the PL track is a mock without a file, so no unit is ok
+    assert not report.ok and run.cli_code == 11
     assert "Error: CUZK 503" in run.cli_stderr
 
 
