@@ -812,7 +812,7 @@ class _WithoutASheet(RecordedIndex):
         super().__init__(_areas(product, "pomorze"), coast=True)
         for endpoint, features in self._features.items():
             years = [f for f in features if f[0] == "SkorowidzNMT2025"]
-            sheets = sorted({feature_text(f[2], "godlo") for f in years})
+            sheets = sorted({feature_text(f[2], "godlo") or "" for f in years})
             self._features[endpoint] = [
                 f
                 for f in features
@@ -854,6 +854,16 @@ def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
         # a refused year has no command (NMT: one for each sheet the year has)
         assert bool(combo.download_hint) == (product == "nmt" or not lacking)
         refused.append(bool(lacking))
+        if product == "laz":  # asked of its year alone, the row says the same
+            alone = _check(
+                _WithoutASheet(product),
+                product=product,
+                country="pl",
+                bbox=POMORZE,
+                year=combo.year,
+            )
+            assert combo in alone.combinations
+            assert {row.year for row in alone.combinations} == {combo.year}
     assert any(refused) and not all(refused)
 
 
@@ -904,6 +914,8 @@ def _cutout_notices(cache, bbox, root) -> list[str]:
         # flights newer than these are not in the answer: nobody knows
         ("pomorze", POMORZE, {"years": "2020-2023"}, None),
         ("pomorze", POMORZE, {"years": "2023-"}, True),
+        # nor of the older ones, which may be the newest of a part of the area
+        ("krakow", KRAKOW, {"years": "2025-"}, None),
     ],
 )
 def test_a_refused_cutout_is_told_by_the_report_and_by_the_plan_after_it(

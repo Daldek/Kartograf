@@ -30,8 +30,9 @@ def _polygons(rng: np.random.Generator, count: int, step: float) -> list:
     found = []
     for _ in range(count):
         centre = rng.uniform((LEFT - 5, TOP - HEIGHT - 5), (LEFT + WIDTH + 5, TOP + 5))
-        count = rng.integers(4, 9)
-        angles = 2 * np.pi * (np.arange(count) + rng.uniform(0, 0.9, count)) / count
+        points = int(rng.integers(4, 9))
+        angles = np.arange(points) + rng.uniform(0, 0.9, points)
+        angles *= 2 * np.pi / points
         if rng.random() < 0.5:
             angles = angles[::-1]
         far = rng.uniform(3, 40, len(angles))[:, None]

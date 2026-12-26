@@ -152,6 +152,17 @@ def _get_auth_proxy() -> "AuthProxyClient":
     return _auth_proxy_client
 
 
+def _refused(status: int) -> bool:
+    """Whether an answer of the CLMS API is a refusal that asking again repeats."""
+    return 400 <= status < 500 and status not in (408, 429)
+
+
+def _clms_refusal(response: dict[str, Any]) -> DownloadError:
+    return DownloadError(
+        f"CLMS API error: {response.get('status_code')} - {response.get('body')}"
+    )
+
+
 class CLMSAuth:
     """
     CLMS OAuth2 authentication handler.
@@ -643,12 +654,11 @@ class CorineProvider(LandCoverProvider):
             ),
         )
 
-        # Limit max size to prevent huge requests
-        max_size = 4096
-        if width_px > max_size:
-            width_px = max_size
-        if height_px > max_size:
-            height_px = max_size
+        # Limit the longer side to prevent huge requests, the shape kept
+        share = 4096 / max(width_px, height_px)
+        if share < 1:
+            width_px = max(1, round(width_px * share))
+            height_px = max(1, round(height_px * share))
 
         layer = (
             self._eea_raster_layer(year, timeout) if year in self.EEA_YEARS else None
@@ -762,13 +772,14 @@ class CorineProvider(LandCoverProvider):
             reason = f": {proxy.last_error}" if proxy.last_error else ""
             raise DownloadError(message("providers.proxy_task_failed", reason=reason))
 
-        if response.get("status_code") != 200:
-            raise DownloadError(
-                f"CLMS API error: {response.get('status_code')} - "
-                f"{response.get('body')}"
-            )
-
-        result = json.loads(response.get("body", "{}"))
+        # An accepted request is answered 201 (eea/clms.downloadtool,
+        # api/services/datarequest_post/post.py, read 2026-12-26).
+        if not 200 <= response.get("status_code", 0) < 300:
+            raise _clms_refusal(response)
+        try:
+            result = json.loads(response.get("body") or "{}")
+        except ValueError as e:
+            raise _clms_refusal(response) from e
 
         # Parse TaskID
         task_id = result.get("TaskID")
@@ -809,12 +820,16 @@ class CorineProvider(LandCoverProvider):
                 method="GET",
             )
 
-            if not response or response.get("status_code") != 200:
-                logger.debug("CLMS status check failed via proxy")
+            if response and _refused(response.get("status_code", 0)):
+                raise _clms_refusal(response)
+            try:
+                if not response or response.get("status_code") != 200:
+                    raise ValueError("no answer")
+                result = json.loads(response.get("body") or "{}")
+            except ValueError as e:
+                logger.debug("CLMS status check failed via proxy: %s", e)
                 time.sleep(self.CLMS_POLL_INTERVAL)
                 continue
-
-            result = json.loads(response.get("body", "{}"))
             task_info = result.get(task_id, result)
 
             status = task_info.get("Status", "")
@@ -899,7 +914,7 @@ class CorineProvider(LandCoverProvider):
                 output_path.with_suffix(".tif"),
                 timeout=timeout,
                 retries=self.MAX_RETRIES,
-                validate=reject_error_document("WMS"),
+                validate=reject_error_document("CLMS"),
                 description=f"CLC {year} GeoTIFF",
             )
 
@@ -957,6 +972,8 @@ class CorineProvider(LandCoverProvider):
                 time.sleep(self.CLMS_POLL_INTERVAL)
 
             except requests.RequestException as e:
+                if e.response is not None and _refused(e.response.status_code):
+                    raise
                 logger.debug("CLMS status check failed: %s", e)
                 time.sleep(self.CLMS_POLL_INTERVAL)
 

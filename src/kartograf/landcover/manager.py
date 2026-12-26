@@ -576,8 +576,8 @@ def _each_powiat(
     def status(outcome: _PowiatOutcome) -> str:
         if isinstance(outcome, UnitFailure):
             return "no_coverage" if outcome.kind == "no_coverage" else "failed"
-        file = outcome.file
-        return "skipped" if file is None or file.status == "local" else "completed"
+        files = [f for f in (outcome.file, outcome.raw) if f is not None]
+        return "skipped" if all(f.status == "local" for f in files) else "completed"
 
     if workers <= 1 or total <= 1:
         outcomes = []
@@ -2204,6 +2204,9 @@ class LandCoverManager:
                         "sha256": raw_file.sha256,
                     }
                 ]
+        if not in_scope[0]:  # only the raw ZIP is in the plan
+            discard_staging(staged, main.slot)
+            return result
         result[0] = store_file(
             main.slot,
             staged,
@@ -2548,8 +2551,8 @@ def download_soil(
     density, cec exchange capacity, cfvo coarse fragments, clay, nitrogen,
     ocd organic carbon density, ocs organic carbon stock, phh2o pH, sand,
     silt, soc organic carbon), ``depth`` (0-5cm, 5-15cm, 15-30cm, 30-60cm,
-    60-100cm, 100-200cm below surface) and ``stat`` (mean, Q0.05, Q0.5,
-    Q0.95, uncertainty). File:
+    60-100cm, 100-200cm below surface; ``ocs``: 0-30cm only) and ``stat`` (mean,
+    Q0.05, Q0.5, Q0.95, uncertainty). File:
     ``soil/global_soilgrids_<property>_<depth>_<stat>/{bbox/<coords>|<arkusz>}.tif``,
     labelled by the SoilGrids edition (e.g. ``2.0``). ``upgrade``, ``force`` and
     ``plan`` (from ``check_soil``), ``cache`` (SoilGrids capabilities) and
