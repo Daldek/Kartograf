@@ -21,6 +21,7 @@ import re
 import secrets
 import shutil
 import socket
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -385,7 +386,11 @@ def _discard(staged: Path) -> None:
 
 
 def _fsync(path: Path) -> None:
-    flags = os.O_RDWR if os.name == "nt" else os.O_RDONLY
+    if sys.platform == "win32":
+        # without O_BINARY Windows cuts a last byte 0x1A (Ctrl+Z)
+        flags = os.O_RDWR | os.O_BINARY
+    else:
+        flags = os.O_RDONLY
     fd = os.open(path, flags)
     try:
         os.fsync(fd)
