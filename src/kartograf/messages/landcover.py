@@ -101,15 +101,15 @@ MESSAGES = {
         "Invalid TERYT code {teryt!r}: BDOT10k county (4 digits, e.g. 1465)",
         "Nieprawidłowy kod TERYT {teryt!r}: powiat BDOT10k (4 cyfry, np. 1465)",
     ),
-    "corine_preview_problem": Text(
-        "CORINE {year}: {problem} - WMS preview (styled PNG, not data)",
-        "CORINE {year}: {problem} - podgląd WMS (stylizowany PNG, nie dane)",
+    "corine_format_invalid": Text(
+        "--format {fmt} is not available for corine: PNG is the preview; without "
+        "--format the file is a GeoTIFF",
+        "--format {fmt} jest niedostępny dla corine: PNG to podgląd; bez --format "
+        "plik jest GeoTIFF-em",
     ),
     "corine_preview_notice": Text(
-        "CORINE {year}: WMS preview (styled PNG, not data; CLMS data requires "
-        "the key file of CLMS_CREDENTIALS)",
-        "CORINE {year}: podgląd WMS (stylizowany PNG, nie dane; dane CLMS wymagają "
-        "pliku klucza CLMS_CREDENTIALS)",
+        "CORINE {year}: WMS preview (a styled PNG, not data)",
+        "CORINE {year}: podgląd WMS (stylizowany PNG, nie dane)",
     ),
     "unsupported_provider_kind": Text(
         "LandCoverManager supports BDOT10k, CORINE and SoilGrids, not {name!r} (file "

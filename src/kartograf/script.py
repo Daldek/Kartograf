@@ -60,6 +60,7 @@ from kartograf.download.plan import PlanItem, UpdatePlan, plan_lines
 from kartograf.exceptions import UnsupportedError, ValidationError
 from kartograf.messages import Message, message
 from kartograf.notices import Notice
+from kartograf.providers.corine import CorineProvider
 from kartograf.serialization import Document
 from kartograf.source_info import SOURCE_GROUPS, list_sources
 
@@ -492,13 +493,20 @@ def _keys(call: CommandCall) -> tuple[_Key, ...]:
 
     From ``auth`` of the sources ``list_sources`` gives the group and the product of
     the call; a call without the product its command takes has none (Kartograf
-    refuses the line).
+    refuses the line), and neither has the preview of CORINE.
     """
     declaration = declared_commands()[call.command]
     if declaration.group not in SOURCE_GROUPS:
         return ()
     product = call.options.get("product")
     if product is None and any(p.name == "product" for p in declaration.call_options):
+        return ()
+    year, fmt = call.options.get("year"), call.options.get("format")
+    if (
+        product == "corine"
+        and isinstance(year, int)
+        and CorineProvider.is_preview(year, None if fmt is None else str(fmt))
+    ):
         return ()
     sources = list_sources(
         group=declaration.group, product=None if product is None else str(product)

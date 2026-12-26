@@ -78,6 +78,24 @@ MESSAGES = {
         "Unknown USDA texture class '{value}'; allowed: {classes:join}",
         "Nieznana klasa uziarnienia USDA '{value}'; dozwolone: {classes:join}",
     ),
+    "amount_no_number": Text(
+        "{name} must be a number, not {type}",
+        "{name} musi być liczbą, a jest typu {type}",
+    ),
+    "amount_outside_range": Text(
+        "{name} must be a finite number, zero or more (got {value})",
+        "{name} musi być skończoną liczbą nie mniejszą od zera (podano {value})",
+    ),
+    "amounts_all_zero": Text(
+        "clay, sand and silt are all zero: that is no soil",
+        "clay, sand i silt są równe zeru: to nie jest gleba",
+    ),
+    "cell_negative": Text(
+        "{name} has the negative amount {value} in a cell with data: a fill value "
+        "must be the nodata value of its raster",
+        "{name} ma ujemną zawartość {value} w komórce z danymi: wartość wypełnienia "
+        "musi być wartością nodata rastra",
+    ),
     "stat_nodata_description": Text(
         "No data: cells without input values (class 0)",
         "Brak danych: komórki bez wartości wejść (klasa 0)",

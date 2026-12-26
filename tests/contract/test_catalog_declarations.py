@@ -54,6 +54,7 @@ from kartograf.download.options import (
 from kartograf.download.orto_cutout import ORTO_CUTOUT_CRS
 from kartograf.landcover.manager import LANDCOVER_PRODUCTS
 from kartograf.messages import LANGS, POLISH_LETTERS, Message, localize
+from kartograf.providers.corine import CorineProvider
 from kartograf.providers.pl.gugik_orto import (
     ORTO_KEY,
     cutout_resolution_labels,
@@ -494,7 +495,7 @@ def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
             return list(collection_products(group))
         return list(_PRODUCTS_OF[command_id])
     if group == "landcover" and name == "format":
-        return ["GPKG", "SHP", "GML"]
+        return ["GPKG", "SHP", "GML", CorineProvider.PREVIEW_FORMAT]
     if group == "landcover" and name == "horizontal_crs":
         return ["EPSG:5514", "EPSG:3045"]
     if name == "resolution" and command_id == "elevation download":

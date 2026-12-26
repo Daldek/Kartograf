@@ -984,8 +984,7 @@ class TestCorineProviderDownload:
             CorineProvider, "_eea_raster_layer", lambda self, year, timeout: "12"
         )
 
-    def test_download_by_bbox_wms_fallback(self, tmp_path):
-        """No CLMS token -> WMS fallback."""
+    def test_download_by_bbox_png_is_the_wms_preview(self, tmp_path):
         provider = CorineProvider(use_proxy=False)
         bbox = BBox(450000, 550000, 460000, 560000, "EPSG:2180")
         output = tmp_path / "test.png"
@@ -993,7 +992,7 @@ class TestCorineProviderDownload:
         with patch.object(
             provider, "_download_via_wms", return_value=output
         ) as mock_wms:
-            provider.download_by_bbox(bbox, output, year=2018)
+            provider.download_by_bbox(bbox, output, year=2018, format="PNG")
         mock_wms.assert_called_once()
 
     def test_download_via_wms_success(self, tmp_path):
@@ -1751,7 +1750,7 @@ class TestLandCoverNoSideEffectsOnInit:
             report = manager.download(teryt="1465")
         else:
             options = (
-                {"year": 2018}
+                {"year": 2018, "format": "PNG"}
                 if source == "corine"
                 else {"property": "soc", "depth": "0-5cm", "stat": "mean"}
             )

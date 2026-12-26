@@ -468,7 +468,7 @@
     },
     "summary": "Plans and scripts of official spatial data of Poland and Czechia, read only",
     "title": "Kartograf",
-    "version": "0.16.3"
+    "version": "0.17.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5363,11 +5363,12 @@
                     "type": "string"
                   },
                   "format": {
-                    "description": "BDOT10k only: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required.",
+                    "description": "BDOT10k: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required. CORINE: PNG is the preview, which needs no account; default GeoTIFF, which needs the key of a CLMS account.",
                     "enum": [
                       "GPKG",
                       "SHP",
-                      "GML"
+                      "GML",
+                      "PNG"
                     ],
                     "type": "string"
                   },
@@ -8500,7 +8501,7 @@
                         "script"
                       ],
                       "tool": "kartograf",
-                      "version": "0.16.3"
+                      "version": "0.17.0.dev0"
                     }
                   ]
                 },

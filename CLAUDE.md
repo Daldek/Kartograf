@@ -39,6 +39,7 @@ uv run pytest tests -m live               # network tests, on purpose only
 uv run ruff format . && uv run ruff check . && uv run mypy src tests
 uv run kartograf commands list --json     # run the CLI (python -m kartograf works too)
 uv run scripts/generate_interface.py      # interface/ (AGI-4.5); --check: stale?
+uv run python -m scripts.generate_formulas   # docs/FORMULAS.md, formulas/ from scripts/formula_specs.py, soil_formulas.py
 ```
 
 Settings and variables (`KARTOGRAF_*`, `NOGAT_*`, `NOGAT_CONFIG`, `CLMS_CREDENTIALS_FILE`): `docs/USAGE.md` 9, "Settings and directories", and `.env.example`. `KARTOGRAF_DEBUG=1` prints the traceback of an unexpected error. Timeouts are constants of the providers (`grep -rn "_TIMEOUT =" src/kartograf/providers`).
@@ -112,6 +113,7 @@ Layers and dependencies: `docs/ARCHITECTURE.md` 2. Tests: `tests/unit`, `tests/i
 | Adding a source, a country, a provider or a collection product | ARCHITECTURE 5 |
 | Examples, results, campaigns, CLMS, known problems | `docs/USAGE.md` 1 to 7 |
 | Environment, variables, `nogat.toml`, MCP configuration | `.env.example`; USAGE 8.6, 9 |
+| What Kartograf decides on numbers: gaps, resolutions, heights, which source wins (CMP-1.8); its soil formulas | `docs/FORMULAS.md` |
 | Decisions and their errata (index at the top) | `docs/DECISIONS.md`, `docs/decisions/` |
 | Changes per release | `docs/CHANGELOG.md` |
 | The full list of options; the public API | `kartograf <group> <command> --help`, `kartograf commands list --json`; `kartograf.__all__` |

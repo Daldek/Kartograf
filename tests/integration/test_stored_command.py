@@ -160,6 +160,14 @@ def test_command_for_file_cz_sheet_pins_the_height_system(tmp_path):
             id="landcover-teryt",
         ),
         pytest.param(
+            "eu.clms.corine",
+            {"sheet": "N-34-130-D", "year": 2018},
+            {"fallback": "wms_png"},
+            None,
+            {"product": "corine", "year": 2018, "format": "PNG"},
+            id="corine-preview",
+        ),
+        pytest.param(
             "pl.gugik.buildings",
             {"teryt": "1261", "lod": 1, "year": 2022},
             None,

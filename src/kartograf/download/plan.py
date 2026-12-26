@@ -65,6 +65,7 @@ from kartograf.serialization import Document, EncodeContext
 from kartograf.sources.descriptor import LicenseInfo, ReleaseFilesParams
 from kartograf.sources.registry import get_source
 from kartograf.sources.sea import release_lines as sea_release_lines
+from kartograf.stored_names import provider_name
 
 PLAN_SCHEMA = "kartograf-plan/1"
 ItemStatus = Literal["current", "newer", "missing", "unverifiable", "check_failed"]
@@ -445,7 +446,7 @@ def _source(raw: Mapping[str, Any]) -> PlanSource:
     license = raw["license"]
     return PlanSource(
         key=str(raw["key"]),
-        provider=str(raw["provider"]),
+        provider=provider_name(str(raw["provider"])),
         license=LicenseInfo(
             str(license["id"]), str(license["attribution"]), str(license["url"])
         ),
