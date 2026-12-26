@@ -882,6 +882,46 @@ class TestCorineProviderInit:
         ):
             provider._download_via_clms_proxy({}, Path("x"), 2018, 10)
 
+    def test_a_request_accepted_with_201_is_followed(self, tmp_path):
+        """The server answers an accepted request with 201, not 200 (eea/
+        clms.downloadtool, services/datarequest_post/post.py)."""
+        answers = [
+            {"status_code": 201, "body": '{"TaskIds": [{"TaskID": "7"}]}'},
+            {"status_code": 502, "body": "<html>"},
+            {
+                "status_code": 200,
+                "body": '{"7": {"Status": "Finished", "DownloadURL": "https://x/7"}}',
+            },
+        ]
+        proxy = Mock()
+        proxy.proxy_request.side_effect = answers
+        proxy.download_file.return_value = True
+        with (
+            patch("kartograf.providers.corine._get_auth_proxy", return_value=proxy),
+            patch("kartograf.providers.corine.time.sleep"),
+        ):
+            path = CorineProvider(use_proxy=True)._download_via_clms_proxy(
+                {}, tmp_path / "x.tif", 2018, 10
+            )
+
+        assert path == tmp_path / "x.tif"
+        assert proxy.download_file.call_args.args[0] == "https://x/7"
+
+    def test_a_refused_question_about_the_task_ends_the_wait(self):
+        """A 401 or 404 was asked again for ten minutes and called a timeout."""
+        proxy = Mock()
+        proxy.proxy_request.return_value = {"status_code": 401, "body": "no"}
+        direct = requests.Response()
+        direct.status_code = 401
+        session = Mock()
+        session.get.return_value = direct
+        provider = CorineProvider(use_proxy=True)
+        with patch("kartograf.providers.corine.time.sleep", side_effect=AssertionError):
+            with pytest.raises(DownloadError, match="401"):
+                provider._poll_clms_task_proxy(proxy, "7", 10)
+            with pytest.raises(requests.HTTPError, match="401"):
+                provider._poll_clms_task(session, {}, "7", 10)
+
     def test_clms_request_has_longitude_first(self, tmp_path):
         """The box of the request is west, north, east, south, the order of the
         portal's client and of the server's tests (eea/volto-arcgis-block
@@ -1016,7 +1056,7 @@ class TestCorineProviderDownload:
         assert 98 <= height <= 102
 
     def test_download_via_wms_max_size_limit(self, tmp_path):
-        """Huge bbox dimensions capped at 4096."""
+        """The longer side of a huge bbox is capped at 4096."""
         provider = CorineProvider(use_proxy=False)
         # 500km x 500km -> 5000px at 100m resolution -> capped to 4096
         bbox = BBox(200000, 300000, 700000, 800000, "EPSG:2180")
@@ -1028,8 +1068,28 @@ class TestCorineProviderDownload:
             provider._download_via_wms(bbox, output, 2018, 60)
 
         url = mock_dl.call_args.args[1]
-        assert "WIDTH=4096" in url
-        assert "HEIGHT=4096" in url
+        sides = [int(n) for n in re.findall(r"(?:WIDTH|HEIGHT)=(\d+)", url)]
+        assert max(sides) == 4096 and min(sides) > 3900
+
+    def test_the_size_limit_keeps_the_shape_of_the_area(self, tmp_path):
+        """600 by 100 km: the height was not reduced with the width."""
+        provider = CorineProvider(use_proxy=False)
+        bbox = BBox(200000, 300000, 800000, 400000, "EPSG:2180")
+
+        output = tmp_path / "test.png"
+        with patch(
+            "kartograf.providers.corine.download_to", return_value=output
+        ) as mock_dl:
+            provider._download_via_wms(bbox, output, 2018, 60)
+
+        url = mock_dl.call_args.args[1]
+        west, south, east, north = _wms_bbox(url)
+        width = int(re.search(r"WIDTH=(\d+)", url).group(1))
+        height = int(re.search(r"HEIGHT=(\d+)", url).group(1))
+        assert width == 4096
+        assert width / height == pytest.approx(
+            (east - west) / (north - south), rel=1e-3
+        )
 
     def test_download_via_wms_aspect_matches_bbox_3857(self, tmp_path):
         """Pixel aspect ratio matches the EPSG:3857 BBOX sent to the WMS."""
