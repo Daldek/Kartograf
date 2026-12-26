@@ -100,6 +100,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`kartograf server` counts availability reports by a limit of their own**: `availability_limit`, 60 per `plan_window`
   (`KARTOGRAF_AVAILABILITY_LIMIT`, reason `availability_limit`). They used up `plan_limit`, so a person who looked at
   several areas could not plan. The server of a front needs it set for the whole traffic, as `plan_limit`.
+- **The availability report of a rectangle in degrees or in PL-2000 is of the rectangle itself, as the download is**
+  ([ADR-058](decisions/0058-geometry-requests-select-by-features.md) erratum 2). It was of its envelope in EPSG:2180, where such a rectangle is
+  turned. For `--bbox` in EPSG:4326 and EPSG:2176 to 2179, of NMT, NMPT and the orthophoto, these numbers change:
+  `area_m2`, `land_m2`, `full_m2` and the `full_m2` of campaigns are smaller (by 1 to 9 % in the areas compared, about 12 % for a square at the
+  edge of the country, more for a long rectangle); `sheets_full`, `sheets_partial`, `sheet_records` and `sheets_other_years` lose the sheets that only the envelope reaches, and a year that
+  has only such sheets loses its row; `complete` can become true and `uncovered_m2` smaller. `bounds` stays the envelope. A rectangle in EPSG:2180
+  or in a Czech CRS, a sheet, a geometry, point clouds and Czechia do not change.
 - **The availability report of a large area takes seconds, not minutes**
   ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
   [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s

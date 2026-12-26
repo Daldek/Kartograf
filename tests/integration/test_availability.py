@@ -27,6 +27,7 @@ from kartograf.cache.metadata import MetadataCache
 from kartograf.cli._args import library_arguments
 from kartograf.cli._parser import create_parser
 from kartograf.core.bbox import BBox
+from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.availability import (
     AVAILABILITY_SCHEMA,
     AvailabilityArea,
@@ -854,6 +855,29 @@ def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
         assert bool(combo.download_hint) == (product == "nmt" or not lacking)
         refused.append(bool(lacking))
     assert any(refused) and not all(refused)
+
+
+def test_a_rectangle_in_degrees_is_measured_itself():
+    """A rectangle of degrees on the frame of a sheet is that sheet: its area, and not
+    that of its envelope in EPSG:2180, which reaches the neighbours; and it is complete,
+    though the frames of the index are rounded to centimetres."""
+    sheet = "M-34-64-D-d-1-4"
+    drawn = SheetParser(sheet).get_bbox(crs="EPSG:4326")
+
+    def of(**area):
+        session = RecordedIndex(_areas("nmt", "krakow"))
+        return _check(session, product="nmt", **area)
+
+    (one, other) = of(sheet=sheet), of(country="pl", bbox=drawn)
+    area, turned = one.areas[0], other.areas[0]
+    assert turned.area_m2 == pytest.approx(area.area_m2, rel=1e-4)
+    west, south, east, north = turned.bounds
+    assert (east - west) * (north - south) > 1.02 * turned.area_m2
+    for report in (one, other):
+        combo = _combo(report, 2025, "PL-1992", "1m")
+        assert combo.sheets_full == (sheet,)
+        assert combo.complete and combo.full_m2 == report.areas[0].land_m2
+    assert "--bbox" in combo.download_hint[0]
 
 
 def _cutout_notices(cache, bbox, root) -> list[str]:

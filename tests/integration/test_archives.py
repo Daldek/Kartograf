@@ -582,8 +582,8 @@ class TestDownloadArchive:
     ):
         """A rectangle of degrees 10 m inside the east edge of a sheet, which is a
         meridian: in EPSG:2180 it is turned and its envelope reaches the neighbour
-        by tens of metres. The archives of one sheet, as the grid; the report, which
-        measures the envelope, gives no command for the year of the neighbour alone."""
+        by tens of metres. The archives of one sheet, as the grid, in the plan and in
+        the report, which has no row of the year of the neighbour alone."""
         east = "N-34-58-D-c-4"
         frame = SheetParser(SHEET).get_bbox(crs="EPSG:4326")
         edge = frame.max_x - 0.00015
@@ -608,8 +608,8 @@ class TestDownloadArchive:
                 report = check_availability(product="nmt", **area)
 
         assert [item.unit for item in plan.items] == [SHEET]
-        hints = {c.year: bool(c.download_hint) for c in report.combinations}
-        assert hints == {2010: True, 2005: False}
+        assert {c.year: c.sheets_full for c in report.combinations} == {2010: (SHEET,)}
+        assert all(c.complete and c.download_hint for c in report.combinations)
 
     def test_check_data_plans_the_index_sheet(self, tmp_path):
         """``--check`` of an archive plans the 1:25000 sheet of the

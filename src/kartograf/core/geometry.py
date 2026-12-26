@@ -1119,13 +1119,14 @@ def read_feature_areas(filepath: Path, layer: str | None = None) -> list[Polygon
     return areas
 
 
-def bbox_areas(bbox: BBox) -> list[Polygon]:
+def bbox_areas(bbox: BBox, *, rim_m: float = 0.0) -> list[Polygon]:
     """
     Return a rectangle of a PL CRS or WGS84 as convex polygons in EPSG:2180.
 
     Its own shape, as ``read_feature_areas`` gives a feature: a rectangle of degrees is
     turned in EPSG:2180, up to 4 degrees at the edges of the country, and its envelope
     there reaches sheets it does not meet. A rectangle without an area is its envelope.
+    ``rim_m`` leaves out a rim of that width [m]; ``[]`` when nothing remains.
     """
     envelope = transform_bbox(bbox, "EPSG:2180")
     if bbox.min_x >= bbox.max_x or bbox.min_y >= bbox.max_y:
@@ -1136,6 +1137,8 @@ def bbox_areas(bbox: BBox) -> list[Polygon]:
     # a denser edge may leave the envelope by a hair: the index is asked by it
     inside = shapely.clip_by_rect(moved, *envelope[:4])
     polygons = shape_parts(inside)[2]
+    if polygons is not None and rim_m > 0:
+        return _convex_pieces(shapely.buffer(polygons, -rim_m, join_style="mitre"))
     pieces = [] if polygons is None else _convex_pieces(polygons)
     return pieces or [rectangle(*envelope[:4])]
 

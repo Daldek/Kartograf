@@ -3903,12 +3903,12 @@ or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
 1. **Area** -> convex polygons (E, N) in EPSG:2180 — the same area
    that the download of this selection covers: NMT/NMPT `sheet` = sheet code frame
    (`sheet_frame_2180`: corners in the sheet system, densified edges;
-   the PL-2000 frame is not a rectangle in EPSG:2180), `bbox` = envelope
-   `bbox_to_2180`, `geometry` = the polygons of the layer's objects in convex pieces, a point
+   the PL-2000 frame is not a rectangle in EPSG:2180), `bbox` = the rectangle itself
+   (`core.geometry.bbox_areas`; in EPSG:2180 or a Czech CRS its envelope `bbox_to_2180`), `geometry` = the polygons of the layer's objects in convex pieces, a point
    or a line by its envelope (`read_feature_areas`, the sheets `download_data` selects,
    [ADR-058](decisions/0058-geometry-requests-select-by-features.md)); LAZ `sheet` = sheet code
-   frame as for NMT, `geometry` = envelope of the whole layer (like
-   `download_laz_area`).
+   frame as for NMT, `bbox` = its envelope, `geometry` = envelope of the whole layer (like
+   `download_laz_area`). The index and the mask are asked by the envelope of the area.
 2. **Services and types:** the WFS services of the product from the registry (`variants(product=)`
    -> `IndexRef`, one per vertical CRS), their annual types
    (`WfsIndex.feature_types`) and the selection of types from the year range; no type
