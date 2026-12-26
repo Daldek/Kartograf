@@ -385,9 +385,9 @@ class UnitFailure:
 class DataReport(WriteTarget, Document):
     """Outcome of ``download_data`` (spec 4.1; ``kartograf-download/1``).
 
-    ``ok`` is the exit rule of the CLI (former ``_finish_pl_sheets`` and
-    ``country="auto"`` partial success): ``False`` after any failure or stale
-    plan position, except ``auto`` with at least one country succeeding.
+    ``ok`` is the exit rule of the CLI: ``False`` after any failure or stale plan
+    position, except ``auto`` where one country has no data (``no_coverage``) and
+    the other one succeeds.
     """
 
     SCHEMA = DOWNLOAD_SCHEMA
@@ -1193,12 +1193,14 @@ def _dispatch_area(
 
     exit_codes = [rc for _, rc in results]
     # A3-2: `auto` takes countries from RECTANGULAR envelopes, so a request deep
-    # inside one country routinely hits the other one too - code 0 with a warning.
+    # inside one country routinely hits the other one too - a country without data
+    # is code 0 with a warning, any other failure leaves the result partial.
     if auto and len(results) > 1 and 0 in exit_codes and max(exit_codes) != 0:
         failed = [code for code, rc in results if rc != 0]
         ok = [code for code, rc in results if rc == 0]
-        emit_partial_success(run.sink, failed, ok, check=run.check)
-        return 0
+        kinds = {f.kind for f in run.failed if f.country in failed}
+        if emit_partial_success(run.sink, failed, ok, kinds=kinds, check=run.check):
+            return 0
     return max(exit_codes)
 
 

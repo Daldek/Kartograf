@@ -161,6 +161,24 @@ MESSAGES = {
         "ArcGIS error for {url}: {data_error}",
         "Błąd ArcGIS dla {url}: {data_error}",
     ),
+    "service_gone": Text(
+        "CUZK no longer has the service {url} (404, Service not found): the provider "
+        "removed or renamed it, so trying again does not help",
+        "CUZK nie ma już usługi {url} (404, Service not found): dostawca ją usunął lub "
+        "zmienił jej nazwę, więc ponowienie nie pomoże",
+    ),
+    "service_gone_files": Text(
+        "{error}. The same heights are published as sheet files: --sheet with an SM5 "
+        "code instead of --bbox or --geometry; kartograf elevation availability lists "
+        "the codes of the area",
+        "{error}. Te same wysokości są w plikach arkuszy: --sheet z godłem SM5 zamiast "
+        "--bbox lub --geometry; godła obszaru podaje kartograf elevation availability",
+    ),
+    "service_gone_laz": Text(
+        "{error}. The same model is published as a point cloud: --product laz --model "
+        "{model}",
+        "{error}. Ten sam model jest w chmurze punktów: --product laz --model {model}",
+    ),
     "export_tiling_crs_mismatch": Text(
         "exportImage tiling requires bbox.crs == image_sr (bbox: {crs}, image_sr: "
         "{image_sr}) - normalise the bbox to the output CRS before export",

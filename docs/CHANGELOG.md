@@ -13,11 +13,24 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of an area so large that its longer side has 4096 pixels.
 - **Look at the edition:** those who ran a plan of BDOT10k with `--keep-raw` that held only the ZIP package. The run may have put a newer
   edition of the data file beside it in the store; the one before is still there, among the versions.
+- **Look at the exit code:** scripts that use `--country auto`. When the file of one country could not be made and the other one was saved,
+  the code is 10 (`partial`), not 0; in Python `report.ok` is `False`. Runs that ended with 0 and
+  the warning `auto_partial_success` may lack a file.
 
 Every other file stays as it is.
 
 ### Fixed
 
+- **A cutout of the Czech surface model at 0.5 m (`nmpt`, DMP OK) works again**
+  ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 8). CUZK removed the service it came from, so
+  every earlier release ends with an HTTP 404. It comes from the service `dmp`, which gives the same heights: compared pixel by pixel with
+  the published sheets at three places. Cutouts made before stay valid.
+- **A service that CUZK removed is named as such**, with the way to the same data: the sheet files (`--sheet`) or the point cloud. It was a
+  bare HTTP 404.
+- **`--country auto` tells when the file of one country is missing**
+  ([ADR-023](DECISIONS.md#adr-023-cuzk-engine-cz-crs-policy-and-evrf20075621-stage-1) erratum 3). When one country was refused or failed and the other was saved, the command ended with 0 and
+  a warning. It ends with the status `partial` (exit code 10) and lists the country among the failed `items`; `report.ok` is `False`. A
+  country that has no data in the area still gives 0 with the warning. `--check` is unchanged.
 - **CORINE as a GeoTIFF with the key file of CLMS can be downloaded.** CLMS answers an accepted request with 201, and Kartograf took
   everything but 200 for a failure, so the download always ended with `CLMS API error: 201`. Read in the code of the server; not tried with
   an account. A refusal while Kartograf waits for the file (401, 403, 404) ends the command at once, not after ten minutes as a timeout.

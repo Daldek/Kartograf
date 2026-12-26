@@ -579,7 +579,7 @@ _DMPOK_SM5 = f"{_OPENZU}/DMPOK-TIFF/epsg-5514/CTES96.zip"
             "0.5m",
             "Bpv",
             _RAW_TM33,
-            f"{_AGS}/dmp_obrazova_korelace/ImageServer/exportImage",
+            f"{_AGS}/dmp/ImageServer/exportImage",
         ),
         ("nmt", "2m", "Bpv", _RAW_TM33, f"{_AGS}/dmr5g/ImageServer/exportImage"),
         ("nmt", "2m", "EVRF2007", _RAW_TM33, f"{_AGS}/dmr5g/ImageServer/exportImage"),
@@ -605,7 +605,6 @@ def test_route_table(product, resolution, vertical_crs, sheet, request_url, tmp_
         )
     assert session.of("GET") == [request_url]
     assert session.of("HEAD") == []
-    assert "/dmp/" not in request_url  # DMP OK: only dmp_obrazova_korelace
 
 
 @pytest.mark.parametrize(
@@ -676,7 +675,7 @@ def test_route_table_rejected_before_network(
         ("nmt", "2m", "dmr5g"),
         ("nmt", "5m", "dmr4g"),
         ("nmpt", "2m", "dmp1g"),
-        ("nmpt", "0.5m", "dmp_obrazova_korelace"),
+        ("nmpt", "0.5m", "dmp"),
     ],
 )
 def test_route_table_cutout_is_the_image_server(product, resolution, service, tmp_path):
