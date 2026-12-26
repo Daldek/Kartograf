@@ -57,7 +57,8 @@ area_<usluga>_cieszyn.xml.gz`.
 ## Metadane `ImageServer` (`?f=json`)
 
 `imageserver_<usluga>.json` dla `dmr5g` (piksel 2 m), `dmr4g` (5 m),
-`dmp1g` (2 m) i `dmp_obrazova_korelace` (0,5 m); wszystkie `pixelType=F32`,
+`dmp1g` (2 m) i `dmp` (0,5 m; nagrany 2026-12-26, gdy CUZK usunął usługę
+`dmp_obrazova_korelace` o tych samych metadanych); wszystkie `pixelType=F32`,
 `maxImageWidth=15000`, `maxImageHeight=4100`, `vcsWkid=8357`, `latestWkid=5514`.
 
 Testy: `tests/test_sources_registry.py`, `tests/test_cuzk_raster.py`,

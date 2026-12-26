@@ -13,11 +13,12 @@ import warnings
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import numpy as np
 import pytest
 import rasterio
+import requests
 from rasterio.transform import Affine, from_bounds, from_origin
 
 from kartograf.core.sheet_parser import BBox
@@ -915,6 +916,44 @@ class TestDownloadBbox:
         assert client.export_image.call_args.args[0] == (
             "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr4g/ImageServer"
         )
+
+    @pytest.mark.parametrize("horizontal_crs", ["EPSG:5514", "EPSG:2180"])
+    @pytest.mark.parametrize(
+        ("product", "resolution", "way"),
+        [
+            ("nmpt", "0.5m", "--sheet with an SM5 code"),
+            ("nmt", "5m", "--sheet with an SM5 code"),
+            ("nmt", "2m", "--product laz --model dmr5g"),
+            ("nmpt", "2m", "--product laz --model dmp1g"),
+        ],
+    )
+    def test_service_that_is_gone_names_the_way_round(
+        self, product, resolution, way, horizontal_crs, tmp_path
+    ):
+        """HTTP 404 of the image service: the files of the same model, no bare 404."""
+        gone = Mock(status_code=404, headers={})
+        gone.raise_for_status.side_effect = requests.HTTPError(
+            "404 Client Error: Not Found", response=gone
+        )
+        gone.__enter__ = Mock(return_value=gone)
+        gone.__exit__ = Mock(return_value=None)
+        session = Mock()
+        session.get.return_value = gone
+        provider = CuzkRasterProvider(
+            product,
+            resolution=resolution,
+            session=session,
+            horizontal_crs=horizontal_crs,
+            vertical_crs="Bpv",
+        )
+        with pytest.raises(DownloadError, match="removed or renamed it") as caught:
+            provider.download_bbox(
+                BBox(-447000, -1114000, -446000, -1113000, "EPSG:5514"),
+                tmp_path / "a.tif",
+            )
+        assert way in str(caught.value)
+        assert caught.value.status_code == 404
+        assert session.get.call_count == 1 and not list(tmp_path.iterdir())
 
     def test_horizontal_crs_produces_target_grid_from_native_request(self, tmp_path):
         """`horizontal_crs` changes the RESULT grid, but not the REQUEST CRS."""

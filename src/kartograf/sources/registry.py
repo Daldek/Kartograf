@@ -818,7 +818,7 @@ _CZ_SOURCES = (
         "nmpt",
         "0.5m",
         message("sources.cz_dmpok_name"),
-        "dmp_obrazova_korelace",
+        "dmp",
         "DMPOK-TIFF",
     ),
     _cz_laz_source("dmr5g", "DMR5G", message("sources.cz_dmr5g_laz_name")),
