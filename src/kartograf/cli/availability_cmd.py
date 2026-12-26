@@ -240,6 +240,21 @@ def _model(combination: AvailabilityCombination) -> str:
 
 
 def _complete(combination: AvailabilityCombination, land_m2: float) -> str:
+    """Return the answer of the column, with the tiles a download would refuse."""
+    complete = _coverage(combination, land_m2)
+    # sheets of heights and images: the hint asks for the sheets the year has
+    if combination.product != "laz" or not combination.sheets_other_years:
+        return complete
+    return localized(
+        message(
+            "cli.other_years_count",
+            complete=complete,
+            count=len(combination.sheets_other_years),
+        )
+    )
+
+
+def _coverage(combination: AvailabilityCombination, land_m2: float) -> str:
     if combination.complete:
         # no land to cover: "yes" would promise data the area does not need
         return (
@@ -419,6 +434,16 @@ def _print_details(report: AvailabilityReport) -> None:
                         "cli.sheets_partial_list",
                         sheets_partial_count=len(combination.sheets_partial),
                         sheets_partial=", ".join(combination.sheets_partial),
+                    )
+                )
+            )
+        if combination.sheets_other_years:
+            print(
+                localized(
+                    message(
+                        "cli.sheets_other_years",
+                        count=len(combination.sheets_other_years),
+                        sheets=", ".join(combination.sheets_other_years),
                     )
                 )
             )

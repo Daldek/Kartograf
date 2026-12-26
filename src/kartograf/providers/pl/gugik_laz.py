@@ -476,6 +476,30 @@ def select_all_intersecting(
     )
 
 
+def uncovered_tiles(
+    reference: LazTileSelection,
+    selected: LazTileSelection,
+    area: BBox | Polygon,
+    tolerance_m: float = COVERAGE_TOLERANCE_M,
+) -> Iterator[tuple[LazTile, list[Polygon] | None]]:
+    """Give the tiles of ``reference`` that the ``selected`` ones do not cover.
+
+    Each with its uncovered parts, ``None`` when its extent is unknown. This is what a
+    download of chosen years refuses, and what the availability report names.
+    """
+    ox, oy, area_poly = _local_area(area)
+    covers: list[tuple[LazTile, Polygon, tuple[float, float, float, float]]] = []
+    full_by_sheet: dict[str, LazTile] = {}
+    for tile in selected.tiles:
+        _add_full_cover(tile, ox, oy, tolerance_m, covers, full_by_sheet)
+    for tile in reference.tiles:
+        region = _tile_region(tile, ox, oy)
+        part = clip_convex(region, area_poly) if region is not None else None
+        remaining, _ = _uncovered_parts(tile, part, covers, full_by_sheet)
+        if remaining != []:
+            yield tile, remaining
+
+
 def _reference_year_conflicts(
     reference: LazTileSelection,
     selected: LazTileSelection,
@@ -493,23 +517,13 @@ def _reference_year_conflicts(
     # Local import avoids the download -> manager -> provider import cycle.
     from kartograf.download.campaigns import in_year_range
 
-    ox, oy, area_poly = _local_area(area)
-    covers: list[tuple[LazTile, Polygon, tuple[float, float, float, float]]] = []
-    full_by_sheet: dict[str, LazTile] = {}
-    for tile in selected.tiles:
-        _add_full_cover(tile, ox, oy, tolerance_m, covers, full_by_sheet)
-
+    ox, oy, _ = _local_area(area)
     conflicts: dict[str, tuple[int, ...]] = {}
     labels: dict[str, str] = {}
     partial_years: dict[str, frozenset[int]] = {}
     regions: list[tuple[LazTile, Polygon | None]] | None = None
-    for tile in reference.tiles:
+    for tile, remaining in uncovered_tiles(reference, selected, area, tolerance_m):
         if in_year_range(tile.year, min_year, max_year):
-            continue
-        region = _tile_region(tile, ox, oy)
-        part = clip_convex(region, area_poly) if region is not None else None
-        remaining, _ = _uncovered_parts(tile, part, covers, full_by_sheet)
-        if remaining == []:
             continue
         if regions is None:
             regions = [(other, _tile_region(other, ox, oy)) for other in found]

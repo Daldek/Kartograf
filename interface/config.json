@@ -18,6 +18,10 @@
       "default": [],
       "secret": false
     },
+    "availability_limit": {
+      "default": 60,
+      "secret": false
+    },
     "cache_dir": {
       "default": "<cache_dir>",
       "secret": false

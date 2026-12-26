@@ -287,3 +287,8 @@ version now pins the commit it was installed from, which the installer recorded 
 with `uvx --from` alone: it installs nothing and does not use an installed `kartograf`, whose number is the same for
 every commit between two releases. `unsupported` with the reason `development_version` stays for a build whose commit is
 not known, such as a checkout of the repository.
+
+**Amendment 3 (2026-12-26, decision 8):** The availability reports, which decision 8 counted as plans, have a limit of their own:
+`availability_limit` per `plan_window` (60 per 600 s), over it `rate_limited` with the reason `availability_limit`. A form
+asks for a report at every change of an area, and 20 of them left no plan. A report still has `plan_max_requests` requests and
+its answers come through the index cache, so the load on a source is bounded as before.

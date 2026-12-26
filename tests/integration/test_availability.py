@@ -34,7 +34,12 @@ from kartograf.download.availability import (
     check_availability,
 )
 from kartograf.download.data import check_data, download_data, validate_data_request
-from kartograf.exceptions import DownloadError, ParseError, ValidationError
+from kartograf.exceptions import (
+    DownloadError,
+    ParseError,
+    ValidationError,
+    YearRangeError,
+)
 from kartograf.notices import (
     AUTO_NARROWED_TO_PL,
     CHECK_FAILED,
@@ -42,6 +47,7 @@ from kartograf.notices import (
     INDEX_UNSUPPORTED,
 )
 from kartograf.providers.cuzk.raster import bbox_to_crs
+from kartograf.providers.pl.skorowidz_wfs import feature_text
 from kartograf.sources.variants import variants
 from kartograf.transport.http import MAX_RETRIES
 from tests.conftest import (
@@ -796,6 +802,56 @@ def test_full_sheet_records_and_campaigns_on_their_own():
     ]
     full, partial = combo.campaign_coverage
     assert full.full_m2 == combo.full_m2 and partial.full_m2 == 0.0
+
+
+class _WithoutASheet(RecordedIndex):
+    """The recorded index of Pomorze, one 2025 sheet of NMT left out of its year."""
+
+    def __init__(self, product: str) -> None:
+        super().__init__(_areas(product, "pomorze"), coast=True)
+        for endpoint, features in self._features.items():
+            years = [f for f in features if f[0] == "SkorowidzNMT2025"]
+            sheets = sorted({feature_text(f[2], "godlo") for f in years})
+            self._features[endpoint] = [
+                f
+                for f in features
+                if f not in years or feature_text(f[2], "godlo") != sheets[0]
+            ]
+
+
+@pytest.mark.parametrize("product", ["laz", "nmt"])
+def test_sheets_of_other_years_are_what_a_download_of_the_year_refuses(
+    tmp_path, product
+):
+    """Pomorze, most of it sea: a year whose data leave out a sheet that other years
+    have is refused by the plan of the year with the same sheets, however much land it
+    covers; a year without such sheets is planned."""
+    report = _check(
+        _WithoutASheet(product), product=product, country="pl", bbox=POMORZE
+    )
+    refused = []
+    for combo in report.combinations:
+        if combo.format not in ("LAZ", "ASC"):
+            continue
+        grid = {"sheet_system": "1992", "resolution": combo.resolution}
+        lacking: list[str] = []
+        with patch(SESSION, return_value=_WithoutASheet(product)):
+            try:
+                check_data(
+                    product=product,
+                    country="pl",
+                    bbox=POMORZE,
+                    vertical_crs=combo.vertical_crs,
+                    year=combo.year,
+                    root=tmp_path,
+                    cache=False,
+                    **({} if product == "laz" else grid),
+                )
+            except YearRangeError as error:
+                lacking = sorted(error.sheets)
+        assert list(combo.sheets_other_years) == lacking, (combo.year, combo.resolution)
+        refused.append(bool(lacking))
+    assert any(refused) and not all(refused)
 
 
 def test_check_asks_the_index_despite_cached_records(tmp_path):

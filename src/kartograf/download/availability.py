@@ -120,7 +120,12 @@ from kartograf.notices import (
 from kartograf.providers.cuzk.client import wkid
 from kartograf.providers.cuzk.raster import bbox_to_crs
 from kartograf.providers.cuzk.sheets import SheetIndex
-from kartograf.providers.pl.gugik_laz import LazTile, laz_tile, select_newest_cover
+from kartograf.providers.pl.gugik_laz import (
+    LazTile,
+    laz_tile,
+    select_newest_cover,
+    uncovered_tiles,
+)
 from kartograf.providers.pl.prg import LandMask, fetch_land_mask
 from kartograf.providers.pl.skorowidz import metres
 from kartograf.providers.pl.skorowidz_wfs import (
@@ -298,6 +303,12 @@ class AvailabilityCombination:
     its hint stores (e.g. Krakow 2023: the PL-2000 hint downloads the
     PL-1992 tiles).
     ``campaign_coverage`` (KD-1): each campaign of ``campaigns`` on its own.
+    ``sheets_other_years``: the sheets of the area that other years have and this
+    combination does not, over the sea and abroad too, where ``complete`` asks for
+    none. A download of the year alone refuses them. NMT, NMPT, orthophotomap: the
+    sheets of the other years in the same system, height system, format and
+    resolution (colour), of any scale; LAZ: the tiles of the newest cover of the area
+    that the full tiles of the year, of both sheet systems, do not cover.
 
     CZ: ``year``/``acquisition_dates`` ``None``, ``campaigns`` empty,
     ``published`` = min/max ``Last-Modified`` of the files (``YYYY-MM-DD``),
@@ -336,6 +347,7 @@ class AvailabilityCombination:
     color: str | None = None
     lod: str | None = None
     segment: str | None = None
+    sheets_other_years: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -673,8 +685,11 @@ def _check_pl(
             areas,
             select,
             chosen=_chosen(group, groups),
+            other_years=others,
         )
-        for group, measure in zip(groups, measured, strict=True)
+        for group, measure, others in zip(
+            groups, measured, _other_years(request.product, groups, areas), strict=True
+        )
     ]
     if found and land_px == 0:
         sink.emit("info", NO_LAND, _NO_LAND)
@@ -1472,6 +1487,7 @@ def _combination(
     select: Callable[[str, str], frozenset[str]],
     *,
     chosen: bool = True,
+    other_years: tuple[str, ...] = (),
 ) -> AvailabilityCombination:
     """Build the combination of a group of records, its sheets and download hint.
 
@@ -1529,7 +1545,63 @@ def _combination(
         ),
         color=group.color,
         segment=_segment(variant.source, group.system, group.vertical_crs, group.color),
+        sheets_other_years=other_years,
     )
+
+
+def _other_years(
+    product: str, groups: Sequence[_Group], areas: Sequence[Polygon]
+) -> list[tuple[str, ...]]:
+    """Return ``sheets_other_years`` of each group."""
+    if product == "laz":
+        (area,) = areas  # LAZ: one area, as the tile selection of the download
+        return _other_years_of_tiles(groups, area)
+    kinds = [
+        # the orthophotomap has no choice of the pixel
+        (g.system, g.color) if product == "orto" else (g.system, g.variant)
+        for g in groups
+    ]
+    sheets = [{entry.sheet for entry in group.entries} for group in groups]
+    every: dict[tuple[Any, ...], set[str]] = {}
+    of_year: dict[tuple[Any, ...], set[str]] = {}
+    for group, kind, own in zip(groups, kinds, sheets, strict=True):
+        every.setdefault(kind, set()).update(own)
+        of_year.setdefault((group.year, *kind), set()).update(own)
+    return [
+        tuple(sorted(every[kind] - of_year[(group.year, *kind)]))
+        for group, kind in zip(groups, kinds, strict=True)
+    ]
+
+
+def _other_years_of_tiles(
+    groups: Sequence[_Group], area: Polygon
+) -> list[tuple[str, ...]]:
+    """Return ``sheets_other_years`` of the LAZ groups.
+
+    By the rule of the download: it selects the tiles of a year in one height system,
+    of both sheet systems, and refuses the year when they leave a part of the newest
+    cover of all years uncovered.
+    """
+    tiles: dict[str | None, list[LazTile]] = {}
+    for group in groups:
+        found = tiles.setdefault(group.vertical_crs, [])
+        found.extend(_laz_tile_of(entry) for entry in group.entries)
+    newest = {
+        system: select_newest_cover(found, area) for system, found in tiles.items()
+    }
+    lacking: dict[tuple[str | None, int], tuple[str, ...]] = {}
+    for system, year in {(g.vertical_crs, g.year) for g in groups}:
+        own = select_newest_cover([t for t in tiles[system] if t.year == year], area)
+        lacking[system, year] = tuple(
+            sorted(
+                {
+                    tile.sheet
+                    for tile, _ in uncovered_tiles(newest[system], own, area)
+                    if tile.year != year
+                }
+            )
+        )
+    return [lacking[group.vertical_crs, group.year] for group in groups]
 
 
 def _record(entry: _Entry) -> AvailabilityRecord:
@@ -1557,6 +1629,26 @@ def _sheet_records(rows: list[_Entry]) -> list[_Entry]:
     return [newest, full[-1]] if full else [newest]
 
 
+def _laz_tile_of(entry: _Entry) -> LazTile:
+    """Return the tile of a LAZ record, as the coverage selection reads it."""
+    xs = [x for x, _ in entry.footprint] if entry.footprint else [math.nan]
+    ys = [y for _, y in entry.footprint] if entry.footprint else [math.nan]
+    return LazTile(
+        sheet=entry.sheet,
+        url=entry.url,
+        year=entry.year,
+        density=entry.density,
+        crs=None,
+        min_x=min(xs),
+        min_y=min(ys),
+        max_x=max(xs),
+        max_y=max(ys),
+        footprint=entry.footprint,
+        date=entry.date or None,
+        full_sheet=entry.full,
+    )
+
+
 def _laz_records(entries: list[_Entry], area: Polygon) -> list[_Entry]:
     """Return the tiles of a LAZ group that the coverage selection keeps.
 
@@ -1564,22 +1656,7 @@ def _laz_records(entries: list[_Entry], area: Polygon) -> list[_Entry]:
     """
     tiles: dict[int, tuple[LazTile, _Entry]] = {}
     for entry in entries:
-        xs = [x for x, _ in entry.footprint] if entry.footprint else [math.nan]
-        ys = [y for _, y in entry.footprint] if entry.footprint else [math.nan]
-        tile = LazTile(
-            sheet=entry.sheet,
-            url=entry.url,
-            year=entry.year,
-            density=entry.density,
-            crs=None,
-            min_x=min(xs),
-            min_y=min(ys),
-            max_x=max(xs),
-            max_y=max(ys),
-            footprint=entry.footprint,
-            date=entry.date or None,
-            full_sheet=entry.full,
-        )
+        tile = _laz_tile_of(entry)
         tiles[id(tile)] = (tile, entry)
     selection = select_newest_cover([tile for tile, _ in tiles.values()], area)
     kept = [tiles[id(tile)][1] for tile in selection.tiles]

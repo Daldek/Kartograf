@@ -1210,7 +1210,7 @@ key, `year`, `acquisition_dates`, `published`, `campaigns`,
 `horizontal`, `resolution`, `vertical_crs`, `format`, `densities`,
 `complete`, `sheets_full`, `sheets_partial`, `uncovered_m2`,
 `download_hint` — commands without the `kartograf ` prefix, `full_m2`,
-`sheet_records`, `campaign_coverage`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
+`sheet_records`, `campaign_coverage`, `sheets_other_years`), `failed` (a country that was not checked: `unit`, `country`, `error`, `kind`;
 with `--country auto`), `notices` and `ok`. `full_m2` is
 the land within full sheets (the lower bound of what certainly has data;
 in PL `complete` if and only if `full_m2 == land_m2`), and
@@ -1230,7 +1230,16 @@ and `size_bytes` are filled only by the CZ part (in PL `[]`/`null`); in CZ
 `full_m2` is the part of the area within sheets with a file — a complete
 combination (every sheet of the index has a file) may have `full_m2 < land_m2`
 when the area extends beyond the index sheets — and
-`sheet_records`/`campaign_coverage` are empty. Beginning of the report (Kraków):
+`sheet_records`/`campaign_coverage` are empty.
+
+`sheets_other_years` are the sheets of the area that other years have and this combination does not. `complete` asks
+for land alone, but a download of one year (`--year`) stops when it leaves such a sheet out, over the sea and abroad too:
+a complete year with an empty list is a year that a download of the whole area takes. For NMT, NMPT and the orthophoto
+they are the sheets of the other years in the same sheet system, height system, resolution and format (the orthophoto: colour), of any scale;
+for LAZ the newest tiles of the area that the full tiles of the year do not cover. The table of LAZ adds
+`N tylko z innych lat` to the column KOMPLET. In CZ and for packages of units the list is empty.
+
+Beginning of the report (Kraków):
 
 ```json
 {
@@ -4142,7 +4151,7 @@ failed units; the result lists them (`items`) and no error document is written.
 | `forbidden` | - | `ForbiddenError` | 12 | the MCP server refuses the call: a path outside its allowed directories (--allow-dir), or a write on a server that does not write (--allow-writes); kartograf server refuses the run of a data command (writes_disabled, or public_read_only to a client with a key), an option with a path_role (path_option), a command it does not serve (not_served), an option that asks a source again (force_option), on a public server the plan of every BDOT10k package of the country (whole_country_plan), a request under a name that is not its own (invalid_host) and a POST of another site's page (cross_site) |
 | `not_found` | - | `NotFoundError` | 3 | a file given to the call does not exist: a geometry, a plan, a file of the store, or the store it reads (reason path_missing, details.path); of kartograf server also a route it does not have (reason unknown_route) |
 | `method_not_allowed` | - | `MethodNotAllowedError` | - | a route of kartograf server asked with another method than its rest (GET or POST; Allow names it) |
-| `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window) |
+| `rate_limited` | - | `RateLimitedError` | - | a client of kartograf server over its limit, with Retry-After (reasons: request_limit, request_limit per request_window; plan_limit, plan_limit plans per plan_window; availability_limit, availability_limit availability reports per plan_window) |
 | `calculation_error` | `transform_failed` | `TransformError` | 13 | coordinate transformation failed (for example an infinite result) |
 | `unsupported` | `transform_unavailable` | `TransformUnavailableError` | 15 | no safe operation for the pair of coordinate systems |
 | `unsupported` | `command_not_rebuildable` | `CommandNotRebuildableError` | 15 | command_for_file: no command selects the stored file again (details.family; details.field names a missing sidecar field): a land cover, soil or collection file chosen by an area, soil hsg, a reprojected PL cutout |
@@ -4744,7 +4753,7 @@ printf 'latarnik %s\n' "$(openssl rand -hex 32)" >> ~/.config/nogat/keys/kartogr
 - A client has two lines while its key changes: add the new line, start the server again, give the
   client the new key, remove the old line and start the server again.
 - Each key is one client of every limit below, whatever address `X-Forwarded-For` names, so a
-  front's server needs `request_limit`, `plan_limit` and `client_calls` for its whole traffic; the
+  front's server needs `request_limit`, `plan_limit`, `availability_limit` and `client_calls` for its whole traffic; the
   front limits each visitor.
 - A client with a key gets what the public gets: the run of a data command answers `403
   forbidden`, `public_read_only`.
@@ -4816,7 +4825,8 @@ for its window only and is written nowhere.
 | Limit | Default | Over it |
 |---|---|---|
 | `request_limit` per `request_window`: every request but `/health` | 300 in any 60 s | `429 rate_limited`, reason `request_limit` |
-| `plan_limit` per `plan_window`: each plan, each direct script of a line (it plans) and each `availability` | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `plan_limit` per `plan_window`: each plan and each direct script of a line (it plans) | 20 in any 600 s | `429 rate_limited`, reason `plan_limit` |
+| `availability_limit` per `plan_window`: each `availability` | 60 in any 600 s | `429 rate_limited`, reason `availability_limit` |
 | `plan_max_units`: the units of one plan or direct script; its area may have twice as many sheets (some have no data), more are refused before the first request | 500 | `400 validation_error`, reason `too_many_units` |
 | `plan_max_requests`: the requests of one plan, direct script or `availability` to the sources, retries included, made within 15 minutes | 2500 | `400 validation_error`, reason `too_many_requests` |
 | `search_max_sheets`: the sheets of one `sheet find`, of the `descendants` of `sheet parse` and of an `elevation availability` | 25000 (all of Poland at 1:25 000) | `400 validation_error`, reason `too_many_units` |
@@ -4923,6 +4933,7 @@ and does not read a `.env` file ([.env.example](../.env.example) lists every var
 | `port` | `KARTOGRAF_PORT` | `8065` | the TCP port of `kartograf server` without `--port`; no shared key gives it |
 | `index_max_age` | `KARTOGRAF_INDEX_MAX_AGE` | `86400` | a setting of `kartograf server` ([ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) decision 8), as are the keys below: seconds an index answer of the metadata cache is reused by a plan |
 | `plan_limit`, `plan_window` | `KARTOGRAF_PLAN_LIMIT`, `KARTOGRAF_PLAN_WINDOW` | `20`, `600` | `kartograf server`: plans of one client per that many seconds |
+| `availability_limit` | `KARTOGRAF_AVAILABILITY_LIMIT` | `60` | `kartograf server`: availability reports of one client per `plan_window` |
 | `plan_max_units` | `KARTOGRAF_PLAN_MAX_UNITS` | `500` | `kartograf server`: units of one plan |
 | `plan_max_requests` | `KARTOGRAF_PLAN_MAX_REQUESTS` | `2500` | `kartograf server`: requests to the sources of one plan or availability report |
 | `search_max_sheets` | `KARTOGRAF_SEARCH_MAX_SHEETS` | `25000` | `kartograf server`: sheets of one search |

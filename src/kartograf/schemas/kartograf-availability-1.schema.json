@@ -136,7 +136,8 @@
         "campaign_coverage",
         "color",
         "lod",
-        "segment"
+        "segment",
+        "sheets_other_years"
       ],
       "properties": {
         "country": {
@@ -285,6 +286,12 @@
             "string",
             "null"
           ]
+        },
+        "sheets_other_years": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

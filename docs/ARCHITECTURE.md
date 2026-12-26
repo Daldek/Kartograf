@@ -3958,6 +3958,9 @@ or a CZ sheet code = `ValidationError` (`CZ (CUZK) nie publikuje lat nalotu
    `uncovered`, `uncovered_m2`, `download_hint`, `full_m2`,
    `sheet_records` and `campaign_coverage` (KD-1, [ADR-047](DECISIONS.md#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2); below);
    `sheets_missing` and `size_bytes` are CZ fields (plan B; empty/`None` for PL).
+   `sheets_other_years` (`_other_years`, [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md)
+   amendment 1): what other years have in the area and the combination lacks; for LAZ `uncovered_tiles`, the rule by
+   which the download refuses a year.
    Order: year
    descending, CRS, resolution, vertical CRS, format (order of
    `FORMATS`). `AvailabilityReport(request, checked_at, areas, combinations,
