@@ -368,7 +368,7 @@ def test_list_layers_corine_years_and_data():
     assert list(years) == [2018, 2012, 2006, 2000, 1990]
     assert [years[year].data for year in years] == ["clms"] * 4 + ["wms"]
     assert years[2018].description == (
-        "CLMS data with CLMS credentials, the WMS preview without them"
+        "CLMS data (needs CLMS credentials); the WMS preview with format PNG"
     )
     assert years[1990].description == "WMS preview only"
     assert document.classes is None

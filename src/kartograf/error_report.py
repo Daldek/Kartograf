@@ -241,7 +241,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         "asks a source again (force_option), on a public server the plan of every "
         "BDOT10k package of the country (whole_country_plan), a request under a name "
         "that is not its own (invalid_host) and a POST of another site's page "
-        "(cross_site)",
+        "(cross_site); a CORINE GeoTIFF without the key file of a CLMS account "
+        "(missing_credentials) or with one that cannot be used (invalid_credentials)",
     ),
     ErrorCodeSpec(
         "NotFoundError",

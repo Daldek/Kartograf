@@ -197,6 +197,10 @@ MESSAGES = {
     "format_gml": Text("GML.", "Format GML."),
     "format_tiff": Text("GeoTIFF.", "Format GeoTIFF."),
     "format_pdf": Text("PDF.", "Dokument PDF."),
+    "format_png": Text(
+        "PNG image: the preview of CORINE, no data.",
+        "Obraz PNG: podgląd CORINE, nie dane.",
+    ),
     "format_xlsx": Text("Excel workbook.", "Skoroszyt programu Excel."),
     "format_fgdb": Text("ESRI file geodatabase.", "Plikowa geobaza ESRI."),
     "format_vfk": Text(
