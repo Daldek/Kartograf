@@ -16,6 +16,20 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   square metre: it still counts on a 1 m grid, without going through its pixels. GUGiK gets no more requests, at most
   four at a time, and the border of the country (2 MB) is fetched once, not for every area.
 
+### Fixed
+
+- **`soil hsg --summary` with `--output-dir` gives the areas of the area asked for.** It counted the whole raster of SoilGrids,
+  which reaches beyond it: 49 ha for a rectangle of 500 m (25 ha), 28 % too much for one of 2 km, and the shares of the
+  groups were those of the raster. The raster itself and a store were not affected. `soil hsg` has `computation_version` 5, so a
+  stored raster is computed again at the next run. **Releases up to 0.16.0 are affected:** run such a summary again.
+- **The coarser grid of a PL cutout (`extra.grid.coarser_percent` of its sidecar) is a share of the heights alone.** Cells without
+  data, such as those outside the land mask, counted as fine ones: a cutout with a fifth of land, all of it a 5 m grid,
+  had 17 % for 100 %. The heights are the same. A sidecar written before keeps its number.
+- A line along the meridian 19°E takes the PL-1992 sheets on both its sides, as along any other edge; it took the eastern ones.
+  An area downloaded for such a line may lack the western sheets.
+- A geometry file in S-JTSK with heights (`EPSG:5514+8357`) goes by the same Czech operation as one without; its place in EPSG:3045 and
+  EPSG:4326 was up to 1 m beside. `hsg_from_rasters` takes rasters and a grid both in S-JTSK, which it refused.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added

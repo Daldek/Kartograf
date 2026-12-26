@@ -110,8 +110,9 @@ HSG_DESCRIPTIONS = {
 # recorded none; 2: true areas in every projection (ADR-068); 3: version 2 of the
 # texture table (loam, silt loam and silt are C); 4: the area of a geometry file is
 # shifted between datums also where PROJ would skip the shift; S-JTSK goes by the Czech
-# operation everywhere.
-HSG_COMPUTATION_VERSION = 4
+# operation everywhere; 5: the statistics of a plain file (``output_dir``) are of the
+# area asked for, not of the whole raster.
+HSG_COMPUTATION_VERSION = 5
 
 # Cells ``hsg_statistics`` reads at a time.
 _MAX_BLOCK_CELLS = 4_000_000
@@ -682,6 +683,7 @@ class HSGCalculator:
         depth_rule: str | None = None,
         update: "UpdateMode | None" = None,
         plan: "UpdatePlan | None" = None,
+        summary: bool = False,
         on_notice: "Callable[[Notice], None] | None" = None,
     ) -> HsgReport:
         """HSG of one selection (see the module function ``calculate_hsg``).
@@ -697,6 +699,9 @@ class HSGCalculator:
             sheet, bbox, geometry, layer, depth, depth_rule, sink
         )
         report = self._calculate(selection, layers, _HSG_STAT, update, plan, sink)
+        if summary and report.files:
+            found = _statistics(report.files[0].file.path, _area_of(selection))
+            report = replace(report, summary=found)
         return replace(report, notices=sink.notices)
 
     @plans
@@ -1320,9 +1325,10 @@ def calculate_hsg(
     store: ``hsg_from_rasters``.
 
     ``output_dir`` writes the HSG raster as a plain file named as in the store
-    (``<coordinates or sheet>.tif``) and nothing else: the SoilGrids inputs are fetched
-    into the staging directory and removed with it, nothing is reused, and a file of
-    that name that exists is a ``conflict`` before the first byte unless
+    (``<coordinates or sheet>.tif``) with its source line in ``ATTRIBUTION.txt``: the
+    SoilGrids inputs are fetched into the staging directory and removed with it, nothing
+    is reused, and a file of that name that exists is a ``conflict`` before the first
+    byte unless
     ``force``. It excludes ``root``, ``upgrade`` and ``plan``;
     ``report.inputs`` is empty.
 
@@ -1354,7 +1360,7 @@ def calculate_hsg(
     """
     from kartograf.download.fetch import update_mode
 
-    report = _calculator(root, cache, output_dir).calculate_hsg(
+    return _calculator(root, cache, output_dir).calculate_hsg(
         sheet=sheet,
         bbox=bbox,
         geometry=geometry,
@@ -1363,11 +1369,9 @@ def calculate_hsg(
         depth_rule=depth_rule,
         update=update_mode(upgrade, force),
         plan=plan,
+        summary=summary,
         on_notice=on_notice,
     )
-    if summary and report.files:
-        return replace(report, summary=hsg_statistics(report.files[0].file.path))
-    return report
 
 
 def check_hsg(
@@ -1482,12 +1486,16 @@ def hsg_statistics(hsg_path: str | Path) -> dict[str, Any]:
         The cells have no true area: no CRS, one that does not place the raster on
         the Earth, or a raster beyond the domain of its projection.
     """
+    path = Path(hsg_path)
+    return _statistics(path, _request_area(path))
+
+
+def _statistics(path: Path, area: "BBox | None") -> dict[str, Any]:
+    """``hsg_statistics`` of a raster over ``area`` (``None``: all of it)."""
     import rasterio
 
     from kartograf.hydrology.areas import area_shares, cell_areas
 
-    path = Path(hsg_path)
-    area = _request_area(path)
     codes = (0, *HSG_VALUES.values())
     counts = dict.fromkeys(codes, 0)
     parts: dict[int, list[float]] = {code: [] for code in codes}
@@ -1546,9 +1554,6 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     """
     import json
 
-    from kartograf.core.bbox import BBox
-    from kartograf.core.sheet_parser import SheetParser
-
     try:
         meta = json.loads(
             hsg_path.with_name(f"{hsg_path.name}.meta.json").read_text("utf-8")
@@ -1556,8 +1561,14 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     except (OSError, ValueError):
         return None
     request = meta.get("request") if isinstance(meta, dict) else None
-    if not isinstance(request, dict):
-        return None
+    return _area_of(request) if isinstance(request, dict) else None
+
+
+def _area_of(request: dict[str, Any]) -> "BBox | None":
+    """Return the bbox of a request or the frame of its sheet; ``None`` without one."""
+    from kartograf.core.bbox import BBox
+    from kartograf.core.sheet_parser import SheetParser
+
     if request.get("bbox") and request.get("bbox_crs"):
         min_x, min_y, max_x, max_y = request["bbox"]
         return BBox(min_x, min_y, max_x, max_y, request["bbox_crs"])
