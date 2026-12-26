@@ -525,6 +525,7 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "index_max_age",
         "plan_limit",
         "plan_window",
+        "availability_limit",
         "plan_max_units",
         "plan_max_requests",
         "search_max_sheets",

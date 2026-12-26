@@ -44,3 +44,14 @@ Read on 2026-12-25:
 - A reader that takes `vertical_crs` for a string has to take `null`, but only if it asks for the new products.
 - `elevation availability` answers as before, with the three new fields (`color` and `lod` are `null`).
 - A plan and a report ask the same file server; the `HEAD` answers are kept in the metadata cache for the life of its records.
+
+**Amendment 1 (2026-12-26, a complete year that a download refuses):** `complete` asks whether the land of the area lies in
+full sheets, and a download of one year refuses an area when it leaves out a sheet that another year has, also one of the
+sea or abroad. On the coast and at the border a year could be complete and refused.
+
+- A combination has `sheets_other_years`, at the end of its fields: the sheets other years have and it does not. An empty list
+  and `complete` together say that the year can be downloaded for the whole area.
+- For LAZ the list comes from the rule of the download itself (`uncovered_tiles`, which both use), not from the codes: a
+  tile of another scale or sheet system may cover the place. A test compares the list with what the plan of each year refuses.
+- `complete` keeps its meaning. Rejected: to count every tile in it, since a year of the coast would never be complete, and
+  a list of tiles without land, which does not say whether the year has them.

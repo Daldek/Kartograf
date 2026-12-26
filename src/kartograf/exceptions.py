@@ -872,13 +872,15 @@ class RateLimitedError(KartografError):
 
     ERR registry ``rate_limited`` (``429``, REST only: no exit code), answered with
     ``Retry-After``: ``request_limit`` requests per ``request_window`` (DEV-15.9,
-    reason ``request_limit``) or ``plan_limit`` plans per ``plan_window`` (reason
-    ``plan_limit``). The library functions never raise it.
+    reason ``request_limit``), or ``plan_limit`` plans (reason ``plan_limit``) or
+    ``availability_limit`` availability reports (reason ``availability_limit``) per
+    ``plan_window``. The library functions never raise it.
 
     Attributes
     ----------
     reason : str
-        ``request_limit`` or ``plan_limit`` (``details.reason``).
+        ``request_limit``, ``plan_limit`` or ``availability_limit``
+        (``details.reason``).
     retry_after_s : int
         Seconds until the client's window ends (``Retry-After``).
     limit : int

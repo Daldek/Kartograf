@@ -64,6 +64,14 @@ MESSAGES = {
     "header_published": Text("PUBLISHED", "PUBLIKACJA"),
     "points_per_m2": Text("{densities} pts/m2", "{densities} pkt/m2"),
     "sheets_incomplete_count": Text("{count} incomplete", "{count} niepełne"),
+    "other_years_count": Text(
+        "{complete}; {count} of other years only",
+        "{complete}; {count} tylko z innych lat",
+    ),
+    "sheets_other_years": Text(
+        "    of other years only ({count}): {sheets}",
+        "    tylko z innych lat ({count}): {sheets}",
+    ),
     "campaign_complete": Text("complete", "komplet"),
     "campaigns_coverage": Text("    campaigns: {coverage}", "    kampanie: {coverage}"),
     "unit_sheets_short": Text("sheets", "ark."),

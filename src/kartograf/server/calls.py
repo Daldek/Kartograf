@@ -15,16 +15,17 @@ mistake costs no plan. The call is then the plan of a data command
 exist, answered as the write into ``.``, so the plan tells nothing of the server's
 disk), or the function of a read-only command (``run_command``), ``script generate``
 among them, which plans a direct script of a line. A plan, and a script that plans,
-is counted by the plan limit before it runs (the caller's ``ServerState.hit_plan``)
+is counted by the plan limit before it runs (the caller's ``ServerState.hit``)
 and refused after it when it has more than ``plan_max_units`` units
 (``validation_error``, ``too_many_units``). It is refused before its first request when
 its area has more than ``SHEETS_PER_UNIT`` times as many sheets, and it ends when it has
 made ``plan_max_requests`` requests to the sources (``too_many_requests``) or run for
 ``CALL_SECONDS``; a search of sheets ends past ``search_max_sheets``
 (``kartograf.bounds``). A read-only command that asks a source (``elevation
-availability``) is counted by the plan limit and has the same bound of requests; its
-option that asks the source again (``FRESH_OPTION``) is ``forbidden``
-(``force_option``): the answers come through the index cache.
+availability``) is counted by a limit of its own, ``availability_limit``, since a person
+looks around more often than they plan, and has the same bound of requests; its option
+that asks the source again (``FRESH_OPTION``) is ``forbidden`` (``force_option``): the
+answers come through the index cache.
 
 ``ServerState.turn`` gives a client ``client_calls`` calls that use the network or
 search sheets at a time; its further ones wait. A client is the one Tuga's layer
@@ -36,7 +37,7 @@ import contextlib
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 import anyio
 from tuga import Client, RateLimiter
@@ -63,6 +64,9 @@ from kartograf.server.routes import ServedCommand
 from kartograf.server.settings import ServerSettings
 
 __all__ = ["Call", "ServerState", "prepare"]
+
+type Counted = Literal["plan_limit", "availability_limit"]
+"""A limit of the calls of one client, by its setting and its reason."""
 
 NETWORK_CALLS: Final = 4
 """At most this many calls that use the network run at once (as the MCP server's)."""
@@ -112,29 +116,36 @@ class ServerState:
         self.cache = MetadataCache(
             settings.cache_path, refresh_ttl_seconds=settings.index_max_age
         )
-        self.plans = RateLimiter(settings.plan_limit, settings.plan_window, clock)
+        limits: dict[Counted, int] = {
+            "plan_limit": settings.plan_limit,
+            "availability_limit": settings.availability_limit,
+        }
+        self._limits = {
+            counted: (limit, RateLimiter(limit, settings.plan_window, clock))
+            for counted, limit in limits.items()
+        }
         # client -> [its turns, the calls that hold or wait for one]
         self._turns: dict[Client, tuple[anyio.Semaphore, int]] = {}
 
-    def hit_plan(self, client: Client) -> None:
-        """Count a plan of a client, or a script that plans.
+    def hit(self, counted: Counted, client: Client) -> None:
+        """Count a call of a client by the limit ``counted``.
 
         Raises
         ------
         RateLimitedError
-            The client has asked ``plan_limit`` plans in ``plan_window`` seconds
-            (``plan_limit``).
+            The client has asked as many in ``plan_window`` seconds (``counted``).
         """
-        retry = self.plans.wait(client)
+        limit, limiter = self._limits[counted]
+        retry = limiter.wait(client)
         if retry:
-            limit, window = self.settings.plan_limit, self.settings.plan_window
+            window = self.settings.plan_window
             raise RateLimitedError(
-                message("server.plan_limit", limit=limit, window=window, seconds=retry),
-                reason="plan_limit",
+                message(f"server.{counted}", limit=limit, window=window, seconds=retry),
+                reason=counted,
                 retry_after_s=retry,
                 limit=limit,
                 window_s=window,
-                hint=message("server.plan_limit_hint"),
+                hint=message(f"server.{counted}_hint"),
             )
 
     @contextlib.asynccontextmanager
@@ -177,9 +188,9 @@ class Call:
     ----------
     command : str
         The catalog id of the command.
-    limited : bool
-        The plan limit counts the call: it plans (a data command, or a direct script of
-        a line) or asks a source (``elevation availability``).
+    counted : {"plan_limit", "availability_limit"}, optional
+        The limit that counts the call: it plans (a data command, or a direct script of
+        a line), or it asks a source (``elevation availability``).
     network : bool
         The call may use the network (its command's ``effects``).
     searches : bool
@@ -190,7 +201,7 @@ class Call:
     """
 
     command: str
-    limited: bool
+    counted: Counted | None
     network: bool
     searches: bool
     run: Callable[[], CommandResult[Any]]
@@ -314,7 +325,7 @@ def _plan_call(
             )
         return _bounded(plan, max_units)
 
-    return Call(command, limited=True, network=True, searches=False, run=run)
+    return Call(command, counted="plan_limit", network=True, searches=False, run=run)
 
 
 def _planned_line(
@@ -394,6 +405,12 @@ def _query_call(
         SHEETS_PER_UNIT * max_units if plans else state.settings.search_max_sheets
     )
 
+    counted: Counted | None = None
+    if plans:
+        counted = "plan_limit"
+    elif network and command not in PLANNED_LINES:
+        counted = "availability_limit"
+
     def run() -> CommandResult[Any]:
         with call_bounds(state.bounds(max_sheets)):
             result = run_command(
@@ -403,7 +420,7 @@ def _query_call(
 
     return Call(
         command,
-        limited=plans or (network and command not in PLANNED_LINES),
+        counted=counted,
         network=network,
         searches=served.command.group == SEARCH_GROUP,
         run=run,

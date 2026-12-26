@@ -37,6 +37,10 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `cutout_parts` says how many there are. Heights and images alike.
 - A PL cutout prints a line for each part that is done (`[3/12] part of the cutout`), and `--check` of a cutout of heights tells the number of
   requests and their time (`cutout_size`), which only the download did.
+- **A combination of the availability report names the sheets that only other years have** (`sheets_other_years`,
+  [USAGE 1.7](USAGE.md#17-availability-report-elevation-availability),
+  [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md) amendment 1). `complete` counts land alone, while a
+  download of one year stops at a sheet of the sea or abroad that the year does not have; now the report says so first.
 - **`commands schema --form` of `elevation download` and `imagery download` lists the calls the command takes**
   (`combinations`, [USAGE 8.4](USAGE.md#84-command-catalog),
   [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md)): for each product and country which resolutions, height
@@ -88,6 +92,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`kartograf server` counts availability reports by a limit of their own**: `availability_limit`, 60 per `plan_window`
+  (`KARTOGRAF_AVAILABILITY_LIMIT`, reason `availability_limit`). They used up `plan_limit`, so a person who looked at
+  several areas could not plan. The server of a front needs it set for the whole traffic, as `plan_limit`.
 - **The availability report of a large area takes seconds, not minutes**
   ([ADR-041](DECISIONS.md#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) erratum 7,
   [ADR-056](decisions/0056-shared-index-answers-and-refresh-ttl.md) erratum 2): NMT of 800 km² in about 10 s

@@ -60,6 +60,7 @@ def client(tmp_path) -> Iterator[TestClient]:
     settings = ServerSettings(
         index_max_age=3600,
         plan_limit=1000,
+        availability_limit=1000,
         plan_window=60,
         plan_max_units=10,
         plan_max_requests=2000,

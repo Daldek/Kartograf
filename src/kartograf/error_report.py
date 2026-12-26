@@ -270,7 +270,8 @@ ERROR_CODES: tuple[ErrorCodeSpec, ...] = (
         None,
         "a client of kartograf server over its limit, with Retry-After (reasons: "
         "request_limit, request_limit per request_window; plan_limit, plan_limit "
-        "plans per plan_window)",
+        "plans per plan_window; availability_limit, availability_limit availability "
+        "reports per plan_window)",
         cli=False,
     ),
     ErrorCodeSpec(
