@@ -1615,8 +1615,6 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     """
     import json
 
-    from kartograf.core.bbox import BBox
-    from kartograf.core.sheet_parser import SheetParser
     from kartograf.stored_names import in_old_names
 
     try:
@@ -1626,8 +1624,14 @@ def _request_area(hsg_path: Path) -> "BBox | None":
     except (OSError, ValueError):
         return None
     request = in_old_names(meta).get("request") if isinstance(meta, dict) else None
-    if not isinstance(request, dict):
-        return None
+    return _area_of(request) if isinstance(request, dict) else None
+
+
+def _area_of(request: dict[str, Any]) -> "BBox | None":
+    """Return the bbox of a request or the frame of its sheet; ``None`` without one."""
+    from kartograf.core.bbox import BBox
+    from kartograf.core.sheet_parser import SheetParser
+
     if request.get("bbox") and request.get("bbox_crs"):
         min_x, min_y, max_x, max_y = request["bbox"]
         return BBox(min_x, min_y, max_x, max_y, request["bbox_crs"])
