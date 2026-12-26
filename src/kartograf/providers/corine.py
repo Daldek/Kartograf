@@ -5,8 +5,8 @@ This module provides the CorineProvider class for downloading
 CORINE Land Cover data from multiple sources:
 
 1. CLMS API (primary) - Raw GeoTIFF with class codes (requires OAuth2 credentials)
-2. EEA Discomap WMS (fallback) - Styled images for preview
-3. DLR WMS (fallback for 1990) - Styled images
+2. EEA Discomap WMS (``format="PNG"``) - Styled images for preview
+3. DLR WMS (1990, preview only) - Styled images
 
 CORINE Land Cover is a pan-European land cover inventory with 44
 thematic classes, available for years: 2018, 2012, 2006, 2000, 1990.
@@ -45,11 +45,12 @@ from urllib.parse import urlencode
 import requests
 
 from kartograf.bounds import bounded as called_by_server
-from kartograf.config import CLMS_CREDENTIALS, credential_source
+from kartograf.config import CLMS_CREDENTIALS, credential_file, credential_source
 from kartograf.core.bbox import BBox
 from kartograf.exceptions import (
     ConfigError,
     DownloadError,
+    ForbiddenError,
     NoCoverageError,
     ValidationError,
 )
@@ -282,8 +283,9 @@ class CorineProvider(LandCoverProvider):
     44 classes. Data is available at 100m resolution.
 
     Supports multiple download modes:
-    - CLMS API: GeoTIFF with raw class codes (requires token)
-    - WMS: Styled images for preview (no token needed)
+    - CLMS API: GeoTIFF with raw class codes (requires credentials)
+    - WMS: Styled images for preview (``format="PNG"``, no credentials needed;
+      the only mode of 1990)
 
     Available years: 2018, 2012, 2006, 2000, 1990
 
@@ -291,7 +293,9 @@ class CorineProvider(LandCoverProvider):
     --------
     >>> # Preview mode (WMS - styled images)
     >>> provider = CorineProvider()
-    >>> provider.download_by_sheet("N-34-130-D", Path("./preview.png"), year=2018)
+    >>> provider.download_by_sheet(
+    ...     "N-34-130-D", Path("./preview.png"), year=2018, format="PNG"
+    ... )
     >>>
     >>> # Data mode (CLMS API - raw class codes, with a key file)
     >>> provider = CorineProvider()
@@ -344,6 +348,7 @@ class CorineProvider(LandCoverProvider):
     MAX_RETRIES = MAX_RETRIES
 
     # Output format settings
+    PREVIEW_FORMAT = "PNG"  # ``format`` of the preview
     WMS_FORMAT = "image/png"
     WMS_RESOLUTION = 100  # meters per pixel
 
@@ -425,9 +430,47 @@ class CorineProvider(LandCoverProvider):
         """Return source URL."""
         return "https://land.copernicus.eu/en/products/corine-land-cover"
 
-    def uses_clms(self, year: int) -> bool:
-        """Check whether ``year`` is downloaded as CLMS data (else a WMS preview)."""
-        return year in self.CLMS_YEARS and self.has_clms_token
+    @classmethod
+    def is_preview(cls, year: int, format: str | None = None) -> bool:
+        """Say whether a request is the WMS preview, not the GeoTIFF of CLMS.
+
+        It is with ``format`` ``PNG`` and for a year without CLMS data (1990).
+        """
+        return format == cls.PREVIEW_FORMAT or year not in cls.CLMS_YEARS
+
+    def require_credentials(self, year: int) -> None:
+        """Refuse the GeoTIFF of ``year`` without usable CLMS credentials; no request.
+
+        Raises
+        ------
+        ForbiddenError
+            There are none (``missing_credentials``), or their key file cannot be
+            used (``invalid_credentials``; the text of the auth proxy says why). The
+            message names the file and the preview, which needs none.
+        ConfigError
+            As ``has_clms_token``.
+        """
+        if self.has_clms_token:
+            return
+        hint = message("providers.clms_credentials_hint")
+        problem = self.clms_credentials_problem
+        if problem is not None:
+            raise ForbiddenError(
+                message(
+                    "providers.clms_credentials_unusable", year=year, problem=problem
+                ),
+                reason="invalid_credentials",
+                hint=hint,
+            )
+        raise ForbiddenError(
+            message(
+                "providers.clms_credentials_missing",
+                year=year,
+                file=credential_file(CLMS_CREDENTIALS),
+            ),
+            reason="missing_credentials",
+            hint=hint,
+        )
 
     @property
     def clms_credentials_problem(self) -> str | None:
@@ -528,13 +571,14 @@ class CorineProvider(LandCoverProvider):
         timeout: int = DEFAULT_TIMEOUT,
         *,
         year: int,
+        format: str | None = None,
         **kwargs: Any,
     ) -> Path:
         """
         Download CORINE Land Cover data for a bounding box.
 
-        If CLMS token is configured, downloads GeoTIFF with raw class codes.
-        Otherwise, downloads styled PNG preview via WMS.
+        The GeoTIFF with raw class codes of CLMS, which needs credentials, or
+        with ``format="PNG"`` (and for 1990) the styled preview of the WMS.
 
         Parameters
         ----------
@@ -547,6 +591,8 @@ class CorineProvider(LandCoverProvider):
         year : int
             CORINE edition: 2018 (newest), 2012, 2006, 2000, or 1990
             (historical land cover; 1990 is WMS preview only).
+        format : {"PNG"}, optional
+            ``PNG`` for the preview; default the GeoTIFF.
         **kwargs
             Additional options (unused)
 
@@ -559,6 +605,8 @@ class CorineProvider(LandCoverProvider):
         ------
         ValidationError
             If bbox CRS is not EPSG:2180 or year is invalid
+        ForbiddenError
+            The GeoTIFF without usable credentials (``require_credentials``)
         DownloadError
             If the download fails
         """
@@ -569,12 +617,10 @@ class CorineProvider(LandCoverProvider):
 
         output_path = Path(output_path)
 
-        # Use CLMS API if token available and year is supported
-        if self.uses_clms(year):
-            return self._download_via_clms(bbox, output_path, year, timeout)
-
-        # Fallback to WMS (styled preview)
-        return self._download_via_wms(bbox, output_path, year, timeout)
+        if self.is_preview(year, format):
+            return self._download_via_wms(bbox, output_path, year, timeout)
+        self.require_credentials(year)
+        return self._download_via_clms(bbox, output_path, year, timeout)
 
     def _eea_endpoint(self, year: int) -> str:
         """Return the WMS service URL of the EEA for the CLC ``year``."""
@@ -666,9 +712,7 @@ class CorineProvider(LandCoverProvider):
         url = self._construct_wms_url(target_bounds, year, width_px, height_px, layer)
 
         logger.debug(
-            "Downloading CLC %s preview via WMS "
-            "(no CLMS credentials - styled PNG, not class codes)",
-            year,
+            "Downloading CLC %s preview via WMS (styled PNG, not class codes)", year
         )
 
         path = download_to(
@@ -1005,6 +1049,8 @@ class CorineProvider(LandCoverProvider):
         year : int
             CORINE edition: 2018 (newest), 2012, 2006, 2000, or 1990
             (historical land cover; 1990 is WMS preview only).
+        format : {"PNG"}, optional
+            ``PNG`` for the preview; default the GeoTIFF.
         **kwargs
             Additional options (unused)
 

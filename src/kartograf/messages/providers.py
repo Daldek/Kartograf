@@ -13,10 +13,32 @@ MESSAGES = {
     "wms_raster_layer_missing": Text(
         "{what}: the EEA WMS service has no raster layer 'Corine Land Cover {year} "
         "raster' (layers: {named}); the preview for this year is not available - "
-        "change --year or give the key file of CLMS_CREDENTIALS",
+        "change --year, or omit --format for the GeoTIFF (it needs a CLMS account)",
         "{what}: usługa WMS EEA nie ma warstwy rastrowej 'Corine Land Cover {year} "
         "raster' (warstwy: {named}); podgląd tego roku jest niedostępny - zmień "
-        "--year albo podaj plik klucza CLMS_CREDENTIALS",
+        "--year albo pomiń --format, by pobrać GeoTIFF (wymaga konta CLMS)",
+    ),
+    "clms_credentials_missing": Text(
+        "CORINE {year} as a GeoTIFF needs the key of a CLMS account, there is none: "
+        "put its JSON in {file}, or name its file in CLMS_CREDENTIALS_FILE. Without an "
+        "account: --format PNG, the preview (a picture, no class codes)",
+        "CORINE {year} jako GeoTIFF wymaga klucza konta CLMS, a nie ma go: zapisz jego "
+        "JSON w {file} albo wskaż jego plik w CLMS_CREDENTIALS_FILE. Bez konta: "
+        "--format PNG, podgląd (obraz bez kodów klas)",
+    ),
+    "clms_credentials_unusable": Text(
+        "CORINE {year} as a GeoTIFF needs the key of a CLMS account: {problem}. "
+        "Without an account: --format PNG, the preview (a picture, no class codes)",
+        "CORINE {year} jako GeoTIFF wymaga klucza konta CLMS: {problem}. Bez konta: "
+        "--format PNG, podgląd (obraz bez kodów klas)",
+    ),
+    "clms_credentials_hint": Text(
+        "Register at https://land.copernicus.eu (CLMS, the Copernicus Land Monitoring "
+        "Service) and generate an API key there; kartograf config show names the key "
+        "file in use",
+        "Załóż konto w https://land.copernicus.eu (CLMS, Copernicus Land Monitoring "
+        "Service) i wygeneruj tam klucz API; plik klucza w użyciu podaje kartograf "
+        "config show",
     ),
     "jwt_no_private_key": Text(
         "Failed to create the JWT assertion: private_key is missing",

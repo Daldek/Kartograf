@@ -2856,6 +2856,7 @@
               "choices": [
                 "GML",
                 "GPKG",
+                "PNG",
                 "SHP"
               ],
               "default": null,

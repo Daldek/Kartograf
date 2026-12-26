@@ -82,6 +82,7 @@ MEANINGS: Final[Mapping[str, Mapping[str, Message]]] = {
         "GML": message("meanings.format_gml"),
         "TIFF": message("meanings.format_tiff"),
         "PDF": message("meanings.format_pdf"),
+        "PNG": message("meanings.format_png"),
         "XLSX": message("meanings.format_xlsx"),
         "FGDB": message("meanings.format_fgdb"),
         "VFK": message("meanings.format_vfk"),

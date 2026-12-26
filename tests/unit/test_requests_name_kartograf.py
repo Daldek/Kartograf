@@ -31,7 +31,7 @@ URL = "https://example.test/file"
 
 def _corine(directory: Path) -> None:
     CorineProvider(use_proxy=False).download_by_bbox(
-        AREA, directory / "clc.tif", year=2018
+        AREA, directory / "clc.png", year=2018, format="PNG"
     )
 
 

@@ -311,9 +311,9 @@ and ZTM (2.15), Bodove pole and QGZU-2013 (2.16).
 - Years: 1990, 2000, 2006, 2012, 2018 (CLC 2024 is not read yet: it needs a
   CLMS account)
 - Download by sheet code, bbox or geometry (no TERYT)
-- Format: GeoTIFF (CLMS API) or PNG (WMS fallback: EEA Discomap, for 1990
-  DLR; sidecar extra.fallback = "wms_png")
-- OAuth2 RSA authentication (optional; a key file on every system,
+- Format: GeoTIFF (CLMS API, needs an account) or with --format PNG the
+  preview (WMS: EEA Discomap, for 1990 DLR; sidecar extra.fallback = "wms_png")
+- OAuth2 RSA authentication (GeoTIFF only; a key file on every system,
   Keychain only on macOS)
 - Auth Proxy for credentials isolation
 - Version store (0.8.0): CLMS in landcover/eu_corine_<year>/ with the release
@@ -1503,7 +1503,7 @@ uvicorn >= 0.54, < 1   # the same extra: its ASGI server
 - The availability report (elevation availability / check_availability) gives,
   for a PL area, the combinations with a full set of complete sheets, without downloading data
 - BDOT10k is downloaded by TERYT, sheet code, bbox and geometry (every county of the area)
-- CORINE is downloaded by sheet code (GeoTIFF or PNG fallback)
+- CORINE is downloaded by sheet code (GeoTIFF or PNG preview)
 - SoilGrids downloads soil data
 - HSG computes hydrological groups from SoilGrids data
 - CZ DMR and DMP are downloaded by TM33/SM5 sheet code or cutout

@@ -7612,11 +7612,12 @@
             "type": "string"
           },
           "format": {
-            "description": "BDOT10k only: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required.",
+            "description": "BDOT10k: the current packages as GPKG (default) or SHP; with `year` (the yearly archive) GML or SHP is required. CORINE: PNG is the preview, which needs no account; default GeoTIFF, which needs the key of a CLMS account.",
             "enum": [
               "GPKG",
               "SHP",
-              "GML"
+              "GML",
+              "PNG"
             ],
             "type": "string"
           },

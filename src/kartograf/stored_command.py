@@ -54,6 +54,7 @@ from kartograf.exceptions import (
     ValidationError,
 )
 from kartograf.messages import message
+from kartograf.providers.corine import CorineProvider
 from kartograf.sources.descriptor import SourceDescriptor
 from kartograf.sources.registry import get_source, resolve_vertical_crs
 from kartograf.store import Sidecar
@@ -336,6 +337,8 @@ def _unit_options(
         # The raw package (``keep_raw``) and the GPKG of a powiat have one request:
         # with ``keep_raw`` the call selects the file whichever of the two it is.
         options["keep_raw"] = True
+    if (sidecar.extra or {}).get("fallback") == "wms_png":  # the preview of CORINE
+        options["format"] = CorineProvider.PREVIEW_FORMAT
     return options
 
 

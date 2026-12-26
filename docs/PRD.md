@@ -436,8 +436,8 @@ Downloading the European CORINE land cover classification (44 classes).
 from kartograf import download_landcover
 
 # CLMS (with credentials) -> landcover/eu_corine_2018/.../N-34-130-D.tif,
-# version with a release label (e.g. V2020_20u1); without credentials a preview
-# landcover/eu_corine_2018_preview/.../N-34-130-D.png (label = date)
+# version with a release label (e.g. V2020_20u1); without credentials ForbiddenError.
+# format="PNG" -> the preview landcover/eu_corine_2018_preview/.../N-34-130-D.png
 report = download_landcover(product="corine", root="./data",
                             sheet="N-34-130-D", year=2018)
 ```
@@ -450,8 +450,8 @@ report = download_landcover(product="corine", root="./data",
 
 #### Data sources (priority)
 1. **CLMS API** - GeoTIFF with class codes (requires OAuth2)
-2. **EEA Discomap WMS** - PNG preview (fallback)
-3. **DLR WMS** - fallback for 1990
+2. **EEA Discomap WMS** - PNG preview (`--format PNG`)
+3. **DLR WMS** - preview of 1990
 
 #### Auth Proxy (security)
 ```
@@ -464,8 +464,8 @@ kartograf.auth.proxy`): the key file `keys/kartograf-clms-credentials.key` or th
 `CLMS_CREDENTIALS_FILE` names (JSON: `client_id`,
 `private_key`, `token_uri`) works on every system, Keychain (service
 `clms-token`) is a fallback on macOS only. The main process sees neither keys
-nor token. Without credentials — a PNG preview via WMS (sidecar
-`extra.fallback = "wms_png"`). Direct mode from the library:
+nor token. Without credentials the GeoTIFF is refused before any request; the PNG preview
+via WMS (`--format PNG`, sidecar `extra.fallback = "wms_png"`) needs none. Direct mode from the library:
 `CorineProvider(clms_credentials={...})`.
 
 #### CLI Commands
