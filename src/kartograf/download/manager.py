@@ -73,6 +73,7 @@ from kartograf.download.versions import (
     broken_error,
     commit_version,
     current_version,
+    list_versions,
     new_incoming_dir,
     newest_version,
     pick_current,
@@ -98,6 +99,7 @@ from kartograf.notices import (
     DOWNLOAD_SIZE,
     LARGE_FILE_BYTES,
     NEWER_AVAILABLE,
+    SHEET_FROM_POINTS,
     Notice,
     NoticeSink,
     ascii_text,
@@ -107,11 +109,15 @@ from kartograf.output import plain_of, preflight, resolve_target, store_only, wr
 from kartograf.providers.base import BaseProvider
 from kartograf.providers.pl.skorowidz import SkorowidzRecord
 from kartograf.sources.registry import get_source
+from kartograf.transport.xyz_grid import CONVERSION_VERSION, write_asc_from_xyz
 
 # Outcome of one sheet: the strongest status among its files (spec 4.5).
 SheetStatus = Literal["new", "unchanged", "relabeled", "local", "written", "replaced"]
 
 logger = logging.getLogger(__name__)
+
+# ``extra.derived`` of a sheet written from a list of points (ADR-079)
+_FROM_POINTS: Final = "asc_from_xyz"
 
 # Sheet level of a provider that declares none (7-part PL-1992 codes).
 _DEFAULT_SHEET_SCALE = "1:10000"
@@ -409,6 +415,19 @@ class _Pick:
     previous: LocalVersion | None = None
 
 
+def is_point_list(provider: object, record: SkorowidzRecord) -> bool:
+    """Whether the sheet of ``record`` is written from its list of points (ADR-079)."""
+    ask = getattr(provider, "is_point_list", None)
+    # `is True`, not truthiness: a Mock answers with a Mock
+    return callable(ask) and ask(record) is True
+
+
+def _from_points(version: LocalVersion) -> bool:
+    """Whether a stored sheet was written from a list of points (ADR-079)."""
+    extra = version.meta.get("extra")
+    return isinstance(extra, dict) and extra.get("derived") == _FROM_POINTS
+
+
 def _campaign_list(picks: list[_Pick]) -> str:
     """Format the flights of a sheet for the ``campaigns`` progress event.
 
@@ -455,7 +474,8 @@ class CampaignProvider(Protocol):
     ``BaseProvider`` does not declare it — the manager picks the campaign
     flow by ``supports_campaigns is True`` and casts the provider to this
     protocol. ``record_length`` (``HEAD``) is called only for a provider
-    with ``announces_size is True`` (image sheets, K9).
+    with ``announces_size is True`` (image sheets, K9), ``download_archive`` only for
+    one whose ``is_point_list`` is true for a record (ADR-079).
     """
 
     def resolve_campaigns(
@@ -473,6 +493,10 @@ class CampaignProvider(Protocol):
 
     def download_record(self, record: SkorowidzRecord, output_path: Path) -> Path:
         """Download ``record`` to ``output_path``."""
+        ...
+
+    def download_archive(self, record: SkorowidzRecord, output_path: Path) -> Path:
+        """Download the archive of ``record`` as the provider serves it."""
         ...
 
     def record_source(self, record: SkorowidzRecord) -> dict[str, Any]:
@@ -1520,7 +1544,7 @@ class DownloadManager:
             for record in check.selected.get(sheet, ()):
                 try:
                     ref = CampaignRef.from_record(record)
-                    ext = campaign_extension(ref, self._default_ext)
+                    ext = self._extension(record, ref)
                 except DownloadError:
                     continue  # the sheet fails by itself, with that error
                 names.append(self._storage.get_path(sheet, ext).name)
@@ -1545,7 +1569,7 @@ class DownloadManager:
         ref = CampaignRef.from_record(record)
         verify_record_url(record.url, sheet, self._url_suffix)
         verify_record_vertical_crs(record, self._record_vertical_crs, sheet)
-        ext = campaign_extension(ref, self._default_ext)
+        ext = self._extension(record, ref)
         std = self._storage.get_path(sheet, ext)
         slot = FileSlot(
             root=self._storage.root,
@@ -1561,7 +1585,7 @@ class DownloadManager:
         logger.info(f"Downloading {sheet} {ref.dirname}...")
         staged = new_staging(slot)
         try:
-            self._campaign_provider.download_record(record, staged)
+            built = self._fetch_record(sheet, record, ref, staged)
             verify_file_format(staged, ext)
             verify_sheet_extent(staged, sheet, ext)
             if self._checks_cell_size:
@@ -1573,6 +1597,7 @@ class DownloadManager:
                     campaign=ref.dirname,
                     years=available,
                 )
+            self._announce_built(sheet, ref, built)
             self._without_heights(sheet, staged, ext)
             digest = read_content(staged, ext=ext, coverage=False)
             # the lines of the sidecar the flight would have in the store (ADR-064)
@@ -1583,6 +1608,7 @@ class DownloadManager:
                     record,
                     ref,
                     available=available,
+                    built=built,
                     digest=digest,
                     version=VersionRef(ref.dirname, "campaign"),
                 )
@@ -1697,7 +1723,7 @@ class DownloadManager:
         lenient_store(self._storage.root)
         staged = new_incoming_dir(self._storage.get_versions_base(sheet)) / name
         try:
-            self._campaign_provider.download_record(record, staged)
+            built = self._fetch_record(sheet, record, ref, staged)
             verify_file_format(staged, ext)
             verify_sheet_extent(staged, sheet, ext)
             if self._checks_cell_size:
@@ -1710,6 +1736,7 @@ class DownloadManager:
                     years=available,
                 )
             prepare_store(self._storage.root)
+            self._announce_built(sheet, ref, built)
             if self._without_heights(sheet, staged, ext):
                 # The index declares border sheets full whose part in Poland has no
                 # cell with a height (ADR-033 erratum 2); ``extra.source`` keeps
@@ -1730,6 +1757,7 @@ class DownloadManager:
                     record,
                     ref,
                     available=available,
+                    built=built,
                     digest=dg,
                     version=version,
                 ),
@@ -1737,6 +1765,81 @@ class DownloadManager:
             return commit, ref
         finally:
             shutil.rmtree(staged.parent, ignore_errors=True)
+
+    def _extension(self, record: SkorowidzRecord, ref: CampaignRef) -> str:
+        """Extension of the file of ``record`` (``campaign_extension``)."""
+        if is_point_list(self._provider, record):
+            return self._default_ext
+        return campaign_extension(ref, self._default_ext)
+
+    def _fetch_record(
+        self, sheet: str, record: SkorowidzRecord, ref: CampaignRef, staged: Path
+    ) -> dict[str, Any] | None:
+        """Put the file of ``record`` at ``staged``.
+
+        A list of points (ADR-079) is written as a grid: from the archive the store
+        holds as a version of this flight, else from the one downloaded for it, which
+        is not kept. Returns the ``extra`` fields of such a sheet, else ``None``.
+        """
+        if not is_point_list(self._provider, record):
+            self._campaign_provider.download_record(record, staged)
+            return None
+        stored = self._stored_archive(sheet, ref)
+        if stored is not None:
+            write_asc_from_xyz(stored.path, staged)
+            file = stored.path.relative_to(self._storage.root).as_posix()
+            sha256 = stored.sha256
+        else:
+            archive = staged.with_name(record.url.rsplit("/", 1)[-1])
+            try:
+                self._campaign_provider.download_archive(record, archive)
+                write_asc_from_xyz(archive, staged)
+                sha256 = read_content(archive, ext=".zip", coverage=False).sha256
+            finally:
+                archive.unlink(missing_ok=True)
+            file = archive.name
+        source = {"name": "xyz", "file": file, "sha256": sha256, "label": ref.dirname}
+        return {
+            "derived": _FROM_POINTS,
+            "computation_version": CONVERSION_VERSION,
+            "source_files": [source],
+        }
+
+    def _stored_archive(self, sheet: str, ref: CampaignRef) -> LocalVersion | None:
+        """Return the version of the flight's archive of points in this store.
+
+        ``None`` for a plain write, and when the file is not the one its sidecar names.
+        """
+        if self._is_plain():
+            return None
+        archives = FileStorage(
+            self._storage.root,
+            resolution=self._resolution,
+            vertical_crs=self._vertical_crs,
+            format="XYZ",
+        )
+        versions = list_versions(
+            archives.get_versions_root(sheet), archives.get_path(sheet, ".zip").name
+        )
+        found = newest_version(v for v in versions if v.label == ref.dirname)
+        if found is None:
+            return None
+        content = read_content(found.path, ext=".zip", coverage=False)
+        return found if content.sha256 == found.sha256 else None
+
+    def _announce_built(
+        self, sheet: str, ref: CampaignRef, built: dict[str, Any] | None
+    ) -> None:
+        """Say that a sheet was written from a list of points (``_fetch_record``)."""
+        if built is None:
+            return
+        self._keep_notice(
+            Notice(
+                "info",
+                SHEET_FROM_POINTS,
+                message("campaigns.sheet_from_xyz", sheet=sheet, date=ref.date),
+            )
+        )
 
     def _without_heights(self, sheet: str, staged: Path, ext: str) -> bool:
         """Whether a downloaded elevation grid is nodata only; a notice says so."""
@@ -1866,7 +1969,7 @@ class DownloadManager:
             try:  # B4 + record datum + extension - before the network
                 verify_record_url(record.url, sheet, self._url_suffix)
                 verify_record_vertical_crs(record, self._record_vertical_crs, sheet)
-                ext = campaign_extension(ref, self._default_ext)
+                ext = self._extension(record, ref)
             except DownloadError as e:
                 errors.append((ref.dirname, e))
                 continue
@@ -1877,7 +1980,16 @@ class DownloadManager:
             damaged = next((v for v in broken if v.label == ref.dirname), None)
             if damaged is not None and update is None:
                 raise broken_error(damaged)
-            same = newest_version(v for v in valid if v.label == ref.dirname)
+            points = is_point_list(self._provider, record)
+            if points:
+                # A grid of GUGiK of the same flight is the newer one (ADR-079);
+                # ``extra.source`` keeps the date
+                ref = replace(ref, dt_pzgik=None)
+            same = newest_version(
+                v
+                for v in valid
+                if v.label == ref.dirname and (points or not _from_points(v))
+            )
             if damaged is not None:
                 same = None  # downloaded again: another content may be the later one
             if update != "force" and same is not None:
@@ -2547,6 +2659,7 @@ class DownloadManager:
         extra_override: dict[str, Any] | None = None,
         digest: ContentDigest | None = None,
         version: VersionRef | None = None,
+        published: bool = True,
     ) -> None:
         """Write the .meta.json sidecar; best-effort without ``version``.
 
@@ -2560,7 +2673,8 @@ class DownloadManager:
         sidecar (spec 3.3): ``extra.version``, ``extra.coverage`` when
         measured, sha256 from ``digest`` (D20), written exclusively —
         ``FileExistsError`` propagates (another writer was first), any other
-        failure is a ``DownloadError``.
+        failure is a ``DownloadError``. ``published``: the file is as the provider
+        serves it (every sheet but one written from a list of points).
         """
         from kartograf.sources.sidecar import emit_sidecar
 
@@ -2585,7 +2699,7 @@ class DownloadManager:
             digest=(digest.sha256, digest.size_bytes) if digest is not None else None,
             version=version.to_extra() if version is not None else None,
             exclusive=version is not None,
-            published=True,  # a sheet is stored as GUGiK serves it
+            published=published,
         )
 
     def _write_campaign_sidecar(
@@ -2596,6 +2710,7 @@ class DownloadManager:
         ref: CampaignRef,
         *,
         available: tuple[int, ...] | None = None,
+        built: dict[str, Any] | None = None,
         digest: ContentDigest,
         version: VersionRef,
     ) -> None:
@@ -2604,7 +2719,8 @@ class DownloadManager:
         ``request`` describes the resolved strategy, supplied year bounds and
         ``full_sheet: true`` when that flag is set (ADR-033);
         ``extra`` includes the source and campaign identity of THIS record
-        (R13), plus all available years for range-checked requests. Failure
+        (R13), plus all available years for range-checked requests; ``built`` are the
+        fields of a sheet written from a list of points (``_fetch_record``). Failure
         is a campaign ``DownloadError`` (the commit removes the data file);
         ``FileExistsError`` = another writer published it (``commit_version``).
         """
@@ -2634,8 +2750,15 @@ class DownloadManager:
         extra: dict[str, Any] = {"source": source, "campaign": ref.to_extra()}
         if available is not None:
             extra["available_years"] = list(available)
+        if built is not None:
+            extra.update(built)
         self._write_sidecar(
-            path, request, extra_override=extra, digest=digest, version=version
+            path,
+            request,
+            extra_override=extra,
+            digest=digest,
+            version=version,
+            published=built is None,
         )
 
     def __repr__(self) -> str:

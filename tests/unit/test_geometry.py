@@ -31,7 +31,12 @@ from kartograf.core.geometry import (
     read_source_crs,
     resolve_layer,
 )
-from kartograf.core.sheet_parser import SheetParser, find_sheets_for_bbox
+from kartograf.core.sheet_parser import (
+    SheetParser,
+    find_sheets_for_bbox,
+    frames_meeting,
+    shape_parts,
+)
 from kartograf.exceptions import NotFoundError, ValidationError  # noqa: I001
 
 
@@ -1356,6 +1361,32 @@ class TestSheetsOfTheFeatures:
         path = _build_gpkg(tmp_path / "unknown.gpkg", [blob])
         with pytest.raises(ValidationError, match="geometry of feature 1 of"):
             find_sheets_for_geometry(path, "1:10000", sheet_system="1992")
+
+
+@pytest.mark.parametrize("dimension", [1, 2], ids=["line", "polygon"])
+def test_a_long_outline_meets_the_frames_it_meets_one_by_one(dimension):
+    """An outline of thousands of vertices is measured in parts (``frames_meeting``);
+    each frame gets the answer of the whole outline, also where a vertex or an edge
+    lies on the line between two frames."""
+    angle = np.linspace(0, 2 * np.pi, 4000, endpoint=False)
+    radius = 9 + 2 * np.sin(37 * angle)
+    ring = np.c_[12 + radius * np.cos(angle), 12 + radius * np.sin(angle)]
+    ring[::2] = np.round(ring[::2])
+    shape = shapely.make_valid(
+        shapely.Polygon(ring) if dimension == 2 else shapely.LineString(ring)
+    )
+    shape = shape_parts(shape)[dimension]
+    x, y = (axis.ravel() for axis in np.meshgrid(np.arange(24.0), np.arange(24.0)))
+
+    found = frames_meeting(np.c_[x, y, x + 1, y + 1], shape)
+
+    frames = [shapely.box(a, b, a + 1, b + 1) for a, b in zip(x, y, strict=True)]
+    common = [frame.intersection(shape) for frame in frames]
+    expected = [
+        (part.area if dimension == 2 else part.length) > 1e-9 for part in common
+    ]
+    assert found.tolist() == expected
+    assert 0 < sum(expected) < len(expected)
 
 
 def _geojson(path: Path, shapes, *, crs_name: str | None = None) -> Path:

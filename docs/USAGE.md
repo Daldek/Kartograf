@@ -28,10 +28,10 @@ Kartograf is not published on PyPI. The core CLI, the library in an existing uv
 project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.18.0"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.18.0"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0" kartograf-mcp
-uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -231,7 +231,12 @@ ASC grids (without `--format`; the product format):
   `.asc` and `.xyz.zip` of the same report); without `--format` Kartograf
   takes only the ASC grid record (record format and URL ending
   `.asc`; exception: 42 NMT 2019 grids of campaign 72675 are named `.xyz`,
-  with AAIGrid inside — saved as `.asc`), never the archive.
+  with AAIGrid inside — saved as `.asc`), never the archive. One exception: a sheet of the NMT 5 m that has no ASC
+  record at all (787 sheets of 2018-2020, published only as `ASCII XYZ GRID`) is written as an ASC grid from its list of
+  points, with the same cells and the same heights
+  ([ADR-079](decisions/0079-sheets-published-only-as-points-are-written-as-grids.md)); `Info:` `sheet_from_points` names it, its
+  sidecar names the archive (`extra.source_files`) and it counts as processed data. The archive comes from the store when
+  `--format XYZ` has put it there, else it is downloaded and not kept.
 
 **GUGiK archives (`--format`).** The remaining formats of the NMT/NMPT sheet index
 (published until 2020) are register variants downloaded as **source
@@ -3112,6 +3117,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
+| `sheet_from_points` | info | a PL sheet of the NMT 5 m that GUGiK has only as a list of points, written as an ASC grid of the same cells and heights (section 1.1) | `elevation download` |
 | `some_nodata` | warning | a SoilGrids raster with some zeros (not `cfvo`): 0 is the value of areas without data, not a measurement; their number is `extra.zero_pixels` of the sidecar (section 7) | `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |
@@ -4460,7 +4466,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4480,8 +4486,8 @@ claude mcp add kartograf -- kartograf mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4500,7 +4506,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.18.0", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and

@@ -67,8 +67,13 @@ from kartograf.transport.http import (
     MAX_RETRIES,
     SessionPerThread,
 )
+from kartograf.transport.xyz_grid import write_asc_from_xyz
 
 logger = logging.getLogger(__name__)
+
+# Grids of which GUGiK published some sheets only as a list of points of the same grid
+# (ADR-079; NMT 5 m EVRF2007: 787 sheets of 2018-2020)
+_GRIDS_FROM_POINTS = frozenset({"pl.gugik.nmt_5m"})
 
 
 def _zone(parser: SheetParser) -> int | None:
@@ -319,6 +324,7 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
                 else None
             ),
             predicate=self._in_format,
+            fallback=self.is_point_list if self._takes_point_lists else None,
             require_resolution=variant.resolution_m is not None,
             no_coverage=self._no_coverage,
         )
@@ -329,6 +335,45 @@ class GugikProvider(WfsSkorowidzLayersMixin, GugikWcsMixin, BaseProvider):
         The record's ``format`` AND URL give the variant's format token.
         """
         return source_format(record.file_format, record.url) == self.variant.format
+
+    @property
+    def _takes_point_lists(self) -> bool:
+        """Whether a sheet without a grid is built from its list of points (ADR-079)."""
+        return self.variant.source in _GRIDS_FROM_POINTS
+
+    def is_point_list(self, record: SkorowidzRecord) -> bool:
+        """Whether the grid of ``record`` is written from its list of points.
+
+        A sheet of this variant that GUGiK published only as ``ASCII XYZ GRID``
+        (ADR-079): ``download_record`` converts its archive.
+        """
+        return (
+            self._takes_point_lists
+            and source_format(record.file_format, record.url) == "XYZ"
+        )
+
+    def download_archive(
+        self, record: SkorowidzRecord, output_path: Path, timeout: int | None = None
+    ) -> Path:
+        """Download the file of ``record`` as GUGiK serves it, without a conversion."""
+        return super().download_record(record, output_path, timeout)
+
+    def download_record(
+        self, record: SkorowidzRecord, output_path: Path, timeout: int | None = None
+    ) -> Path:
+        """Download the sheet of ``record`` as a file of the variant.
+
+        A list of points (``is_point_list``) is written as an ASC grid.
+        """
+        if not self.is_point_list(record):
+            return self.download_archive(record, output_path, timeout)
+        target = Path(output_path)
+        archive = target.with_name(f"{target.name}.zip")
+        try:
+            write_asc_from_xyz(self.download_archive(record, archive, timeout), target)
+        finally:
+            archive.unlink(missing_ok=True)
+        return target
 
     def record_variant(
         self, record: SkorowidzRecord, vertical_crs: str
