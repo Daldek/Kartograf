@@ -17,6 +17,12 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a grid of GUGiK is taken from the grid, as before. An answer "no data" kept in the metadata cache holds for up to seven
   days; `--force` asks again.
 
+### Changed
+
+- **The sheets of a large outline are found in seconds.** `find_sheets_for_geometry`, `sheet find --geometry` and every `--geometry`
+  request of sheets measured each sheet on the frame against the whole outline: 24,341 sheets for the basin of the Odra took four and
+  a half minutes, now three seconds. The sheets are the same.
+
 ## [0.18.0] - 2026-12-27
 
 ### Added
