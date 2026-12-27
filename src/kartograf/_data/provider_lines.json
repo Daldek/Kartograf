@@ -1,5 +1,5 @@
 {
-  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); the row LC of CAMELS-CZ, at its order, from standard 1.14 (ECO-136); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4); the 'unchanged' texts GO and ZO, of files as their provider publishes them, are Kartograf's own (ADR-064 erratum 1)",
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); the row LC of CAMELS-CZ, at its order, from standard 1.14 (ECO-136); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4); the 'unchanged' texts GO and ZO are those of files as their provider publishes them (DEV-20.18)",
   "lines": [
     {
       "code": "S",

@@ -154,9 +154,9 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of [ADR-063](0063-gui
 ČÚZK carried them, also a sheet whose bytes are those of its URL. The statement was false for such a file: the
 [conditions of GUGiK](https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego) ask to inform
 of the processing of the information, and CC BY 4.0 (section 3(a)(1)(B)) to indicate modifications, where there are any.
-The rows G and Z of `_data/provider_lines.json` have a second text, with the code GO or ZO, which differs in its last
-clause: „pliki w postaci opublikowanej przez GUGiK, bez zmian” (ČÚZK alike). The standard has no such row yet; the texts
-are Kartograf's own until it has.
+The standard has the lines GO and ZO for such files (DEV-20.18, ECO-138), which differ from G and Z in the last clause:
+„pliki w postaci opublikowanej przez GUGiK, bez zmian” (ČÚZK alike). In `_data/provider_lines.json` they are the
+`unchanged` texts of the rows G and Z.
 
 - *As published* (GO, ZO) is a file whose bytes the provider published: the bytes of a URL (a sheet, a LAZ tile, a
   package, an archive, a file of a feed, the BDOT10k shapefile package and the ZIP of `keep_raw`; every file of a direct
@@ -172,8 +172,8 @@ are Kartograf's own until it has.
 - GO comes before G and ZO before Z, and they do not merge: a directory with both kinds of files has both lines.
 - A stored sidecar is never rewritten and nothing is removed from an `ATTRIBUTION.txt`, so both keep the line they have;
   a report over such a version repeats it. No data file changes, so no `computation_version` rises and the schemas stay.
-- A program that processes a file and carries on its lines states G or Z in the place of GO or ZO: its own product is
-  not the published file.
+- A program that processes a file and carries on its lines states G or Z in the place of GO or ZO (DEV-20.18): its own
+  product is not the published file.
 - Rejected: to drop the clause without a statement (a reader cannot tell a file without changes from a line that leaves
   the changes out); to write G in a direct script and the other line elsewhere (the same file, two statements); to
   compare the bytes with those of the provider (a second download).
