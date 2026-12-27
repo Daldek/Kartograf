@@ -126,6 +126,10 @@ MESSAGES = {
         "(got {crs})",
         "crs musi być układem płaskim w metrach, jak pixel_m (podano {crs})",
     ),
+    "input_no_crs": Text(
+        "The raster has no coordinate system: {path}",
+        "Raster nie ma układu współrzędnych: {path}",
+    ),
     "pixel_m_not_positive": Text(
         "pixel_m must be positive (got {pixel_m})",
         "pixel_m musi być dodatni (podano {pixel_m})",

@@ -148,6 +148,14 @@ MESSAGES = {
         "Land cover: BDOT10k, BDOO, CORINE, ZABAGED, Data50, Data250",
         "Pokrycie terenu: BDOT10k, BDOO, CORINE, ZABAGED, Data50, Data250",
     ),
+    "example_bdot10k_availability_county": Text(
+        "BDOT10k releases and formats of a county",
+        "Wydania i formaty BDOT10k powiatu",
+    ),
+    "example_bdoo_availability_rectangle": Text(
+        "BDOO releases since 2023 for the voivodeships of a rectangle",
+        "Wydania BDOO od 2023 dla województw prostokąta",
+    ),
     "landcover_group_description": Text(
         "Land cover and general geographic databases in the versioned store: the "
         "vector databases BDOT10k and BDOO (GUGiK, PL), CORINE Land Cover "
@@ -177,8 +185,8 @@ MESSAGES = {
     ),
     "download_plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (kartograf-plan/1); z "
-        "--upgrade: wykonaj plan (pozycje zmienione od planu = błąd)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (pozycje "
+        "zmienione od planu = błąd)",
     ),
     "landcover_download_description": Text(
         "Fetches one land-cover product for one area (`teryt`, `sheet`, `bbox` or "

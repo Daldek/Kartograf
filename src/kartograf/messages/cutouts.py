@@ -57,6 +57,17 @@ MESSAGES = {
         "zapytań WCS GUGiK pobieranych po kolei - {wcs_time_text} "
         "({wcs_request_seconds}-{wcs_request_seconds_2} s na zapytanie wg pomiaru)",
     ),
+    "part_progress": Text("part of the cutout", "część wycinka"),
+    "parts_kept": Text(
+        "{kept} of {total} parts of the cutout came and are kept for 24 hours: run the "
+        "same command again and it asks for the rest",
+        "Przyszło {kept} z {total} części wycinka i zostają na 24 godziny: uruchom to "
+        "samo polecenie ponownie, a pobierze tylko resztę",
+    ),
+    "parts_taken": Text(
+        "{taken} of {total} parts of the cutout were kept by an earlier run",
+        "{taken} z {total} części wycinka zostało z wcześniejszego przebiegu",
+    ),
     "cutout_description": Text(
         "cutout {product} {vertical_crs} "
         "({min_x:.0f},{min_y:.0f})-({max_x:.0f},{max_y:.0f})",
@@ -70,6 +81,13 @@ MESSAGES = {
         "{cells} {cells:plural(komórka|komórki|komórek)} 0 m między terenem powyżej "
         "10 m {cells:plural(ma|mają|ma)} w pliku nodata: WCS GUGiK zostawia takie "
         "luki na styku swoich wydań",
+    ),
+    "cutout_coarser_edition": Text(
+        "GUGiK's newest flight of the area ({date}) has cells of {found_m:g} m, and "
+        "its WCS gives the newest one: the download of a 1 m cutout will most likely "
+        "be refused. {hint}",
+        "Najnowszy nalot GUGiK dla obszaru ({date}) ma oczka {found_m:g} m, a WCS "
+        "daje najnowszy: pobranie wycinka 1 m najpewniej skończy się odmową. {hint}",
     ),
     "cutout_all_nodata": Text(
         "cutout is entirely nodata - GUGiK WCS returned no data for the area (on land "

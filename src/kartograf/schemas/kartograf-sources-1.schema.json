@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-sources-1.schema.json",
+  "title": "kartograf-sources/1",
+  "description": "The sources of one group. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "group",
+    "products",
+    "sources"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-sources/1"
+    },
+    "group": {
+      "type": "string"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceInfo"
+      }
+    }
+  },
+  "$defs": {
+    "SourceInfo": {
+      "type": "object",
+      "description": "One registered source (an element of SourceList.sources).",
+      "required": [
+        "key",
+        "name",
+        "country",
+        "provider",
+        "product",
+        "directory",
+        "select",
+        "license",
+        "auth",
+        "update_signals"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The descriptor key - the dataset field of the sidecar of its files (pl.gugik.nmt_1m)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the dataset."
+        },
+        "country": {
+          "type": "string",
+          "description": "PL, CZ, EU or GLOBAL."
+        },
+        "provider": {
+          "type": "string",
+          "description": "The id of the data provider (GUGIK, CUZK, ...)."
+        },
+        "product": {
+          "type": "string",
+          "description": "The value of product that selects the source."
+        },
+        "directory": {
+          "type": "string",
+          "description": "The segment of its files below root; <uklad> and <uklad-wys> stand for the horizontal and the vertical system that follow from the choice, a variant choice (scale, format, release) appends _<value> parts."
+        },
+        "select": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Every option the library function of the group (download_data, download_collection, download_landcover, download_soil) needs to choose this source, in the order of the flags of the command: option -> its value, a tuple of admissible values (the caller chooses one) or None (a free choice from the values of list_layers)."
+        },
+        "license": {
+          "$ref": "#/$defs/SourceLicense",
+          "description": "The license and the attribution of the data."
+        },
+        "auth": {
+          "type": "string",
+          "description": "none or clms_oauth (Copernicus credentials)."
+        },
+        "update_signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The freshness signals of the access channels (index, metadata, http, none): what check_* can compare cheaply."
+        }
+      }
+    },
+    "SourceLicense": {
+      "type": "object",
+      "description": "The license of a source.",
+      "required": [
+        "id",
+        "attribution",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from kartograf.catalog import shared
+from kartograf.catalog import combinations, shared
 from kartograf.catalog.shared import OUTPUT_TITLE, PL_SHEETS, PRODUCT_TITLE
 from kartograf.catalog.spec import Command, Constraint, Example, Group, Param
 from kartograf.download.availability import (
@@ -260,6 +260,13 @@ _DOWNLOAD_PARAMS = (
         unit="1/m2",
     ),
     *shared.target(_output_files, sheets=True),
+    Param(
+        "prj",
+        "flag",
+        message("catalog_elevation.prj_description"),
+        default=False,
+        section=OUTPUT_TITLE,
+    ),
     *shared.update_params(
         check=message("catalog_elevation.check_description"),
         upgrade=message("catalog_elevation.download_upgrade_description"),
@@ -281,6 +288,12 @@ _DOWNLOAD_CONSTRAINTS = (
         "one_of",
         ("sheet", "bbox", "geometry"),
         message("catalog_elevation.rule_give_exactly_one_area_sheet_bbox_geometry"),
+    ),
+    Constraint(
+        "requires",
+        ("output_dir",),
+        message("catalog_elevation.rule_prj_needs_output_dir"),
+        "prj",
     ),
     Constraint(
         "requires",
@@ -471,6 +484,7 @@ COMMANDS = (
         errors=shared.DATA_ERRORS,
         family="data",
         core=True,
+        combinations=combinations.elevation,
     ),
     shared.list_sources_command("elevation", lambda: ELEVATION_PRODUCTS),
     Command(

@@ -1,7 +1,7 @@
 # ADR-072: Old names of commands and options live for one minor release
 
 **Date:** 2026-12-24
-**Status:** Accepted
+**Status:** Accepted; the time of its names has ended, and [ADR-074](0074-new-sidecars-have-the-names-of-the-data-model.md) amends decision 6
 **Amends:** [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (`--version` of `hydro download`), [ADR-032](../DECISIONS.md#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (`--min-year` and `--max-year`)
 **Standard:** Nogat 1.12: AGI §3 (AGI-3.4, 3.9, 3.10, 3.13 to 3.16, 3.20), DEV-8.2
 

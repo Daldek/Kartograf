@@ -101,7 +101,8 @@ def test_plain_laz_tiles_are_flat_files_named_by_their_urls(
     assert listing(out) == sorted(["ATTRIBUTION.txt", *names])
     assert attribution(out) == [
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, Dane pomiarowe LIDAR "
-        "(wytworzono 2025, pozyskano 2026-10-12); dane przetworzone"
+        "(wytworzono 2025, pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian"
     ]
     assert sorted(file.path.name for file in result.files) == names
     for file in result.files:
@@ -645,7 +646,8 @@ def test_a_plain_contour_sheet_is_the_published_zip_named_by_the_sheet(
     assert attribution(out) == [
         "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), ZABAGED "
         "(pozyskano 2026-10-12), licencja CC BY 4.0 "
-        "(https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+        "(https://creativecommons.org/licenses/by/4.0/); "
+        "pliki w postaci opublikowanej przez ČÚZK, bez zmian"
     ]
     assert ("HEAD", contours_url("SHP", "CTES96")) not in openzu.calls
     assert not default_root.exists()

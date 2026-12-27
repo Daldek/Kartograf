@@ -62,7 +62,9 @@ Writing: ``pyogrio.raw.write`` (driver GPKG, ``promote_to_multi=True``, CRS
 ``Vodni tok (93)`` in the service's spelling, or the OGC API collection id),
 features in id order, the layer geometry type from the geometries (one
 family -> its Multi type, else ``Unknown``) or, for an empty layer, from the
-schema; ``OGR_CURRENT_DATE`` is fixed while writing, so the same pages give
+schema; the metadata of the file name its schema (``FEATURES_SCHEMA`` under
+``kartograf_schema``, Nogat DAT-6.4), which the first layer written sets;
+``OGR_CURRENT_DATE`` is fixed while writing, so the same pages give
 the same bytes (per GDAL version). GDAL config options are process-wide: one
 lock (``gdal_config``) serialises the configured GDAL work of this module
 (parallel jobs) and of the fixtures ``kartograf.testing`` writes with GDAL.
@@ -103,6 +105,10 @@ if TYPE_CHECKING:
 
 # gpkg_contents.last_change of every written layer (instead of "now").
 _FIXED_DATE = "2000-01-01T00:00:00.000Z"
+# The schema of the GeoPackages written here (the form is in docs/USAGE.md 8.1), in the
+# metadata of the file (Nogat DAT-6.4).
+FEATURES_SCHEMA = "kartograf-features/1"
+_FILE_METADATA = {"kartograf_schema": FEATURES_SCHEMA}
 
 _GDAL_LOCK = threading.Lock()
 _GML_OPEN_OPTIONS = {"WRITE_GFS": "NO", "DOWNLOAD_SCHEMA": "NO"}
@@ -405,6 +411,7 @@ def _write_archive_layer(
             geometry_type=_geometry_type(list(geometry), str(meta["geometry_type"])),
             crs=params.native_crs,
             promote_to_multi=True,
+            dataset_metadata=None if path.exists() else _FILE_METADATA,
             layer_options={"DESCRIPTION": f"{layer.code}/{layer.source}"},
         )
     return len(order)
@@ -1054,6 +1061,7 @@ def _write_layer(
             geometry_type=_geometry_type(list(geometry), table.declared),
             crs=params.native_crs,
             promote_to_multi=True,
+            dataset_metadata=None if path.exists() else _FILE_METADATA,
             layer_options={"DESCRIPTION": _description(layer_pages, params)},
             gdal_tz_offsets=tz_offsets or None,
         )

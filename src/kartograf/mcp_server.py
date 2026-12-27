@@ -43,7 +43,7 @@ import sys
 import threading
 from collections.abc import AsyncGenerator, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -79,8 +79,6 @@ from kartograf.exceptions import (
     UsageError,
     ValidationError,
 )
-from kartograf.notices import Notice
-from kartograf.renames import new_command, renamed_options
 from kartograf.script import PLANNED_LINES
 
 if TYPE_CHECKING:
@@ -148,7 +146,8 @@ def build_instructions(
         f"read. Discover with {_tool('commands list')} (groups, products and commands) "
         f'and {schema}(command="elevation download") (the options of one command, '
         "its allowed values with their meanings, rules, examples and errors). What "
-        f"years, grids and CRSs an area has: {_tool('elevation availability')}. Read "
+        f"years, grids and CRSs an area has: {_tool('elevation availability')} (also "
+        "of imagery, landcover and models3d). Read "
         f"the store: {_tool('store overview')}, {_tool('store list')}, "
         f"{_tool('store sidecar')}; the sidecar of a file has its CRS, source and "
         "licence."
@@ -231,13 +230,6 @@ class _Plan:
     validate: Callable[[], None] | None
     run: Callable[[Callable[[DownloadProgress], None] | None], CommandResult[Any]]
     progress: bool
-
-    def noting(self, notices: Sequence[Notice]) -> _Plan:
-        """Return the plan whose result has ``notices`` of the call itself too."""
-        if not notices:
-            return self
-        run = self.run
-        return replace(self, run=lambda progress: run(progress).noting(notices))
 
 
 def default_cache_file() -> Path:
@@ -873,18 +865,16 @@ def create_server(
     async def call_tool(
         ctx: ServerRequestContext[_State], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        name, notices = new_command(params.name)
+        name = params.name
         spec = toolbox.specs.get(name)
         if spec is None:
             refusal = toolbox.refusal(name)
             if refusal is None:
                 raise MCPError(types.INVALID_PARAMS, _unknown_tool(name, toolbox.specs))
             return _result(error_report(refusal, command=toolbox.hidden[name]))
+        arguments = params.arguments or {}
         try:
-            arguments, old = renamed_options(
-                declared_commands()[spec.command], params.arguments or {}
-            )
-            plan = toolbox.plan(spec, arguments).noting((*notices, *old))
+            plan = toolbox.plan(spec, arguments)
             return await _execute(ctx, spec, plan)
         except Exception as exc:
             if not isinstance(exc, KartografError | OSError):

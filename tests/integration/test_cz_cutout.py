@@ -142,7 +142,7 @@ def test_cz_cutout_failure_leaves_no_version_and_no_empty_tree(tmp_path):
 
 
 def test_parent_request_in_sidecar(tmp_path):
-    parent = {"bbox": [1, 2, 3, 4], "bbox_crs": "EPSG:4326", "countries": ["CZ", "PL"]}
+    parent = {"bbox": [1, 2, 3, 4], "crs": "EPSG:4326", "countries": ["CZ", "PL"]}
     result = _run_cz_cutout(
         _provider(5.0),
         B,

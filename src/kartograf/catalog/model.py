@@ -166,11 +166,13 @@ class EnumValue:
 class OptionPolishTexts:
     """The Polish texts of an option (``i18n.pl``, on the page of a form).
 
-    The JSON object has the keys ``description``, ``section`` and ``enum``, in this
-    order; those without a value are left out.
+    The JSON object has the keys ``label``, ``description``, ``section`` and ``enum``,
+    in this order; those without a value are left out.
 
     Attributes
     ----------
+    label : str
+        The Polish label: the option's name for a person.
     description : str
         The Polish description: the text of ``--help --lang pl``.
     section : str, optional
@@ -179,13 +181,17 @@ class OptionPolishTexts:
         The Polish meaning of each allowed value, by the value as text.
     """
 
+    label: str
     description: str
     section: str | None = None
     enum: Mapping[str, str] | None = None
 
     def __json__(self, ctx: EncodeContext) -> dict[str, object]:
         """Return the object without the keys that have no value."""
-        texts: dict[str, object] = {"description": self.description}
+        texts: dict[str, object] = {
+            "label": self.label,
+            "description": self.description,
+        }
         if self.section is not None:
             texts["section"] = self.section
         if self.enum:
@@ -205,10 +211,10 @@ class OptionEntry:
     """One option of a command (AGI-2.3).
 
     The JSON object has the keys ``name``, ``type``, ``items``, ``unit``,
-    ``required``, ``default``, ``enum``, ``min``, ``max``, ``examples``,
-    ``description``, ``one_of``, ``path_role``, ``section``, ``requires``,
-    ``excludes``, ``applies_to``, ``required_when`` and ``i18n``, in this order; those
-    without a value are left out.
+    ``required``, ``default``, ``enum``, ``min``, ``max``, ``examples``, ``label``,
+    ``description``, ``one_of``, ``per_country``, ``path_role``, ``section``,
+    ``requires``, ``excludes``, ``applies_to``, ``required_when`` and ``i18n``, in this
+    order; those without a value are left out.
 
     Attributes
     ----------
@@ -236,9 +242,14 @@ class OptionEntry:
     one_of : str, optional
         The mutually exclusive group the option belongs to (``area``): at most one of
         its members is given, exactly one where the command's ``one_of`` holds them.
+    per_country : bool
+        The value may also be an object with one value for each country, ``{"pl": "1m",
+        "cz": "2m"}``, each of them one of ``enum``.
     path_role : {"input", "output", "root"}, optional
         What a path option is for; the MCP server checks it against its allowed
         directories.
+    label : str, optional
+        Its English name for a person, which a form shows (the page of a form only).
     section : str, optional
         The English title of its section in a form and in ``--help`` (the page of a
         form only).
@@ -265,12 +276,14 @@ class OptionEntry:
     examples: tuple[object, ...] | None = None
     one_of: str | None = None
     path_role: str | None = None
+    label: str | None = None
     section: str | None = None
     requires: tuple[str, ...] = ()
     excludes: tuple[str, ...] = ()
     applies_to: Mapping[str, object] | None = None
     required_when: Mapping[str, object] | None = None
     i18n: OptionI18nEntry | None = None
+    per_country: bool = False
 
     def __json__(self, ctx: EncodeContext) -> dict[str, object]:
         """Return the object without the keys that have no value."""
@@ -290,9 +303,13 @@ class OptionEntry:
             entry["max"] = self.maximum
         if self.examples:
             entry["examples"] = self.examples
+        if self.label is not None:
+            entry["label"] = self.label
         entry["description"] = self.description
         if self.one_of is not None:
             entry["one_of"] = self.one_of
+        if self.per_country:
+            entry["per_country"] = True
         if self.path_role is not None:
             entry["path_role"] = self.path_role
         if self.section is not None:
@@ -344,6 +361,45 @@ class I18nEntry:
 
 
 @dataclass(frozen=True)
+class Combination:
+    """Calls of a download command that go together (the page of a form only).
+
+    A call of the row has its product, one of its areas and one value of each of
+    ``options``, any with any, and may have those of ``optional``. The options that
+    another row of the command names and this one does not are no part of its calls.
+    A call with the ``country`` ``auto`` follows a row of each country, with one value
+    for each in an option that is ``per_country``, and takes an option that both rows
+    have; where Czechia has no row of that form, it asks Poland alone.
+
+    Attributes
+    ----------
+    product, country : str
+        The values of the options ``product`` and ``country``.
+    area : tuple of str
+        The options that may give the area: ``bbox``, ``geometry``, ``sheet``.
+    options : Mapping
+        The options of the call, each with its values. With a ``sheet`` the
+        ``sheet_system`` and the ``scale`` may be left out: its code says them.
+    sheets : tuple of str
+        The systems a ``sheet`` of the call may have: ``pl1992``, ``pl2000``,
+        ``cz_sm5``, ``cz_tm33``.
+    optional : tuple of str
+        The options that choose among the data of the call.
+    """
+
+    product: str
+    country: str
+    area: tuple[str, ...]
+    options: Mapping[str, tuple[object, ...]]
+    sheets: tuple[str, ...] = ()
+    optional: tuple[str, ...] = ()
+
+    def __json__(self, ctx: EncodeContext) -> dict[str, object]:
+        """Return the object without the keys that have no value."""
+        return _without_empty(self, "sheets", "optional")
+
+
+@dataclass(frozen=True)
 class CommandEntry:
     """One command of ``kartograf-commands/1`` (Nogat ``commands-1``).
 
@@ -386,6 +442,9 @@ class CommandEntry:
         The Polish texts.
     computation_version : int, optional
         The version of its computation (CMP-2.9); without one the key is left out.
+    combinations : tuple of Combination
+        The calls a download command takes (the page of a form only); without any the
+        key is left out.
     """
 
     name: str
@@ -405,10 +464,11 @@ class CommandEntry:
     errors: tuple[str, ...]
     i18n: I18nEntry
     computation_version: int | None = None
+    combinations: tuple[Combination, ...] = ()
 
     def __json__(self, ctx: EncodeContext) -> dict[str, object]:
         """Return the object without the optional keys that have no value."""
-        return _without_empty(self, "one_of", "computation_version")
+        return _without_empty(self, "one_of", "computation_version", "combinations")
 
 
 @dataclass(frozen=True)

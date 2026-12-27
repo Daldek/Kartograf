@@ -36,6 +36,7 @@ from kartograf.data_commands import DATA_COMMANDS
 from kartograf.download.availability import (
     AVAILABILITY_COUNTRIES,
     AVAILABILITY_PRODUCTS,
+    IMAGERY_AVAILABILITY_PRODUCTS,
 )
 from kartograf.download.collections import (
     collection_choice_values,
@@ -52,6 +53,10 @@ from kartograf.download.options import (
     SCALES_2000,
 )
 from kartograf.download.orto_cutout import ORTO_CUTOUT_CRS
+from kartograf.download.unit_availability import (
+    LANDCOVER_AVAILABILITY_PRODUCTS,
+    MODELS3D_AVAILABILITY_PRODUCTS,
+)
 from kartograf.landcover.manager import LANDCOVER_PRODUCTS
 from kartograf.messages import LANGS, POLISH_LETTERS, Message, localize
 from kartograf.providers.corine import CorineProvider
@@ -270,6 +275,7 @@ def test_elevation_and_imagery_commands_are_declared():
         "elevation download",
         "elevation list-sources",
         "elevation availability",
+        "imagery availability",
         "imagery download",
         "imagery list-sources",
     } <= set(_IDS)
@@ -426,6 +432,9 @@ _COLLECTION_GROUPS = (
 _PRODUCTS_OF = {
     "elevation download": ELEVATION_PRODUCTS,
     "elevation availability": AVAILABILITY_PRODUCTS,
+    "imagery availability": IMAGERY_AVAILABILITY_PRODUCTS,
+    "landcover availability": LANDCOVER_AVAILABILITY_PRODUCTS,
+    "models3d availability": MODELS3D_AVAILABILITY_PRODUCTS,
     "elevation list-sources": ELEVATION_PRODUCTS,
     "imagery download": IMAGERY_PRODUCTS,
     "imagery list-sources": IMAGERY_PRODUCTS,
@@ -487,11 +496,13 @@ def _expected_allowed(command_id: str, name: str) -> list[str] | set[str]:
     if name == "country":
         if command_id == "elevation availability":
             return list(AVAILABILITY_COUNTRIES)
+        if command_id == "imagery availability":
+            return ["pl"]
         if collection:
             return [*collection_countries(collection_products(group)), "auto"]
         return list(COUNTRIES)
     if name == "product":
-        if collection:
+        if collection and command_id not in _PRODUCTS_OF:
             return list(collection_products(group))
         return list(_PRODUCTS_OF[command_id])
     if group == "landcover" and name == "format":

@@ -201,6 +201,17 @@ def gdal_options():
     pyogrio.set_gdal_config_options(dict.fromkeys(options))
 
 
+def test_the_file_holds_the_id_of_its_schema(tmp_path):
+    """Once for the file of two layers, under the key of Nogat's DAT-6.4."""
+    write_gpkg(tmp_path / "a.gpkg", egib_pages(tmp_path / "a"), params=EGIB)
+
+    for layer in ("dzialki", "budynki"):
+        info = pyogrio.read_info(tmp_path / "a.gpkg", layer=layer)
+        assert info["dataset_metadata"] == {"kartograf_schema": "kartograf-features/1"}
+    with closing(sqlite3.connect(tmp_path / "a.gpkg")) as db:
+        assert db.execute("SELECT count(*) FROM gpkg_metadata").fetchone() == (1,)
+
+
 def test_gdal_config_restored_after_write(gdal_options, tmp_path):
     """The process-wide GDAL options are the caller's again after a write and
     after a failed one; the caller's values do not leak into the file (the

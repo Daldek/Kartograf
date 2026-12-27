@@ -21,8 +21,8 @@ MESSAGES = {
     # ``cli.commands``: the entry point.
     "no_command": Text("no command given", "nie podano komendy"),
     "plan_needs_mode": Text(
-        "--plan needs --check or --upgrade",
-        "--plan wymaga --check albo --upgrade",
+        "--plan needs --upgrade",
+        "--plan wymaga --upgrade",
     ),
     "remedy": Text("Remedy: {remedy}", "Remedium: {remedy}"),
     "debug_hint": Text(
@@ -39,6 +39,24 @@ MESSAGES = {
     "header_sheets_present": Text("SHEETS PRESENT/MISSING", "ARKUSZE SĄ/BRAK"),
     "header_size": Text("SIZE", "ROZMIAR"),
     "header_year": Text("YEAR", "ROK"),
+    "header_color": Text("COLOUR", "BARWA"),
+    "header_units": Text("UNITS YES/NO", "JEDNOSTKI TAK/NIE"),
+    "current_edition": Text("current", "bieżące"),
+    "unit_availability_header": Text(
+        "Availability of {name} in PL, area {area_text} (packages of GUGiK by unit)",
+        "Dostępność {name} w PL, obszar {area_text} (paczki GUGiK wg jednostek)",
+    ),
+    "units_without_package": Text(
+        "    units without a package ({count}): {units}",
+        "    jednostki bez paczki ({count}): {units}",
+    ),
+    "units_missing_count": Text(
+        "{count} without a package ({area_text})", "{count} bez paczki ({area_text})"
+    ),
+    "no_full_unit_combination": Text(
+        "No release has packages of all units of the area (list: --verbose)",
+        "Żadne wydanie nie ma paczek wszystkich jednostek obszaru (lista: --verbose)",
+    ),
     "header_flight": Text("FLIGHT", "NALOT"),
     "header_resolution": Text("RES.", "ROZDZ."),
     "header_heights": Text("HEIGHTS", "WYSOKOŚCI"),
@@ -46,6 +64,14 @@ MESSAGES = {
     "header_published": Text("PUBLISHED", "PUBLIKACJA"),
     "points_per_m2": Text("{densities} pts/m2", "{densities} pkt/m2"),
     "sheets_incomplete_count": Text("{count} incomplete", "{count} niepełne"),
+    "other_years_count": Text(
+        "{complete}; {count} of other years only",
+        "{complete}; {count} tylko z innych lat",
+    ),
+    "sheets_other_years": Text(
+        "    of other years only ({count}): {sheets}",
+        "    tylko z innych lat ({count}): {sheets}",
+    ),
     "campaign_complete": Text("complete", "komplet"),
     "campaigns_coverage": Text("    campaigns: {coverage}", "    kampanie: {coverage}"),
     "unit_sheets_short": Text("sheets", "ark."),
@@ -110,6 +136,18 @@ MESSAGES = {
         "download, so no download hint (sheets in the area: --verbose)",
         "Obszar nie ma lądu PL (morze albo poza granicą państwa) - nie ma czego "
         "pobierać, więc bez podpowiedzi pobrania (arkusze w obszarze: --verbose)",
+    ),
+    "no_year_of_complete": Text(
+        "No command downloads a complete combination for the whole area: other years "
+        "have sheets that it does not. Give a range of years (--years).",
+        "Żadne polecenie nie pobiera kompletnej kombinacji dla całego obszaru: inne "
+        "lata mają arkusze, których ona nie ma. Podaj zakres lat (--years).",
+    ),
+    "no_download_of_complete": Text(
+        "No command downloads a complete combination: `imagery download` fetches RGB, "
+        "PL-1992 in 1:10 000 sheets, the newest record of a sheet in a year",
+        "Żadne polecenie nie pobiera kompletnej kombinacji: `imagery download` pobiera "
+        "RGB, PL-1992 w arkuszach 1:10 000, najnowszy rekord arkusza w roku",
     ),
     "no_full_combination": Text(
         "No combination covers all land of the area with full sheets (incomplete and "
@@ -266,20 +304,6 @@ MESSAGES = {
     "plan_read_failed": Text(
         "could not read plan {plan_file}: {error}",
         "nie udało się odczytać planu {plan_file}: {error}",
-    ),
-    "plan_is_directory": Text(
-        "--plan {plan_file}: is a directory - give a plan file, e.g. {path}",
-        "--plan {plan_file}: to katalog - podaj plik planu, np. {path}",
-    ),
-    "plan_dir_missing": Text(
-        "--plan {plan_file}: directory {directory} does not exist - create it or give "
-        "another plan file",
-        "--plan {plan_file}: katalog {directory} nie istnieje - utwórz go albo podaj "
-        "inny plik planu",
-    ),
-    "plan_saved_info": Text(
-        "Info: update plan saved to {plan_file}",
-        "Info: zapisano plan aktualizacji {plan_file}",
     ),
     "plan_nothing_to_do": Text(
         "Info: plan {plan_file}: nothing to do (items are up to date or already done)",
@@ -551,6 +575,13 @@ MESSAGES = {
     "store_segments_header": Text(
         "Store {root} ({rows_count} segments):",
         "Magazyn {root} ({rows_count} segmentów):",
+    ),
+    "entry_current": Text("  (current)", "  (bieżąca)"),
+    "entry_stale_link": Text(
+        "  (not the current version)", "  (nie jest to bieżąca wersja)"
+    ),
+    "store_replica": Text(
+        "A read-only copy of a store.", "Kopia magazynu tylko do odczytu."
     ),
     "more_entries_suffix": Text(", there are more", ", są dalsze"),
     "segment_entries_header": Text(

@@ -1648,3 +1648,18 @@ class TestFindSheets2000DenseEnvelope:
             for _ in range(50):
                 Parser2000("6.179.12.20").get_bbox("EPSG:4326")
         assert made.call_count == 1
+
+
+def test_a_zone_that_is_none_and_a_foreign_crs_are_refused():
+    here = BBox(18.0, 52.0, 18.1, 52.1, "EPSG:4326")
+    with pytest.raises(ValidationError, match="9"):
+        find_sheets_2000_for_bbox(here, "1:10000", zone=9)
+    with pytest.raises(ValidationError, match="EPSG:5514"):
+        find_sheets_2000_for_bbox(
+            BBox(-460_000, -1_100_000, -459_000, -1_099_000, "EPSG:5514"), "1:10000"
+        )
+
+
+def test_the_children_of_a_scale_there_is_none_of_are_refused():
+    with pytest.raises(ValidationError, match="1:1000"):
+        Parser2000("6.179.12").get_children(scale="1:1000")

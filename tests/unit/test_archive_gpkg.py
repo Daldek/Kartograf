@@ -107,6 +107,13 @@ def test_every_chosen_layer_with_its_schema_name_and_description(written, archiv
     assert (empty["features"], empty["geometry_type"]) == (0, "MultiPolygon")
 
 
+def test_the_file_holds_the_id_of_its_schema(written):
+    path, summary = written
+    for layer in summary.features:
+        info = pyogrio.read_info(path, layer=layer)
+        assert info["dataset_metadata"] == {"kartograf_schema": "kartograf-features/1"}
+
+
 def test_identifier_column_of_the_layer(written):
     """The authorities keep their own identifier column (``OBJECTID_1``)."""
     path, _ = written

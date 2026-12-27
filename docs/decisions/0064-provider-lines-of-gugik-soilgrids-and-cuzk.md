@@ -6,7 +6,7 @@ provider lines and the release finding E2-04); amends [ADR-054](0054-data-output
 entry in `files[]`), [ADR-062](0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and the
 `ATTRIBUTION.txt` of CAMELS-PL goes through the generic plain write) and [ADR-063](0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the
 direct script writes the plan's lines; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and
-`terms_notice`)
+`terms_notice`); erratum 1: a file as its provider publishes it does not say that the data were processed
 **Standard:** Nogat 1.3: DEV §20 (DEV-20.4 to DEV-20.7, DEV-20.9 to DEV-20.11), DEV-19.1, DEV-19.16, DEV-19.19;
 ECO-068
 
@@ -149,3 +149,31 @@ Kartograf's ASCII text, not G, SG and Z. The direct script of [ADR-063](0063-gui
 - Limitation of the direct script: a rerun on another day adds its own G or Z line instead of joining it with the
   earlier one.
 - The deviation DEV-20 leaves `CLAUDE.md`, the open question is closed and E2-04 is done.
+
+**Erratum 1 (2026-12-27, decisions 1, 5, 6, 7 and 8):** G and Z end „dane przetworzone”, and every file of GUGiK and
+ČÚZK carried them, also a sheet whose bytes are those of its URL. The statement was false for such a file: the
+[conditions of GUGiK](https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego) ask to inform
+of the processing of the information, and CC BY 4.0 (section 3(a)(1)(B)) to indicate modifications, where there are any.
+The standard has the lines GO and ZO for such files (DEV-20.18, ECO-138), which differ from G and Z in the last clause:
+„pliki w postaci opublikowanej przez GUGiK, bez zmian” (ČÚZK alike). In `_data/provider_lines.json` they are the
+`unchanged` texts of the rows G and Z.
+
+- *As published* (GO, ZO) is a file whose bytes the provider published: the bytes of a URL (a sheet, a LAZ tile, a
+  package, an archive, a file of a feed, the BDOT10k shapefile package and the ZIP of `keep_raw`; every file of a direct
+  script) or a member read unchanged out of a ZIP (LAZ and orthophoto of ČÚZK, the GeoPackages of EGiB and RCN). The
+  selection and the name of a file change nothing.
+- *Processed* (G, Z) is everything else: a cutout of a WCS or an ImageServer (also in one request: it is an answer built
+  for an area, not a published file), a raster sheet of ČÚZK (Kartograf writes the coordinate system and the heights into
+  it), the BDOT10k GeoPackage, the objects of an area, the ZIP of chosen classes. SoilGrids is always a cutout, so SG has
+  no second text.
+- The track that writes the file says which it is (`emit_sidecar(published=True)`); without it the line is that of
+  processed data, since a request alone does not tell (the GeoPackage of BDOT10k and its ZIP have the same one). A plan
+  says it of each position (`download.plan`: a `fetch`, or a source whose files are read out of a ZIP).
+- GO comes before G and ZO before Z, and they do not merge: a directory with both kinds of files has both lines.
+- A stored sidecar is never rewritten and nothing is removed from an `ATTRIBUTION.txt`, so both keep the line they have;
+  a report over such a version repeats it. No data file changes, so no `computation_version` rises and the schemas stay.
+- A program that processes a file and carries on its lines states G or Z in the place of GO or ZO (DEV-20.18): its own
+  product is not the published file.
+- Rejected: to drop the clause without a statement (a reader cannot tell a file without changes from a line that leaves
+  the changes out); to write G in a direct script and the other line elsewhere (the same file, two statements); to
+  compare the bytes with those of the provider (a second download).

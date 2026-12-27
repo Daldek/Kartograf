@@ -14,7 +14,7 @@ import json
 import logging
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -22,10 +22,11 @@ from typing import TYPE_CHECKING, Any
 
 from kartograf import _clock
 from kartograf._version import PRODUCER, build_version
-from kartograf.attribution import file_lines
+from kartograf.attribution import file_lines, split_terms
 from kartograf.core.parser_2000 import ZONE_EPSG
 from kartograf.exceptions import DownloadError
 from kartograf.messages import message, reason
+from kartograf.serialization import utc_text
 from kartograf.sources.descriptor import AccessChannel, SourceDescriptor
 from kartograf.sources.registry import (
     PL_1992_CRS,
@@ -48,15 +49,18 @@ class ResultMetadata:
     dataset: str  # descriptor key
     country: str
     product: str
-    provider: str
+    provider: str  # the id: "GUGIK"
     horizontal_crs: str
     vertical_crs: str | None
     vertical_source: str  # "native" | "ellipsoidal" | "server" | "converted"
     resolution: str | None
     nodata: float | None
-    request: dict[str, Any]  # {"sheet": ...} | {"bbox": [...], "bbox_crs": ...}
+    request: dict[str, Any]  # {"sheet": ...} | {"bbox": [...], "crs": ...}
     license: dict[str, Any]  # {"id","attribution","url"}
-    downloaded_at: str  # ISO 8601 UTC
+    # the provider's lines (DAT-7.2); license.attribution is their joined text
+    attribution: list[str]
+    terms_notice: list[str]
+    downloaded_at: str  # ISO 8601 UTC with "Z"
     kartograf_version: str
     producer_version: str  # DEV-19.16: the version of the package that wrote the file
     transform: dict[str, Any] | None = None  # stage 0: None
@@ -203,7 +207,7 @@ def _now_iso() -> str:
     ``downloaded_at``: UTC with microseconds — orders two versions of one file
     downloaded within the same second (``version_key``).
     """
-    return _clock.now().isoformat(timespec="microseconds")
+    return utc_text(_clock.now(), "microseconds")
 
 
 def build_metadata(
@@ -220,7 +224,8 @@ def build_metadata(
     digest: tuple[str, int] | None = None,
     version: dict[str, Any] | None = None,
     product: str | None = None,
-    attribution: str | None = None,
+    lines: Sequence[str] | None = None,
+    published: bool = False,
 ) -> ResultMetadata:
     """Build metadata from the descriptor + the call context.
 
@@ -234,11 +239,13 @@ def build_metadata(
     read (D20); the file is then not hashed again. ``version`` becomes
     ``extra.version`` (a version sidecar is written once, D12). ``product``
     names a product derived from the descriptor's data (``hsg`` from
-    SoilGrids); default: the descriptor's ``product``. ``license.attribution`` is the
-    line of Nogat DEV §20 of a source that has one (G, SG, Z: `source_line`, filled
-    from this metadata, ADR-064); ``attribution`` is that of a file whose lines
-    depend on it (the provider lines of a CAMELS-PL release, ADR-062); default: the
-    descriptor's text.
+    SoilGrids); default: the descriptor's ``product``. ``attribution`` and
+    ``terms_notice`` have the line of Nogat DEV §20 of a source that has one (G, SG, Z:
+    `source_line`, filled from this metadata, ADR-064); ``lines`` are those of a file
+    whose lines depend on it (the provider lines of a CAMELS-PL release, ADR-062);
+    default: the descriptor's text. ``published``: the file is as its provider
+    publishes it, byte for byte (also one read unchanged out of a ZIP), so its line says
+    that nothing was changed; without it the line says that the data were processed.
     """
     if capability is not None:
         channel = _select_channel_by_capability(descriptor, capability)
@@ -265,7 +272,7 @@ def build_metadata(
         dataset=descriptor.key,
         country=descriptor.country,
         product=product or descriptor.product,
-        provider=descriptor.provider_name,
+        provider=descriptor.provider,
         horizontal_crs=horizontal_crs
         or _default_horizontal_crs(descriptor, channel, request, data_path),
         vertical_crs=vertical,
@@ -277,13 +284,9 @@ def build_metadata(
         resolution=descriptor.resolution,
         nodata=nodata,
         request=request,
-        license={
-            "id": descriptor.license.id,
-            "attribution": descriptor.license.attribution
-            if attribution is None
-            else attribution,
-            "url": descriptor.license.url,
-        },
+        license={"id": descriptor.license.id, "url": descriptor.license.url},
+        attribution=[],
+        terms_notice=[],
         transform=transform,
         extra=extra or {},
         sha256=sha256,
@@ -292,8 +295,20 @@ def build_metadata(
         kartograf_version=build_version(),
         producer_version=build_version(),
     )
-    if attribution is None and descriptor.license.line is not None:
-        meta.license["attribution"] = "\n".join(file_lines(asdict(meta)))
+    if lines is None:
+        if descriptor.license.line is None:
+            lines = (descriptor.license.attribution,)
+        else:
+            known = asdict(meta)
+            del known["attribution"]  # not written yet: the line of the source
+            lines = file_lines(known, published=published)
+    attribution, terms = split_terms(lines)
+    meta.attribution, meta.terms_notice = list(attribution), list(terms)
+    meta.license = {
+        "id": descriptor.license.id,
+        "attribution": "\n".join(lines),
+        "url": descriptor.license.url,
+    }
     return meta
 
 
@@ -404,7 +419,8 @@ def emit_sidecar(
     version: dict[str, Any] | None = None,
     exclusive: bool = False,
     product: str | None = None,
-    attribution: str | None = None,
+    lines: Sequence[str] | None = None,
+    published: bool = False,
 ) -> Path | None:
     """Write a best-effort result sidecar (it never aborts the download).
 
@@ -426,7 +442,7 @@ def emit_sidecar(
     ``exclusive=True`` (version sidecar, implies ``required``): published with
     ``os.link`` (``write_sidecar(exclusive=True)``); ``FileExistsError``
     PROPAGATES unchanged - another writer published the sidecar first.
-    ``digest``/``version``/``product``/``attribution`` as in ``build_metadata``.
+    ``digest``/``version``/``product``/``lines``/``published`` as in ``build_metadata``.
     A version must always have a sidecar, so without a descriptor a BARE one is
     written: only ``request``, ``extra``, ``sha256``, ``size_bytes``,
     ``downloaded_at``, ``kartograf_version``, ``producer`` and ``producer_version``
@@ -492,7 +508,8 @@ def emit_sidecar(
             digest=digest,
             version=version,
             product=product,
-            attribution=attribution,
+            lines=lines,
+            published=published,
         )
         return write_sidecar(data_path, meta, atomic=required, exclusive=exclusive)
     except Exception as e:  # noqa: BLE001 — failure policy in one place (D7)

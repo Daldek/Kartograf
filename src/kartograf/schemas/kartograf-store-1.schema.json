@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-store-1.schema.json",
+  "title": "kartograf-store/1",
+  "description": "The marker kartograf-store.json in the root of a store. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "tool",
+    "created_at",
+    "producer_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-store/1"
+    },
+    "tool": {
+      "const": "kartograf"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer_version": {
+      "type": "string"
+    }
+  }
+}

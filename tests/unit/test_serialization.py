@@ -17,9 +17,9 @@ from kartograf.download.collections import CollectionReport
 from kartograf.download.data import (
     DOWNLOAD_KEYS,
     DataReport,
-    UnitFailure,
     UnitFile,
 )
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import VersionedFile
 from kartograf.hydrology.hsg import HsgReport
 from kartograf.landcover.manager import LandCoverReport, SoilReport
@@ -128,7 +128,7 @@ def test_decimal_is_string_and_datetime_is_utc_seconds():
     aware = datetime(
         2026, 10, 18, 12, 30, 5, 987654, tzinfo=timezone(timedelta(hours=2))
     )
-    assert encode(aware) == "2026-10-18T10:30:05+00:00"
+    assert encode(aware) == "2026-10-18T10:30:05Z"
     with pytest.raises(ValueError, match="time zone"):
         encode(datetime(2026, 10, 18, 12, 30, 5))
 
@@ -507,6 +507,7 @@ def test_download_report_equals_the_spec_example():
         "stale": [],
         "superseded": [],
         "summary": None,
+        "area_method": None,
         "notices": [
             {"level": "info", "code": "sheet_list", "message": sheet_list.message}
         ],
@@ -572,6 +573,7 @@ def test_superseded_encodes_tile_and_covered_by():
         "footprint",
         "date",
         "full_sheet",
+        "survey_work_id",
     ]
     assert first["tile"]["year"] == 2018 and first["tile"]["full_sheet"] is None
     assert first["tile"]["footprint"] == [

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-script-1.schema.json",
+  "title": "kartograf-script/1",
+  "description": "The script of a request. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "shell",
+    "kind",
+    "text",
+    "files",
+    "left_out",
+    "notices"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-script/1"
+    },
+    "shell": {
+      "enum": [
+        "bash",
+        "powershell"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "kartograf",
+        "direct"
+      ]
+    },
+    "text": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ScriptFile"
+      }
+    },
+    "left_out": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LeftOutFile"
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      }
+    }
+  },
+  "$defs": {
+    "LeftOutFile": {
+      "type": "object",
+      "description": "A file of the plan a direct script leaves out, and why.",
+      "required": [
+        "name",
+        "unit",
+        "reason"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "Notice": {
+      "type": "object",
+      "description": "A message about data, identified independently of its wording.",
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The message in the other languages, by their codes."
+        }
+      }
+    },
+    "ScriptFile": {
+      "type": "object",
+      "description": "A file a direct script downloads.",
+      "required": [
+        "name",
+        "unit",
+        "url",
+        "size_bytes",
+        "sha256",
+        "source"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

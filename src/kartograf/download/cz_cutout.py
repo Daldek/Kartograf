@@ -278,7 +278,7 @@ def _run_cz_cutout(
             data,
             request={
                 "bbox": bbox_coords(bbox),
-                "bbox_crs": bbox.crs,
+                "crs": bbox.crs,
             },
             nodata=nodata if nodata is not None else CUZK_NODATA,
             extra=extra,

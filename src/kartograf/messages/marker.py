@@ -47,6 +47,14 @@ MESSAGES = {
         "kartograf store init --root {path} verifies the layout and writes the marker",
         "kartograf store init --root {path} sprawdza układ i zapisuje znacznik",
     ),
+    "replica": Text(
+        "The store at {path} is a read-only copy ({marker})",
+        "Magazyn {path} to kopia tylko do odczytu ({marker})",
+    ),
+    "replica_hint": Text(
+        "Write to the store this is a copy of, or give another --root.",
+        "Zapisuj do magazynu, z którego jest ta kopia, albo podaj inny --root.",
+    ),
     "not_empty": Text(
         "{path} is not empty and has no {marker}: a store root is a new or empty "
         "directory",

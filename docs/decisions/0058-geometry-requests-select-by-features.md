@@ -77,4 +77,12 @@ Archiwista also wants to pass its area as a WGS84 GeoJSON file instead of a GPKG
 degrees. A rectangle of WGS84 or of a zone of PL-2000 is now its own shape (`bbox_areas`), by the rules of decision 2. A rectangle in a Czech
 CRS keeps the envelope, by which its grid sheets are chosen too.
 
-The availability report still measures the envelope of a `--bbox`. An archive whose sheets lie only there has an empty `download_hint`.
+The availability report measures the rectangle itself too (erratum 2).
+
+**Erratum 2 (2026-12-26, a report with two sheets where the plan has one):** `elevation availability` and `imagery availability` measured the
+envelope of a `--bbox` in EPSG:2180, so after erratum 1 they listed archives that no download of the rectangle takes, and grid
+sheets it never took. They measure the rectangle of erratum 1 now (NMT, NMPT, the orthophoto); LAZ keeps the envelope, by which its tiles are chosen,
+and a cutout is refused or not by the envelope, which is its own area.
+An edge of a rectangle in degrees or in PL-2000 is often an edge of sheets (51 N, a round kilometre), and the frames of the index are rounded to
+centimetres: measured exactly, all 13 combinations of 15.6-15.7 E, 50.95-51 N would lack a hair of land and none be complete. So the coverage of such a rectangle is
+measured without a rim of 1 m, as that of a sheet always was; its area and its land are whole.

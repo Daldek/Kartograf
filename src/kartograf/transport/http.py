@@ -3,13 +3,14 @@ Shared HTTP transport of all providers (review 2026-10-06 D1/D2).
 
 The one place of the download policy: writing to a temporary file
 ``<file>.<pid>_<tid>.tmp`` + ``os.replace`` (atomically), up to ``MAX_RETRIES``
-attempts with exponential backoff (``backoff_delay``: 2 s, 4 s), only
-network errors, 429 and 5xx are retried (``is_retryable``), ``Retry-After`` extends
-the pause (``retry_wait``), ``DownloadError.status_code`` carries the HTTP code
-of the last attempt (``http_failure``). Files are downloaded by ``download_to``,
-in-memory responses by ``get_with_retry``, a range of a file by ``fetch_range``
-(``download_to`` with a ``Range`` header and ``require_partial`` for a large one,
-ADR-062); per-thread sessions by ``SessionPerThread``.
+attempts, 2 s and 4 s apart (Nogat's ``nogat_http``, DEV-13.2): only
+network errors, 408, 429 and 5xx are retried (``is_retryable``), ``Retry-After``
+extends the pause and one of more than a minute ends the attempts (``retry_wait``);
+every session names the program (``make_session``); ``DownloadError.status_code``
+carries the HTTP code of the last attempt (``http_failure``). Files are downloaded by
+``download_to``, in-memory responses by ``get_with_retry``, a range of a file by
+``fetch_range`` (``download_to`` with a ``Range`` header and ``require_partial`` for a
+large one, ADR-062); per-thread sessions by ``SessionPerThread``.
 A thread of a stopping pool (``kartograf.interrupt``) leaves ``download_to``,
 ``get_with_retry``, ``fetch_range`` and ``head_signal`` with ``Stopped`` before the
 next attempt, between the chunks of a body and instead of a retry pause.
@@ -21,41 +22,32 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
 import requests
 from urllib3.exceptions import NameResolutionError
 
+from kartograf._version import agent
 from kartograf.bounds import answer_bounds, count_request
 from kartograf.exceptions import DownloadError
 from kartograf.interrupt import Stopped, check_stop, current_stop
 from kartograf.messages import message, reason
+from kartograf.transport.nogat_http import (
+    ATTEMPTS,
+    pause_before_retry,
+    retryable,
+)
 
 logger = logging.getLogger(__name__)
 
-# Number of attempts (first + retries) - one for the whole package.
-MAX_RETRIES = 3
-# Backoff before retry n (n = 1, 2, ...): RETRY_BACKOFF_BASE ** n,
-# i.e. 2 s and 4 s. One value for files and queries (D1, 2026-10-07):
-# previously providers waited 2 s/4 s, and the shared transport 1 s/2 s.
-RETRY_BACKOFF_BASE = 2
-# Upper bound of the wait from the Retry-After header (s): we would not outlast a longer
-# server outage within three attempts anyway, and the CLI must not "hang".
-MAX_RETRY_AFTER = 60
+# How often a request is sent at most, the first time included (DAT-9.3).
+MAX_RETRIES = ATTEMPTS
 # ``DownloadError.reason`` of a server that does not answer a range request with that
 # range (``require_partial``): it sent the whole file, another range or no
 # ``Content-Range``. The caller reads the whole file instead (ADR-062).
 RANGE_UNSUPPORTED = "range_unsupported"
 _CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+|\*)")
-
-
-def backoff_delay(attempt: int) -> float:
-    """Pause after failed attempt ``attempt`` (from 0): 2 s, 4 s, ..."""
-    delay: float = RETRY_BACKOFF_BASE ** (attempt + 1)
-    return delay
 
 
 def http_status(exc: requests.RequestException) -> int | None:
@@ -65,32 +57,21 @@ def http_status(exc: requests.RequestException) -> int | None:
 
 
 def is_retryable(exc: requests.RequestException) -> bool:
-    """Retry network errors, 429 and 5xx; other 4xx would just repeat."""
+    """Say whether the request may succeed when it is sent again (DEV-13.2)."""
     status = http_status(exc) if isinstance(exc, requests.HTTPError) else None
-    if status is None:
-        return True
-    return status == 429 or status >= 500
+    return retryable(status)
 
 
-def retry_wait(exc: requests.RequestException, backoff: float) -> float:
-    """Time before the next attempt: Retry-After (<= MAX_RETRY_AFTER) or backoff."""
+def retry_wait(exc: requests.RequestException, attempt: int) -> float | None:
+    """Return the pause after failed ``attempt`` (from 0); ``None``: do not ask again.
+
+    2 s, then 4 s, or what ``Retry-After`` asks for where that is longer; a provider
+    that asks for more than a minute is not asked again.
+    """
     response = getattr(exc, "response", None)
-    value = response.headers.get("Retry-After") if response is not None else None
-    if not value:
-        return backoff
-    try:
-        seconds = float(value)
-    except ValueError:
-        try:
-            when = parsedate_to_datetime(value)
-        except (TypeError, ValueError):
-            return backoff
-        if when.tzinfo is None:
-            when = when.replace(tzinfo=UTC)
-        seconds = (when - datetime.now(UTC)).total_seconds()
-    if seconds < 0:
-        return backoff
-    return max(backoff, min(seconds, MAX_RETRY_AFTER))
+    asked = response.headers.get("Retry-After") if response is not None else None
+    status = http_status(exc) if isinstance(exc, requests.HTTPError) else None
+    return pause_before_retry(attempt + 1, status, asked)
 
 
 def _pause(seconds: float) -> None:
@@ -191,13 +172,20 @@ def bounded(session: requests.Session, **pool: Any) -> requests.Session:
     return session
 
 
-def make_gugik_session() -> requests.Session:
-    """Create a GUGiK keep-alive session; the application handles retries."""
-    from kartograf import __version__
+def make_session(**pool: Any) -> requests.Session:
+    """Return a new session that names the program; the application handles retries.
 
+    Every request to a provider goes through one, with its answers in memory bounded
+    (``bounded``, which takes ``pool``). A session a caller gives keeps its own headers.
+    """
     session = requests.Session()
-    session.headers["User-Agent"] = f"kartograf/{__version__}"
-    return bounded(session, pool_connections=4, pool_maxsize=8)
+    session.headers["User-Agent"] = agent()
+    return bounded(session, **pool)
+
+
+def make_gugik_session() -> requests.Session:
+    """Create a keep-alive session of GUGiK's hosts."""
+    return make_session(pool_connections=4, pool_maxsize=8)
 
 
 class SessionPerThread:
@@ -269,7 +257,9 @@ def get_with_retry(
         extra["headers"] = headers
     context = description or url
     last_error: requests.RequestException | None = None
+    made = 0
     for attempt in range(retries):
+        made = attempt + 1
         check_stop()
         count_request()
         try:
@@ -289,7 +279,9 @@ def get_with_retry(
                     exc,
                 ) from exc
             if attempt < retries - 1:
-                delay = retry_wait(exc, backoff_delay(attempt))
+                delay = retry_wait(exc, attempt)
+                if delay is None:
+                    break
                 logger.warning(
                     message(
                         "transport.attempt_failed_retrying",
@@ -306,7 +298,7 @@ def get_with_retry(
         message(
             "transport.download_failed_retries",
             context=context,
-            retries=retries,
+            retries=made,
             failure_reason=failure_reason(last_error),
         ),
         last_error,
@@ -404,7 +396,9 @@ def fetch_range(
     headers = {"Range": _range_header(start, length), "Accept-Encoding": "identity"}
     context = description or url
     last_error: requests.RequestException | None = None
+    made = 0
     for attempt in range(retries):
+        made = attempt + 1
         check_stop()
         count_request()
         try:
@@ -436,7 +430,9 @@ def fetch_range(
                     exc,
                 ) from exc
             if attempt < retries - 1:
-                delay = retry_wait(exc, backoff_delay(attempt))
+                delay = retry_wait(exc, attempt)
+                if delay is None:
+                    break
                 logger.warning(
                     message(
                         "transport.attempt_failed_retrying",
@@ -453,7 +449,7 @@ def fetch_range(
         message(
             "transport.download_failed_retries",
             context=context,
-            retries=retries,
+            retries=made,
             failure_reason=failure_reason(last_error),
         ),
         last_error,
@@ -514,7 +510,9 @@ def head_signal(
         {"headers": {"Accept-Encoding": "identity"}} if identity else {}
     )
     last_error: requests.RequestException | None = None
+    made = 0
     for attempt in range(retries):
+        made = attempt + 1
         check_stop()
         count_request()
         try:
@@ -536,7 +534,9 @@ def head_signal(
                     exc,
                 ) from exc
             if attempt < retries - 1:
-                delay = retry_wait(exc, backoff_delay(attempt))
+                delay = retry_wait(exc, attempt)
+                if delay is None:
+                    break
                 logger.warning(
                     message(
                         "transport.attempt_failed_retrying",
@@ -553,7 +553,7 @@ def head_signal(
         message(
             "transport.check_failed_retries",
             context=context,
-            retries=retries,
+            retries=made,
             failure_reason=failure_reason(last_error),
         ),
         last_error,
@@ -623,7 +623,9 @@ def download_to(
     context = description or url
 
     last_error: requests.RequestException | None = None
+    made = 0
     for attempt in range(retries):
+        made = attempt + 1
         check_stop()
         count_request()
         try:
@@ -655,7 +657,9 @@ def download_to(
                     e,
                 ) from e
             if attempt < retries - 1:
-                wait = retry_wait(e, backoff_delay(attempt))
+                wait = retry_wait(e, attempt)
+                if wait is None:
+                    break
                 logger.warning(
                     message(
                         "transport.download_failed_retrying",
@@ -673,7 +677,7 @@ def download_to(
         message(
             "transport.download_gave_up",
             context=context,
-            retries=retries,
+            retries=made,
             failure_reason=failure_reason(last_error),
         ),
         last_error,

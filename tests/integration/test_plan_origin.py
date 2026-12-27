@@ -34,7 +34,7 @@ ORTO_CUTOUT = {
     "product": "orto",
     "country": "pl",
     "bbox": [KRAKOW.min_x, KRAKOW.min_y, KRAKOW.max_x, KRAKOW.max_y],
-    "bbox_crs": "EPSG:2180",
+    "crs": "EPSG:2180",
     "cutout": True,
     "horizontal_crs": "EPSG:2180",
     "coverage": "standard",
@@ -54,7 +54,7 @@ def test_a_sheet_is_the_url_of_its_index_record_and_names_its_source(tmp_path):
         None,
     )
     assert [source.key for source in plan.sources] == ["pl.gugik.nmt_1m"]
-    assert plan.sources[0].auth == "none" and plan.sources[0].provider == "GUGiK"
+    assert plan.sources[0].auth == "none" and plan.sources[0].provider == "GUGIK"
 
 
 def test_a_sheet_whose_index_failed_has_a_fetch_without_url(tmp_path):

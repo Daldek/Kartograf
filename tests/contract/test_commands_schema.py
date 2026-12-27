@@ -15,6 +15,7 @@ from referencing import Registry, Resource
 from kartograf import command_schema, format_command, list_commands, parse_command
 from kartograf.catalog.cliparser import parse_command_line
 from kartograf.catalog.commands import declared
+from kartograf.catalog.labels import LABELS
 from kartograf.cli._parser import create_parser
 from kartograf.messages import localize
 
@@ -94,12 +95,12 @@ def test_the_list_is_within_the_page_budget():
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_the_page_of_a_form_adds_only_the_sections_and_the_polish_texts(name):
-    """``--form`` (ADR-063, J2): each option of the default page with its section
-    (the English title of its ``--help`` section) and ``i18n.pl``: the Polish
-    description, section and the meaning of every allowed value by the value as text,
-    with their Polish letters, which only a terminal folds (ADR-053 amendment 1). The
-    default page has none of them."""
+def test_the_page_of_a_form_adds_only_the_labels_sections_and_polish_texts(name):
+    """``--form`` (ADR-063, J2): each option of the default page with its label, its
+    section (the English title of its ``--help`` section) and ``i18n.pl``: the Polish
+    label, description, section and the meaning of every allowed value by the value as
+    text, with their Polish letters, which only a terminal folds (ADR-053 amendment 1).
+    The default page has none of them."""
     command = next(c for c in declared().commands if c.id == name)
     sections = {param.name: param.section for param in command.params}
     default = json.loads(command_schema(name).to_json(indent=None))["commands"][0]
@@ -112,6 +113,10 @@ def test_the_page_of_a_form_adds_only_the_sections_and_the_polish_texts(name):
         section = sections[where]
         english = None if section is None else localize(section, "en")
         assert option.pop("section", None) == english, where
+        assert (option.pop("label"), polish["label"]) == (
+            localize(LABELS[where], "en"),
+            localize(LABELS[where], "pl"),
+        )
         assert option == plain, where  # nothing else changes
         assert polish.get("section") == (
             None if section is None else localize(section, "pl")
@@ -120,6 +125,11 @@ def test_the_page_of_a_form_adds_only_the_sections_and_the_polish_texts(name):
         values = [str(item["value"]) for item in plain.get("enum", ())]
         assert list(polish.get("enum", {})) == values, where
         assert all(polish.get("enum", {}).values()), where
+    # what the rows of a download say: test_combinations.py
+    assert ("combinations" in entry) == (
+        name in ("elevation download", "imagery download")
+    )
+    entry.pop("combinations", None)
     assert {k: v for k, v in entry.items() if k != "options"} == {
         k: v for k, v in default.items() if k != "options"
     }

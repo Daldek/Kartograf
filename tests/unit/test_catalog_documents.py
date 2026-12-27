@@ -783,8 +783,10 @@ def test_the_page_of_a_form_gives_each_option_its_section_and_polish_texts():
     form = _options(command, form=True)
 
     assert form["product"].section == "Product and area"
+    assert form["product"].label == "Product"
     assert form["product"].i18n == OptionI18nEntry(
         OptionPolishTexts(
+            "Produkt",
             "Product (required).",  # a text that is no catalog message stays as it is
             "Produkt i obszar",
             {
@@ -810,7 +812,9 @@ def test_the_page_of_a_form_gives_each_option_its_section_and_polish_texts():
     assert form["bbox"].section is None
     assert "section" not in encode(form["bbox"].i18n)["pl"]  # type: ignore[index]
     # the default page carries neither (DOC-1.7: it stays within its budget)
-    assert all(o.section is None and o.i18n is None for o in plain.values())
+    assert all(
+        o.label is None and o.section is None and o.i18n is None for o in plain.values()
+    )
 
 
 def test_a_provider_description_is_resolved_when_the_document_is_built(synthetic):

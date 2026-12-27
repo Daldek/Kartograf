@@ -21,10 +21,11 @@ import re
 import secrets
 import shutil
 import socket
+import stat
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -46,8 +47,12 @@ STALE_AFTER_S = 24 * 3600
 
 LabelSource = Literal["campaign", "edition", "downloaded"]
 CommitStatus = Literal["new", "unchanged", "relabeled"]
+VersionProblem = Literal[
+    "no_data", "no_sidecar", "invalid_sidecar", "sha256_mismatch", "size_mismatch"
+]
 
 _READ_CHUNK = 1_048_576
+_WRITING_S = 60  # how long the data file of a new version may wait for its sidecar
 _MKDIR_ATTEMPTS = 5
 _MKDIR_PAUSE_S = 0.005  # before the second attempt of ensure_dir, then doubled
 _VERSION_DIR = re.compile(r".+_([0-9a-f]{8})")
@@ -96,6 +101,35 @@ class ContentDigest:
 
 
 @dataclass(frozen=True)
+class Companion:
+    """A file of a version that makes one whole with its data file (ADR-076).
+
+    The ``.dbf`` of a shapefile: it stands beside the data file, has no sidecar of its
+    own and is named, with its size and SHA-256, in ``extra.companions`` of the data
+    file's.
+    """
+
+    name: str
+    size_bytes: int
+    sha256: str
+
+
+def companions_of(meta: Mapping[str, Any]) -> tuple[Companion, ...]:
+    """Return the companions a sidecar names; none in most.
+
+    Raises
+    ------
+    ValueError, KeyError, TypeError
+        ``extra.companions`` is not a list of files beside the data file.
+    """
+    rows = (meta.get("extra") or {}).get("companions") or ()
+    found = tuple(Companion(r["name"], r["size_bytes"], r["sha256"]) for r in rows)
+    if any(os.path.basename(item.name) != item.name for item in found):
+        raise ValueError("a companion outside the directory of its data file")
+    return found
+
+
+@dataclass(frozen=True)
 class LocalVersion:
     """A valid local version: data file plus a readable version sidecar."""
 
@@ -114,9 +148,28 @@ class LocalVersion:
         return self.path.stat().st_size
 
     @property
-    def whole(self) -> bool:
-        """Whether the data file has the size its sidecar says; no byte is read."""
-        return self.path.stat().st_size == self.size_bytes
+    def companions(self) -> tuple[Companion, ...]:
+        """The files that stand beside the data file and belong to it."""
+        return companions_of(self.meta)
+
+
+@dataclass(frozen=True)
+class BrokenVersion:
+    """A version directory whose data file or sidecar is missing or damaged."""
+
+    directory: Path
+    problem: VersionProblem
+
+    @property
+    def date(self) -> str:
+        """The date its label begins with; ``""`` without one."""
+        date = _LABEL_DATE.match(self.directory.name)
+        return date.group(0) if date else ""
+
+    @property
+    def label(self) -> str:
+        """The label in the name of the directory (``<label>_<sha8>``)."""
+        return self.directory.name.rpartition("_")[0]
 
 
 @dataclass(frozen=True)
@@ -226,52 +279,157 @@ def _warn_once(directory: Path, message: str) -> None:
     logger.warning(message)
 
 
-def read_version(directory: Path, name: str) -> LocalVersion | None:
-    """Return the version ``directory/name`` when valid (see ``list_versions``)."""
+def examine_version(
+    directory: Path, name: str
+) -> "LocalVersion | BrokenVersion | None":
+    """Return what ``directory`` holds of ``name``: a version, a broken one, or none."""
     match = _VERSION_DIR.fullmatch(directory.name)
-    data = directory / name
-    if match is None or not data.is_file():
+    if match is None:
         return None
+    data, sidecar = directory / name, _sidecar(directory / name)
+    # Asked before the data, which a writer publishes first: a version published in
+    # between is then being written, never one without its data.
+    described = sidecar.is_file()
     try:
-        meta = json.loads(_sidecar(data).read_text(encoding="utf-8"))
+        found = data.stat()
+        size = found.st_size if stat.S_ISREG(found.st_mode) else None
+    except OSError:
+        size = None
+    there = size is not None
+    if not described:
+        # The data of a version come first: without a sidecar it is being written now.
+        writing = there and time.time() - directory.stat().st_mtime < _WRITING_S
+        return BrokenVersion(directory, "no_sidecar") if there and not writing else None
+    try:
+        meta = json.loads(sidecar.read_text(encoding="utf-8"))
         sha256 = meta["sha256"]
         version = meta["extra"]["version"]
         label, label_source = version["label"], version["label_source"]
+        companions = companions_of(meta)
     except (OSError, ValueError, KeyError, TypeError):
-        _warn_once(
-            directory,
-            message("download.skipped_version_no_sidecar", directory=directory),
-        )
-        return None
+        return BrokenVersion(directory, "invalid_sidecar")
     if not isinstance(sha256, str) or not sha256.startswith(match.group(1)):
-        _warn_once(
-            directory,
-            message("download.skipped_version_sha256_mismatch", directory=directory),
-        )
-        return None
+        return BrokenVersion(directory, "sha256_mismatch")
+    if not there:
+        return BrokenVersion(directory, "no_data")
+    if isinstance(meta.get("size_bytes"), int) and meta["size_bytes"] != size:
+        return BrokenVersion(directory, "size_mismatch")
+    for companion in companions:
+        try:
+            held = (directory / companion.name).stat().st_size
+        except OSError:
+            return BrokenVersion(directory, "no_data")
+        if held != companion.size_bytes:
+            return BrokenVersion(directory, "size_mismatch")
     return LocalVersion(data, str(label), str(label_source), sha256, meta)
 
 
-def list_versions(versions_root: Path, name: str) -> list[LocalVersion]:
-    """List valid versions of ``name`` in one hierarchy directory, by directory name.
+def read_version(directory: Path, name: str) -> LocalVersion | None:
+    """Return the version ``directory/name`` when valid (see ``scan_versions``)."""
+    found = examine_version(directory, name)
+    return found if isinstance(found, LocalVersion) else None
 
-    A directory is a version only with both the data file and a readable
-    version sidecar whose sha256 matches the ``_<sha8>`` suffix; otherwise
-    it is skipped (with one warning when it holds the data file).
+
+def scan_versions(
+    versions_root: Path, name: str
+) -> tuple[list[LocalVersion], list[BrokenVersion]]:
+    """List the versions of ``name`` in one hierarchy directory, and the broken ones.
+
+    A directory is a version only with both the data file and a readable version sidecar
+    whose sha256 matches the ``_<sha8>`` suffix and whose size is that of the file, its
+    companions there too with their sizes; one with either of them alone, or with a
+    sidecar that does not fit, is broken. The bytes of the file are not read. Both by
+    directory name.
     """
     root = Path(versions_root)
     try:
         entries = sorted(p for p in root.iterdir() if p.is_dir())
     except FileNotFoundError:
-        return []
-    found = []
+        return [], []
+    valid: list[LocalVersion] = []
+    broken: list[BrokenVersion] = []
     for directory in entries:
-        if directory.name.startswith("."):
-            continue
-        version = read_version(directory, name)
-        if version is not None:
-            found.append(version)
-    return found
+        found = examine_version(directory, name)
+        if isinstance(found, LocalVersion):
+            valid.append(found)
+        elif found is not None:
+            broken.append(found)
+    return valid, broken
+
+
+def list_versions(versions_root: Path, name: str) -> list[LocalVersion]:
+    """List valid versions of ``name`` in one hierarchy directory, by directory name.
+
+    A broken one is skipped (with one warning, `scan_versions`): which version is the
+    current one says `current_version`.
+    """
+    valid, broken = scan_versions(versions_root, name)
+    for version in broken:
+        _warn_once(
+            version.directory,
+            message(
+                "download.skipped_version",
+                directory=version.directory,
+                problem=version.problem,
+            ),
+        )
+    return valid
+
+
+def newest_or_broken(
+    valid: Iterable[LocalVersion], broken: Iterable[BrokenVersion]
+) -> LocalVersion | BrokenVersion | None:
+    """Return the current one of the versions of a file, which may be a broken one.
+
+    The newest valid version, unless a broken one may be newer: nobody can read when it
+    was downloaded, so the date of its label decides, and one of the same day counts.
+    """
+    newest = newest_version(valid)
+    suspects = sorted(broken, key=lambda version: version.date)
+    if suspects and (newest is None or suspects[-1].date >= version_key(newest)[0]):
+        return suspects[-1]
+    return newest
+
+
+def broken_error(version: BrokenVersion) -> BrokenVersionError:
+    """Return the error of a command that needs the broken ``version`` (ADR-075)."""
+    return BrokenVersionError(
+        message(
+            "download.broken_version",
+            directory=version.directory,
+            problem=version.problem,
+        ),
+        path=version.directory,
+        problem=version.problem,
+        hint=message("download.broken_version_hint", directory=version.directory),
+    )
+
+
+def pick_current(
+    valid: Iterable[LocalVersion], broken: Iterable[BrokenVersion]
+) -> LocalVersion | None:
+    """Return the current version of a file (Nogat DAT-8.2); ``None`` without one.
+
+    Raises
+    ------
+    BrokenVersionError
+        The current version is broken: never an older one in its place.
+    """
+    current = newest_or_broken(valid, broken)
+    if isinstance(current, BrokenVersion):
+        raise broken_error(current)
+    return current
+
+
+def current_version(versions_root: Path, name: str) -> LocalVersion | None:
+    """Return the current version of ``name`` in one hierarchy directory.
+
+    Raises
+    ------
+    BrokenVersionError
+        As ``pick_current``.
+    """
+    return pick_current(*scan_versions(versions_root, name))
 
 
 def version_key(v: LocalVersion) -> tuple[str, str, str]:
@@ -306,24 +464,6 @@ def newest_version(versions: Iterable[LocalVersion]) -> LocalVersion | None:
         versions,
         key=lambda v: (version_key(v), moment_key(v.meta.get("downloaded_at"))),
         default=None,
-    )
-
-
-def require_whole(version: LocalVersion) -> LocalVersion:
-    """Return ``version``, which a command is about to use.
-
-    Raises
-    ------
-    BrokenVersionError
-        Its file has another size than its sidecar says.
-    """
-    if version.whole:
-        return version
-    directory = version.path.parent
-    raise BrokenVersionError(
-        message("download.broken_version", directory=directory),
-        path=directory,
-        hint=message("download.broken_version_hint", directory=directory),
     )
 
 
@@ -387,7 +527,7 @@ def _discard(staged: Path) -> None:
 
 def _fsync(path: Path) -> None:
     if sys.platform == "win32":
-        # without O_BINARY Windows cuts a last byte 0x1A (Ctrl+Z)
+        # without O_BINARY Windows cuts a last byte 0x1A (Ctrl+Z), as every .dbf has
         flags = os.O_RDWR | os.O_BINARY
     else:
         flags = os.O_RDONLY
@@ -441,6 +581,34 @@ def _link_over(source: Path, target: Path) -> None:
         tmp.unlink(missing_ok=True)  # a rename onto the same file leaves it
 
 
+def publish_companions(
+    staged: Path, data: Path, companions: Iterable[Companion]
+) -> list[Path]:
+    """Link the companions from the staging directory beside the version file ``data``.
+
+    Called before the sidecar is written, so a version with a sidecar has them all. A
+    file already there with the wanted bytes stays; one with other bytes is of a broken
+    version, whose repair this is, and is replaced. Returns the files this call created.
+    """
+    created: list[Path] = []
+    try:
+        for companion in companions:
+            source, target = staged / companion.name, data.with_name(companion.name)
+            _fsync(source)
+            try:
+                os.link(source, target)
+            except FileExistsError:
+                if file_digest(target)[0] == companion.sha256:
+                    continue
+                _link_over(source, target)
+            created.append(target)
+    except BaseException:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
+    return created
+
+
 def commit_version(
     staged: Path,
     versions_root: Path,
@@ -469,11 +637,11 @@ def commit_version(
     exclusively (D18); an existing target is compared by sha256:
     different = ``DownloadError``, equal with a sidecar = ``unchanged``
     (e.g. a second download on the same day), equal without = repair. A version stands
-    for the staged bytes only when its file, read here, has them: a sidecar keeps its
-    sha256 when the file is damaged. A target whose file is damaged, or whose sidecar
-    cannot be read, is written again and ``new``: its file is replaced when its bytes
-    are not those of the directory's name, then its sidecar. Until then the version
-    stays broken.
+    for the staged bytes only when its files, read here, have those of its sidecar: a
+    damaged file may keep its size. A target that is damaged so, or a broken version
+    (``scan_versions``), is written again and ``new``: its file is replaced when its
+    bytes are not those of the directory's name, then its sidecar (ADR-075). Until the
+    new sidecar stands the version stays broken.
 
     ``write_sidecar(data, version, digest)`` must create ``<data>.meta.json``
     EXCLUSIVELY: ``FileExistsError`` means another writer published the
@@ -497,22 +665,26 @@ def commit_version(
     if staged.parent.parent.name == INCOMING_DIR:
         _clean_incoming(staged.parent.parent, limit, keep=staged.parent)
 
+    valid, broken = scan_versions(root, name)
     read: dict[tuple[int, int], str] = {}  # one read of a file and its hardlinks
 
-    def damaged_file(version: LocalVersion) -> bool:
-        if not version.whole:
-            return True
-        if version.sha256 != digest.sha256:
-            return False  # its bytes are not in hand: only its size is known
-        info = version.path.stat()
+    def altered(path: Path, sha256: str) -> bool:
+        info = path.stat()
         key = (info.st_dev, info.st_ino)
         if key not in read:
-            read[key] = file_digest(version.path)[0]
-        return read[key] != digest.sha256
+            read[key] = file_digest(path)[0]
+        return read[key] != sha256
 
-    versions = list_versions(root, name)
-    newest = newest_version(versions)
-    same = [v for v in versions if v.sha256 == digest.sha256 and not damaged_file(v)]
+    def damaged_file(version: LocalVersion) -> bool:
+        if version.sha256 != digest.sha256:
+            return False  # its bytes are not in hand: only its size is known
+        return altered(version.path, version.sha256) or any(
+            altered(version.path.with_name(item.name), item.sha256)
+            for item in version.companions
+        )
+
+    current = newest_or_broken(valid, broken)
+    same = [v for v in valid if v.sha256 == digest.sha256 and not damaged_file(v)]
     source = staged
     status: CommitStatus = "new"
     same_as: str | None = None
@@ -524,8 +696,8 @@ def commit_version(
                 for v in same
                 if signal is None or same_http_signal(http_signal_of(v), signal)
             ]
-        # a damaged newest version: the file gets its own directory below
-        if labelled and newest is not None and not damaged_file(newest):
+        # a damaged current version: the file gets its own directory below
+        if labelled and isinstance(current, LocalVersion) and not damaged_file(current):
             match = max(labelled, key=version_key)
             _discard(staged)
             return VersionCommit(
@@ -549,11 +721,10 @@ def commit_version(
     vdir = root / f"{version.label}_{digest.sha256[:8]}"
     target = vdir / name
     created = False
-    # data without a sidecar may be of another writer: its bytes are never replaced.
-    # Asked before the sidecar is read: that writer may publish it in between.
-    described = _sidecar(target).exists()
-    held = read_version(vdir, name)
-    damaged = described and (held is None or damaged_file(held))
+    # data without a sidecar may be of another writer: its bytes are never replaced
+    damaged = any(
+        v.directory == vdir and v.problem != "no_sidecar" for v in broken
+    ) or any(v.path == target and damaged_file(v) for v in valid)
     try:
         ensure_dir(vdir)
         if damaged and target.is_file():

@@ -16,7 +16,7 @@ import json
 from kartograf.cli._args import store_dir
 from kartograf.cli._json import command_id, emit_result, wants_json
 from kartograf.cli._language import localized
-from kartograf.cli.download_cmd import plan_line
+from kartograf.cli.download_cmd import notice_printer, plan_line
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import ValidationError
 from kartograf.marker import check_store, init_store
@@ -75,6 +75,7 @@ def format_overview(overview: StoreOverview) -> str:
                 rows_count=len(rows),
             )
         ),
+        *([localized(message("cli.store_replica"))] if overview.replica else []),
         "",
     ]
     for row in (header, *rows):
@@ -88,7 +89,8 @@ def format_entries(listed: StoreEntries) -> str:
 
     A header (the segment, the number of entries and whether more followed) and a line
     per entry: its kind, label, the first digits of its SHA-256 and its path; a problem
-    names what is wrong with the file.
+    names what is wrong with the file. The current version of each file is marked, and a
+    link that holds another one.
     """
     more = localized(message("cli.more_entries_suffix")) if listed.truncated else ""
     lines = [
@@ -105,6 +107,10 @@ def format_entries(listed: StoreEntries) -> str:
     ]
     for entry in listed.entries:
         problem = f"  problem: {localized(entry.problem)}" if entry.problem else ""
+        if entry.current:
+            problem += localized(message("cli.entry_current"))
+        elif entry.kind == "link" and entry.current is False:
+            problem += localized(message("cli.entry_stale_link"))
         lines.append(
             f"  {entry.kind:<10} {entry.label or _NONE:<24} "
             f"{entry.sha8 or _NONE:<8}  {entry.path}{problem}"
@@ -126,6 +132,10 @@ def cmd_store_overview(args: argparse.Namespace) -> int:
     overview = describe_store(store_dir(args))
     if wants_json(args):
         return emit_result(command_id(args), overview)
+    show = notice_printer(args)
+    if show is not None:
+        for notice in overview.notices:
+            show(notice)
     print(format_overview(overview))
     return 0
 

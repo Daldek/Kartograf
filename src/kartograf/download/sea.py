@@ -47,7 +47,6 @@ from urllib.parse import quote
 
 import requests
 
-from kartograf.attribution import split_terms
 from kartograf.core.bbox import BBox, bbox_coords, transform_bbox
 from kartograf.download.area import resolve_geometry_layer
 from kartograf.download.arguments import require_str
@@ -63,6 +62,7 @@ from kartograf.download.fetch import (
     link_version,
     local_file,
     local_only,
+    local_version,
     new_staging,
     store_file,
     update_mode,
@@ -91,7 +91,6 @@ from kartograf.download.versions import (
     VersionRef,
     list_versions,
     newest_version,
-    require_whole,
 )
 from kartograf.exceptions import DownloadError, ReleaseLayoutError, ValidationError
 from kartograf.marker import lenient_store
@@ -112,7 +111,6 @@ from kartograf.output import (
     unit_of,
     writing,
 )
-from kartograf.renames import old_keywords
 from kartograf.sources.descriptor import AccessChannel, SourceDescriptor
 from kartograf.sources.registry import sources_for
 from kartograf.sources.sea import (
@@ -512,7 +510,7 @@ def _cutout_area(
             )
         asked = validate_request_bbox(bbox)
         area = asked if asked.crs == "EPSG:4326" else transform_bbox(asked, "EPSG:4326")
-    parent = {"bbox": bbox_coords(asked), "bbox_crs": asked.crs, "countries": ["EU"]}
+    parent = {"bbox": bbox_coords(asked), "crs": asked.crs, "countries": ["EU"]}
     return (area.min_x, area.min_y, area.max_x, area.max_y), parent
 
 
@@ -586,10 +584,10 @@ def _cutout(
         url=f"{channel.endpoint}/{release.erddap}.nc?{quote(query, safe=',')}",
         request={
             "bbox": bbox_coords(extent),
-            "bbox_crs": extent.crs,
+            "crs": extent.crs,
             "vertical_crs": vertical,
             "format": "NETCDF",
-            "version": release.version,
+            "release": release.version,
         },
         capability="bbox_raster",
         cells=cells,
@@ -667,7 +665,7 @@ def _tile(
             "tile": code,
             "vertical_crs": vertical,
             "format": file.format,
-            "version": release.version,
+            "release": release.version,
         },
         capability="sheet_files",
         file=file,
@@ -717,7 +715,7 @@ def _coastline(
         request={
             "region": region,
             "vertical_crs": vertical,
-            "version": release.version,
+            "release": release.version,
         },
         capability="region_files",
         member=member,
@@ -753,7 +751,6 @@ def _offered_options(product: str) -> tuple[str, ...]:
     )
 
 
-@old_keywords("release")
 def validate_sea_request(
     *,
     product: str | None,
@@ -1077,7 +1074,6 @@ def _release_document(release: Release) -> dict[str, str]:
 def _sidecar(job: SeaFile, source: dict[str, Any]) -> WriteSidecar:
     """Return the sidecar writer of the file of ``job`` (module docstring)."""
     lines = job.release.lines
-    attribution, terms = split_terms(lines)
     extra: dict[str, Any] = {
         "source": source,
         "release": _release_document(job.release),
@@ -1085,8 +1081,6 @@ def _sidecar(job: SeaFile, source: dict[str, Any]) -> WriteSidecar:
             "name": job.vertical_crs,
             "note": message(_REFERENCE_NOTES[(job.product, job.vertical_crs)]),
         },
-        "attribution": list(attribution),
-        "terms_notice": list(terms),
     }
     if job.parent is not None:
         extra["parent_request"] = job.parent
@@ -1105,7 +1099,7 @@ def _sidecar(job: SeaFile, source: dict[str, Any]) -> WriteSidecar:
             digest=(digest.sha256, digest.size_bytes),
             version=ref.to_extra(),
             exclusive=True,
-            attribution="\n".join(lines),
+            lines=lines,
         )
 
     return write
@@ -1190,16 +1184,12 @@ def run_sea(
     outcome: VersionedFile | None
     if not planned:
         outcome = local_only(job.slot)
-    elif (
-        write is None
-        and update != "force"
-        and (stored := _stored(job))
-        and (stored.whole or update is None)
-    ):
-        require_whole(stored)
+    elif write is None and update != "force" and (stored := _stored(job)):
         link_version(job.slot.std, stored, refresh=False)
         outcome = local_file(job.slot.std, stored)
     else:
+        if write is None and update is None:
+            local_version(job.slot)  # a broken current version stops the file here
         outcome = _fetch(job, sink, session)
     if outcome is None:
         return (), stale
@@ -1252,11 +1242,7 @@ def _item(
         )
     lenient_store(job.slot.root)
     stored = _stored(job)
-    local = stored or newest_version(
-        list_versions(job.slot.versions_root, job.slot.name)
-    )
-    if local is not None:
-        require_whole(local)
+    local = stored or local_version(job.slot)
     return PlanItem(
         track=track,
         segment=job.slot.segment,
@@ -1314,7 +1300,6 @@ def plan_sea(
 # =============================================================================
 
 
-@old_keywords("release", "upgrade", "force")
 def download_sea(
     *,
     product: str | None,
@@ -1405,7 +1390,6 @@ def download_sea(
     )
 
 
-@old_keywords("release")
 def check_sea(
     *,
     product: str | None,

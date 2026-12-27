@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-layers-1.schema.json",
+  "title": "kartograf-layers/1",
+  "description": "What a product of landcover or soil offers. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "group",
+    "product",
+    "source",
+    "layers",
+    "classes",
+    "years",
+    "properties",
+    "depths",
+    "statistics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-layers/1"
+    },
+    "group": {
+      "type": "string"
+    },
+    "product": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LayerInfo"
+      }
+    },
+    "classes": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "years": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/YearInfo"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "properties": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayerInfo"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "depths": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "statistics": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LayerInfo"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "LayerInfo": {
+      "type": "object",
+      "description": "A layer, a soil property or a statistic.",
+      "required": [
+        "code",
+        "description"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "YearInfo": {
+      "type": "object",
+      "description": "A CORINE release.",
+      "required": [
+        "year",
+        "data",
+        "description"
+      ],
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "data": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

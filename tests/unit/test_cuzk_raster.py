@@ -208,7 +208,7 @@ class TestDownloadDispatch:
         assert back.min_x <= tile.min_x and back.min_y <= tile.min_y
         assert back.max_x >= tile.max_x and back.max_y >= tile.max_y
         with rasterio.open(target) as src:
-            assert src.crs.to_epsg() == 3045
+            assert src.crs == "EPSG:3045+8357"
             assert src.bounds == (302000.0, 5550000.0, 304000.0, 5552000.0)
 
     def test_sm5_sheet_validates_fetches_and_repairs_crs(self, tmp_path):
@@ -233,7 +233,7 @@ class TestDownloadDispatch:
         )
         assert client.fetch_file.call_args.kwargs["unzip_single"] == ".tif"
         with rasterio.open(target) as src:
-            assert src.crs is not None and src.crs.to_epsg() == 5514
+            assert src.crs == "EPSG:5514+8357"
 
     def test_sm5_response_callback_observes_zip_headers(self, tmp_path):
         received = []
@@ -256,7 +256,10 @@ class TestDownloadDispatch:
 
     def test_tm33_never_calls_response_callback(self, tmp_path):
         received = []
-        with patch.object(CuzkRasterProvider, "_export_raster") as export:
+        with (
+            patch.object(CuzkRasterProvider, "_export_raster") as export,
+            patch("kartograf.providers.cuzk.raster.with_heights"),
+        ):
             provider = CuzkRasterProvider("nmt", resolution="2m", vertical_crs="Bpv")
             provider.download(
                 "302_5550", tmp_path / "302_5550.tif", on_response=received.append
@@ -313,7 +316,10 @@ class TestDownloadDispatch:
 
     def test_tm33_sheet_with_whitespace_is_parsed(self, tmp_path):
         """TM33 tile with whitespace: ParserTM33 gets the stripped sheet code."""
-        with patch.object(CuzkRasterProvider, "_export_raster") as export:
+        with (
+            patch.object(CuzkRasterProvider, "_export_raster") as export,
+            patch("kartograf.providers.cuzk.raster.with_heights"),
+        ):
             CuzkRasterProvider("nmt", resolution="2m", vertical_crs="Bpv").download(
                 " 302_5550 ", tmp_path / "t.tif"
             )
@@ -336,7 +342,7 @@ class TestDownloadDispatch:
             )
 
         with rasterio.open(target) as src:
-            assert src.crs.to_epsg() == 5514
+            assert src.crs == "EPSG:5514+8357"
             assert src.bounds == pytest.approx(
                 (-450000.0, -1114000.0, -447500.0, -1112000.0)
             )
@@ -553,7 +559,7 @@ class TestHorizontalReprojection:
 
         assert all(wkid(image_sr) == "5514" for _, image_sr, _ in calls)
         with rasterio.open(target) as ds:
-            assert ds.crs.to_epsg() == 3045
+            assert ds.crs == "EPSG:3045+8357"
             assert ds.bounds == (302000.0, 5550000.0, 304000.0, 5552000.0)
             assert (ds.width, ds.height) == (1000, 1000)
 
@@ -738,7 +744,7 @@ class TestHorizontalReprojection:
         assert "S-JTSK to ETRS89 (1)" in pinned.description
         assert pinned.accuracy_m == 1.0
         with rasterio.open(target) as src:
-            assert src.crs.to_epsg() == 3045
+            assert src.crs == "EPSG:3045+8357"
             assert src.res == (2.0, 2.0)
             assert src.bounds == (302000, 5550000, 304000, 5552000)
 
@@ -968,7 +974,7 @@ class TestDownloadBbox:
         # the result lies on the requested grid: the Cieszyn area in PL-1992
         expected = bbox_to_crs(bbox, "EPSG:2180")
         with rasterio.open(target) as src:
-            assert src.crs.to_epsg() == 2180
+            assert src.crs == "EPSG:2180+8357"
             assert src.bounds.left == pytest.approx(expected.min_x, abs=2.0)
             assert src.bounds.top == pytest.approx(expected.max_y, abs=2.0)
             assert 460_000 < src.bounds.left < 480_000
@@ -1191,7 +1197,7 @@ class TestVerticalTransform:
             provider.download("302_5550", target)
 
         with rasterio.open(target) as src:
-            assert src.crs.to_epsg() == 3045
+            assert src.crs == "EPSG:3045+5621"
             data = src.read(1)
         valid = data[data != CUZK_NODATA]
         assert valid.size > 0

@@ -144,6 +144,16 @@ MESSAGES = {
         "<segment>/full_sheet/; pełny = w granicach Polski; nie działa z --cutout ani "
         "z LAZ",
     ),
+    "prj_description": Text(
+        "With `output_dir`: write `<sheet>.prj` beside each ASC sheet of NMT or NMPT "
+        "in PL - its horizontal CRS as ESRI WKT, which an ASC grid does not name.",
+        "Z --output-dir: zapisz <godlo>.prj obok każdego arkusza ASC NMT i NMPT w PL "
+        "- układ poziomy jako ESRI WKT, którego siatka ASC nie podaje",
+    ),
+    "rule_prj_needs_output_dir": Text(
+        "`prj` works only with `output_dir`; a store does not change.",
+        "`prj` działa tylko z `output_dir`; magazyn się nie zmienia.",
+    ),
     "min_points_per_m2_description": Text(
         "LAZ PL only: keep the tiles with at least this point density (points per m2).",
         "Tylko LAZ PL (--product laz; z innym produktem błąd): zostaw kafle o "
@@ -346,9 +356,9 @@ MESSAGES = {
     ),
     "download_plan_description": Text(
         "{common}",
-        "{common:skip}Z --check: zapisz plan aktualizacji (JSON kartograf-plan/1, "
-        "przy --country auto jeden plan PL i CZ); z --upgrade: wykonaj plan (pozycje "
-        "zmienione od planu = błąd, bez pobrania)",
+        "{common:skip}Z --upgrade: wykonaj plan z wyniku --check --json (przy "
+        "--country auto jeden plan PL i CZ; pozycje zmienione od planu = błąd, bez "
+        "pobrania)",
     ),
     "elevation_download_description": Text(
         "Fetches the DTM (NMT), DSM (NMPT), LAZ point clouds or CZ contours of GUGiK "

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-cache-1.schema.json",
+  "title": "kartograf-cache/1",
+  "description": "The state of the cache. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "action",
+    "path",
+    "exists",
+    "size_bytes",
+    "entries",
+    "cleared",
+    "removed_unreadable"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-cache/1"
+    },
+    "action": {
+      "enum": [
+        "info",
+        "path",
+        "clear"
+      ],
+      "description": "info (get_cache_info), path (get_cache_path) or clear (clear_cache)."
+    },
+    "path": {
+      "type": "string",
+      "description": "The database file (<cache_dir>/kartograf/metadata.db), absolute."
+    },
+    "exists": {
+      "type": "boolean",
+      "description": "Whether the file exists (the first write creates it)."
+    },
+    "size_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Size of the file; None without it."
+    },
+    "entries": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CacheEntries"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The numbers of entries; None after clear, for path (the database is not opened) and without the file."
+    },
+    "cleared": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "True after clear, None for info and path."
+    },
+    "removed_unreadable": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "clear: whether an unreadable file was deleted; None otherwise."
+    }
+  },
+  "$defs": {
+    "CacheEntries": {
+      "type": "object",
+      "description": "The number of entries of every table of the cache.",
+      "required": [
+        "records",
+        "campaigns",
+        "teryt",
+        "sheets",
+        "index_areas",
+        "atom_feeds"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer"
+        },
+        "campaigns": {
+          "type": "integer"
+        },
+        "teryt": {
+          "type": "integer"
+        },
+        "sheets": {
+          "type": "integer"
+        },
+        "index_areas": {
+          "type": "integer"
+        },
+        "atom_feeds": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

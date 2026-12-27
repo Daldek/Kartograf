@@ -55,10 +55,10 @@ from kartograf.exceptions import (
 )
 from kartograf.messages import message
 from kartograf.providers.corine import CorineProvider
-from kartograf.renames import renamed_options
 from kartograf.sources.descriptor import SourceDescriptor
 from kartograf.sources.registry import get_source, resolve_vertical_crs
 from kartograf.store import Sidecar
+from kartograf.stored_names import OLD_REQUEST_NAMES
 
 Family = Literal["sheet", "cutout", "laz", "unit", "area", "hsg", "unknown"]
 
@@ -140,7 +140,7 @@ def _needed[T](sidecar: Sidecar, family: Family, value: T | None, field: str) ->
 def _bbox(
     sidecar: Sidecar, request: Mapping[str, Any], family: Family
 ) -> tuple[list[float], str]:
-    """Return ``request.bbox`` as four numbers and its ``bbox_crs``."""
+    """Return ``request.bbox`` as four numbers and its ``crs``."""
     bbox = _needed(sidecar, family, request.get("bbox"), "request.bbox")
     if (
         not isinstance(bbox, list)
@@ -154,8 +154,8 @@ def _bbox(
     crs = _needed(
         sidecar,
         family,
-        _text(sidecar, request, "bbox_crs", "request.bbox_crs"),
-        "request.bbox_crs",
+        _text(sidecar, request, "crs", "request.crs"),
+        "request.crs",
     )
     return [float(v) for v in bbox], crs
 
@@ -317,9 +317,8 @@ def _unit_options(
         options["product"] = descriptor.product
     if "country" in names:
         options["country"] = _country(sidecar, "unit")
-    # a sidecar keeps the names of the options of its time
-    for key, value in renamed_options(declaration, request)[0].items():
-        if value is None:
+    for key, value in request.items():
+        if value is None or key in OLD_REQUEST_NAMES:
             continue
         if key not in names:
             _refuse(

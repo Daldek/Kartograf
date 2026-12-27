@@ -76,7 +76,8 @@ _DESCRIPTION: Final = (
     "`application/problem+json` in the language of `Accept-Language` (en, pl). "
     "Limits per client, a key of the clients' file or without one an address: "
     "`request_limit` requests per `request_window` and "
-    "`plan_limit` plans per `plan_window` (429 `rate_limited` with `Retry-After`), "
+    "`plan_limit` plans and `availability_limit` availability reports per "
+    "`plan_window` (429 `rate_limited` with `Retry-After`), "
     "`plan_max_units` units per plan and `search_max_sheets` sheets per search (400 "
     "`too_many_units`), `plan_max_requests` requests to the sources per plan (400 "
     "`too_many_requests`). A `POST` is `application/json`."
@@ -105,8 +106,9 @@ _SCRIPT_NOTE: Final = (
     "is refused (403 `path_option`)."
 )
 _SOURCE_NOTE: Final = (
-    "Asks the source through the server's cache: counted by `plan_limit` and bounded "
-    "by `plan_max_requests`; `force` is refused with 403 `forbidden` (`force_option`)."
+    "Asks the source through the server's cache: counted by `availability_limit` and "
+    "bounded by `plan_max_requests`; `force` is refused with 403 `forbidden` "
+    "(`force_option`)."
 )
 _CHECK_PARAMETER: Final = {
     "name": CHECK_OPTION,

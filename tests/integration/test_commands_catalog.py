@@ -45,8 +45,11 @@ from tests.contract.test_cli_json import OFFLINE, _offline_lines, released
 CATALOG = {command.id: command for command in declared().commands}
 # What runs offline has a command line in the CLI tests of ``--json``. The other
 # commands are the thirteen data commands (``test_commands_layer``, the parity tests)
-# and ``elevation availability`` (``test_availability``, ``test_cli_json``).
-NETWORK = {"elevation availability", *DATA_COMMANDS}
+# and four ``availability`` (``test_availability*``, ``test_cli_json``).
+NETWORK = {
+    *(c.id for c in CATALOG.values() if c.family == "availability"),
+    *DATA_COMMANDS,
+}
 PLANNED = {command.id for command in CATALOG.values() if command.check_function}
 # The commands that the generic check of a call applies to: the data commands have
 # the checks of their own function.

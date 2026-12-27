@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-store-init-1.schema.json",
+  "title": "kartograf-store-init/1",
+  "description": "The marker of a store: the result of store init. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "root",
+    "marker",
+    "created",
+    "tool",
+    "created_at",
+    "producer_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-store-init/1"
+    },
+    "root": {
+      "type": "string",
+      "description": "The store root (absolute in JSON)."
+    },
+    "marker": {
+      "type": "string",
+      "description": "The marker file, <root>/kartograf-store.json."
+    },
+    "created": {
+      "type": "boolean",
+      "description": "True when the marker was written now, False when the store had it."
+    },
+    "tool": {
+      "type": "string",
+      "description": "kartograf."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the marker was written (UTC, ISO 8601 with Z)."
+    },
+    "producer_version": {
+      "type": "string",
+      "description": "The version of Kartograf that wrote the marker."
+    }
+  }
+}

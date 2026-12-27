@@ -174,20 +174,29 @@ def test_commit_concurrent_same_content_one_version(tmp_path):
     assert len(v.list_versions(tmp_path, NAME)) == 1
 
 
+@pytest.mark.parametrize("moment", ["before", "after"])
 def test_a_version_published_while_it_is_looked_for_is_not_damaged(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, moment
 ):
-    read = v.read_version
+    """Another process publishes just before or after the look for the sidecar."""
+    sha8 = hashlib.sha256(ASC.encode()).hexdigest()[:8]
+    directory = tmp_path / f"2025-06-02_91234_{sha8}"
+    directory.mkdir()  # the other process has begun
+    is_file = Path.is_file
     other = []
 
-    def read_then_published(directory, name):
-        held = read(directory, name)
-        if not other:
-            other.append(None)  # the writer's own look for the version is not this one
+    def look(path):
+        now = path == directory / f"{NAME}.meta.json" and not other
+        if now:
+            other.append(None)  # the other process looks for its files too
+        if now and moment == "before":
             other[0] = commit(tmp_path)
-        return held
+        found = is_file(path)
+        if now and moment == "after":
+            other[0] = commit(tmp_path)
+        return found
 
-    monkeypatch.setattr(v, "read_version", read_then_published)
+    monkeypatch.setattr(Path, "is_file", look)
     second = commit(tmp_path)
     first = other[0]
     assert (first.status, second.status) == ("new", "unchanged")

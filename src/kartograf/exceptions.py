@@ -533,24 +533,29 @@ class ReleaseLayoutError(DownloadError):
 
 
 class BrokenVersionError(DownloadError):
-    """The file of a stored version has another size than its sidecar says.
+    """The current version of a file of the store is broken (Nogat DAT-8.2).
 
-    Raised before any request, in place of a report of success; nothing is written.
-    ``--force`` (``update="force"``) writes the version again.
+    Its data file or its sidecar is missing or damaged, and an older version is never
+    given in its place without a word. Raised before any request; nothing is written.
 
     Attributes
     ----------
     path : pathlib.Path
         The directory of the version, ``<segment>/versions/<...>/<label>_<sha8>``.
+    problem : str
+        ``no_data``, ``no_sidecar``, ``invalid_sidecar``, ``sha256_mismatch`` (the
+        sidecar is that of other bytes) or ``size_mismatch`` (the file has another size
+        than its sidecar says).
     """
 
     code = "data_error"
     reason = "broken_version"
-    DETAIL_FIELDS = ("path",)
+    DETAIL_FIELDS = ("path", "problem")
 
-    def __init__(self, message: str, *, path: Path, hint: str):
+    def __init__(self, message: str, *, path: Path, problem: str, hint: str):
         super().__init__(message, hint=hint)
         self.path = path
+        self.problem = problem
 
 
 class NoTrueAreaError(KartografError):
@@ -869,13 +874,15 @@ class RateLimitedError(KartografError):
 
     ERR registry ``rate_limited`` (``429``, REST only: no exit code), answered with
     ``Retry-After``: ``request_limit`` requests per ``request_window`` (DEV-15.9,
-    reason ``request_limit``) or ``plan_limit`` plans per ``plan_window`` (reason
-    ``plan_limit``). The library functions never raise it.
+    reason ``request_limit``), or ``plan_limit`` plans (reason ``plan_limit``) or
+    ``availability_limit`` availability reports (reason ``availability_limit``) per
+    ``plan_window``. The library functions never raise it.
 
     Attributes
     ----------
     reason : str
-        ``request_limit`` or ``plan_limit`` (``details.reason``).
+        ``request_limit``, ``plan_limit`` or ``availability_limit``
+        (``details.reason``).
     retry_after_s : int
         Seconds until the client's window ends (``Retry-After``).
     limit : int
@@ -946,14 +953,14 @@ class ConflictError(KartografError):
 
     Raised before the first byte of a write: an output file that exists (``--force``
     replaces it), two targets of one name, a plain directory that is or lies in a
-    store, a store inside another store, a store root that is not empty. A plan
-    (``--check``) does not raise it: it lists the conflict.
+    store, a store inside another store, a store root that is not empty or is a
+    read-only copy. A plan (``--check``) does not raise it: it lists the conflict.
 
     Attributes
     ----------
     reason : str
         ``output_exists``, ``duplicate_output_name``, ``output_in_store``,
-        ``nested_store`` or ``not_empty`` (``details.reason``).
+        ``nested_store``, ``not_empty`` or ``replica`` (``details.reason``).
     path : Path, optional
         The directory or root the error is about.
     paths : tuple[str, ...], optional

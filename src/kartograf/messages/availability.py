@@ -54,6 +54,45 @@ MESSAGES = {
         "--product {product!r}: unknown value - available: {choices}",
         "--product {product!r}: nieznana wartość - dostępne: {choices}",
     ),
+    "too_many_packages": Text(
+        "{count} packages to ask about ({units} units, {releases} releases and "
+        "formats), at most {limit} in one report: take a smaller area, one unit "
+        "(--teryt) or fewer years (--year/--years)",
+        "{count} paczek do sprawdzenia ({units} jednostek, {releases} wydań i "
+        "formatów), najwyżej {limit} w jednym raporcie: podaj mniejszy obszar, jedną "
+        "jednostkę (--teryt) albo mniej lat (--year/--years)",
+    ),
+    "no_release_in_years": Text(
+        "--product {product} has no release of these years; it has: {available}",
+        "--product {product} nie ma wydania z tych lat; ma: {available}",
+    ),
+    "one_unit_area": Text(
+        "give exactly one area: --teryt, --sheet, --bbox or --geometry",
+        "podaj dokładnie jeden obszar: --teryt, --sheet, --bbox albo --geometry",
+    ),
+    "teryt_digits": Text(
+        "--teryt {teryt!r}: the packages of this product need a code of {digits} "
+        "digits",
+        "--teryt {teryt!r}: paczki tego produktu wymagają kodu o {digits} cyfrach",
+    ),
+    "no_county": Text(
+        "the area intersects no county of PRG",
+        "obszar nie przecina żadnego powiatu PRG",
+    ),
+    "unit_no_outline": Text(
+        "PRG gave no usable boundary of unit {teryt}",
+        "PRG nie podał poprawnej granicy jednostki {teryt}",
+    ),
+    "unit_unknown": Text(
+        "--teryt {teryt}: PRG has no such unit",
+        "--teryt {teryt}: PRG nie ma takiej jednostki",
+    ),
+    "orto_pl_only": Text(
+        "imagery availability reports the orthophotomap of PL only (got {country}): "
+        "CUZK publishes its newest sheets, without years",
+        "imagery availability podaje tylko ortofotomapę PL (podano {country}): CUZK "
+        "publikuje najnowsze arkusze, bez lat",
+    ),
     "country_required_area": Text(
         "--country required with --bbox/--geometry: {country_choices}",
         "--country wymagane z --bbox/--geometry: {country_choices}",

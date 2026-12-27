@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-meta-1.schema.json",
+  "title": "kartograf-meta/1",
+  "description": "The sidecar <file>.meta.json of a file in the store, as Kartograf writes it and as older versions wrote it. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "request",
+    "downloaded_at",
+    "kartograf_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-meta/1"
+    },
+    "dataset": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string",
+      "description": "The id of the provider: GUGIK. An older file has its name."
+    },
+    "horizontal_crs": {
+      "type": "string"
+    },
+    "vertical_crs": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The key of the system of the heights: an EPSG code, LAT or MSL. An older file has EPSG:5861 and EPSG:5714 for the last two."
+    },
+    "vertical_source": {
+      "type": "string"
+    },
+    "resolution": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nodata": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "description": "The request that gave the file, in the options of its command.",
+      "properties": {
+        "sheet": {
+          "type": "string"
+        },
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "crs": {
+          "type": "string"
+        },
+        "release": {
+          "type": "string",
+          "description": "The provider's edition of the data."
+        },
+        "bbox_crs": {
+          "type": "string",
+          "deprecated": true,
+          "description": "The name of Kartograf 0.17 and older for crs."
+        },
+        "version": {
+          "type": "string",
+          "deprecated": true,
+          "description": "The name of Kartograf 0.17 and older for release."
+        }
+      }
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string",
+          "description": "The lines of attribution and terms_notice, joined."
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The lines of the provider. An older file has them in license.attribution alone."
+    },
+    "terms_notice": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The lines with the terms of the provider."
+    },
+    "downloaded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "kartograf_version": {
+      "type": "string"
+    },
+    "producer_version": {
+      "type": "string"
+    },
+    "transform": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "extra": {
+      "type": "object"
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The SHA-256 of the data file."
+    },
+    "size_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "The size of the data file."
+    },
+    "producer": {
+      "type": "string"
+    }
+  }
+}

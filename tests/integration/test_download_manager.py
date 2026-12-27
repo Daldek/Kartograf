@@ -1080,7 +1080,7 @@ class TestSidecarWritten:
 
         parent = {
             "bbox": [530000.0, 382000.0, 533000.0, 386000.0],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "countries": ["CZ", "PL"],
         }
         manager = DownloadManager(
@@ -1123,14 +1123,14 @@ class TestSidecarWritten:
         manager = DownloadManager(
             root=tmp_path,
             provider=provider,
-            sidecar_extra={"parent_request": {"bbox_crs": "EPSG:2180"}},
+            sidecar_extra={"parent_request": {"crs": "EPSG:2180"}},
         )
         result = manager.download_sheet("N-34-130-D-d-2-4").succeeded[0]
         payload = json.loads(
             (result.parent / f"{result.name}.meta.json").read_text(encoding="utf-8")
         )
         assert payload["extra"]["source"] == source
-        assert payload["extra"]["parent_request"] == {"bbox_crs": "EPSG:2180"}
+        assert payload["extra"]["parent_request"] == {"crs": "EPSG:2180"}
         assert payload["schema"] == "kartograf-meta/1"
 
     def test_sidecar_without_provider_source_has_no_source_key(self, tmp_path):
@@ -1157,8 +1157,8 @@ class TestSidecarWritten:
 def test_reuse_keeps_parent_request_of_the_creating_request(tmp_path):
     """D12: ``extra.parent_requests`` is gone; a later request reusing the
     version changes no sidecar."""
-    first = {"bbox": [1.0, 2.0, 3.0, 4.0], "bbox_crs": "EPSG:2180"}
-    second = {"bbox": [5.0, 6.0, 7.0, 8.0], "bbox_crs": "EPSG:2180"}
+    first = {"bbox": [1.0, 2.0, 3.0, 4.0], "crs": "EPSG:2180"}
+    second = {"bbox": [5.0, 6.0, 7.0, 8.0], "crs": "EPSG:2180"}
 
     def manager(request):
         return DownloadManager(

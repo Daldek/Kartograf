@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,6 +20,7 @@ import kartograf
 from kartograf import UnsupportedError, generate_script
 from kartograf.auth.proxy import KEYCHAIN_SERVICE
 from kartograf.config import credential_source
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import Fetch, PlanItem, UpdatePlan
 from kartograf.error_report import error_report
 from kartograf.exceptions import ValidationError
@@ -45,12 +47,14 @@ DAY = "2026-11-25"  # the day a direct script runs, as the stub ``date`` says
 # The provider lines of DEV §20 of the NMT and DMR 5G files downloaded on ``DAY``.
 G_NMT = (
     "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
-    f" (wytworzono b.d., pozyskano {DAY}); dane przetworzone"
+    f" (wytworzono b.d., pozyskano {DAY});"
+    " pliki w postaci opublikowanej przez GUGiK, bez zmian"
 )
 Z_DMR5G = (
     "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), DMR 5G"
     f" (pozyskano {DAY}), licencja CC BY 4.0"
-    " (https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+    " (https://creativecommons.org/licenses/by/4.0/);"
+    " pliki w postaci opublikowanej przez ČÚZK, bez zmian"
 )
 # Texts a script prints between double quotes, where the shells expand ``${name}``.
 RUNTIME = (
@@ -264,7 +268,7 @@ def test_generate_script_names_the_shells_and_the_data_commands_it_takes():
     with pytest.raises(ValidationError) as shell:
         generate_script(shell="cmd", command=LINE)
     with pytest.raises(ValidationError) as command:
-        generate_script(shell="bash", command="sheet parse N-34-130-D")
+        generate_script(shell="bash", command="sheet parse --sheet N-34-130-D")
 
     assert tuple(shell.value.allowed) == ("bash", "powershell")
     assert "elevation download" in command.value.allowed
@@ -490,6 +494,17 @@ def test_the_direct_script_classifies_every_position_of_a_plan():
         LeftOutFile("e.asc", "e", "check_failed"),
         LeftOutFile("f.asc", "f", "no_url"),
         LeftOutFile("g.asc", "g", "output_exists"),
+    )
+    # a country the plan could not check has no position; one without data lacks nothing
+    failed = tuple(
+        UnitFailure(country, country, "error", kind)
+        for country, kind in (("CZ", "download"), ("PL", "no_coverage"))
+    )
+    partial = _direct(replace(plan, failed=failed))
+    assert partial.files == script.files
+    assert partial.left_out == (
+        *script.left_out,
+        LeftOutFile("CZ", "CZ", "check_failed"),
     )
     header = " ".join(
         row[2:] for row in script.text.splitlines() if row.startswith("# ")
@@ -727,7 +742,8 @@ def test_the_direct_script_names_the_year_the_plan_knows_in_the_g_line():
 
     assert (
         "for line in 'Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
-        " (wytworzono 2022, pozyskano '\"$day\"'); dane przetworzone'; do"
+        " (wytworzono 2022, pozyskano '\"$day\"');"
+        " pliki w postaci opublikowanej przez GUGiK, bez zmian'; do"
     ) in script.text.splitlines()
 
 

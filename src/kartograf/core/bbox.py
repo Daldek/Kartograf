@@ -159,14 +159,18 @@ def validate_bbox(bbox: BBox, *, crs: str | None = None) -> None:
 
 def validate_extent(bbox: BBox) -> None:
     """
-    Reject a bbox without a positive area (a point, a line or an inverted bbox).
+    Reject a bbox without a positive area (a point, a line, an inverted bbox, a NaN).
 
     Raises
     ------
     ValidationError
-        ``min >= max`` on either axis.
+        ``min >= max`` or a value that is not finite on either axis.
     """
-    if bbox.min_x >= bbox.max_x or bbox.min_y >= bbox.max_y:
+    if (
+        not all(math.isfinite(v) for v in bbox[:4])
+        or bbox.min_x >= bbox.max_x
+        or bbox.min_y >= bbox.max_y
+    ):
         raise ValidationError(
             message(
                 "core.invalid_bbox",

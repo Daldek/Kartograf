@@ -164,7 +164,8 @@ def _parse_gpkg_envelope(blob: bytes) -> tuple[float, float, float, float] | Non
     Raises
     ------
     ValidationError
-        If the header has no envelope and the WKB is not a point
+        If the header has no envelope and the WKB is not a point, or it says of an
+        envelope what no GeoPackage may
     """
     if blob is None or len(blob) < 8:
         return None
@@ -183,6 +184,10 @@ def _parse_gpkg_envelope(blob: bytes) -> tuple[float, float, float, float] | Non
         # so the feature must be skipped before NaN reaches the sheet lookup.
         return None
 
+    if envelope_type not in _GPKG_ENVELOPE_BYTES:
+        raise ValidationError(
+            message("core.gpkg_invalid_envelope_indicator", indicator=envelope_type)
+        )
     if envelope_type == 0:
         # No envelope in the header - try to read a point from the WKB right after it.
         return _point_from_wkb(blob, offset=8)
@@ -229,6 +234,10 @@ def _read_shp_crs(filepath: Path) -> CRS:
         raise missing_file(filepath, "geometry")
     prj_path = filepath.with_suffix(".prj")
     if not prj_path.exists():
+        # AREA.SHP comes with AREA.PRJ, which Linux tells from AREA.prj
+        prj_path = filepath.with_suffix(".PRJ")
+    if not prj_path.exists():
+        prj_path = filepath.with_suffix(".prj")
         raise ValidationError(message("core.no_prj_file_shapefile", prj_path=prj_path))
 
     wkt = prj_path.read_text(encoding="utf-8").strip()
@@ -405,19 +414,25 @@ def _read_gpkg_crs(conn: sqlite3.Connection, table_name: str) -> CRS:
 
     # Get CRS definition from gpkg_spatial_ref_sys
     cursor = conn.execute(
-        "SELECT definition FROM gpkg_spatial_ref_sys WHERE srs_id = ?",
+        "SELECT * FROM gpkg_spatial_ref_sys WHERE srs_id = ?",
         (srs_id,),
     )
     row = cursor.fetchone()
     if row is None:
         raise ValidationError(message("core.no_srs_definition_srs_id", srs_id=srs_id))
 
-    wkt = row[0]
+    srs = dict(zip((column[0] for column in cursor.description), row, strict=True))
     try:
-        return CRS.from_wkt(wkt)
+        return CRS.from_wkt(srs["definition"])
     except Exception:
         try:
-            return CRS.from_authority("EPSG", str(srs_id))
+            # WKT 2 of the extension gpkg_crs_wkt, for what WKT 1 cannot say
+            wkt2 = srs.get("definition_12_063")
+            if wkt2 and wkt2 != "undefined":
+                return CRS.from_wkt(wkt2)
+            return CRS.from_authority(
+                srs["organization"], str(srs["organization_coordsys_id"])
+            )
         except Exception as e:
             raise ValidationError(
                 message(
@@ -508,7 +523,15 @@ def _open_gpkg(filepath: Path) -> sqlite3.Connection:
     if not filepath.is_file():
         raise missing_file(filepath, "geometry")
     uri = f"file:{quote(os.fspath(filepath.absolute()), safe='/')}?mode=ro"
-    return sqlite3.connect(uri, uri=True)
+    conn = sqlite3.connect(uri, uri=True)
+    try:
+        conn.execute("SELECT 1 FROM gpkg_contents LIMIT 1")
+    except sqlite3.DatabaseError as e:
+        conn.close()
+        raise ValidationError(
+            message("core.not_a_geopackage", filepath=filepath, error=reason(e))
+        ) from e
+    return conn
 
 
 def resolve_layer(filepath: Path, layer: str | None = None) -> LayerChoice:
@@ -1096,13 +1119,14 @@ def read_feature_areas(filepath: Path, layer: str | None = None) -> list[Polygon
     return areas
 
 
-def bbox_areas(bbox: BBox) -> list[Polygon]:
+def bbox_areas(bbox: BBox, *, rim_m: float = 0.0) -> list[Polygon]:
     """
     Return a rectangle of a PL CRS or WGS84 as convex polygons in EPSG:2180.
 
     Its own shape, as ``read_feature_areas`` gives a feature: a rectangle of degrees is
     turned in EPSG:2180, up to 4 degrees at the edges of the country, and its envelope
     there reaches sheets it does not meet. A rectangle without an area is its envelope.
+    ``rim_m`` leaves out a rim of that width [m]; ``[]`` when nothing remains.
     """
     envelope = transform_bbox(bbox, "EPSG:2180")
     if bbox.min_x >= bbox.max_x or bbox.min_y >= bbox.max_y:
@@ -1113,6 +1137,8 @@ def bbox_areas(bbox: BBox) -> list[Polygon]:
     # a denser edge may leave the envelope by a hair: the index is asked by it
     inside = shapely.clip_by_rect(moved, *envelope[:4])
     polygons = shape_parts(inside)[2]
+    if polygons is not None and rim_m > 0:
+        return _convex_pieces(shapely.buffer(polygons, -rim_m, join_style="mitre"))
     pieces = [] if polygons is None else _convex_pieces(polygons)
     return pieces or [rectangle(*envelope[:4])]
 

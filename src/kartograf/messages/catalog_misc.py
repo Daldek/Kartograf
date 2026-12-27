@@ -32,12 +32,13 @@ MESSAGES = {
         "commands list",
     ),
     "form_description": Text(
-        "Also give each option its section and its Polish texts (`section`, "
-        "`i18n.pl`: the description, the section and the meaning of each allowed "
-        "value), what a form of the command reads; a longer page.",
-        "Dodaj do każdej opcji jej sekcję i polskie teksty (section, i18n.pl: opis, "
-        "sekcja i znaczenie każdej dozwolonej wartości), które czyta formularz "
-        "komendy; dłuższa strona",
+        "Also give each option its label, its section and its Polish texts (`label`, "
+        "`section`, `i18n.pl`: the label, the description, the section and the "
+        "meaning of each allowed value), what a form of the command reads; a longer "
+        "page.",
+        "Dodaj do każdej opcji jej etykietę, sekcję i polskie teksty (label, section, "
+        "i18n.pl: etykieta, opis, sekcja i znaczenie każdej dozwolonej wartości), "
+        "które czyta formularz komendy; dłuższa strona",
     ),
     "format_description": Text(
         "Guide to render: `agents` is AGENTS.md, `llms` is llms.txt and "

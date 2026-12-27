@@ -400,7 +400,9 @@ class ReleaseMember:
 
     ``path`` is the member in the ZIP, ``size`` its unpacked bytes, ``crc32`` the
     CRC of the central directory (eight lower-case hexadecimal digits) and
-    ``sha256`` the SHA-256 of its unpacked bytes.
+    ``sha256`` the SHA-256 of its unpacked bytes. ``companions``: the members that
+    make one file with it, each beside it in the ZIP under its name with another
+    extension (the ``.shx``, ``.dbf``, ``.prj`` and ``.cpg`` of a shapefile, ADR-076).
     """
 
     theme: str
@@ -408,6 +410,12 @@ class ReleaseMember:
     size: int
     crc32: str
     sha256: str
+    companions: tuple["ReleaseMember", ...] = ()
+
+    @property
+    def digests(self) -> tuple[str, ...]:
+        """The SHA-256 of the member and of each companion: the content of the file."""
+        return (self.sha256, *(member.sha256 for member in self.companions))
 
 
 @dataclass(frozen=True)
@@ -551,6 +559,11 @@ class SourceDescriptor:
     # Variants stored by this descriptor (ADR-041, kartograf.sources.variants):
     # PL NMT/NMPT one per height system of the (product, format, resolution).
     variants: tuple["ProductVariant", ...] = ()
+
+    @property
+    def provider(self) -> str:
+        """The id of the provider, the second part of the key in capitals (DAT-2.3)."""
+        return self.key.split(".")[1].upper()
 
     def resolve_subdir(
         self, *, system: str | None = None, vertical_crs: str | None = None

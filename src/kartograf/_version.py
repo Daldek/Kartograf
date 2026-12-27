@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 GIT_TIMEOUT_S = 2.0
 
 PRODUCER = "kartograf"
+_ADDRESS = "https://github.com/Daldek/Kartograf"
 """Import name of the package; the ``producer`` of every sidecar (DEV-19.16)."""
 
 
@@ -90,3 +91,11 @@ def build_version() -> str:
     if status:
         suffix += ".dirty"
     return version + suffix
+
+
+def agent() -> str:
+    """Return what Kartograf introduces itself with to a provider (Nogat DAT-9.3)."""
+    import kartograf
+    from kartograf.transport.nogat_http import user_agent
+
+    return user_agent(PRODUCER, kartograf.__version__, _ADDRESS)
