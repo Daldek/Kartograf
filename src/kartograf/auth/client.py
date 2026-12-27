@@ -19,6 +19,7 @@ from typing import IO, Any, Optional
 
 import requests
 
+from kartograf._version import agent
 from kartograf.config import CLMS_CREDENTIALS, credential_source
 from kartograf.messages import message
 
@@ -105,6 +106,7 @@ class AuthProxyClient:
             ``None`` (the callers put it into their exception or notice: the log line
             does not reach ``--json``)."""
             self._session = requests.Session()
+            self._session.headers["User-Agent"] = agent()
             atexit.register(self._cleanup)
 
     def _cleanup(self) -> None:

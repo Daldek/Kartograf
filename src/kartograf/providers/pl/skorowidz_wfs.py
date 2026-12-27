@@ -691,6 +691,35 @@ def cached_features(cache: MetadataCache, key: str) -> list[ET.Element] | None:
         return None
 
 
+def kept_newest_features(
+    cache: MetadataCache, endpoint: str, bbox: BBox
+) -> list[ET.Element] | None:
+    """Return the features of a kept answer for ``bbox`` with its newest flights.
+
+    An answer of an envelope that contains it, which asked for the newest type of the
+    service and left out only types older than all it asked. ``None``: there is none, or
+    the types of the service are not kept. No request is made.
+    """
+    types = cache.get_index_area(f"{_TYPES}|{endpoint}")
+    if not isinstance(types, list) or not types:
+        return None
+    for asked, envelope, key in cached_answers(cache, endpoint):
+        if not (_contains(envelope, bbox) and has_the_newest(asked, types)):
+            continue
+        features = cached_features(cache, key)
+        if features is not None:
+            return features
+    return None
+
+
+def has_the_newest(asked: Sequence[str], types: Sequence[str]) -> bool:
+    """Say whether ``asked`` leaves out only types older than all it has."""
+    if not asked:
+        return False
+    oldest = min(type_year(name) for name in asked)
+    return {name for name in types if type_year(name) >= oldest} <= set(asked)
+
+
 def cached_answer_by_type(
     cache: MetadataCache | None, endpoint: str, bbox: BBox
 ) -> dict[str, list[ET.Element]] | None:

@@ -71,6 +71,18 @@ def _quiet_transformer_only_option() -> Iterator[None]:
         gdal_logger.removeFilter(_filter)
 
 
+def with_heights(path: Path, horizontal_crs: str, vertical_crs: str) -> None:
+    """Write the system of the heights of a GeoTIFF beside its horizontal one.
+
+    The file then has one compound CRS, ``EPSG:2180+9651`` (Nogat DAT-5.2); its cells
+    stay. Both systems are EPSG codes. For the last step of a new raster, before it
+    becomes a version: a stored file is never changed.
+    """
+    code = f"{horizontal_crs}+{vertical_crs.removeprefix('EPSG:')}"
+    with rasterio.open(path, "r+") as raster:
+        raster.crs = rasterio.CRS.from_string(code)
+
+
 # numpy/rasterio type -> GDAL type name in the VRT XML
 VRT_TYPES = {
     "uint8": "Byte",

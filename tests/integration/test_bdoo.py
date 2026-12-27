@@ -278,7 +278,7 @@ def test_bdoo_area_voivodeship_without_package_fails_alone(bdoo, monkeypatch, tm
     assert meta["request"] == {"teryt": "12", "year": 2023}
     assert meta["extra"]["parent_request"] == {
         "bbox": [523000.0, 253000.0, 528000.0, 258000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "countries": ["PL"],
     }
     assert not (tmp_path / "landcover/pl_bdoo_2023/teryt/24.zip").exists()

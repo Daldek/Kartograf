@@ -121,15 +121,16 @@ EXCERPTS: Final[Mapping[str, Mapping[str, object]]] = {
         "schema": "kartograf-config/1",
         "tool": "kartograf",
         "version": "0.8.0",
-        "keys": {"lang": {"value": "pl", "source": "default"}},
-        "credentials": {
-            "KARTOGRAF_FRONT_KEY": {
+        "settings": [{"key": "lang", "value": "pl", "source": "default"}],
+        "credentials": [
+            {
+                "name": "KARTOGRAF_FRONT_KEY",
                 "state": "missing",
                 "files": ["keys/kartograf-front.key", "KARTOGRAF_FRONT_KEY_FILE"],
                 "source": None,
                 "hidden": False,
             }
-        },
+        ],
     },
     "kartograf-store-overview/1": {
         "schema": "kartograf-store-overview/1",

@@ -1,22 +1,22 @@
 {
- "recorded": "2026-11-23",
+ "recorded": "2026-12-25",
  "concept": {
   "url": "https://zenodo.org/api/records/20133182",
   "status": 302,
   "headers": {
-   "location": "/api/records/23275336",
+   "location": "/api/records/24725254",
    "content-type": "text/html; charset=utf-8",
    "content-length": "229"
   },
   "body": "concept_20133182_302.html"
  },
  "record": {
-  "url": "https://zenodo.org/api/records/23275336",
+  "url": "https://zenodo.org/api/records/24725254",
   "status": 200,
-  "body": "record_23275336.json"
+  "body": "record_24725254.json"
  },
  "range": {
-  "url": "https://zenodo.org/api/records/23275336/files/CAMELS_PL_2.1.zip/content",
+  "url": "https://zenodo.org/api/records/24725254/files/CAMELS_PL_2.2.0.zip/content",
   "request_headers": {
    "range": "bytes=-22",
    "accept-encoding": "identity"
@@ -24,9 +24,8 @@
   "status": 206,
   "headers": {
    "content-type": "application/octet-stream",
-   "content-length": "22",
-   "content-disposition": "attachment; filename=CAMELS_PL_2.1.zip",
-   "content-range": "bytes 1670805328-1670805349/1670805350",
+   "content-disposition": "attachment; filename=CAMELS_PL_2.2.0.zip",
+   "content-range": "bytes 1550532076-1550532097/1550532098",
    "accept-ranges": "bytes",
    "x-ratelimit-limit": "133"
   }

@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
+from kartograf.cli.download_cmd import read_plan_file
 from kartograf.core.bbox import BBox
 from kartograf.download import collections as col
 from kartograf.download.collections import check_collection, download_collection
-from kartograf.download.plan import UpdatePlan
 from kartograf.envelope import exit_code_of
 from kartograf.exceptions import ValidationError
 from kartograf.messages import localize
@@ -225,7 +225,7 @@ def test_pgw_area_layers_with_its_archive(tmp_path, monkeypatch):
 
 
 def test_camels_release_files(tmp_path, monkeypatch):
-    """The two GeoPackages of CAMELS-PL 2.0.0 (``--version``) read by range requests
+    """The two GeoPackages of CAMELS-PL 2.0.0 (``--release``) read by range requests
     out of the fixture ZIP, the registry re-pinned to its bytes; the concept DOI
     answers as recorded (tests/fixtures/pl/camels)."""
     params = fixture_params()
@@ -241,7 +241,7 @@ def test_camels_release_files(tmp_path, monkeypatch):
             "--country",
             "pl",
             "--whole-country",
-            "--version",
+            "--release",
             "2.0.0",
         ],
         lambda out: download_collection(
@@ -346,12 +346,13 @@ def test_check_plan_upgrade(tmp_path, monkeypatch):
     ]
     plan_file = tmp_path / "plan.json"
     checked = run_both(
-        [*argv, "--check", "--plan", str(plan_file)],
+        [*argv, "--check", "--json"],
         lambda out: check_collection(root=out, **choice),
         tmp_path,
     )
     assert checked.cli_code == 0
-    cli_plan = UpdatePlan.from_json(plan_file.read_text(encoding="utf-8"))
+    plan_file.write_text(checked.cli_stdout, encoding="utf-8")
+    cli_plan = read_plan_file(str(plan_file))
     api_plan = checked.api_result
     assert cli_plan.items == api_plan.items
     upgraded = run_both(

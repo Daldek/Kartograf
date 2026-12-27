@@ -338,6 +338,7 @@ def _writer(
             digest=(digest.sha256, digest.size_bytes),
             version=version.to_extra(),
             exclusive=True,
+            published=True,
         )
 
     return write

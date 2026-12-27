@@ -20,8 +20,8 @@ from kartograf.cli._handlers import HANDLERS
 from kartograf.cli._json import emit_result
 from kartograf.cli.commands import main
 from kartograf.commands import parse_command
-from kartograf.download.data import DataReport, UnitFailure
-from kartograf.download.plan import new_plan
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.exceptions import DownloadError, UsageError, ValidationError
 from kartograf.source_info import SourceList
 from kartograf.transform.crs import TransformError, TransformUnavailableError
@@ -368,25 +368,21 @@ def test_sigterm_is_143_with_one_error_line_in_text_mode(capsys, sigterm_during_
 
 
 def test_oserror_is_io_error_in_json_mode(capsys, tmp_path):
-    """The plan cannot be written (the write fails with an ``OSError``): the
-    failure of the store, not a mistake of the command line - code 9,
-    ``io_error``. (A directory in place of the plan file is rejected before
-    any work: ``test_plan_file_that_is_a_directory_is_one_error_line``.)"""
-    plan_file = tmp_path / "plan.json"
-    checked = new_plan(tmp_path, [])
+    """A file system that fails is no mistake of the command line: code 9,
+    ``io_error``."""
+    failure = IsADirectoryError(21, "Is a directory", str(tmp_path / "x"))
     argv = [*ELEVATION, "--root", str(tmp_path), "--check", "--json"]
-    failure = IsADirectoryError(21, "Is a directory", str(plan_file))
-    with (
-        patch("kartograf.cli.download_cmd.check_data", return_value=checked),
-        patch("pathlib.Path.write_text", side_effect=failure),
-    ):
-        code, out, err = _run(capsys, [*argv, "--plan", str(plan_file)])
+    with patch("kartograf.cli.download_cmd.check_data", side_effect=failure):
+        code, out, err = _run(capsys, argv)
 
     document = error_document(err)
     assert code == 9 and out == ""
     assert document["code"] == "io_error"
     assert document["exit_code"] == 9
-    assert document["details"] == {"errno": "EISDIR", "path": plan_file.as_posix()}
+    assert document["details"] == {
+        "errno": "EISDIR",
+        "path": (tmp_path / "x").as_posix(),
+    }
 
 
 def test_internal_error_in_json_mode_and_debug_reraises(capsys, monkeypatch):
@@ -453,13 +449,14 @@ def test_http_retry_lines_stay_on_stderr(capsys):
 
 
 def _skipped_version_listing(tmp_path):
-    """A ``parse`` handler listing a version directory with no readable sidecar:
-    the library logs "Pominieto wersje bez czytelnego sidecara" for it."""
+    """A ``parse`` handler listing a version directory whose sidecar cannot be read:
+    the library logs that it skips the version."""
     from kartograf.download.versions import list_versions
 
     directory = tmp_path / "versions" / "bbox" / "2026-10-19_0123abcd"
     directory.mkdir(parents=True)
     (directory / "plik.tif").write_bytes(b"x")
+    (directory / "plik.tif.meta.json").write_text("{")
 
     def handler(args):
         assert list_versions(directory.parent, "plik.tif") == []
@@ -491,7 +488,7 @@ def test_library_warnings_are_prefixed_in_text_mode(capsys, tmp_path, monkeypatc
 
     assert code == 2
     lines = without_error_document(err).splitlines()
-    assert lines[0].startswith("Warning: Pominięto wersję bez czytelnego sidecara")
+    assert lines[0].startswith("Warning: Pominięto uszkodzoną wersję")
     assert lines[1:] == ["Error: zle"]
     assert error_document(err)["message"] == "zle"
 
@@ -505,9 +502,7 @@ def test_library_warnings_pass_with_debug_in_json_mode(capsys, tmp_path, monkeyp
     ):
         main(["sheet", "parse", "--sheet", "N-34", "--json"])
 
-    assert capsys.readouterr().err.startswith(
-        "Warning: Skipped version without a readable sidecar"
-    )
+    assert capsys.readouterr().err.startswith("Warning: Skipped a broken version")
 
 
 # -- the handlers raise their input errors (no own "Error:" line) -------------

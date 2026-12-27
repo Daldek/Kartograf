@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-command-line-1.schema.json",
+  "title": "kartograf-command-line/1",
+  "description": "A call of a catalog command with its line. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "command",
+    "options",
+    "run",
+    "line"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-command-line/1"
+    },
+    "command": {
+      "type": "string",
+      "description": "The command id (elevation download)."
+    },
+    "options": {
+      "type": "object",
+      "description": "The options of the call (Command.call_options), in the JSON form."
+    },
+    "run": {
+      "type": "object",
+      "description": "The other options of the call as commands schema names them: the write targets (output_dir, root) as typed, check, upgrade, force, plan (a file), workers, summary."
+    },
+    "line": {
+      "type": "string",
+      "description": "The canonical line (format_command); the flags of the CLI alone (--json, --quiet, --inject) are no part of a call and not in it."
+    }
+  }
+}

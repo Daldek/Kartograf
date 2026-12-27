@@ -593,6 +593,8 @@ def test_check_data_auto_partial_names_failed_country_without_download_claim(tmp
     assert "checked PL" in partial.message and "downloaded" not in partial.message
     failed = [n for n in notices if n.code == CHECK_FAILED]
     assert len(failed) == 1 and failed[0].message == "CZ: CUZK 503"
+    assert not plan.ok
+    assert [(f.unit, f.kind) for f in plan.failed] == [("CZ", "download")]
 
 
 # --- no data / data outside the years: one outcome in the download and the check ---

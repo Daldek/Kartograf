@@ -13,11 +13,11 @@ import pytest
 import requests
 from urllib3 import HTTPResponse
 
+from kartograf._version import agent
 from kartograf.bounds import CallBounds, call_bounds
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.interrupt import current_stop
 from kartograf.transport.http import (
-    MAX_RETRY_AFTER,
     SessionPerThread,
     download_to,
     get_with_retry,
@@ -145,7 +145,7 @@ class TestGetWithRetry:
 
     def test_gugik_session_does_not_multiply_retries(self):
         with make_gugik_session() as session:
-            assert session.headers["User-Agent"].startswith("kartograf/")
+            assert session.headers["User-Agent"] == agent()
             assert session.get_adapter("https://").max_retries.total == 0
 
 
@@ -160,14 +160,14 @@ def _http_response(status, headers=None, content=b""):
 
 
 class TestRetryPolicy:
-    """Only network errors, 429 and 5xx are retried; Retry-After takes precedence."""
+    """Only network errors, 408, 429 and 5xx are retried; Retry-After goes first."""
 
-    @pytest.mark.parametrize("status", [400, 401, 403, 404, 410])
+    @pytest.mark.parametrize("status", [400, 401, 403, 404, 410, 422])
     def test_client_error_is_not_retryable(self, status):
         error = requests.HTTPError(response=_http_response(status))
         assert is_retryable(error) is False
 
-    @pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
+    @pytest.mark.parametrize("status", [408, 429, 500, 502, 503, 504])
     def test_throttle_and_server_errors_are_retryable(self, status):
         error = requests.HTTPError(response=_http_response(status))
         assert is_retryable(error) is True
@@ -187,32 +187,40 @@ class TestRetryPolicy:
 
     def test_retry_after_seconds_override_backoff(self):
         error = requests.HTTPError(response=_http_response(429, {"Retry-After": "7"}))
-        assert retry_wait(error, 1) == 7
+        assert retry_wait(error, 0) == 7
 
     def test_retry_after_shorter_than_backoff_keeps_backoff(self):
         error = requests.HTTPError(response=_http_response(503, {"Retry-After": "0"}))
-        assert retry_wait(error, 4) == 4
+        assert retry_wait(error, 1) == 4
 
-    def test_retry_after_is_capped(self):
-        error = requests.HTTPError(
-            response=_http_response(503, {"Retry-After": "3600"})
-        )
-        assert retry_wait(error, 1) == MAX_RETRY_AFTER
+    def test_a_provider_that_asks_for_an_hour_is_not_asked_again(self):
+        """DAT-9.3: earlier than it asked would not be what it asked for."""
+        session = MagicMock()
+        session.get.return_value = _http_response(429, {"Retry-After": "3600"})
+
+        with (
+            patch("kartograf.transport.http.time.sleep") as sleep,
+            pytest.raises(DownloadError, match="after 1 attempts") as caught,
+        ):
+            get_with_retry(session, "https://example.test/p", timeout=4)
+
+        assert session.get.call_count == 1 and sleep.call_args_list == []
+        assert caught.value.status_code == 429
 
     def test_retry_after_http_date(self):
         when = datetime.now(UTC) + timedelta(seconds=30)
         error = requests.HTTPError(
             response=_http_response(503, {"Retry-After": format_datetime(when, True)})
         )
-        assert 25 <= retry_wait(error, 1) <= 31
+        assert 25 <= retry_wait(error, 0) <= 31
 
     @pytest.mark.parametrize("value", ["jutro", "-5", ""])
     def test_invalid_retry_after_falls_back_to_backoff(self, value):
         error = requests.HTTPError(response=_http_response(503, {"Retry-After": value}))
-        assert retry_wait(error, 2) == 2
+        assert retry_wait(error, 0) == 2
 
     def test_transport_error_uses_backoff(self):
-        assert retry_wait(requests.ConnectionError("reset"), 2) == 2
+        assert retry_wait(requests.ConnectionError("reset"), 0) == 2
 
 
 class TestGetWithRetryPolicy:
@@ -494,7 +502,7 @@ class TestStoppedPool:
             else:
                 assert tried.wait(PATIENCE_S)  # the first attempt failed: a pause
 
-        with patch("kartograf.transport.http.backoff_delay", return_value=600):
+        with patch("kartograf.transport.http.retry_wait", return_value=600):
             error, seconds = interrupted_after_first(work, ["download", "interrupt"])
 
         assert type(error) is KeyboardInterrupt

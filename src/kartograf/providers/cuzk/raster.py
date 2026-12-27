@@ -66,8 +66,8 @@ from kartograf.transform.crs import (
     TransformUnavailableError,
     build_pinned_transform,
 )
-from kartograf.transform.raster import warp_to_grid
-from kartograf.transport.http import bounded, head_signal
+from kartograf.transform.raster import warp_to_grid, with_heights
+from kartograf.transport.http import head_signal, make_session
 
 logger = logging.getLogger(__name__)
 
@@ -197,7 +197,7 @@ class CuzkRasterProvider(BaseProvider):
         self._pixel_size = float(variant.resolution_m)
         self._target_crs = horizontal_crs
         self._vertical_crs = vertical_crs
-        self._session = session or bounded(requests.Session())
+        self._session = session or make_session()
         self._client = CuzkClient(session=self._session, timeout=_DEFAULT_TIMEOUT)
         self._client_timeout = _DEFAULT_TIMEOUT
         self._sheet_index = SheetIndex(session=self._session, cache=cache)
@@ -362,8 +362,7 @@ class CuzkRasterProvider(BaseProvider):
         else:
             bbox = ParserTM33(sheet).get_bbox()
             self._export_raster(bbox, output_path, timeout, on_download)
-        if route.vertical is not None:
-            self._apply_vertical_shift(output_path, route.vertical)
+        self._finish(output_path, route)
         return output_path
 
     def download_bbox(
@@ -389,9 +388,17 @@ class CuzkRasterProvider(BaseProvider):
         if wkid(bbox.crs) != wkid(route.horizontal_crs):
             bbox = self._bbox_to_crs(bbox, route.horizontal_crs)
         self._export_raster(bbox, output_path, timeout, on_download)
-        if route.vertical is not None:
-            self._apply_vertical_shift(output_path, route.vertical)
+        self._finish(output_path, route)
         return output_path
+
+    def _finish(self, path: Path, route: CzRasterRoute) -> None:
+        """Convert the heights to the asked system and write both systems (DAT-5.2)."""
+        if route.vertical is not None:
+            self._apply_vertical_shift(path, route.vertical)
+        vertical = resolve_vertical_crs(
+            self._vertical_crs, route.channel.vertical_crs_options
+        )
+        with_heights(path, route.horizontal_crs, vertical)
 
     def _export_raster(
         self,

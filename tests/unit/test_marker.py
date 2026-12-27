@@ -421,7 +421,7 @@ def test_init_writes_the_marker_once(tmp_path):
     again = init_store(tmp_path / "store")
 
     assert (first.created, again.created) == (True, False)
-    assert first.created_at == again.created_at == "2026-01-02T00:00:00+00:00"
+    assert first.created_at == again.created_at == "2026-01-02T00:00:00Z"
     assert first.marker == tmp_path / "store" / MARKER
     assert again.producer_version == first.producer_version != ""
 

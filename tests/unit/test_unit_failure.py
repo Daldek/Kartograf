@@ -6,12 +6,8 @@ from typing import get_args
 import pytest
 
 from kartograf._errors import BY_CODE
-from kartograf.download.data import (
-    FAILURE_CODES,
-    FailureKind,
-    UnitFailure,
-    failure_kind,
-)
+from kartograf.download.data import failure_kind
+from kartograf.download.failure import FAILURE_CODES, FailureKind, UnitFailure
 from kartograf.exceptions import DownloadError, NoCoverageError, YearRangeError
 
 

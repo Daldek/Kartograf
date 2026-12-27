@@ -85,7 +85,7 @@ each relation is recorded on both sides.
 | [ADR-061](decisions/0061-hsg-from-the-least-permeable-layer.md) | HSG from the least permeable SoilGrids layer of 0-100 cm: `depth_rule="least-permeable"` | 2026-11-09 | Accepted |
 | [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) | CAMELS-PL catchments and gauging stations: `hydro download --product camels`, the files of a release read from its ZIP | 2026-11-23 | Accepted — amended by [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decisions 8 and 9 and erratum 1: the result documents carry the lines, and `ATTRIBUTION.txt` is that of every plain write); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D1: the engine `release_files`; D2: `--whole-country` of a data set published in releases, `--version`; D6: the signal of the bytes the registry pins and the label of the first release with a file's bytes) and [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (decisions 3 and 6: `ATTRIBUTION.txt` in a plain write of CAMELS-PL and its plan position); erratum 1: RD after S, P and L; erratum 2: L is the citation that the data description of the release asks for (Nogat standard 1.6, ECO-100), the L of Kartograf 0.9 read as it |
 | [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) | The GUI, plans and scripts for the user's own machine, and a read-only `kartograf server` | 2026-11-25 | Accepted — partly superseded by [ADR-070](decisions/0070-the-gui-leaves-kartograf.md) (decision 9 with errata 3 and 4: the page is Latarnik's; decision 8: no daily totals), amended by [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) (decision 5 (c) and erratum 1: the direct script writes the plan's provider lines into `ATTRIBUTION.txt`; decision 9: the strip `<nogat-sources>` reads the plan's `attribution` and `terms_notice`); erratum 1: a CAMELS-PL member has no `fetch.sha256`, its plan item names the pinned ZIP and the file's SHA-256 in `archive`; erratum 2: a plain or detached plan names the file of an ATOM feed from the metadata cache, else `fetch_reason` `feed_not_cached`; amendment 1: each notice of a JSON document carries `i18n.pl` beside its English `message`, which the page's plan shows; erratum 3: the regulamin at `terms.html`, `regulamin.html` answers `308` to it (Nogat standard 1.7, DEV-2.6); erratum 4: the start page's Open Graph tags, `og:url` and `og:image` from Kartograf's address in `[nogat.gui]` (Nogat standard 1.7, DEV-15.18); amendment 2: Tuga's layer around the server, the clients' keys of a front (decisions 7 and 8; Nogat ECO-120) |
-| [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) | The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK in sidecars, documents and `ATTRIBUTION.txt` | 2026-11-25 | Accepted; amends [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its entry in `files[]`), [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the lines of the result documents; the generic plain write) and [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the direct script's lines; decision 9: the strip of the plan) |
+| [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) | The provider lines G, SG and Z of GUGiK, ISRIC SoilGrids and ČÚZK in sidecars, documents and `ATTRIBUTION.txt` | 2026-11-25 | Accepted; amends [ADR-054](decisions/0054-data-output-plain-mode-store-and-default-root.md) (decisions 3, 6 and 10: `ATTRIBUTION.txt` in every plain write, its plan position and its entry in `files[]`), [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (decisions 8 and 9 and erratum 1: the lines of the result documents; the generic plain write) and [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 5 (c) and erratum 1: the direct script's lines; decision 9: the strip of the plan); erratum 1: a file as published says „bez zmian”, not „dane przetworzone” |
 | [ADR-065](decisions/0065-unit-files-are-outlined-by-their-unit.md) | Unit files are outlined by their unit: `Footprint.unit` and `Footprint.outline` from the cache, the store's PRG or RUIAN package or the unit index | 2026-12-06 | Accepted (released in 0.11.0); amends [ADR-045](#adr-045-public-store-reading-api-for-archiwista) (`file_footprint`: the unit of a file and its outline, a cache of `UnitExtent`) |
 | [ADR-066](decisions/0066-state-territories-of-national-registers.md) | The state territories of national registers: the national files of Estonia, Finland, Lithuania, Latvia and Slovakia (`boundaries download --product admin --whole-country --country ee|fi|lt|lv|sk`) | 2026-12-08 | Accepted (released in 0.12.0); amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: `--whole-country` of countries without areas; the unit package kinds `gml` and `geojson`) |
 | [ADR-067](decisions/0067-emodnet-bathymetry-and-coastline-of-the-european-seas.md) | EMODnet's bathymetry and coastline of the European seas: the group `sea` (`sea download --product bathymetry\|coastline`), an ERDDAP cutout or a published tile of the DTM and one level of the coastline read by range | 2026-12-10 | Accepted (released in 0.12.0) |
@@ -95,6 +95,11 @@ each relation is recorded on both sides.
 | [ADR-071](decisions/0071-a-whole-country-is-one-selection.md) | A whole country is one selection of every download command; BDOT10k of Poland is every county package | 2026-12-24 | Accepted; amends [ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) (D2: a product without a national file is `unsupported`) and [ADR-043](#adr-043-plan-e-unit-sheet-and-national-products-on-engines-cd) (errata 3 and 4: the area limit) |
 | [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md) | Old names of commands and options live for one minor release: one table, the notice `deprecated`, the new names everywhere else | 2026-12-24 | Accepted; amends [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) (`--version`) and [ADR-032](#adr-032-choosing-the-data-year-year-range-stopping-on-conflict) (the year bounds) |
 | [ADR-073](decisions/0073-the-command-line-behaves-as-in-every-tool.md) | The command line behaves as in every tool of the ecosystem: general flags in both places, one value once, a reason for each mistake, progress on stderr, a check that writes nothing, Polish with its letters | 2026-12-24 | Accepted; amends [ADR-052](decisions/0052-command-catalog-for-machines-and-tool-families.md), [ADR-053](decisions/0053-message-catalog-and-english-machine-output.md), [ADR-072](decisions/0072-old-names-live-for-one-minor-release.md) |
+| [ADR-074](decisions/0074-new-sidecars-have-the-names-of-the-data-model.md) | New sidecars have the names of the data model: ids of providers, `release` and `crs`, keys of heights, lines as arrays; compound CRS; published schemas | 2026-12-25 | Accepted |
+| [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) | A broken current version is an error, a copy of a store is not written, and every request names Kartograf | 2026-12-25 | Accepted |
+| [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md) | The catchments of CAMELS-CZ: a shapefile is one file of the store, its other files beside it and named in its sidecar | 2026-12-25 | Accepted; amends [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) and [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) |
+| [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md) | Availability of the orthophoto and of the packages of a unit: one document, a hint only where a command keeps it, at most 100 `HEAD` requests | 2026-12-25 | Accepted; amends [ADR-041](#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) and [ADR-047](#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) |
+| [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md) | The calls a download takes are rows on the page of a form | 2026-12-26 | Accepted; extends [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 1) |
 
 ---
 
@@ -947,6 +952,13 @@ other - `ok` is `False`, the status is `partial` (exit code 10) and the country 
 way. The same rule holds for collections ([ADR-042](#adr-042-channel-engines-unit_package-feature_bbox-atom_files-and-plan-cd-data) erratum 7). A
 check (`--check`) is unchanged: a country it cannot check is a `Warning:` `check_failed`, code 0.
 Rejected: `partial` also for `no_coverage` - `auto` in Prague or Brno would never end with 0.
+
+**Erratum 4 (2026-12-26, the check too):** A check follows erratum 3. The plan (`kartograf-plan/1`) has the
+additive key `failed`, as the availability report has: the countries that could not be checked, which have no
+position. `ok` is `False` and the status `partial` (exit code 10) when one of them is not merely `no_coverage`. A
+plan without the key (0.16 and older) is read as one with no failed country. A run of such a plan
+(`--upgrade --plan`) executes its positions only, and a direct script names the country among the files it leaves
+out. Rejected: a position `check_failed` for the country - a position is one file, and here no file is known.
 
 ---
 
@@ -2665,6 +2677,14 @@ first other heights to the left, right, up and down are all over 10 m becomes no
 (`void_gaps`). A gap beside lower ground stays 0.0: nothing in the raster
 tells it from a polder.
 
+**Erratum 5 (2026-12-26, a plan that promised what the download refused):** the plan of a cutout asks no service, so it said
+"to download" where erratum 4 refuses. The index can warn, as erratum 4 says, and now it does: `check_pl_cutout` reads
+the answer of the sheet index that the cache keeps, for example from an availability report of the area, and emits
+`cutout_coarser_edition` when a full sheet coarser than 1 m lies there and no newer or equally old finer one covers it, on
+at least the share the download refuses (`download/editions.py`). It asks nothing, so without that answer, or with one that leaves out
+the newest types, it is silent. Compared with the WCS in 14 places over the country on 2026-12-26: the newest flight by its
+day (`akt_data`) told each of the 8 refusals and the 6 files. The plan stays `ok`: the heights decide, not the index.
+
 ---
 
 ## ADR-036: Versioned store
@@ -3467,18 +3487,18 @@ record in WMS that WFS lacks. `GugikOrtoProvider` therefore resolves the sheets 
 `layer` name the WFS. The cache key is `orto-wfs`: an entry kept from the WMS index may be cut. The other image
 products stay on WMS: their indexes gave 0 to 3 records of a point in ten cities.
 
-**Erratum 7 (2026-12-26, a report of 800 km² took 189 s):** The measurement of the report burned every
-combination, all its records and each of its campaigns on the 1 m grid, one after another: 33 of the 42 s of
-225 km², and more with every year GUGiK publishes. It counts the same pixels now without them
-(`core/grid_spans.py`): in each row a polygon is one span of columns or more, by GDAL's own rule of the pixel
-centre; a frame is laid on the grid once, and a set of frames that several combinations or campaigns have is counted
-once. The measurement of 225 km² takes 0.2 to 0.6 s, of 800 km² 0.5 to 3 s,
-by the load of the host.
-- No result changes: the reports of seven areas are equal byte for byte before and after (NMT, NMPT, LAZ;
-  rectangles, sheets, the coast, the border with Czechia; 5 to 225 km²), and a unit test compares the
-  counts with `rasterize` on random polygons with holes, on corners at the centres and the borders of pixels too.
-- Rejected: a coarser grid and areas computed from the vectors. Both change `full_m2` and `uncovered_m2`, and frames
-  that differ by centimetres would need a tolerance before `complete` could be true.
+ **Erratum 7 (2026-12-26, a report of 800 km² took 189 s):** The measurement of the report burned every
+ combination, all its records and each of its campaigns on the 1 m grid, one after another: 33 of the 42 s of
+ 225 km², and more with every year GUGiK publishes. It counts the same pixels now without them
+ (`core/grid_spans.py`): in each row a polygon is one span of columns or more, by GDAL's own rule of the pixel
+ centre; a frame is laid on the grid once, and a set of frames that several combinations or campaigns have is counted
+ once. The measurement of 225 km² takes 0.2 to 0.6 s, of 800 km² 0.5 to 3 s,
+ by the load of the host.
+ - No result changes: the reports of nine areas are equal byte for byte before and after (NMT, NMPT, LAZ, the
+   orthophoto; rectangles, sheets, the coast; 1.6 to 225 km²), and a unit test compares the
+   counts with `rasterize` on random polygons with holes, on corners at the centres and the borders of pixels too.
+ - Rejected: a coarser grid and areas computed from the vectors. Both change `full_m2` and `uncovered_m2`, and frames
+   that differ by centimetres would need a tolerance before `complete` could be true.
 
 **Erratum 8 (2026-12-26, CUZK removed a service):** Erratum 2 rejected the endpoint `dmp` as a second name of
 `dmp_obrazova_korelace`. CUZK removed the latter (404, `Service not found`), so the image channel of DMP OK

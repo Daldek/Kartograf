@@ -44,7 +44,7 @@ def test_describe_store_lists_segments_with_info(tmp_path):
         ("own/dir", False),
     ]
     body = overview.to_dict()
-    assert list(body) == ["schema", "root", "segments"]
+    assert list(body) == ["schema", "root", "segments", "replica", "notices"]
     assert body["schema"] == "kartograf-store-overview/1"
     nmt = body["segments"][0]
     assert list(nmt) == [
@@ -54,9 +54,22 @@ def test_describe_store_lists_segments_with_info(tmp_path):
         "dataset_key",
         "name",
         "known",
+        "name_pl",
     ]
     assert (nmt["product"], nmt["dataset_key"]) == ("nmt", "pl.gugik.nmt_1m")
     assert body["segments"][1]["product"] is None
+
+
+def test_describe_store_says_that_a_directory_is_no_store(tmp_path):
+    """Its folders were answered as segments of a store, without a word."""
+    (tmp_path / "photos" / "2024").mkdir(parents=True)
+    (tmp_path / "photos" / "2024" / "a.jpg").write_bytes(b"x")
+
+    (notice,) = describe_store(tmp_path).notices
+
+    assert (notice.level, notice.code) == ("warning", "not_a_store")
+    (tmp_path / "nmt" / "pl_1992_1m_evrf2007" / "x").mkdir(parents=True)
+    assert describe_store(tmp_path).notices == ()  # a store beside other files
 
 
 @pytest.mark.parametrize(

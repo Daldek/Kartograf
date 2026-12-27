@@ -50,7 +50,8 @@ ATTRIBUTION = "ATTRIBUTION.txt"
 # The line of the full flight 83233 of 2025-04-27, fetched on the frozen day.
 NMT_LINE = (
     "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT "
-    "(wytworzono 2025, pozyskano 2026-10-12); dane przetworzone"
+    "(wytworzono 2025, pozyskano 2026-10-12); "
+    "pliki w postaci opublikowanej przez GUGiK, bez zmian"
 )
 SOILGRIDS_LINE = (
     "Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 "
@@ -217,7 +218,7 @@ def test_the_json_of_a_plain_run_lists_files_and_says_where_it_wrote(
     [
         (["--root", "STORE"], "exclusive_options", "root"),
         (["--upgrade"], "store_only_option", "--upgrade"),
-        (["--check", "--plan", "PLAN"], "store_only_option", "--plan"),
+        (["--upgrade", "--plan", "PLAN"], "store_only_option", "--plan"),
         (["--all-campaigns"], "store_only_option", "--all-campaigns"),
     ],
     ids=["root", "upgrade", "plan", "all-campaigns"],
@@ -357,7 +358,8 @@ def test_a_plain_collection_is_one_file_per_unit_and_a_rerun_names_them_all(
     assert listing(out) == ["0208.zip", "0224.zip", ATTRIBUTION]
     assert (out / ATTRIBUTION).read_text(encoding="utf-8") == (
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, Modele 3D budynków "
-        "(wytworzono 2024, pozyskano 2026-10-12); dane przetworzone\n"
+        "(wytworzono 2024, pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian\n"
     )
     assert "0208.zip: zapisano" in stdout and "0224.zip: zapisano" in stdout
     assert f"{ATTRIBUTION}: zapisano" in stdout

@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-store-entries-1.schema.json",
+  "title": "kartograf-store-entries/1",
+  "description": "The first limit entries of one segment. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "root",
+    "segment",
+    "units",
+    "limit",
+    "truncated",
+    "entries"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-store-entries/1"
+    },
+    "root": {
+      "type": "string",
+      "description": "The data/ directory that was read (absolute in JSON)."
+    },
+    "segment": {
+      "type": "string",
+      "description": "The <product>/<variant> segment."
+    },
+    "units": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The units asked for (iter_store(units=...)); None = the whole segment."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "The most entries returned."
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "True when the segment (or the units) had entries beyond limit."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StoreEntry"
+      },
+      "description": "Files and problems in the order of iter_store, each saying whether it is the current version of its file (current); their sidecar has no raw in JSON (read_store_sidecar returns the whole sidecar of one file)."
+    }
+  },
+  "$defs": {
+    "Sidecar": {
+      "type": "object",
+      "description": "Typed kartograf-meta/1 metadata of one file.",
+      "required": [
+        "schema",
+        "producer",
+        "producer_version",
+        "dataset",
+        "dataset_key",
+        "country",
+        "product",
+        "provider",
+        "horizontal_crs",
+        "vertical_crs",
+        "vertical_source",
+        "resolution",
+        "nodata",
+        "request",
+        "license",
+        "downloaded_at",
+        "kartograf_version",
+        "transform",
+        "extra",
+        "sha256",
+        "size_bytes",
+        "data_year",
+        "data_date",
+        "campaign",
+        "survey_work_id",
+        "edition",
+        "full_sheet",
+        "coverage",
+        "unit"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string"
+        },
+        "producer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "producer_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "horizontal_crs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_crs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nodata": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "request": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "license": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "downloaded_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kartograf_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transform": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "extra": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data_year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "campaign": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "survey_work_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "full_sheet": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "StoreEntry": {
+      "type": "object",
+      "description": "One file of the store, or one problem found in it (iter_store).",
+      "required": [
+        "kind",
+        "segment",
+        "hierarchy",
+        "name",
+        "path",
+        "version_path",
+        "label",
+        "sha8",
+        "sidecar",
+        "problem",
+        "skipped"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "version",
+            "link",
+            "full_sheet",
+            "problem"
+          ],
+          "description": "version (an immutable file in versions/), link (standard path), full_sheet (link in full_sheet/) or problem."
+        },
+        "segment": {
+          "type": "string",
+          "description": "<product>/<variant> directory, e.g. nmt/pl_1992_1m_evrf2007."
+        },
+        "hierarchy": {
+          "type": "string",
+          "description": "Slot directory below the segment (below versions/ or full_sheet/ for those kinds), e.g. N-34/130/D/d/2/4, teryt; \"\" for a segment-level problem."
+        },
+        "name": {
+          "type": "string",
+          "description": "File (or problem directory) name and path, built from root as given."
+        },
+        "path": {
+          "type": "string",
+          "description": "File (or problem directory) name and path, built from root as given."
+        },
+        "version_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The version a link points to according to its sidecar (lexically checked to lie in the link's own slot, not verified by content - see link_target); a version's own path; None when unknown."
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version label and the first 8 hex digits of its sha256 (from the version directory name <label>_<sha8>; for a link without a known version, from its sidecar)."
+        },
+        "sha8": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version label and the first 8 hex digits of its sha256 (from the version directory name <label>_<sha8>; for a link without a known version, from its sidecar)."
+        },
+        "sidecar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sidecar"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Parsed sidecar; None for a skipped version (skipped) and for problems without a readable sidecar."
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "enum": [
+                "missing_sidecar",
+                "invalid_sidecar",
+                "unknown_segment",
+                "legacy_campaigns",
+                "stale_incoming",
+                "size_mismatch"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "missing_sidecar, invalid_sidecar (unreadable, another schema, or a version sidecar not matching its directory), unknown_segment (a segment the registry cannot produce), legacy_campaigns (0.7.x kampanie/), stale_incoming (staging older than 24 h) or size_mismatch (a version whose file has another size than its sidecar says, or a companion of it has or is missing; store list compares it, iter_store does not)."
+        },
+        "skipped": {
+          "type": "boolean",
+          "description": "True for a version whose directory was listed in skip_versions: its sidecar was not read."
+        },
+        "current": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the entry is the current version of its file (current_version); of a link, whether it holds that version. A broken current version is a problem with True. None where nothing says it: an entry of iter_store (it reads one directory at a time), a link of full_sheet/, another problem."
+        }
+      }
+    }
+  }
+}

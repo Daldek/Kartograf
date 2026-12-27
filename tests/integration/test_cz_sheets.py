@@ -329,7 +329,7 @@ def test_sm5_worldfile_georeference_survives_staging_cleanup(tmp_path):
     assert result.file is not None
     assert not result.file.path.with_suffix(".tfw").exists()
     with rasterio.open(result.file.path) as raster:
-        assert raster.crs.to_epsg() == 5514
+        assert raster.crs == "EPSG:5514+8357"
         assert tuple(raster.bounds) == (-450000.0, -1112010.0, -449990.0, -1112000.0)
 
 
@@ -729,7 +729,7 @@ def test_tm33_file_is_native_evrf2007(tmp_path):
     assert file.path == tmp_path / "nmt/cz_dmr4g_evrf2007/760/5518/760_5518.tif"
     values, world = _zip_raster(RECORDED / "openzu_DMR4G-TIFF_3045_760_5518.zip")
     with rasterio.open(file.path) as raster:
-        assert raster.crs.to_epsg() == 3045
+        assert raster.crs == "EPSG:3045+5621"
         np.testing.assert_array_equal(raster.read(1), values)
         transform = raster.transform
     # the .tfw gives the pixel CENTRE of the upper-left pixel
@@ -799,7 +799,7 @@ def test_sm5_evrf2007_still_transformed(tmp_path):
     )
     assert result.file is not None
     with rasterio.open(result.file.path) as raster:
-        assert raster.crs.to_epsg() == 5514
+        assert raster.crs == "EPSG:5514+5621"
         assert raster.read(1)[0, 0] == pytest.approx(120.13, abs=1e-4)
     meta = _metadata(result.file.version_path)
     assert meta["horizontal_crs"] == "EPSG:5514"

@@ -1,0 +1,616 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-download-1.schema.json",
+  "title": "kartograf-download/1",
+  "description": "Outcome of download_data. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "mode",
+    "root",
+    "output_dir",
+    "files",
+    "raw",
+    "inputs",
+    "failed",
+    "skipped",
+    "stale",
+    "superseded",
+    "summary",
+    "notices",
+    "ok",
+    "attribution",
+    "terms_notice"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-download/1"
+    },
+    "mode": {
+      "enum": [
+        "plain",
+        "store"
+      ]
+    },
+    "root": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "output_dir": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFile"
+      }
+    },
+    "raw": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFile"
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFile"
+      }
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitFailure"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SkippedUnit"
+      }
+    },
+    "stale": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PlanItem"
+      }
+    },
+    "superseded": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SupersededLazTile"
+      }
+    },
+    "summary": {
+      "type": [
+        "null",
+        "object"
+      ]
+    },
+    "area_method": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      }
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "terms_notice": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "ArchiveMember": {
+      "type": "object",
+      "description": "The archive the registry pins that a planned file is a member of.",
+      "required": [
+        "url",
+        "size_bytes",
+        "member",
+        "sha256"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        },
+        "member": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "Fetch": {
+      "type": "object",
+      "description": "The URL whose bytes a planned file is, unchanged.",
+      "required": [
+        "url",
+        "size_bytes",
+        "sha256"
+      ],
+      "properties": {
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LazTile": {
+      "type": "object",
+      "description": "A single LAZ point-cloud tile discovered via WFS.",
+      "required": [
+        "sheet",
+        "url",
+        "year",
+        "density",
+        "crs",
+        "min_x",
+        "min_y",
+        "max_x",
+        "max_y",
+        "footprint",
+        "date",
+        "full_sheet"
+      ],
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Tile identifier as published by GUGiK (opaque — finer than 1:10000, PL-1992 or PL-2000 form). Used only for labelling / storage."
+        },
+        "url": {
+          "type": "string",
+          "description": "Full OpenData download URL for the .laz file."
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Acquisition year (akt_rok)."
+        },
+        "density": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Nominal point density in points/m² parsed from char_przestrz."
+        },
+        "crs": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Horizontal CRS string (uklad_xy, e.g. PL-2000:S6)."
+        },
+        "min_x": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Tile extent in EPSG:2180 (NaN if the feature had no geometry)."
+        },
+        "min_y": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Tile extent in EPSG:2180 (NaN if the feature had no geometry)."
+        },
+        "max_x": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Tile extent in EPSG:2180 (NaN if the feature had no geometry)."
+        },
+        "max_y": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Tile extent in EPSG:2180 (NaN if the feature had no geometry)."
+        },
+        "footprint": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tile frame from msGeometry in EPSG:2180, axes (E, N), a convex CCW polygon without a closing vertex. None when the WFS gave no geometry or it is not a single convex polygon."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Acquisition date akt_data (ISO YYYY-MM-DD) — decides the order of tiles of the same year."
+        },
+        "full_sheet": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "czy_ark_wypelniony (TAK/NIE). A tile with False does not \"cover\" the area during tile selection: its footprint is the sheet frame, and the data fills it only partially."
+        },
+        "survey_work_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Number of the survey work the tile comes from (nr_zglosz), the campaign of the availability report."
+        }
+      }
+    },
+    "Notice": {
+      "type": "object",
+      "description": "A message about data, identified independently of its wording.",
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "i18n": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The message in the other languages, by their codes."
+        }
+      }
+    },
+    "PlanItem": {
+      "type": "object",
+      "description": "One file of the request: local version vs. the source signal.",
+      "required": [
+        "track",
+        "segment",
+        "hierarchy",
+        "name",
+        "unit",
+        "local_label",
+        "local_sha256",
+        "available_label",
+        "available_signal",
+        "status",
+        "error",
+        "action",
+        "path",
+        "reason",
+        "source",
+        "fetch",
+        "fetch_reason",
+        "archive"
+      ],
+      "properties": {
+        "track": {
+          "enum": [
+            "pl_sheet",
+            "laz_tile",
+            "cz_sheet",
+            "cz_laz",
+            "pl_cutout",
+            "cz_cutout",
+            "landcover",
+            "hsg",
+            "collection",
+            "cz_orto",
+            "store"
+          ]
+        },
+        "segment": {
+          "type": "string"
+        },
+        "hierarchy": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "local_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "local_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "available_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "available_signal": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "current",
+            "newer",
+            "missing",
+            "unverifiable",
+            "check_failed"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "write",
+                "replace",
+                "conflict"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fetch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fetch"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fetch_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "credentials",
+                "built",
+                "feed_not_cached"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArchiveMember"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "SkippedUnit": {
+      "type": "object",
+      "description": "A unit the request leaves out on purpose (DEV-19.4, skipped[]).",
+      "required": [
+        "id",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "SupersededLazTile": {
+      "type": "object",
+      "description": "A tile skipped during selection, with the reason.",
+      "required": [
+        "tile",
+        "covered_by"
+      ],
+      "properties": {
+        "tile": {
+          "$ref": "#/$defs/LazTile"
+        },
+        "covered_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LazTile"
+          }
+        }
+      }
+    },
+    "UnitFailure": {
+      "type": "object",
+      "description": "A failed part of the request (country, sheet set or tile set).",
+      "required": [
+        "unit",
+        "country",
+        "error",
+        "kind"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "no_coverage",
+            "year_out_of_range",
+            "download",
+            "country",
+            "skipped_incomplete",
+            "resolution_mismatch",
+            "broken_version"
+          ]
+        }
+      }
+    },
+    "UnitFile": {
+      "type": "object",
+      "description": "One file of the request; a file of the store has label and version_path too.",
+      "required": [
+        "unit",
+        "country",
+        "path",
+        "size_bytes",
+        "sha256",
+        "status"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "new",
+            "unchanged",
+            "relabeled",
+            "written",
+            "replaced"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "version_path": {
+          "type": "string"
+        },
+        "newer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unverified": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "same_as": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Daldek/Kartograf/main/src/kartograf/schemas/kartograf-store-sidecar-1.schema.json",
+  "title": "kartograf-store-sidecar/1",
+  "description": "The metadata of one store file. Unknown fields are allowed.",
+  "type": "object",
+  "required": [
+    "schema",
+    "path",
+    "sidecar"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kartograf-store-sidecar/1"
+    },
+    "path": {
+      "type": "string",
+      "description": "The path that was read, as given (absolute in JSON)."
+    },
+    "sidecar": {
+      "$ref": "#/$defs/Sidecar",
+      "description": "All fields, with raw; sidecar.schema is always kartograf-meta/1."
+    }
+  },
+  "$defs": {
+    "Sidecar": {
+      "type": "object",
+      "description": "Typed kartograf-meta/1 metadata of one file.",
+      "required": [
+        "schema",
+        "producer",
+        "producer_version",
+        "dataset",
+        "dataset_key",
+        "country",
+        "product",
+        "provider",
+        "horizontal_crs",
+        "vertical_crs",
+        "vertical_source",
+        "resolution",
+        "nodata",
+        "request",
+        "license",
+        "downloaded_at",
+        "kartograf_version",
+        "transform",
+        "extra",
+        "sha256",
+        "size_bytes",
+        "data_year",
+        "data_date",
+        "campaign",
+        "survey_work_id",
+        "edition",
+        "full_sheet",
+        "coverage",
+        "unit",
+        "raw"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string"
+        },
+        "producer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "producer_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "horizontal_crs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_crs": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nodata": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "request": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "license": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "downloaded_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kartograf_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transform": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "extra": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data_year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "campaign": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "survey_work_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "full_sheet": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

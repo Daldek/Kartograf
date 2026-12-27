@@ -31,6 +31,8 @@ class ServerSettings:
         ``refresh_ttl_seconds`` of the server's cache, ADR-056).
     plan_limit, plan_window : int
         Plans (and scripts that plan) of one client per that many seconds.
+    availability_limit : int
+        Availability reports of one client per ``plan_window``.
     plan_max_units : int
         Units of one plan.
     plan_max_requests : int
@@ -57,6 +59,7 @@ class ServerSettings:
 
     index_max_age: int
     plan_limit: int
+    availability_limit: int
     plan_window: int
     plan_max_units: int
     plan_max_requests: int
@@ -84,6 +87,7 @@ class ServerSettings:
         return cls(
             index_max_age=config.limit("index_max_age"),
             plan_limit=config.limit("plan_limit"),
+            availability_limit=config.limit("availability_limit"),
             plan_window=config.limit("plan_window"),
             plan_max_units=config.limit("plan_max_units"),
             plan_max_requests=config.limit("plan_max_requests"),
@@ -106,6 +110,7 @@ class ServerSettings:
         return {
             "index_max_age": self.index_max_age,
             "plan_limit": self.plan_limit,
+            "availability_limit": self.availability_limit,
             "plan_window": self.plan_window,
             "plan_max_units": self.plan_max_units,
             "plan_max_requests": self.plan_max_requests,

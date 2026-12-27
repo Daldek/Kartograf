@@ -19,7 +19,7 @@ from kartograf.download.fetch import (
     use_local,
 )
 from kartograf.download.plan import Fetch
-from kartograf.exceptions import DownloadError, ValidationError
+from kartograf.exceptions import BrokenVersionError, DownloadError, ValidationError
 from kartograf.marker import prepare_store
 from kartograf.output import Staging
 from kartograf.sources.edition import Edition
@@ -148,6 +148,25 @@ def test_fetch_version_matrix(
     assert os.path.samefile(slot.std, result.version_path)
     if status == "local":
         assert result.version_path == first.version_path
+
+
+@pytest.mark.parametrize("update", ["upgrade", "force"])
+def test_a_damaged_local_version_stops_the_default_mode_and_is_fetched_by_the_others(
+    tmp_path, update
+):
+    slot = make_slot(tmp_path)
+    damaged = seed(slot).version_path
+    Path(f"{damaged}.meta.json").write_text("{")
+    src = Source(b"abc", E1, head=E1)
+
+    with pytest.raises(BrokenVersionError):
+        run(slot, src)
+    assert src.downloads == 0
+    result = run(slot, src, update)
+
+    assert (result.status, src.downloads) == ("new", 1)
+    assert os.path.samefile(slot.std, result.version_path)
+    assert run(slot, src).status == "local"
 
 
 def test_fetch_version_missing_local_downloads_in_every_mode(tmp_path):

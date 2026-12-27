@@ -2039,15 +2039,15 @@ OPTION_SCENARIOS = [
         {"product": None, "sheet": _PL_SHEET, "country": "pl", "cache": False},
         "product",
         None,
-        ("nmt", "nmpt", "laz"),
+        ("nmt", "nmpt", "laz", "orto"),
         "--product required",
     ),
     _row(
         kartograf.check_availability,
-        {"product": "orto", "sheet": _PL_SHEET, "cache": False},
+        {"product": "bdot10k", "sheet": _PL_SHEET, "cache": False},
         "product",
         None,
-        ("nmt", "nmpt", "laz"),
+        ("nmt", "nmpt", "laz", "orto"),
         "unknown value",
     ),
     _row(

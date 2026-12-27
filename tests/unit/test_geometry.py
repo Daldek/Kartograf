@@ -1520,3 +1520,46 @@ class TestReadFeatureAreas:
             rectangle(560000, 240000, 567800, 247800),
             rectangle(570000, 250000, 570000, 250000),
         ]
+
+
+def test_a_prj_in_capitals_belongs_to_its_shp(shp_epsg2180):
+    for suffix in (".shp", ".shx", ".dbf", ".prj"):
+        path = shp_epsg2180.with_suffix(suffix)
+        path.rename(path.with_suffix(suffix.upper()))
+
+    found = read_feature_bboxes(shp_epsg2180.with_suffix(".SHP"))
+
+    assert len(found) == 2
+
+
+@pytest.mark.parametrize("wkt2", [False, True])
+def test_the_crs_of_a_gpkg_comes_from_its_organization_or_its_wkt2(tmp_path, wkt2):
+    """``srs_id`` is a key of the file: 1 here is EPSG:2180."""
+    path = _build_gpkg(tmp_path / "a.gpkg", [])
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "UPDATE gpkg_spatial_ref_sys SET srs_id = 1, definition = 'undefined'"
+        )
+        conn.execute("UPDATE gpkg_geometry_columns SET srs_id = 1")
+        if wkt2:
+            conn.execute("UPDATE gpkg_spatial_ref_sys SET organization = 'NONE'")
+            conn.execute(
+                "ALTER TABLE gpkg_spatial_ref_sys ADD COLUMN definition_12_063 TEXT"
+            )
+            conn.execute(
+                "UPDATE gpkg_spatial_ref_sys SET definition_12_063 = ?",
+                (CRS.from_epsg(2180).to_wkt("WKT2_2019"),),
+            )
+
+    assert read_source_crs(path).to_epsg() == 2180
+
+
+def test_a_file_that_is_no_geopackage_is_refused(tmp_path):
+    text, other = tmp_path / "text.gpkg", tmp_path / "other.gpkg"
+    text.write_text("no database" * 100, encoding="utf-8")
+    with sqlite3.connect(other) as conn:
+        conn.execute("CREATE TABLE a (b)")
+
+    for path in (text, other):
+        with pytest.raises(ValidationError, match=path.name):
+            read_feature_bboxes(path)

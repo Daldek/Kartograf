@@ -16,7 +16,7 @@ from kartograf.download.plan import (
     fetch_fields,
     source_of,
 )
-from kartograf.download.versions import LocalVersion, newest_version
+from kartograf.download.versions import LocalVersion
 from kartograf.output import plain_of
 
 
@@ -79,7 +79,7 @@ def _items(manager: DownloadManager, inspection: SheetInspection) -> list[PlanIt
     if inspection.error is not None:
         return [item(std, None, None, None, "check_failed", str(inspection.error))]
     if not inspection.picks and not inspection.record_errors:
-        local = newest_version(inspection.versions)
+        local = inspection.local
         status: ItemStatus = "unverifiable" if local is not None else "missing"
         return [item(std, local, None, None, status)]
     items = [

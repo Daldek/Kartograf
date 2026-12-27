@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Final, Literal, get_args
 
+from kartograf.catalog.model import Combination
 from kartograf.serialization import SCHEMA_PATTERN
 
 # Value kinds of a parameter: the JSON kinds of the options of a call plus ``plan``
@@ -374,6 +375,9 @@ class Command:
         The version of what the command computes, from 1, raised whenever its result
         for the same input can change (CMP-2.9); ``None``: no version is published
         (a command that only fetches or lists).
+    combinations : callable, optional
+        The calls the command takes (``kartograf.catalog.combinations``), read when the
+        page of a form is built.
     """
 
     id: str
@@ -396,6 +400,7 @@ class Command:
     core: bool = False
     cardinality: Cardinality = "single"
     computation_version: int | None = None
+    combinations: Callable[[], tuple[Combination, ...]] | None = None
 
     def __post_init__(self) -> None:
         """Check the command declaration."""

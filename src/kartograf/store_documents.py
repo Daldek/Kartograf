@@ -34,8 +34,9 @@ from pathlib import Path
 from kartograf.config import resolve_root
 from kartograf.download.arguments import require_int
 from kartograf.exceptions import NotFoundError, ValidationError, missing_file
+from kartograf.marker import MARKER, is_replica
 from kartograf.messages import message
-from kartograf.renames import old_keywords
+from kartograf.notices import NOT_A_STORE, Notice
 from kartograf.serialization import Document, EncodeContext
 from kartograf.store import (
     SegmentInfo,
@@ -46,6 +47,7 @@ from kartograf.store import (
     list_segments,
     read_sidecar,
     sidecar_path,
+    with_current,
 )
 
 
@@ -61,12 +63,19 @@ class StoreOverview(Document):
         Every ``<product>/<variant>`` directory, sorted, with the registered
         source and a human name (``known=False`` for a directory no
         descriptor produces).
+    replica : bool
+        ``True`` for a read-only copy of a store (``kartograf-replica.json`` in its
+        root): nothing writes to it.
+    notices : tuple of Notice
+        ``not_a_store``: the directory has files of something else.
     """
 
     SCHEMA = "kartograf-store-overview/1"
 
     root: Path
     segments: tuple[SegmentInfo, ...]
+    replica: bool
+    notices: tuple[Notice, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -87,9 +96,10 @@ class StoreEntries(Document):
     truncated : bool
         ``True`` when the segment (or the units) had entries beyond ``limit``.
     entries : tuple of StoreEntry
-        Files and problems in the order of ``iter_store``; their ``sidecar``
-        has no ``raw`` in JSON (``read_store_sidecar`` returns the whole
-        sidecar of one file).
+        Files and problems in the order of ``iter_store``, each saying whether it is
+        the current version of its file (``current``); their ``sidecar`` has no
+        ``raw`` in JSON (``read_store_sidecar`` returns the whole sidecar of one
+        file).
     """
 
     SCHEMA = "kartograf-store-entries/1"
@@ -137,7 +147,9 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
     Returns
     -------
     StoreOverview
-        One ``SegmentInfo`` per segment; an empty store has no segments.
+        One ``SegmentInfo`` per segment; an empty store has no segments. A directory
+        without a marker none of whose segments Kartograf knows is answered with the
+        notice ``not_a_store``: its ``<a>/<b>`` directories are no data of a store.
 
     Raises
     ------
@@ -148,7 +160,17 @@ def describe_store(root: str | Path | None = None) -> StoreOverview:
     """
     store = _existing(resolve_root(root))
     segments = tuple(describe_segment(name) for name in list_segments(store))
-    return StoreOverview(store, segments)
+    replica = is_replica(store)
+    notices: tuple[Notice, ...] = ()
+    if (
+        segments
+        and not replica
+        and not any(info.known for info in segments)
+        and not (store / MARKER).is_file()
+    ):
+        text = message("store.not_a_store", root=store, marker=MARKER)
+        notices = (Notice("warning", NOT_A_STORE, text),)
+    return StoreOverview(store, segments, replica, notices)
 
 
 def _existing(root: Path) -> Path:
@@ -236,11 +258,10 @@ def list_store_entries(
         None if scoped is None else tuple(scoped),
         limit,
         len(found) > limit,
-        found[:limit],
+        with_current(store, found[:limit]),
     )
 
 
-@old_keywords("data_file")
 def read_store_sidecar(data_file: str | Path) -> StoreSidecar:
     """Read the sidecar of one store file (all fields, with the raw JSON).
 

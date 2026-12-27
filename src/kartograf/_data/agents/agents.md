@@ -50,7 +50,7 @@ An error is a `kartograf-error/1` document (`code`, `title`, `message`, `hint`, 
 
 ## Command index
 
-One line per command: name, `operation_id`, summary. Options, allowed values, units and examples: `kartograf commands schema --command "<name>"` (MCP: `kartograf_commands_schema`).
+Options, allowed values, units and examples: `kartograf commands schema --command "<name>"` (MCP: `kartograf_commands_schema`).
 
 <!-- kartograf:index -->
 
@@ -62,10 +62,10 @@ CLI lines; in MCP call the tool of the `operation_id` with the same options as a
 
 ## Things not to do
 
-- Do not leave out `product`, `resolution` or `vertical_crs` hoping for a default: Kartograf asks, it does not guess.
-- Do not point `--root` at the repository or at `/tmp`, and do not delete versions by hand (a store is hard-linked): to refresh, run with `--upgrade` or `--force`.
+- Do not leave out `product`, `resolution` or `vertical_crs`: Kartograf does not guess.
+- Do not point `--root` at the repository or at `/tmp`, and do not delete versions by hand: to refresh, run with `--upgrade` or `--force`.
 - Do not parse `message` or `hint`: decide by `code`, `details.option`, `details.reason` or the exit code.
 - Do not repeat a call unchanged after `validation_error`, and do not treat `partial` as a failure of the whole run.
-- Do not use it for hydrological computation or for measurement series (see the scope above).
+- Do not use it for hydrological computation or for measurement series.
 
 Developing this repository? Read CLAUDE.md.

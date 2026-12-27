@@ -35,8 +35,9 @@ The settings are:
 - the limits of ``kartograf server`` (ADR-063), each a whole number of at least 1:
   ``index_max_age`` (seconds an index answer of the metadata cache is reused by a
   plan, default 86400), ``plan_limit`` per ``plan_window`` (plans of one client per
-  that many seconds, default 20 per 600), ``plan_max_units`` (units of one plan,
-  default 500), ``plan_max_requests`` (requests to the sources of one plan or
+  that many seconds, default 20 per 600), ``availability_limit`` per ``plan_window``
+  (availability reports of one client, default 60), ``plan_max_units`` (units of one
+  plan, default 500), ``plan_max_requests`` (requests to the sources of one plan or
   availability report, default 2500), ``search_max_sheets`` (sheets of one search,
   default 25000), ``request_limit`` per ``request_window`` (requests of one client,
   default 300 per 60, DEV-15.9) and ``client_calls`` (calls of one client that use the
@@ -126,6 +127,7 @@ INT_KEYS: Final[Mapping[str, int]] = {
     "index_max_age": 86400,
     "plan_limit": 20,
     "plan_window": 600,
+    "availability_limit": 60,
     "plan_max_units": 500,
     "plan_max_requests": 2500,
     "search_max_sheets": 25000,
@@ -386,9 +388,8 @@ class Config(Document):
         and the keys of ``[kartograf]`` that nothing reads.
     keys : Mapping of str to Setting
         Every setting (``root``, ``data_dir``, ``cache_dir``, ``lang``,
-        ``debug``, ...) with its value, ``source`` and ``name``.
-        The JSON has them twice: ``settings``, a list whose rows have their
-        ``key``, and ``keys``, this mapping, until 0.18.0.
+        ``debug``, ...) with its value, ``source`` and ``name``. The JSON has them
+        as ``settings``, a list whose rows have their ``key``.
     credentials : tuple of Credential
         Each credential with where it comes from; the value is never given.
     store : StoreInfo
@@ -401,7 +402,6 @@ class Config(Document):
         "version",
         "config_file",
         "settings",
-        "keys",
         "credentials",
         "store",
     )

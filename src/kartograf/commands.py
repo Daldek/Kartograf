@@ -63,7 +63,6 @@ from kartograf.exceptions import UsageError, ValidationError
 from kartograf.messages import message, reason
 from kartograf.notices import Notice
 from kartograf.output import resolve_target
-from kartograf.renames import new_command, old_keywords, renamed_line, renamed_options
 from kartograf.serialization import Document
 
 _PROGRAM = "kartograf"
@@ -111,12 +110,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _declaration(command: str) -> Command:
-    """Return the declaration of a command, by its name or its ``operation_id``."""
-    return _named(command)[0]
-
-
-def _named(command: str) -> tuple[Command, tuple[Notice, ...]]:
-    """Return the declaration of a command and the notice of an old name.
+    """Return the declaration of a command, by its name or its ``operation_id``.
 
     Raises
     ------
@@ -125,9 +119,7 @@ def _named(command: str) -> tuple[Command, tuple[Notice, ...]]:
         ``allowed`` the names of the commands).
     """
     found = None
-    notices: tuple[Notice, ...] = ()
     if isinstance(command, str):
-        command, notices = new_command(command)
         found = next(
             (
                 c
@@ -138,7 +130,7 @@ def _named(command: str) -> tuple[Command, tuple[Notice, ...]]:
         )
     if found is None:
         raise unknown_command(command)
-    return found, notices
+    return found
 
 
 def _call(parsed: argparse.Namespace) -> CommandCall:
@@ -193,7 +185,6 @@ def parse_command(argv: Sequence[str] | str) -> CommandCall:
     removed = removed_command_error(tokens)
     if removed is not None:
         raise UsageError(removed)
-    tokens, _ = renamed_line(tokens, declared_commands())
     parsed = parse_command_line(_parser(), tokens)
     command = getattr(parsed, "_command_id", None)
     if command is None:
@@ -282,7 +273,6 @@ def validate_command(
         rule of the command (``option`` names the option; ``allowed`` its values).
     """
     declaration = _declaration(command)
-    options, _ = renamed_options(declaration, options)
     if declaration.kind == "data":
         resolve_target(output_dir=output_dir, root=root)
         entry = DATA_COMMANDS[declaration.id]
@@ -336,8 +326,8 @@ def format_command(
         (``option`` names it).
     """
     declaration = _declaration(command)
-    given_options = dict(renamed_options(declaration, options)[0])
-    given_run = dict(renamed_options(declaration, run or {})[0])
+    given_options = dict(options)
+    given_run = dict(run or {})
     names = {param.name for param in declaration.params}
     for name in (*given_options, *given_run):
         if name not in names:
@@ -437,7 +427,7 @@ def write_command_line(
     run_names = _run_options(declaration)
     call: dict[str, object] = {}
     run: dict[str, object] = {}
-    for name, value in renamed_options(declaration, options or {})[0].items():
+    for name, value in (options or {}).items():
         if name in proper:
             call[name] = value
         elif name in run_names:
@@ -517,15 +507,6 @@ def _hooks(
     return hooks
 
 
-def _tell(
-    on_notice: Callable[[Notice], None] | None, notices: Sequence[Notice]
-) -> None:
-    """Give the notices of the call itself to ``on_notice``."""
-    if on_notice is not None:
-        for notice in notices:
-            on_notice(notice)
-
-
 def _summary_commands() -> str:
     """Return the commands that have the option ``summary``, for the message."""
     return ", ".join(
@@ -535,7 +516,6 @@ def _summary_commands() -> str:
     )
 
 
-@old_keywords("upgrade", "force")
 def run_command(
     command: str,
     options: Mapping[str, object],
@@ -601,10 +581,7 @@ def run_command(
         A plain target that exists without ``force``, a name two files
         share, or a store as ``output_dir``: before the first byte.
     """
-    declaration, notices = _named(command)
-    options, old = renamed_options(declaration, options)
-    notices += old
-    _tell(on_notice, notices)
+    declaration = _declaration(command)
     if summary and not any(param.name == "summary" for param in declaration.params):
         raise ValidationError(
             message(
@@ -630,7 +607,7 @@ def run_command(
             on_progress=on_progress,
             on_notice=on_notice,
         )
-        return wrap(declaration.id, report).noting(notices)
+        return wrap(declaration.id, report)
     given = _targets(declaration, output_dir, root)
     given |= {
         name: value
@@ -647,7 +624,7 @@ def run_command(
     function = _function(declaration.function)
     hooks = _hooks(function, cache=cache, on_progress=on_progress, on_notice=on_notice)
     result = wrap(declaration.id, function(**arguments, **hooks))
-    return result.noting(notices)
+    return result
 
 
 def check_command(
@@ -713,10 +690,7 @@ def check_command(
         ``no_check``); ``detached`` with ``output_dir`` or ``root`` (``option`` the
         target, ``details.reason`` ``exclusive_options``).
     """
-    declaration, notices = _named(command)
-    options, old = renamed_options(declaration, options)
-    notices += old
-    _tell(on_notice, notices)
+    declaration = _declaration(command)
     if declaration.check_function is None:
         raise ValidationError(
             message("commands.no_check", command=declaration.id),
@@ -757,4 +731,4 @@ def check_command(
     if detached:
         assert output_dir is not None  # the directory of the detached plan
         plan = detached_plan(plan, Path(output_dir))
-    return wrap(declaration.id, plan, check=True).noting(notices)
+    return wrap(declaration.id, plan, check=True)

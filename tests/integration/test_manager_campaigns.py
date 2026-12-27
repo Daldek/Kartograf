@@ -2171,3 +2171,48 @@ def test_a_stored_sheet_without_heights_is_not_a_full_sheet_in_the_next_run(
     assert linked_version(std_path(tmp_path / "two")) == campaign_path(
         tmp_path / "two", newest
     )
+
+
+def test_a_plan_of_one_flight_of_a_range_knows_the_local_ones(tmp_path):
+    """The sidecar listed the downloaded flight alone, and the link to a full flight
+    of the range was told to lie outside it."""
+    fake = c14_fake()
+    chosen = {"provider": fake, "min_year": 2021, "root": tmp_path}
+    DownloadManager(**{**chosen, "max_year": 2024}).download_sheet(G)
+    manager = DownloadManager(**chosen, all_campaigns=True)
+    plan = manager.check_sheets([G])
+
+    planned = manager.download_sheets([G], update="upgrade", plan=plan)
+    listed = meta(std_path(tmp_path))["extra"]["flights"]
+    whole = manager.download_sheets([G])
+
+    assert planned.failed == [] and planned.new == [G]
+    assert planned.full_link_outside_range == whole.full_link_outside_range == {}
+    assert listed == meta(std_path(tmp_path))["extra"]["flights"]
+
+
+def test_a_version_broken_after_the_plan_is_told_as_broken(tmp_path):
+    fake = c14_fake()
+    plan = DownloadManager(provider=fake, root=tmp_path).check_sheets([G])
+    manager = DownloadManager(provider=fake, root=tmp_path)
+    manager.download_sheet(G)
+    newest = campaign_path(tmp_path, REC["84183"])
+    newest.unlink()
+
+    result = manager.download_sheets([G], update="upgrade", plan=plan)
+
+    assert (result.failed, result.broken_version) == ([G], [G])
+    assert result.hard_failures == []
+
+
+def test_a_local_flight_of_the_range_names_a_link_outside_it(tmp_path):
+    fake = c14_fake()
+    DownloadManager(provider=fake, root=tmp_path).download_sheet(G)
+    manager = DownloadManager(provider=fake, max_year=2022, root=tmp_path)
+    online = manager.download_sheet(G)
+    fake.resolve_error = _transport_error(G, 503)
+
+    offline = manager.download_sheet(G)
+
+    assert G in offline.unverified
+    assert offline.link_outside_range == online.link_outside_range != {}

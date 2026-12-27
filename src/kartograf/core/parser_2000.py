@@ -471,6 +471,11 @@ class Parser2000:
         list[Parser2000]
             List of children sorted by sheet code.
 
+        Raises
+        ------
+        ValidationError
+            For a 1:10000 sheet, another ``scale`` than these two.
+
         Examples
         --------
         >>> [c.sheet for c in Parser2000("6.179.12").get_children(scale="1:5000")]
@@ -485,7 +490,13 @@ class Parser2000:
             if scale == "1:2000":
                 # 5x5: sheets 01-25
                 return [Parser2000(f"{self._sheet}.{i:02d}") for i in range(1, 26)]
-            return []
+            raise ValidationError(
+                message(
+                    "core.invalid_scale_allowed",
+                    target_scale=scale,
+                    scale_hierarchy_2000="1:5000, 1:2000",
+                )
+            )
 
         if self._scale == "1:2000":
             # 2x2: quadrants 1-4
@@ -676,7 +687,7 @@ def find_sheets_2000_for_bbox(
     Raises
     ------
     ValidationError
-        If target_scale is invalid, the CRS is unsupported, or the bbox is
+        If target_scale, the zone or the CRS is unsupported, or the bbox is
         inverted (min > max) or has a NaN/inf value
     """
     return [sheet for sheet, _zone, _outline in _find_2000(bbox, target_scale, zone)]
@@ -804,7 +815,20 @@ def _find_2000(
             )
         )
 
+    if zone is not None and zone not in ZONE_EPSG:
+        raise ValidationError(
+            message("core.unknown_pl2000_zone", zone=zone, zones="5, 6, 7, 8"),
+            option="zone",
+        )
     validate_bbox(bbox)
+    if bbox.crs not in _SUPPORTED_CRS:
+        raise ValidationError(
+            message(
+                "core.unsupported_crs_supported",
+                crs=bbox.crs,
+                pl_bbox_crs=", ".join(sorted(_SUPPORTED_CRS)),
+            )
+        )
     bbox_wgs84 = transform_bbox(bbox, "EPSG:4326")
 
     # The zones whose area meets the bbox. A point or a hairline is widened

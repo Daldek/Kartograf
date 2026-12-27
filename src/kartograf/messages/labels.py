@@ -1,0 +1,77 @@
+"""Labels of the options of the commands (AGI-2.3 ``label``)."""
+
+from kartograf.messages import Text
+
+MESSAGES = {
+    "all_campaigns": Text("Every survey of the years", "Wszystkie pomiary z tych lat"),
+    "bbox": Text("Rectangle", "Prostokąt"),
+    "check": Text("Plan only", "Tylko plan"),
+    "children": Text("Add the smaller sheets inside", "Dodaj arkusze składowe"),
+    "command": Text("Command", "Polecenie"),
+    "country": Text("Country", "Kraj"),
+    "coverage": Text("Photographs", "Zdjęcia"),
+    "crs": Text("Coordinate system of the rectangle", "Układ współrzędnych prostokąta"),
+    "cutout": Text("One image of the area", "Jeden obraz obszaru"),
+    "data_file": Text("Data file", "Plik danych"),
+    "depth": Text("Depth in the soil", "Głębokość w glebie"),
+    "depth_rule": Text("Depth from the whole profile", "Głębokość z całego profilu"),
+    "descendants": Text(
+        "Add the sheets down to the scale", "Dodaj arkusze aż do skali"
+    ),
+    "direct": Text("Script without Kartograf", "Skrypt bez Kartografa"),
+    "direction": Text("Direction of view", "Kierunek patrzenia"),
+    "force": Text("Fetch everything again", "Pobierz wszystko ponownie"),
+    "form": Text("Add the texts of a form", "Dodaj teksty formularza"),
+    "format": Text("File format", "Format pliku"),
+    "full_sheet": Text("Also the newest full sheet", "Także najnowszy pełny arkusz"),
+    "geometry": Text("File with the area", "Plik z obszarem"),
+    "hierarchy": Text("Add the larger sheets around", "Dodaj arkusze nadrzędne"),
+    "horizontal_crs": Text(
+        "Coordinate system of the result", "Układ współrzędnych wyniku"
+    ),
+    "host": Text("Server address", "Adres serwera"),
+    "keep_raw": Text("Keep the original file too", "Zachowaj też plik oryginalny"),
+    "ku": Text("Czech cadastral area (KU)", "Czeski obszar katastralny (KU)"),
+    "layer": Text("Layer of the file with the area", "Warstwa pliku z obszarem"),
+    "layers": Text("Layers to fetch", "Warstwy do pobrania"),
+    "level": Text("Level of the units", "Poziom jednostek"),
+    "limit": Text("Most rows", "Najwięcej wierszy"),
+    "line": Text("Command line", "Wiersz polecenia"),
+    "lod": Text("Level of detail", "Poziom szczegółowości"),
+    "min_points_per_m2": Text(
+        "Lowest density of points", "Najmniejsza gęstość punktów"
+    ),
+    "model": Text("Czech point cloud", "Czeska chmura punktów"),
+    "network": Text("Control network", "Rodzaj osnowy"),
+    "no_browser": Text("Without a browser", "Bez przeglądarki"),
+    "options": Text("Options of the call", "Opcje wywołania"),
+    "output_dir": Text("Plain folder", "Zwykły folder"),
+    "plan": Text("Plan to run", "Plan do wykonania"),
+    "port": Text("Port", "Numer portu"),
+    "prj": Text(".prj file beside each ASC sheet", "Plik .prj obok arkusza ASC"),
+    "product": Text("Product", "Produkt"),
+    "property": Text("Soil property", "Właściwość gleby"),
+    "region": Text("Sea region", "Region morza"),
+    "release": Text("Release", "Wydanie"),
+    "resolution": Text("Resolution", "Rozdzielczość"),
+    "root": Text("Kartograf's store", "Magazyn Kartografa"),
+    "scale": Text("Scale of the sheets", "Skala arkuszy"),
+    "segment": Text("Data set of the store", "Zbiór w magazynie"),
+    "sheet": Text("Sheet", "Arkusz"),
+    "sheet_system": Text("Sheet system", "Układ arkuszy"),
+    "shell": Text("Kind of script", "Rodzaj skryptu"),
+    "stat": Text("Statistic", "Statystyka"),
+    "summary": Text("Add a summary", "Dodaj podsumowanie"),
+    "target": Text("Folder of the script", "Folder skryptu"),
+    "teryt": Text("TERYT code", "Kod TERYT"),
+    "tile": Text("Tile of the map", "Kafel mapy"),
+    "units": Text("Units", "Jednostki"),
+    "upgrade": Text(
+        "Fetch newer versions of the files", "Pobierz nowsze wersje plików"
+    ),
+    "vertical_crs": Text("Height system", "Układ wysokości"),
+    "whole_country": Text("Whole country", "Cały kraj"),
+    "workers": Text("Files fetched at once", "Pliki pobierane naraz"),
+    "year": Text("Only of the year", "Tylko z roku"),
+    "years": Text("Years of the data", "Lata danych"),
+}

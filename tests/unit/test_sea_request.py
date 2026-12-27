@@ -274,10 +274,10 @@ def test_validate_sea_request_snaps_the_area_out_to_the_cell_edges():
     assert (job.cells.columns, job.cells.rows) == (4, 3)
     assert job.request == {
         "bbox": CUTOUT_EDGES,
-        "bbox_crs": "EPSG:4326",
+        "crs": "EPSG:4326",
         "vertical_crs": "LAT",
         "format": "NETCDF",
-        "version": "2024",
+        "release": "2024",
     }
     assert job.url == CUTOUT_URL
     assert (again.cells, again.url, again.request) == (job.cells, job.url, job.request)
@@ -318,7 +318,7 @@ def test_validate_sea_request_geometry_selects_the_cells_of_its_envelope(tmp_pat
     assert (job.url, job.request["bbox"]) == (CUTOUT_URL, CUTOUT_EDGES)
     assert job.parent == {
         "bbox": [12.7001, 55.5501, 12.7039, 55.5529],
-        "bbox_crs": "EPSG:4326",
+        "crs": "EPSG:4326",
         "countries": ["EU"],
     }
 
@@ -333,12 +333,12 @@ def test_validate_sea_request_bbox_in_metres_is_cut_from_its_envelope_in_degrees
     job = validate_sea_request(product="bathymetry", bbox=asked, vertical_crs="LAT")
 
     west, south, east, north = job.request["bbox"]
-    assert job.request["bbox_crs"] == "EPSG:4326"
+    assert job.request["crs"] == "EPSG:4326"
     assert 0 <= envelope.min_x - west < CELL and 0 <= envelope.min_y - south < CELL
     assert 0 <= east - envelope.max_x < CELL and 0 <= north - envelope.max_y < CELL
     assert job.parent == {
         "bbox": [200000.0, 640000.0, 230000.0, 660000.0],
-        "bbox_crs": "EPSG:2180",
+        "crs": "EPSG:2180",
         "countries": ["EU"],
     }
 
@@ -351,8 +351,8 @@ def test_validate_sea_request_reads_the_newest_release_without_version():
         product="coastline", region="europe", vertical_crs="MSL"
     )
 
-    assert (dtm.request["version"], dtm.label) == ("2024", "2024-12-31")
-    assert (coast.request["version"], coast.label) == ("2022", "2023-03-15")
+    assert (dtm.request["release"], dtm.label) == ("2024", "2024-12-31")
+    assert (coast.request["release"], coast.label) == ("2022", "2023-03-15")
 
 
 def test_validate_sea_request_takes_the_choices_in_any_letter_case():
@@ -367,11 +367,11 @@ def test_validate_sea_request_takes_the_choices_in_any_letter_case():
         "tile": "D5",
         "vertical_crs": "LAT",
         "format": "NETCDF",
-        "version": "2024",
+        "release": "2024",
     }
     assert tile.url == "https://downloads.emodnet-bathymetry.eu/v12/D5_2024.nc.zip"
     assert coast.request == {
         "region": "europe",
         "vertical_crs": "MSL",
-        "version": "2022",
+        "release": "2022",
     }

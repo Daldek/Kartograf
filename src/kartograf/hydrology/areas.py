@@ -93,6 +93,8 @@ def _geographic_row_areas(
         area, _ = geod.polygon_area_perimeter(
             [west, east, east, west], [south, south, north, north]
         )
+        if not math.isfinite(area):  # a latitude beyond the poles
+            raise _no_area(path, message("hydrology.area_outside_domain", crs=crs.name))
         areas[index] = abs(area)
     return areas
 

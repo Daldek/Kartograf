@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+import rasterio
 
 from kartograf.core.sheet_parser import BBox
 from kartograf.exceptions import DownloadError, ValidationError
@@ -24,6 +25,7 @@ from kartograf.hydrology.hsg import (
     calculate_hsg,
     classify_usda_texture,
     classify_usda_texture_array,
+    hsg_from_rasters,
     hsg_statistics,
     texture_to_hsg,
     texture_to_hsg_array,
@@ -552,7 +554,7 @@ class TestHSGCalculatorCalculateFull:
         unit = selection_unit(bbox=transform_bbox(wgs, "EPSG:2180"))
         assert result.files[0].unit == unit
         assert result.files[0].file.path == tmp_path / HSG_SEG / "bbox" / f"{unit}.tif"
-        assert _meta(result.files[0].file)["request"]["bbox_crs"] == "EPSG:2180"
+        assert _meta(result.files[0].file)["request"]["crs"] == "EPSG:2180"
 
     def test_check_hsg_items(self, tmp_path):
         calc = HSGCalculator(RasterSoilGrids(), root=tmp_path)
@@ -658,7 +660,7 @@ class TestHSGCalculatorCalculateFull:
         assert meta["horizontal_crs"] == "EPSG:2180" and meta["nodata"] == 0
         assert meta["request"] == {
             "bbox": [450000, 550000, 460000, 560000],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
         }
         assert meta["extra"]["derived"] == "hsg"
         assert (meta["extra"]["depth"], meta["extra"]["stat"]) == ("0-5cm", "mean")
@@ -709,6 +711,16 @@ class TestHSGCalculatorCalculateFull:
         assert [r.file.status for r in again.inputs] == ["unchanged"] * 3
         assert again.files[0].file.status == "reused"
         assert again.files[0].file.version_path == first.files[0].file.version_path
+
+    def test_the_raster_holds_the_id_of_its_schema(self, tmp_path):
+        report = HSGCalculator(RasterSoilGrids(), root=tmp_path).calculate_hsg(
+            bbox=BBOX, depth="0-5cm"
+        )
+
+        with rasterio.open(report.files[0].file.version_path) as raster:
+            assert raster.tags()["kartograf_schema"] == "kartograf-hsg-raster/1"
+        # no statistics, so no area whose method the document could name
+        assert (report.summary, report.area_method) == (None, None)
 
     def _old_raster(self, root):
         """An HSG of a Kartograf that recorded no computation version."""
@@ -969,7 +981,7 @@ class TestHSGCalculatorCalculateFull:
         _create_test_raster(hsg_path, data, transform=transform)
         # 300 x 300 m = 9 ha in the plane, cutting every edge cell in half; the true
         # areas are 1.0014 of the plane's there (the scale of EPSG:2180 is 0.9993)
-        request = {"bbox": [450050, 550050, 450350, 550350], "bbox_crs": "EPSG:2180"}
+        request = {"bbox": [450050, 550050, 450350, 550350], "crs": "EPSG:2180"}
         Path(f"{hsg_path}.meta.json").write_text(json.dumps({"request": request}))
 
         stats = hsg_statistics(hsg_path)
@@ -1484,3 +1496,35 @@ def test_the_summary_of_a_plain_file_is_that_of_the_area(tmp_path):
     assert plain.summary is not None
     total = sum(group["area_ha"] for group in plain.summary.values())
     assert total == pytest.approx(2500, rel=0.01)
+
+
+@pytest.mark.parametrize("pixel_m", [float("nan"), float("inf"), 0.0])
+def test_a_pixel_of_no_size_is_refused(tmp_path, pixel_m):
+    paths = [tmp_path / f"{name}.tif" for name in ("clay", "sand", "silt")]
+    with pytest.raises(ValidationError, match="pixel_m"):
+        hsg_from_rasters(
+            *paths,
+            bbox=BBOX,
+            crs="EPSG:2180",
+            pixel_m=pixel_m,
+            output_path=tmp_path / "o.tif",
+        )
+
+
+def test_an_input_without_a_crs_is_named(tmp_path):
+    path = tmp_path / "clay.tif"
+    with rasterio.open(
+        path, "w", driver="GTiff", width=2, height=2, count=1, dtype="float32"
+    ) as raster:
+        raster.write(np.full((2, 2), 200, "float32"), 1)
+
+    with pytest.raises(ValidationError, match="clay.tif"):
+        hsg_from_rasters(
+            path,
+            path,
+            path,
+            bbox=BBOX,
+            crs="EPSG:2180",
+            pixel_m=250.0,
+            output_path=tmp_path / "o.tif",
+        )

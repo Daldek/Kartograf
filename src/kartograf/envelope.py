@@ -24,15 +24,16 @@ Examples
 ('ok', 0, False)
 """
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
 from kartograf._errors import OUTCOMES
 from kartograf.attribution import ATTRIBUTION_FILE
 from kartograf.download.availability import AvailabilityReport
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import DataReport, UnitFailure
+from kartograf.download.data import DataReport
+from kartograf.download.failure import UnitFailure
 from kartograf.download.plan import PlanItem, UpdatePlan, is_attribution
 from kartograf.hydrology.hsg import HsgReport
 from kartograf.landcover.manager import LandCoverReport, SoilReport
@@ -158,12 +159,6 @@ class CommandResult[T: Document](Document):
         """Return the exit code of the CLI for the status (0, 10, 11 or 130)."""
         return OUTCOMES[self.status]
 
-    def noting(self, notices: Sequence[Notice]) -> "CommandResult[T]":
-        """Return the envelope with ``notices`` of the call before those of the run."""
-        if not notices:
-            return self
-        return replace(self, notices=(*notices, *self.notices))
-
     def to_dict(self) -> dict[str, object]:
         """Return the envelope as a JSON object; ``result`` keeps its ``schema``."""
         document: dict[str, object] = {
@@ -240,12 +235,16 @@ def _position_item(position: PlanItem) -> ResultItem:
 
 
 def _plan(plan: UpdatePlan) -> _Reading:
-    """Read a plan: a position per unit; only one the source could not tell fails.
+    """Read a plan: a position per unit; one the source could not tell fails.
 
+    So does a part of the request that could not be checked (``failed``), unless it
+    merely has no data and nothing else failed: then it is a notice, as in a report.
     The position of ``ATTRIBUTION.txt`` of a plain write is no unit (DEV-20.5).
     """
-    items = (item for item in plan.items if not is_attribution(item))
-    return plan.ok, tuple(_position_item(item) for item in items), plan.notices
+    items = [_position_item(item) for item in plan.items if not is_attribution(item)]
+    if not plan.ok:
+        items += [_failure_item(failure) for failure in plan.failed]
+    return plan.ok, tuple(items), plan.notices
 
 
 def _availability(report: AvailabilityReport) -> _Reading:

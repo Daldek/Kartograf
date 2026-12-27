@@ -1,7 +1,8 @@
-"""``kartograf hydro``: hydrography - HY-NET, PGW and CAMELS-PL.
+"""``kartograf hydro``: hydrography - HY-NET, PGW and CAMELS.
 
 HY-NET of CUZK (ADR-042 D16), the water management plan data of PGW (ADR-059) and
-the catchments and gauging stations of CAMELS-PL (ADR-062).
+the catchments and gauging stations of CAMELS-PL (ADR-062) and the catchments of
+CAMELS-CZ (ADR-076).
 """
 
 from kartograf.catalog.commands._collection import (
@@ -25,7 +26,7 @@ def _content(products: Products) -> tuple[Param, ...]:
             message("catalog_hydro.layers_description"),
             metavar=message("catalog.metavar_codes"),
         ),
-        # the releases of CAMELS-PL the registry reads (ADR-062): the library names a
+        # the releases of CAMELS the registry reads (ADR-062): the library names a
         # refused or unknown one and why, so the CLI offers no ``choices``
         Param(
             "release",
@@ -83,16 +84,20 @@ COMMANDS = collection_commands(
             },
             title=message("catalog_hydro.example_camels_release"),
         ),
+        Example(
+            {"product": "camels", "country": "cz", "whole_country": True},
+            title=message("catalog_hydro.example_camels_cz"),
+        ),
     ),
     # no sheet or TERYT selection: PGW catchments are taken for a study area,
-    # HY-NET is CZ (ADR-059 decision 1) and CAMELS-PL is read whole (ADR-062)
+    # HY-NET is CZ (ADR-059 decision 1) and CAMELS is read whole (ADR-062)
     sheet=False,
     whole_country=message("catalog_hydro.whole_country_description"),
     check=message("catalog_hydro.check_description"),
     # one GeoPackage of the area (for PGW after the archive it is read from), one
-    # national file or the two files of a CAMELS-PL release: nothing to parallelise
+    # national file or the files of a CAMELS release: nothing to parallelise
     workers=None,
-    # a CAMELS-PL release whose ZIP differs from the registry (ADR-062)
+    # a CAMELS release whose ZIP differs from the registry (ADR-062)
     errors=(*DATA_ERRORS, "data_error"),
     content=_content,
     constraints=(

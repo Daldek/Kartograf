@@ -23,7 +23,7 @@ type with ``__json__(self, ctx)``      its result, encoded further
                                        ``Path.as_posix()`` under
                                        ``ctx.relative_paths``
 ``Decimal``                            a string (finite values only)
-``datetime``                           ISO 8601 in UTC (``+00:00``), to seconds;
+``datetime``                           ISO 8601 in UTC with ``Z``, to seconds;
                                        a naive value raises ``ValueError``
 dataclass                              an object, fields in declaration order
                                        (``metadata={"json": False}`` and the
@@ -148,6 +148,12 @@ class Document:
         )
 
 
+def utc_text(moment: datetime, timespec: str = "seconds") -> str:
+    """Return an aware moment as every document writes it: UTC with ``Z`` (DAT-3.1)."""
+    text = moment.astimezone(UTC).replace(tzinfo=None).isoformat(timespec=timespec)
+    return f"{text}Z"
+
+
 def encode(value: object, ctx: EncodeContext | None = None) -> object:
     """Encode a value into JSON-native objects (rules in the module docstring).
 
@@ -194,7 +200,7 @@ def _encode(value: object, ctx: EncodeContext) -> object:
     if isinstance(value, datetime):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError(f"naive datetime {value!r}: the time zone is not guessed")
-        return value.astimezone(UTC).isoformat(timespec="seconds")
+        return utc_text(value)
     if isinstance(value, Document):
         child = dataclasses.replace(ctx)
         value.prepare_context(child)

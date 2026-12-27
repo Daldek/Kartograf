@@ -60,6 +60,12 @@ MESSAGES = {
         "część {failed} zadania nie mogła zostać sprawdzona - sprawdzono {succeeded}; "
         "kod 0 (prostokątne obwiednie krajów, ADR-023 pkt 4-5)",
     ),
+    "partial_plan": Text(
+        "part {failed} of the task could not be checked - checked {succeeded}; the "
+        "plan is partial (code 10)",
+        "część {failed} zadania nie mogła zostać sprawdzona - sprawdzono {succeeded}; "
+        "plan jest częściowy (kod 10)",
+    ),
     "partial_result": Text(
         "part {failed} of the task ended with an error (see Error) - downloaded "
         "{succeeded}; the result is partial (code 10)",
@@ -367,9 +373,9 @@ MESSAGES = {
         "{unit}: lokalna wersja {file_label} niesprawdzona - źródło bez taniego "
         "sygnału; pobierz ponownie: --force",
     ),
-    "version_no_sidecar": Text(
-        "{path}: version without a readable sidecar",
-        "{path}: wersja bez czytelnego sidecara",
+    "version_not_whole": Text(
+        "{path}: the version just stored is not whole ({problem})",
+        "{path}: zapisana właśnie wersja nie jest kompletna ({problem})",
     ),
     "metadata_signal_needs_edition": Text(
         "signal metadata: edition= required",
@@ -500,26 +506,19 @@ MESSAGES = {
         "No coverage measurement for {name}: {error}",
         "Brak pomiaru pokrycia {name}: {error}",
     ),
-    "skipped_version_no_sidecar": Text(
-        "Skipped version without a readable sidecar: {directory} (the next write of "
-        "the same content will repair it)",
-        "Pominięto wersję bez czytelnego sidecara: {directory} (naprawi ją następny "
-        "zapis tej samej treści)",
-    ),
-    "skipped_version_sha256_mismatch": Text(
-        "Skipped version with a mismatched sha256: {directory}",
-        "Pominięto wersję o niezgodnym sha256: {directory}",
+    "skipped_version": Text(
+        "Skipped a broken version: {directory} ({problem})",
+        "Pominięto uszkodzoną wersję: {directory} ({problem})",
     ),
     "broken_version": Text(
-        "The file of a stored version has another size than its sidecar says: "
-        "{directory}",
-        "Plik zapisanej wersji ma inny rozmiar, niż podaje jego sidecar: {directory}",
+        "The current version is broken: {directory} ({problem})",
+        "Bieżąca wersja jest uszkodzona: {directory} ({problem})",
     ),
     "broken_version_hint": Text(
-        "Restore the directory from a copy, or run the command with --force, which "
-        "writes it again: {directory}",
-        "Przywróć katalog z kopii albo uruchom polecenie z --force, które zapisze go "
-        "od nowa: {directory}",
+        "An older version is not used in its place. Restore the directory from a "
+        "copy, or run the command with --force, which writes it again: {directory}",
+        "Starsza wersja nie jest używana zamiast niej. Przywróć katalog z kopii albo "
+        "uruchom polecenie z --force, które zapisze ją od nowa: {directory}",
     ),
     "version_sha256_mismatch": Text(
         "{target}: version file has a different sha256 ({existing_prefix}) than the "

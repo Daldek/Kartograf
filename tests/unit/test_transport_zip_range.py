@@ -429,17 +429,17 @@ def test_fetch_range_of_the_last_bytes_of_a_file_shorter_than_them():
 
 
 def test_require_partial_reads_the_recorded_answer_of_a_suffix_range():
-    """The answer of Zenodo to ``Range: bytes=-22`` of the ZIP of CAMELS-PL 2.1
-    (recorded 2026-11-23): its first byte and the length of the file."""
+    """The answer of Zenodo to ``Range: bytes=-22`` of the ZIP of CAMELS-PL 2.2.0
+    (tests/fixtures/pl/camels): its first byte and the length of the file."""
     recorded = ANSWERS["range"]
     request = requests.Request(
         "GET", recorded["url"], headers=recorded["request_headers"]
     ).prepare()
     response = answer(request, recorded["status"], recorded["headers"], b"")
 
-    found = require_partial(response, None, 22, "CAMELS_PL_2.1.zip")
+    found = require_partial(response, None, 22, "CAMELS_PL_2.2.0.zip")
 
-    assert found == (1_670_805_328, 1_670_805_350)
+    assert found == (1_550_532_076, 1_550_532_098)
 
 
 def _partial(status: int, content_range: str | None) -> requests.Response:

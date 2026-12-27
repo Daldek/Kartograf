@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 import kartograf
 from kartograf.cache_info import CacheEntries, CacheInfo
@@ -43,7 +44,8 @@ from kartograf.download.availability import (
     AvailabilityReport,
 )
 from kartograf.download.collections import CollectionReport
-from kartograf.download.data import DataReport, SkippedUnit, UnitFailure, UnitFile
+from kartograf.download.data import DataReport, SkippedUnit, UnitFile
+from kartograf.download.failure import UnitFailure
 from kartograf.download.fetch import VersionedFile
 from kartograf.download.plan import (
     ArchiveMember,
@@ -81,6 +83,7 @@ from kartograf.sources.descriptor import LicenseInfo
 from kartograf.store import Sidecar, StoreEntry, describe_segment
 from kartograf.store_documents import StoreEntries, StoreOverview, StoreSidecar
 
+FOLDER = Path(__file__).parents[2] / "src" / "kartograf" / "schemas"
 STORE = Path("/srv/dane/kartograf")
 SHA256 = "10be475e6b5c43d54b8dc832ab9816367e3dad4c1bd59bbba25c2b296a2824c6"
 SHEET = "N-34-130-D-d-2-4"
@@ -124,7 +127,7 @@ def _archive() -> ArchiveMember:
 def _plan_source() -> PlanSource:
     return PlanSource(
         "pl.gugik.nmt_1m",
-        "GUGiK",
+        "GUGIK",
         LicenseInfo("pl-gugik", "Dane GUGiK", "https://example.org/licencja"),
         "none",
     )
@@ -233,11 +236,12 @@ def _error_document() -> Document:
 def _plan() -> Document:
     return UpdatePlan(
         root=STORE.as_posix(),
-        checked_at="2026-10-18T10:15:02+00:00",
+        checked_at="2026-10-18T10:15:02Z",
         kartograf_version="0.8.0",
         items=(_plan_item(),),
         notices=(_notice(),),
         sources=(_plan_source(),),
+        failed=(_unit_failure(),),
     )
 
 
@@ -250,7 +254,7 @@ def _availability() -> Document:
             "min_year": None,
             "max_year": None,
         },
-        checked_at="2026-10-18T10:15:02+00:00",
+        checked_at="2026-10-18T10:15:02Z",
         areas=(_area(),),
         combinations=(_combination(),),
         failed=(_unit_failure(),),
@@ -329,7 +333,7 @@ def _source() -> SourceInfo:
         key="pl.gugik.nmt_1m",
         name="Numeryczny Model Terenu 1 m",
         country="PL",
-        provider="GUGiK",
+        provider="GUGIK",
         product="nmt",
         directory="nmt/<crs>_1m_<vertical-crs>",
         select={
@@ -425,7 +429,7 @@ def _sidecar() -> Sidecar:
         dataset_key="pl.gugik.nmt_1m",
         country="PL",
         product="nmt",
-        provider="GUGiK",
+        provider="GUGIK",
         horizontal_crs="EPSG:2180",
         vertical_crs="EVRF2007",
         vertical_source="geoid",
@@ -433,7 +437,7 @@ def _sidecar() -> Sidecar:
         nodata=-9999.0,
         request={"sheet": SHEET},
         license={"id": "pl-gugik"},
-        downloaded_at="2026-10-18T10:20:30+00:00",
+        downloaded_at="2026-10-18T10:20:30Z",
         kartograf_version="0.8.0",
         transform={"pipeline": "x"},
         extra={"version": {"label": "2022"}},
@@ -468,7 +472,7 @@ def _store_entry() -> StoreEntry:
 
 
 def _store_overview() -> Document:
-    return StoreOverview(STORE, (describe_segment(SEGMENT),))
+    return StoreOverview(STORE, (describe_segment(SEGMENT),), False)
 
 
 def _store_init() -> Document:
@@ -477,7 +481,7 @@ def _store_init() -> Document:
         STORE / "kartograf-store.json",
         True,
         "kartograf",
-        "2026-10-25T10:00:00+00:00",
+        "2026-10-25T10:00:00Z",
         "0.8.0",
     )
 
@@ -586,6 +590,7 @@ def _full_option() -> OptionEntry:
         examples=(["0-5cm"],),
         one_of="area",
         path_role="input",
+        label="Depth in the soil",
         section="Product parameters",
         requires=("property",),
         excludes=("depth_rule",),
@@ -593,6 +598,7 @@ def _full_option() -> OptionEntry:
         required_when={"stat": True},
         i18n=OptionI18nEntry(
             OptionPolishTexts(
+                "Głębokość w glebie",
                 "Przedzialy głębokości.",
                 "Parametry produktu",
                 {"0-5cm": "Przedział głębokości 0-5cm poniżej powierzchni."},
@@ -666,6 +672,7 @@ CONTRACT: dict[str, list[str]] = {
         "checked_at",
         "kartograf_version",
         "items",
+        "failed",
         "notices",
         "ok",
         "sources",
@@ -695,6 +702,7 @@ CONTRACT: dict[str, list[str]] = {
         "stale",
         "superseded",
         "summary",
+        "area_method",
         "notices",
         "ok",
         "attribution",
@@ -729,11 +737,16 @@ CONTRACT: dict[str, list[str]] = {
         "version",
         "config_file",
         "settings",
-        "keys",
         "credentials",
         "store",
     ],
-    "kartograf-store-overview/1": ["schema", "root", "segments"],
+    "kartograf-store-overview/1": [
+        "schema",
+        "root",
+        "segments",
+        "replica",
+        "notices",
+    ],
     "kartograf-store-init/1": [
         "schema",
         "root",
@@ -870,6 +883,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "footprint",
             "date",
             "full_sheet",
+            "survey_work_id",
         ],
     ),
     "SupersededLazTile": (_superseded, ["tile", "covered_by"]),
@@ -903,6 +917,11 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "full_m2",
             "sheet_records",
             "campaign_coverage",
+            "color",
+            "lod",
+            "segment",
+            "sheets_other_years",
+            "cutout_refused",
         ],
     ),
     "AvailabilityRecord": (
@@ -939,7 +958,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     ),
     "SegmentInfo": (
         lambda: describe_segment(SEGMENT),
-        ["segment", "product", "country", "dataset_key", "name", "known"],
+        ["segment", "product", "country", "dataset_key", "name", "known", "name_pl"],
     ),
     "StoreEntry": (
         _store_entry,
@@ -955,6 +974,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "sidecar",
             "problem",
             "skipped",
+            "current",
         ],
     ),
     "Sidecar": (
@@ -996,7 +1016,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     "SheetDescendants": (_sheet_descendants, ["scale", "count", "sheets"]),
     "SheetRequest": (
         _sheet_request,
-        ["scale", "sheet_system", "bbox", "bbox_crs", "geometry", "layer"],
+        ["scale", "sheet_system", "bbox", "crs", "geometry", "layer"],
     ),
     "GroupRow": (
         lambda: list_commands().groups[0],
@@ -1049,6 +1069,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
             "min",
             "max",
             "examples",
+            "label",
             "description",
             "one_of",
             "path_role",
@@ -1063,7 +1084,7 @@ NESTED: dict[str, tuple[Callable[[], object], list[str]]] = {
     "OptionI18nEntry": (lambda: _full_option().i18n, ["pl"]),
     "OptionPolishTexts": (
         lambda: _full_option().i18n.pl,  # type: ignore[union-attr]
-        ["description", "section", "enum"],
+        ["label", "description", "section", "enum"],
     ),
     "EnumValue": (lambda: _full_option().enum[0], ["value", "meaning"]),  # type: ignore[index]
     "ResultEntry": (lambda: _command_entry().result, ["schema", "cardinality"]),  # type: ignore[attr-defined]
@@ -1108,6 +1129,9 @@ def test_document_keys_and_their_order(schema, build):
     assert document.schema == schema
     assert list(data) == CONTRACT[schema]
     assert data["schema"] == schema
+    published = FOLDER / f"{schema.replace('/', '-')}.schema.json"
+    if published.exists():  # the others are Nogat's (test_schemas.py)
+        Draft202012Validator(json.loads(published.read_text("utf-8"))).validate(data)
 
 
 @pytest.mark.parametrize("name", sorted(NESTED))

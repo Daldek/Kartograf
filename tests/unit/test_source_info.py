@@ -260,7 +260,7 @@ def test_source_fields():
     assert nmt["key"] == "pl.gugik.nmt_1m"
     assert nmt["name"] == "Digital Terrain Model 1 m (ASC grid)"
     assert nmt["country"] == "PL"
-    assert nmt["provider"] == "GUGiK"
+    assert nmt["provider"] == "GUGIK"
     assert nmt["product"] == "nmt"
     assert nmt["directory"] == "nmt/pl_<crs>_1m_<vertical-crs>"
     assert nmt["license"]["id"] == "PL-PGiK-40a"

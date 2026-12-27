@@ -34,7 +34,8 @@ from kartograf.core.coverage import Polygon, rectangle
 from kartograf.core.sheet_parser import SheetParser
 from kartograf.download.area import bbox_to_2180
 from kartograf.download.availability import check_availability
-from kartograf.download.data import DataReport, UnitFailure, check_data, download_data
+from kartograf.download.data import DataReport, check_data, download_data
+from kartograf.download.failure import UnitFailure
 from kartograf.download.manager import DownloadManager
 from kartograf.exceptions import DownloadError, ValidationError
 from kartograf.notices import SHEET_LIST, Notice
@@ -460,7 +461,7 @@ class TestDownloadArchive:
         assert meta["dataset"] == "pl.gugik.nmt_tbd_25m"
         assert meta["extra"]["parent_request"] == {
             "bbox": [bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y],
-            "bbox_crs": "EPSG:2180",
+            "crs": "EPSG:2180",
             "countries": ["PL"],
         }
 
@@ -542,7 +543,7 @@ class TestDownloadArchive:
 
     @pytest.mark.parametrize(
         ("resolution", "years", "label"),
-        [("15m", {}, ""), ("25m", {"max_year": 2009}, " up to 2009")],
+        [("15m", {}, ""), ("25m", {"years": "-2009"}, " up to 2009")],
         ids=["no-15m-record", "25m-only-in-2010"],
     )
     def test_no_record_of_the_variant_is_no_coverage(
@@ -582,8 +583,8 @@ class TestDownloadArchive:
     ):
         """A rectangle of degrees 10 m inside the east edge of a sheet, which is a
         meridian: in EPSG:2180 it is turned and its envelope reaches the neighbour
-        by tens of metres. The archives of one sheet, as the grid; the report, which
-        measures the envelope, gives no command for the year of the neighbour alone."""
+        by tens of metres. The archives of one sheet, as the grid, in the plan and in
+        the report, which has no row of the year of the neighbour alone."""
         east = "N-34-58-D-c-4"
         frame = SheetParser(SHEET).get_bbox(crs="EPSG:4326")
         edge = frame.max_x - 0.00015
@@ -608,8 +609,8 @@ class TestDownloadArchive:
                 report = check_availability(product="nmt", **area)
 
         assert [item.unit for item in plan.items] == [SHEET]
-        hints = {c.year: bool(c.download_hint) for c in report.combinations}
-        assert hints == {2010: True, 2005: False}
+        assert {c.year: c.sheets_full for c in report.combinations} == {2010: (SHEET,)}
+        assert all(c.complete and c.download_hint for c in report.combinations)
 
     def test_check_data_plans_the_index_sheet(self, tmp_path):
         """``--check`` of an archive plans the 1:25000 sheet of the

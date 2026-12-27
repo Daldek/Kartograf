@@ -1656,6 +1656,18 @@ class TestFindSheetsOutsideRange:
         assert find_sheets_for_bbox(bbox, "1:100000", sheet_system="1992") == []
 
 
+def test_the_letter_of_a_500k_sheet_may_be_a_small_one():
+    assert SheetParser("n-34-a").sheet == "N-34-A"
+    assert SheetParser("n-34-036-d").sheet == "N-34-36-D"
+
+
+def test_a_code_of_no_system_is_not_called_one_of_pl_1992():
+    with pytest.raises(ParseError):
+        SheetParser("foo", sheet_system="2000")
+    with pytest.raises(ValidationError, match="PL-1992"):
+        SheetParser("N-34-130-D", sheet_system="2000")
+
+
 def test_a_line_along_19e_lies_in_the_sheets_on_both_sides():
     """The central meridian of PL-1992 is x = 500 000 m and an edge of sheets."""
     line = shapely.LineString([(500_000, 480_000), (500_000, 490_000)])

@@ -948,7 +948,7 @@ def test_sm5_sheet_unknown_to_the_index_has_no_extent(tmp_path, monkeypatch):
 
 
 def test_prg_unit_query_identifies_itself_as_kartograf(tmp_path, monkeypatch):
-    from kartograf import __version__
+    from kartograf._version import agent
     from kartograf.transport import http
 
     entry = _entry(tmp_path, "1465.zip", hierarchy="teryt", request={"teryt": "1465"})
@@ -963,7 +963,7 @@ def test_prg_unit_query_identifies_itself_as_kartograf(tmp_path, monkeypatch):
 
     monkeypatch.setattr(http, "get_with_retry", request)
     assert file_footprint(entry, network=True) is None
-    assert seen == [f"kartograf/{__version__}"]
+    assert seen == [agent()]
 
 
 def _las_header(min_x, min_y, max_x, max_y) -> bytes:
