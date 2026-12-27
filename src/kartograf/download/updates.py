@@ -8,7 +8,12 @@ campaigns, has a ``fetch`` without a URL.
 
 from typing import Any
 
-from kartograf.download.manager import DownloadManager, SheetInspection, _Pick
+from kartograf.download.manager import (
+    DownloadManager,
+    SheetInspection,
+    _Pick,
+    is_point_list,
+)
 from kartograf.download.plan import (
     Fetch,
     ItemStatus,
@@ -56,8 +61,9 @@ def _items(manager: DownloadManager, inspection: SheetInspection) -> list[PlanIt
         status: ItemStatus,
         error: str | None = None,
         url: str | None = None,
+        built: bool = False,
     ) -> PlanItem:
-        fetch, why = fetch_fields(source, Fetch(url))
+        fetch, why = fetch_fields(source, None if built else Fetch(url))
         return PlanItem(
             track="pl_sheet",
             segment=segment,
@@ -90,6 +96,7 @@ def _items(manager: DownloadManager, inspection: SheetInspection) -> list[PlanIt
             _signal(pick),
             _status(pick),
             url=pick.record.url,
+            built=is_point_list(manager.provider, pick.record),
         )
         for pick in inspection.picks
     ]

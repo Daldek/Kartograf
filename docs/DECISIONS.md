@@ -100,6 +100,7 @@ each relation is recorded on both sides.
 | [ADR-076](decisions/0076-camels-cz-a-shapefile-kept-whole.md) | The catchments of CAMELS-CZ: a shapefile is one file of the store, its other files beside it and named in its sidecar | 2026-12-25 | Accepted; amends [ADR-062](decisions/0062-camels-pl-catchments-and-gauging-stations.md) and [ADR-075](decisions/0075-a-broken-current-version-is-an-error.md) |
 | [ADR-077](decisions/0077-availability-of-images-and-of-unit-packages.md) | Availability of the orthophoto and of the packages of a unit: one document, a hint only where a command keeps it, at most 100 `HEAD` requests | 2026-12-25 | Accepted; amends [ADR-041](#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) and [ADR-047](#adr-047-sheet-and-campaign-details-in-the-availability-report-kd-1-kd-2) |
 | [ADR-078](decisions/0078-the-calls-a-download-takes-are-rows.md) | The calls a download takes are rows on the page of a form | 2026-12-26 | Accepted; extends [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) (decision 1) |
+| [ADR-079](decisions/0079-sheets-published-only-as-points-are-written-as-grids.md) | Sheets published only as points are written as grids | 2026-12-27 | Accepted; amends [ADR-041](#adr-041-product-variant-registry-wfs-sheet-index-for-nmtnmpt-and-availability-report) |
 
 ---
 

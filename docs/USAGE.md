@@ -231,7 +231,12 @@ ASC grids (without `--format`; the product format):
   `.asc` and `.xyz.zip` of the same report); without `--format` Kartograf
   takes only the ASC grid record (record format and URL ending
   `.asc`; exception: 42 NMT 2019 grids of campaign 72675 are named `.xyz`,
-  with AAIGrid inside — saved as `.asc`), never the archive.
+  with AAIGrid inside — saved as `.asc`), never the archive. One exception: a sheet of the NMT 5 m that has no ASC
+  record at all (787 sheets of 2018-2020, published only as `ASCII XYZ GRID`) is written as an ASC grid from its list of
+  points, with the same cells and the same heights
+  ([ADR-079](decisions/0079-sheets-published-only-as-points-are-written-as-grids.md)); `Info:` `sheet_from_points` names it, its
+  sidecar names the archive (`extra.source_files`) and it counts as processed data. The archive comes from the store when
+  `--format XYZ` has put it there, else it is downloaded and not kept.
 
 **GUGiK archives (`--format`).** The remaining formats of the NMT/NMPT sheet index
 (published until 2020) are register variants downloaded as **source
@@ -3112,6 +3117,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
+| `sheet_from_points` | info | a PL sheet of the NMT 5 m that GUGiK has only as a list of points, written as an ASC grid of the same cells and heights (section 1.1) | `elevation download` |
 | `some_nodata` | warning | a SoilGrids raster with some zeros (not `cfvo`): 0 is the value of areas without data, not a measurement; their number is `extra.zero_pixels` of the sidecar (section 7) | `soil download`, `soil hsg` |
 | `slow_source` | info | slow service: measured response time before the area query (OGC API PRNG) | `names download` |
 | `laz_superseded` | info | LAZ tiles skipped as covered by newer ones | `elevation download --product laz` |

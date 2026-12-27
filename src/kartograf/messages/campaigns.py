@@ -9,6 +9,38 @@ MESSAGES = {
         "{sheet}: plik GUGiK nie ma ani jednej wysokości (każda komórka to nodata), "
         "jak na granicy państwa; nie liczy się jako pełny arkusz",
     ),
+    "sheet_from_xyz": Text(
+        "{sheet}: GUGiK has this grid only as a list of points (ASCII XYZ GRID, flight "
+        "of {date}); written as an ASC grid of the same cells and heights",
+        "{sheet}: GUGiK ma tę siatkę tylko jako listę punktów (ASCII XYZ GRID, nalot z "
+        "{date}); zapisano ją jako siatkę ASC o tych samych komórkach i wysokościach",
+    ),
+    # ``transport.xyz_grid``.
+    "xyz_unreadable": Text(
+        "{name}: not a readable list of points: {error}",
+        "{name}: to nie jest czytelna lista punktów: {error}",
+    ),
+    "xyz_not_three_columns": Text(
+        "the lines are not X Y Z", "wiersze nie mają postaci X Y Z"
+    ),
+    "xyz_not_finite": Text(
+        "a coordinate or a height is not a finite number",
+        "współrzędna lub wysokość nie jest liczbą skończoną",
+    ),
+    "xyz_not_one_file": Text(
+        "{name}: the archive of a list of points holds {count} files, not one",
+        "{name}: archiwum listy punktów ma {count} plików, a nie jeden",
+    ),
+    "xyz_not_a_grid": Text(
+        "{name}: the points do not lie on one square grid, so they are no grid of "
+        "heights; nothing was written",
+        "{name}: punkty nie leżą na jednej siatce kwadratowej, więc nie są siatką "
+        "wysokości; nic nie zapisano",
+    ),
+    "xyz_two_heights": Text(
+        "{name}: two points give one cell different heights; nothing was written",
+        "{name}: dwa punkty podają różne wysokości tej samej komórki; nic nie zapisano",
+    ),
     # ``download.campaigns``.
     "format_zip": Text("ZIP archive", "archiwum ZIP"),
     "year_not_integer": Text(

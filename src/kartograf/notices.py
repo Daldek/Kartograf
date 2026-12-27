@@ -37,6 +37,8 @@ CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
 # flight has a coarser grid, which the download refuses.
 CUTOUT_COARSER_EDITION = "cutout_coarser_edition"
 ALL_NODATA = "all_nodata"
+# A sheet GUGiK has only as a list of points, written as a grid (ADR-079)
+SHEET_FROM_POINTS = "sheet_from_points"
 SOME_NODATA = "some_nodata"
 LAZ_SUPERSEDED = "laz_superseded"
 CORINE_PREVIEW = "corine_preview"
