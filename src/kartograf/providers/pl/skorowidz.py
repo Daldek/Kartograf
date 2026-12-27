@@ -293,24 +293,21 @@ def select_sheet_record(
     zone: int | None = None,
     resolution_m: float | None = None,
     predicate: Callable[[SkorowidzRecord], bool] | None = None,
+    fallback: Callable[[SkorowidzRecord], bool] | None = None,
     require_resolution: bool = True,
 ) -> SkorowidzRecord | None:
     """Pick the newest campaign meeting ALL requirements of the request."""
-    sheet = SheetParser(sheet).sheet
-    matching = [
-        record
-        for record in records
-        if _matches(
-            record,
-            sheet=sheet,
-            system=system,
-            zone=zone,
-            resolution_m=resolution_m,
-            predicate=predicate,
-            require_resolution=require_resolution,
-        )
-    ]
-    return max(matching, key=_campaign_key, default=None)
+    found = select_campaign_records(
+        records,
+        sheet=sheet,
+        system=system,
+        zone=zone,
+        resolution_m=resolution_m,
+        predicate=predicate,
+        fallback=fallback,
+        require_resolution=require_resolution,
+    )
+    return found[0] if found else None
 
 
 def select_campaign_records(
@@ -321,26 +318,32 @@ def select_campaign_records(
     zone: int | None = None,
     resolution_m: float | None = None,
     predicate: Callable[[SkorowidzRecord], bool] | None = None,
+    fallback: Callable[[SkorowidzRecord], bool] | None = None,
     require_resolution: bool = True,
 ) -> list[SkorowidzRecord]:
     """Return all records passing the ``select_sheet_record`` filter.
 
-    Without duplicate URLs, descending by ``(aktualnosc, dt_pzgik, url)``.
+    Without duplicate URLs, descending by ``(aktualnosc, dt_pzgik, url)``. When no
+    record passes with ``predicate``, those that pass with ``fallback`` in its place.
     """
     sheet = SheetParser(sheet).sheet
-    unique: dict[str, SkorowidzRecord] = {}
-    for record in records:
-        if _matches(
-            record,
-            sheet=sheet,
-            system=system,
-            zone=zone,
-            resolution_m=resolution_m,
-            predicate=predicate,
-            require_resolution=require_resolution,
-        ):
-            unique.setdefault(record.url, record)
-    return sorted(unique.values(), key=_campaign_key, reverse=True)
+    records = list(records)
+    for accepted in (predicate,) if fallback is None else (predicate, fallback):
+        unique: dict[str, SkorowidzRecord] = {}
+        for record in records:
+            if _matches(
+                record,
+                sheet=sheet,
+                system=system,
+                zone=zone,
+                resolution_m=resolution_m,
+                predicate=accepted,
+                require_resolution=require_resolution,
+            ):
+                unique.setdefault(record.url, record)
+        if unique:
+            return sorted(unique.values(), key=_campaign_key, reverse=True)
+    return []
 
 
 def query_skorowidz_layer(
@@ -412,6 +415,8 @@ class SkorowidzQuery:
     no_coverage: Callable[[SheetParser, list[SkorowidzRecord]], NoCoverageError]
     resolution_m: float | None = None
     predicate: Callable[[SkorowidzRecord], bool] | None = None
+    # Records taken when none passes ``predicate`` (grids published only as points)
+    fallback: Callable[[SkorowidzRecord], bool] | None = None
     source_extra: dict[str, Any] | None = None
     # False only for products without a resolution in the index (TIN/TTN)
     require_resolution: bool = True
@@ -430,6 +435,7 @@ def _filters(parser: SheetParser, query: SkorowidzQuery) -> dict[str, Any]:
         "zone": _zone(parser),
         "resolution_m": query.resolution_m,
         "predicate": query.predicate,
+        "fallback": query.fallback,
         "require_resolution": query.require_resolution,
     }
 

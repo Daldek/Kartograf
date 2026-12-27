@@ -609,6 +609,7 @@ kartograf/
 │   ├── chunks.py        # GridSpec, ChunkLimits, Chunk; align_bbox, plan_chunks,
 │   │                    # fetch_chunks — shared chunks for CUZK and GUGiK WCS
 │   ├── aaigrid.py       # multipart WCS -> ASC (streaming), grid validation and atomic float32 GeoTIFF
+│   ├── xyz_grid.py      # write_asc_from_xyz: the list of points of a sheet as an ASC grid (ADR-079)
 │   ├── mosaic.py        # mosaic_and_crop — merge rasters + clipping, nodata propagation;
 │   │                    # without dtype= mixed band types -> ValidationError;
 │   │                    # optionally (dtype=) wrapping sources in VRT;
@@ -2915,6 +2916,12 @@ dostępne dane obszaru: kartograf elevation availability`. `--scale`
 and `--cutout` with an archive = `ValidationError` before the network; `--sheet-system`
 is required as for grids. Content verification: `verify_file_format`
 (4.1), without `verify_sheet_extent` and coverage measurement.
+
+**Sheets built from a list of points ([ADR-079](decisions/0079-sheets-published-only-as-points-are-written-as-grids.md)).** A sheet of
+`pl.gugik.nmt_5m` without an ASC record is resolved to its `ASCII XYZ GRID` records (`SkorowidzQuery.fallback`).
+`DownloadManager._fetch_record` takes the archive from the segment of the archives in the store, else from GUGiK, and
+`transport/xyz_grid.py` writes the grid into the staging directory; the rest of the sheet track is the one of any grid.
+The sidecar has `extra.derived` `asc_from_xyz`, `extra.computation_version` and `extra.source_files`.
 
 **WCS (`provider.download_bbox`) in the library: NMT/NMPT 1 m and orthophoto.**
 The PL CLI uses WCS only with `--cutout` (section 4.3); without this flag it

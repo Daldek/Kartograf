@@ -5,6 +5,24 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`elevation download --resolution 5m` gives the 787 sheets that GUGiK published only as a list of points**
+  ([ADR-079](decisions/0079-sheets-published-only-as-points-are-written-as-grids.md), [USAGE 1.1](USAGE.md#11-nmt-nmpt-orthophoto-laz-poland)). They have an `ASCII XYZ
+  GRID` record of 2018-2020 and no ASC grid, and the download said that there is no data for them. It writes the points
+  as an ASC grid of the same cells and heights, from the archive in the store when it is there, and says so
+  (`sheet_from_points`); the sidecar names the archive and its SHA-256 and has the attribution of processed data. A sheet with
+  a grid of GUGiK is taken from the grid, as before. An answer "no data" kept in the metadata cache holds for up to seven
+  days; `--force` asks again.
+
+### Changed
+
+- **The sheets of a large outline are found in seconds.** `find_sheets_for_geometry`, `sheet find --geometry` and every `--geometry`
+  request of sheets measured each sheet on the frame against the whole outline: 24,341 sheets for the basin of the Odra took four and
+  a half minutes, now three seconds. The sheets are the same.
+
 ## [0.18.0] - 2026-12-27
 
 ### Added

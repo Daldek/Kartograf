@@ -970,6 +970,10 @@ _LINE_MARGIN_M = 0.01
 # positive area without the numerical slivers of an edge it only touches (the
 # zone rule of ADR-055 and the geometry rule of ADR-058).
 _MIN_SHARE = 1e-9
+# A part of a shape measured at once in ``frames_meeting``: against at most so many
+# frames, or of at most so many vertices
+_FRAMES_MEASURED = 8
+_VERTICES_MEASURED = 500
 # shapely type ids of the single parts (1 = LineString); above them multi-parts
 # and collections
 _POINT, _RING, _POLYGON = 0, 2, 3
@@ -1406,11 +1410,35 @@ def frames_meeting(boxes: np.ndarray, shape: Any) -> np.ndarray:
     near = shapely.intersects(shape, frames)
     if not near.any():
         return meets
-    common = shapely.intersection(frames[near], shape)
-    if shapely.get_dimensions(shape) == 2:
-        meets[near] = shapely.area(common) > _MIN_SHARE * shapely.area(frames[near])
-    else:
-        meets[near] = shapely.length(common) > _EDGE_TOL
+    dimension = int(shapely.get_dimensions(shape))
+    if dimension == 2:  # a frame inside the area needs no measure
+        meets[near] = shapely.contains(shape, frames[near])
+    # Measured on ever smaller parts of the shape, each cut to a half of the frames:
+    # an intersection reads every vertex of its shape, and the outline of a basin has
+    # tens of thousands of them for some thousand frames (minutes instead of seconds).
+    parts = [(np.flatnonzero(near & ~meets), shape)]
+    while parts:
+        index, part = parts.pop()
+        if (
+            len(index) > _FRAMES_MEASURED
+            and shapely.get_num_coordinates(part) > _VERTICES_MEASURED
+        ):
+            middle = (boxes[index, :2] + boxes[index, 2:]) / 2
+            order = np.argsort(middle[:, int(np.argmax(np.ptp(middle, axis=0)))])
+            for half in np.array_split(index[order], 2):
+                low, high = boxes[half, :2].min(axis=0), boxes[half, 2:].max(axis=0)
+                window = shapely.box(low[0], low[1], high[0], high[1])
+                cut = shape_parts(shapely.intersection(part, window))[dimension]
+                if cut is not None:
+                    parts.append((half, cut))
+            continue
+        common = shapely.intersection(frames[index], part)
+        if dimension == 2:
+            meets[index] = shapely.area(common) > _MIN_SHARE * shapely.area(
+                frames[index]
+            )
+        else:
+            meets[index] = shapely.length(common) > _EDGE_TOL
     return meets
 
 

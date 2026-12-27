@@ -9666,5 +9666,5 @@
   ],
   "schema": "kartograf-commands/1",
   "tool": "kartograf",
-  "version": "0.18.0"
+  "version": "0.19.0.dev0"
 }
