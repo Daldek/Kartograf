@@ -52,7 +52,8 @@ AREA = BBox(-448000, -1114000, -446000, -1113000, "EPSG:5514")
 Z_DMR4G = (
     "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), DMR 4G "
     "(pozyskano 2026-10-12), licencja CC BY 4.0 "
-    "(https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+    "(https://creativecommons.org/licenses/by/4.0/); "
+    "pliki w postaci opublikowanej przez ČÚZK, bez zmian"
 )
 
 
@@ -332,7 +333,8 @@ def test_the_cz_orthophoto_is_four_plain_files_of_one_archive(
     assert attribution(out) == [  # one line for the four files of one product
         "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), Ortofoto ČR "
         "(pozyskano 2026-10-12), licencja CC BY 4.0 "
-        "(https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+        "(https://creativecommons.org/licenses/by/4.0/); "
+        "pliki w postaci opublikowanej przez ČÚZK, bez zmian"
     ]
     for suffix in SUFFIXES:
         assert (out / f"CTES96{suffix}").read_bytes() == members[suffix]
@@ -390,7 +392,8 @@ def test_a_pl_sheet_is_the_newest_full_flight_not_the_newest_flight(
     assert listing(out) == ["ATTRIBUTION.txt", f"{G}.asc"]
     assert attribution(out) == [
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT "
-        "(wytworzono 2025, pozyskano 2026-10-12); dane przetworzone"
+        "(wytworzono 2025, pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian"
     ]
 
 

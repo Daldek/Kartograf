@@ -1,5 +1,5 @@
 {
-  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); the row LC of CAMELS-CZ, at its order, from standard 1.14 (ECO-136); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4)",
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.6, section 20 (DEV-20.4, DEV-20.7; ECO-086, ECO-087, ECO-092, ECO-100); the row LC of CAMELS-CZ, at its order, from standard 1.14 (ECO-136); a row's 'former' texts are its wordings of earlier standards, which a line read is taken as (DEV-20.4); the 'unchanged' texts GO and ZO, of files as their provider publishes them, are Kartograf's own (ADR-064 erratum 1)",
   "lines": [
     {
       "code": "S",
@@ -57,7 +57,9 @@
     {
       "code": "G",
       "text": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); dane przetworzone",
-      "order": 9
+      "order": 9,
+      "unchanged_code": "GO",
+      "unchanged": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); pliki w postaci opublikowanej przez GUGiK, bez zmian"
     },
     {
       "code": "SG",
@@ -67,7 +69,9 @@
     {
       "code": "Z",
       "text": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
-      "order": 11
+      "order": 11,
+      "unchanged_code": "ZO",
+      "unchanged": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); pliki w postaci opublikowanej przez ČÚZK, bez zmian"
     },
     {
       "code": "LC",

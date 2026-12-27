@@ -47,12 +47,14 @@ DAY = "2026-11-25"  # the day a direct script runs, as the stub ``date`` says
 # The provider lines of DEV §20 of the NMT and DMR 5G files downloaded on ``DAY``.
 G_NMT = (
     "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
-    f" (wytworzono b.d., pozyskano {DAY}); dane przetworzone"
+    f" (wytworzono b.d., pozyskano {DAY});"
+    " pliki w postaci opublikowanej przez GUGiK, bez zmian"
 )
 Z_DMR5G = (
     "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), DMR 5G"
     f" (pozyskano {DAY}), licencja CC BY 4.0"
-    " (https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+    " (https://creativecommons.org/licenses/by/4.0/);"
+    " pliki w postaci opublikowanej przez ČÚZK, bez zmian"
 )
 # Texts a script prints between double quotes, where the shells expand ``${name}``.
 RUNTIME = (
@@ -740,7 +742,8 @@ def test_the_direct_script_names_the_year_the_plan_knows_in_the_g_line():
 
     assert (
         "for line in 'Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
-        " (wytworzono 2022, pozyskano '\"$day\"'); dane przetworzone'; do"
+        " (wytworzono 2022, pozyskano '\"$day\"');"
+        " pliki w postaci opublikowanej przez GUGiK, bez zmian'; do"
     ) in script.text.splitlines()
 
 

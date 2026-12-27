@@ -261,6 +261,47 @@ def test_source_line_of_a_provider_the_table_lacks_is_none():
     assert source_line(get_source(CORINE)) is None
 
 
+@pytest.mark.parametrize(
+    ("key", "changed", "publisher"),
+    [
+        (NMT, _g("NMT", "2022", "2026-10-12"), "GUGiK"),
+        (RUIAN, _z("RÚIAN", "2026-10-12"), "ČÚZK"),
+    ],
+    ids=["GO", "ZO"],
+)
+def test_the_line_of_a_file_as_published_says_that_nothing_was_changed(
+    key, changed, publisher
+):
+    """The same source, licence, years and day; only the last clause differs."""
+    line = source_line(
+        get_source(key), years=[2022], days=["2026-10-12"], published=True
+    )
+
+    assert line == changed.replace(
+        "dane przetworzone",
+        f"pliki w postaci opublikowanej przez {publisher}, bez zmian",
+    )
+
+
+def test_merge_lines_keeps_files_as_published_apart_from_processed_ones():
+    def unchanged(products, period, day):
+        line = _g(products, period, day)
+        return line.replace(
+            "dane przetworzone", "pliki w postaci opublikowanej przez GUGiK, bez zmian"
+        )
+
+    merged = merge_lines(
+        [_g("BDOT10k", "2025", "2026-10-12"), unchanged("NMT", "2022", "2026-10-12")],
+        [unchanged("NMT", "2024", "2026-10-13"), _z("RÚIAN", "2026-10-12")],
+    )
+
+    assert merged == (
+        unchanged("NMT", "2022–2024", "2026-10-12 – 2026-10-13"),
+        _g("BDOT10k", "2025", "2026-10-12"),
+        _z("RÚIAN", "2026-10-12"),
+    )
+
+
 def test_merge_lines_joins_the_g_of_several_files_into_one_line():
     """The products each once in the order they came, the years and the days from
     the first to the last (DEV §20)."""

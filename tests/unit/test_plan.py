@@ -544,6 +544,38 @@ def test_a_plan_carries_the_lines_of_its_files_beside_the_texts_of_its_sources(
     ]
 
 
+@pytest.mark.parametrize(
+    ("source", "unit", "url", "unchanged"),
+    [
+        (NMT, "N-34-138", "https://example.test/a.asc", True),
+        (NMT, "637000_480000_637200_480200", None, False),
+        ("cz.cuzk.dmr5g_laz", "CTES96", None, True),
+        ("cz.cuzk.orto", "CTES96", None, True),
+        ("cz.cuzk.dmr5g", "CTES96", None, False),
+        ("pl.gugik.egib", "1465", None, True),
+        ("pl.gugik.egib", "637000_480000_637200_480200", None, False),
+        ("pl.gugik.bdot10k", "1465", None, False),
+    ],
+)
+def test_a_plan_says_which_files_will_be_as_published(
+    tmp_path, source, unit, url, unchanged
+):
+    """The bytes of a URL and a file read unchanged out of a ZIP are as published; a
+    cutout, a raster given its CRS and a merged GeoPackage are processed."""
+    item = _item(
+        name="a",
+        source=source,
+        unit=unit,
+        fetch=None if url is None else Fetch(url),
+        fetch_reason="built" if url is None else None,
+    )
+
+    (line,) = new_plan(tmp_path, [item]).to_dict()["attribution"]
+
+    assert line.endswith("bez zmian") is unchanged
+    assert line.endswith("dane przetworzone") is not unchanged
+
+
 def test_a_plain_plan_lists_attribution_after_the_files_it_would_place(tmp_path):
     directory = tmp_path / "out"
     with Staging(directory) as write:

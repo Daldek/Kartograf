@@ -3876,6 +3876,9 @@ def run_job(
             digest=(digest.sha256, digest.size_bytes),
             version=ref.to_extra(),
             exclusive=True,
+            # a package, a member of it or a file of a feed; built: the objects of an
+            # area and the ZIP of chosen classes
+            published=not job.layers and not job.classes,
         )
 
     if atom is not None:

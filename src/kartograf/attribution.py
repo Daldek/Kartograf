@@ -15,21 +15,23 @@ them all: the products each once, the years and the days first to last.
 
 ``source_line`` gives the line of the data of a source (G of GUGiK, SG of ISRIC
 SoilGrids, Z of ČÚZK; DEV-20.9 to DEV-20.11, ADR-064) with the years their data were
-created and the days they were downloaded; ``release_lines`` the lines of the files of
-a release of a published data set (S, P, L and RD of CAMELS-PL, ADR-062), L being the
-citation that the data description of the release asks for, its authors, year, title
-and version recorded per release DOI in ``_data/release_citations.json`` (DEV-20.12,
-ECO-100); ``file_lines`` the lines of a file from its sidecar: the line of its source
-filled from its metadata, else the ``license.attribution`` it carries (the lines of a
-CAMELS-PL release; the text of a source the table holds no row for). A line read in a
-wording of an earlier standard (the ``former`` texts of a row) is taken as the line it
-stands for (DEV-20.4): an L of standards 1.2 to 1.5 („Źródło danych: CAMELS-PL
+created and the days they were downloaded. G, SG and Z say that the data were processed;
+a file whose bytes are those its provider published carries GO or ZO instead, which say
+that nothing was changed (ADR-064 erratum 1). ``release_lines`` gives the lines of the
+files of a release of a published data set (S, P, L and RD of CAMELS-PL, ADR-062), L
+being the citation that the data description of the release asks for, its authors, year,
+title and version recorded per release DOI in ``_data/release_citations.json``
+(DEV-20.12, ECO-100); ``file_lines`` the lines of a file from its sidecar: the line of
+its source filled from its metadata, else the ``license.attribution`` it carries (the
+lines of a CAMELS-PL release; the text of a source the table holds no row for). A line
+read in a wording of an earlier standard (the ``former`` texts of a row) is taken as the
+line it stands for (DEV-20.4): an L of standards 1.2 to 1.5 („Źródło danych: CAMELS-PL
 <version> (Brzezińska i in., <year>), …”, which Kartograf 0.9 wrote) is the full L of
-the release its DOI names, so a merge carries L once, in full. A plain write
-(DEV-20.5) merges the lines of every file it places into ``ATTRIBUTION.txt`` of its
-directory at once (``add_lines``), none removed; ``plan_attribution`` is its position
-in the plan of the write and ``attribution_refusal`` the conflict of a path there that
-is no readable UTF-8 file.
+the release its DOI names, so a merge carries L once, in full. A plain write (DEV-20.5)
+merges the lines of every file it places into ``ATTRIBUTION.txt`` of its directory at
+once (``add_lines``), none removed; ``plan_attribution`` is its position in the plan of
+the write and ``attribution_refusal`` the conflict of a path there that is no readable
+UTF-8 file.
 """
 
 import functools
@@ -104,16 +106,19 @@ _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 class _Line:
     """One line of the standard: its code, its text (a template) and its place.
 
-    ``rank`` orders the lines: ``(0, order, 0)`` a text, ``(0, order, 1)`` its
-    processed text, ``(2, position, 0)`` a terms line. ``formers`` are the row's
-    wordings of earlier standards (templates), which a line read stands for
-    (DEV-20.4).
+    ``rank`` orders the lines: ``(0, order, 0)`` the text of unchanged files,
+    ``(0, order, 1)`` a text, ``(0, order, 2)`` its processed text,
+    ``(2, position, 0)`` a terms line. ``formers`` are the row's wordings of earlier
+    standards (templates), which a line read stands for (DEV-20.4). ``unchanged`` is
+    the code of the row's text for files as published, of a text that says itself
+    that the data were processed.
     """
 
     code: str
     text: str
     rank: tuple[int, int, int]
     formers: tuple[str, ...] = ()
+    unchanged: str | None = None
 
     @functools.cached_property
     def pattern(self) -> re.Pattern[str]:
@@ -164,12 +169,19 @@ def _table() -> Mapping[str, _Line]:
     lines: dict[str, _Line] = {}
     for row in data["lines"]:
         order = int(row["order"])
+        unchanged = row.get("unchanged_code")
+        if unchanged is not None:
+            lines[unchanged] = _Line(unchanged, row["unchanged"], (0, order, 0))
         lines[row["code"]] = _Line(
-            row["code"], row["text"], (0, order, 0), tuple(row.get("former", ()))
+            row["code"],
+            row["text"],
+            (0, order, 1),
+            tuple(row.get("former", ())),
+            unchanged,
         )
         if "processed_code" in row:
             code = row["processed_code"]
-            lines[code] = _Line(code, row["processed"], (0, order, 1))
+            lines[code] = _Line(code, row["processed"], (0, order, 2))
     for position, row in enumerate(data["terms"]):
         lines[row["code"]] = _Line(row["code"], row["text"], (_TERMS, position, 0))
     return lines
@@ -435,6 +447,7 @@ def source_line(
     *,
     years: Iterable[int] = (),
     days: Iterable[str] = (),
+    published: bool = False,
 ) -> str | None:
     """Return the line of DEV §20 that the data of ``source`` carry, filled.
 
@@ -442,6 +455,9 @@ def source_line(
     names of ``_data/line_products.json``), G the years the data were created
     (``<period>``, `period_text`) and both the days they were downloaded
     (``<date>``, `date_text`); SG of ISRIC SoilGrids has no value (ADR-064).
+    ``published``: the file is as its provider publishes it, byte for byte (also one
+    read unchanged out of a ZIP), so the line says so (GO, ZO) and not that the data
+    were processed; SG has no such text, since every SoilGrids file is a cutout.
 
     Returns
     -------
@@ -458,6 +474,8 @@ def source_line(
     if code is None:
         return None
     row = _table()[code]
+    if published and row.unchanged is not None:
+        row = _table()[row.unchanged]
     params = {"period": period_text(years), "date": date_text(days)}
     if "{products}" in row.text:
         params["products"] = _products()[source.key]
@@ -489,7 +507,7 @@ def created_years(sidecar: "Sidecar") -> frozenset[int]:
     return frozenset({moment.year})
 
 
-def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
+def file_lines(meta: Mapping[str, Any], *, published: bool = False) -> tuple[str, ...]:
     """Return the lines of a file from its sidecar (``kartograf-meta/1``).
 
     The arrays ``attribution`` and ``terms_notice``, where the sidecar has them
@@ -506,6 +524,9 @@ def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
     ----------
     meta : mapping
         The sidecar as JSON (``ResultMetadata`` as a dict, ``LocalVersion.meta``).
+    published : bool
+        The file being written is as its provider publishes it (`source_line`). An older
+        sidecar does not say it, so its line stays the one of processed data.
     """
     from kartograf.sources.registry import get_source
     from kartograf.store import _typed  # the store imports the download layer
@@ -519,6 +540,7 @@ def file_lines(meta: Mapping[str, Any]) -> tuple[str, ...]:
             get_source(sidecar.dataset_key),
             years=created_years(sidecar),
             days=() if downloaded is None else (downloaded.date().isoformat(),),
+            published=published,
         )
         if line is not None:
             return (line,)

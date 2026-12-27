@@ -633,7 +633,8 @@ def test_run_command_with_output_dir_writes_plain_files_and_check_command_plans_
     ]
     assert (out / "ATTRIBUTION.txt").read_text(encoding="utf-8") == (
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT "
-        "(wytworzono 2025, pozyskano 2026-10-12); dane przetworzone\n"
+        "(wytworzono 2025, pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian\n"
     )
     with pl_sheets():
         refused = check_command(

@@ -2075,8 +2075,12 @@ kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution
 - *Provider lines (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).* Each file brings the lines its sidecar would carry
   into `DIR/ATTRIBUTION.txt` as soon as it is in place: UTF-8, one line per line, the
   attribution lines and then the terms lines, merged into the file that is there; nothing is
-  removed, so `--force` is not needed for it. A GUGiK file brings G, a SoilGrids file and the
-  HSG raster SG, a ČÚZK file Z, a CAMELS-PL file the lines of its release (section 1.14), a
+  removed, so `--force` is not needed for it. A file of GUGiK or ČÚZK stored as its provider
+  publishes it (a whole sheet, a LAZ tile, a package; also by a direct script) brings the line
+  that ends `pliki w postaci opublikowanej przez GUGiK, bez zmian` (`... przez ČÚZK, ...`), a
+  file that Kartograf cut out, converted or merged the line G or Z, which ends `dane
+  przetworzone`; a directory with both kinds has both lines. A SoilGrids file and the
+  HSG raster bring SG, a CAMELS-PL file the lines of its release (section 1.14), a
   CORINE or PGW file the registry's text of its source. The lines of one row merge into one:
   `Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k (wytworzono 2020–2025,
   pozyskano 2026-03-24 – 2026-10-29); dane przetworzone` (the values: section 3, *Provider lines
@@ -3196,13 +3200,23 @@ only the data file, without a sidecar.
 
 **Provider lines in the sidecar (Nogat DEV §20, [ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)).** The lines
 are in the arrays `attribution` and `terms_notice`, and joined in `license.attribution`; those of a GUGiK file are its line G,
-of a SoilGrids file and the HSG raster SG, of a ČÚZK file Z:
+of a SoilGrids file and the HSG raster SG, of a ČÚZK file Z. These three say that the data were processed; a file of GUGiK or ČÚZK
+whose bytes are those the provider published has the first or the second line below instead ([ADR-064 erratum 1](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md)):
 
 ```text
-Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono 2022, pozyskano 2026-11-25); dane przetworzone
+Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono 2022, pozyskano 2026-11-25); pliki w postaci opublikowanej przez GUGiK, bez zmian
+Źródło: Český úřad zeměměřický a katastrální (ČÚZK), DMR 5G (pozyskano 2026-11-25), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); pliki w postaci opublikowanej przez ČÚZK, bez zmian
+Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, BDOT10k (wytworzono 2026, pozyskano 2026-11-25); dane przetworzone
 Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone
 Źródło: Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN (pozyskano 2026-11-25), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone
 ```
+
+|File|Line|
+|---|---|
+|PL: a sheet of NMT, NMPT or an image, a LAZ tile, BDOT10k `--format SHP` and the ZIP of `--keep-raw`, a package or an archive of a collection|as published|
+|PL: a cutout (`--cutout`), the BDOT10k GeoPackage (merged from the layers of its package), an area of a WFS or OGC API, BDOO `--layers`|processed|
+|CZ: a LAZ sheet and the orthophoto (read unchanged out of their ZIP), the contour lines, a whole file of a feed|as published|
+|CZ: a raster sheet (Kartograf writes its coordinate system and heights into it), a cutout, an area of RÚIAN|processed|
 
 The product is the one its provider names (`NMT`, `BDOT10k`, `PRG`, `DMR 5G`,
 `ZABAGED`, `RÚIAN`, ...); `wytworzono` is the year the data were created: the

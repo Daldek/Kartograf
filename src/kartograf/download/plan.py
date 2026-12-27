@@ -63,7 +63,12 @@ from kartograf.messages import message, reason
 from kartograf.notices import Notice
 from kartograf.output import Action, Mode, Staging, plain_of, wrapping
 from kartograf.serialization import Document, EncodeContext, utc_text
-from kartograf.sources.descriptor import LicenseInfo, ReleaseFilesParams
+from kartograf.sources.descriptor import (
+    AtomFilesParams,
+    LicenseInfo,
+    ReleaseFilesParams,
+    UnitPackageParams,
+)
 from kartograf.sources.registry import get_source
 from kartograf.sources.sea import release_lines as sea_release_lines
 from kartograf.stored_names import provider_id
@@ -570,8 +575,31 @@ def _item_years(item: PlanItem) -> tuple[int, ...]:
     return ()
 
 
+def _as_published(item: PlanItem) -> bool:
+    """Say whether the file of a position will be as its provider publishes it.
+
+    The bytes of a URL (``fetch``), or a file read unchanged out of a ZIP, which has no
+    URL of its own: a LAZ file and the orthophoto of ČÚZK, the GeoPackage of the package
+    of a powiat or voivodeship (its unit is a TERYT code; an area of the same source is
+    written by Kartograf).
+    """
+    if item.fetch is not None:
+        return True
+    try:
+        source = get_source(item.source or "")
+    except KeyError:
+        return False
+    for channel in source.channels:
+        params = channel.params
+        if isinstance(params, AtomFilesParams) and params.members:
+            return True
+        if isinstance(params, UnitPackageParams) and params.unpack is not None:
+            return item.unit.isdigit()
+    return source.country == "CZ" and source.product == "laz"
+
+
 def _source_lines(
-    key: str, years: tuple[int, ...], release: str | None
+    key: str, years: tuple[int, ...], release: str | None, published: bool
 ) -> tuple[str, ...]:
     """Return the lines of a file of the source ``key`` (`item_lines`)."""
     sea = sea_release_lines(key, release)
@@ -581,7 +609,7 @@ def _source_lines(
         source = get_source(key)
     except KeyError:
         return ()  # a source of a plan this Kartograf does not know
-    line = source_line(source, years=years)
+    line = source_line(source, years=years, published=published)
     if line is not None:
         return (line,)
     for channel in source.channels:
@@ -599,10 +627,11 @@ def item_lines(item: PlanItem) -> tuple[str, ...]:
 
     The line of its source (``kartograf.attribution.source_line``) with the year the
     position names and the day of the download unknown (``b.d.``: nothing is
-    downloaded yet); the lines of the release of CAMELS-PL (``available_signal.version``
-    or the ZIP of ``archive``, ADR-062) or of EMODnet (``available_signal.version``,
-    ADR-067) the position names; else the text of its source. None for a position
-    without a source and for ``ATTRIBUTION.txt``.
+    downloaded yet), which says whether the file will be as published
+    (`_as_published`); the lines of the release of CAMELS-PL
+    (``available_signal.version`` or the ZIP of ``archive``, ADR-062) or of EMODnet
+    (``available_signal.version``, ADR-067) the position names; else the text of its
+    source. None for a position without a source and for ``ATTRIBUTION.txt``.
     """
     if item.source is None or is_attribution(item):
         return ()
@@ -615,7 +644,7 @@ def item_lines(item: PlanItem) -> tuple[str, ...]:
         if item.archive is not None
         else None
     )
-    return _source_lines(item.source, _item_years(item), release)
+    return _source_lines(item.source, _item_years(item), release, _as_published(item))
 
 
 def plan_lines(items: Iterable[PlanItem]) -> tuple[str, ...]:
