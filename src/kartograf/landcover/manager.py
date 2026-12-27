@@ -2177,7 +2177,7 @@ class LandCoverManager:
             base["parent_request"] = parent
 
         def writer(
-            request: dict[str, Any], extra: dict[str, Any]
+            request: dict[str, Any], extra: dict[str, Any], *, published: bool
         ) -> Callable[..., Any]:
             def write(
                 data: Path,
@@ -2193,6 +2193,7 @@ class LandCoverManager:
                     exclusive=True,
                     digest=(dg.sha256, dg.size_bytes),
                     version=ref.to_extra(),
+                    published=published,
                 )
 
             return write
@@ -2206,7 +2207,9 @@ class LandCoverManager:
                     staged_raw,
                     version=version,
                     # The raw ZIP is the full package: no layers in its request.
-                    write_sidecar=writer({"teryt": teryt, "format": "GPKG"}, base),
+                    write_sidecar=writer(
+                        {"teryt": teryt, "format": "GPKG"}, base, published=True
+                    ),
                     http=package.http,
                     signal=raw.signal,
                 )
@@ -2231,7 +2234,12 @@ class LandCoverManager:
             main.slot,
             staged,
             version=version,
-            write_sidecar=writer(self._request(main, kwargs), main_extra),
+            # the SHP package is stored as it is, the GeoPackage is merged from one
+            write_sidecar=writer(
+                self._request(main, kwargs),
+                main_extra,
+                published=package.format == "SHP",
+            ),
             http=package.http,
             signal=main.signal,
         )

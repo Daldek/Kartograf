@@ -997,6 +997,11 @@ class CamelsCzFixture:
 # --- writers -------------------------------------------------------------------
 
 
+def _published(dataset: str, request: Mapping[str, Any]) -> bool:
+    """Say whether Kartograf stores the file as published: a sheet of GUGiK."""
+    return dataset.startswith("pl.gugik.") and "sheet" in request
+
+
 def _write_version(
     slot: FileSlot,
     body: bytes,
@@ -1025,6 +1030,7 @@ def _write_version(
             digest=(digest.sha256, digest.size_bytes),
             version=version.to_extra(),
             exclusive=True,
+            published=_published(dataset, request),
         )
 
     result = fetch_version(
@@ -1779,6 +1785,7 @@ def make_sidecar(
                 digest=(digest, len(body)),
                 version=VersionRef(label, label_source).to_extra(),
                 exclusive=True,
+                published=_published(dataset, sheet_request),
             )
         assert written is not None
         document: dict[str, Any] = json.loads(written.read_text(encoding="utf-8"))

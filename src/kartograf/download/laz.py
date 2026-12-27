@@ -233,6 +233,7 @@ def write_laz_sidecar(
         digest=(digest.sha256, digest.size_bytes),
         version=version.to_extra(),
         exclusive=True,
+        published=True,
     )
 
 

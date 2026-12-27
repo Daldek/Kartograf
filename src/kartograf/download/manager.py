@@ -2585,6 +2585,7 @@ class DownloadManager:
             digest=(digest.sha256, digest.size_bytes) if digest is not None else None,
             version=version.to_extra() if version is not None else None,
             exclusive=version is not None,
+            published=True,  # a sheet is stored as GUGiK serves it
         )
 
     def _write_campaign_sidecar(

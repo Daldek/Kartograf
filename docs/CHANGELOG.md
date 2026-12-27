@@ -116,6 +116,13 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`ATTRIBUTION.txt` no longer says that the data were processed when nothing was changed.** The line of every file of GUGiK and ČÚZK ended
+  „dane przetworzone”, also for a sheet that a direct script had only downloaded. A file as its provider publishes it (a sheet, a LAZ tile,
+  a package) now has „pliki w postaci opublikowanej przez GUGiK, bez zmian” (or „przez ČÚZK”) in `ATTRIBUTION.txt`, in the sidecar and in
+  the `attribution` of plans and results; a cutout, a converted raster and a merged GeoPackage keep „dane przetworzone”
+  ([ADR-064](decisions/0064-provider-lines-of-gugik-soilgrids-and-cuzk.md) erratum 1). Files written before keep their line: to correct
+  an `ATTRIBUTION.txt`, delete it and download again. A program that processes such files and carries on their lines has to write
+  „dane przetworzone” for its own product.
 - **`--check` with `--country auto` says so too:** the plan (`kartograf-plan/1`) has a new key `failed` with the countries that could not be
   checked, by the same rule: status `partial`, exit code 10, unless the country has no data there. It was a warning and 0. A direct script
   names such a country among the files it leaves out. Plans saved by an older version are read as before.

@@ -108,7 +108,8 @@ def test_a_plain_collection_is_one_file_per_unit_named_as_in_the_store(
     assert listing(out) == ["0208.zip", "0224.zip", "ATTRIBUTION.txt"]
     assert attribution(out) == [
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, Modele 3D budynków "
-        "(wytworzono 2024, pozyskano 2026-10-12); dane przetworzone"
+        "(wytworzono 2024, pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian"
     ]
     assert not default_root.exists()
     document = report.to_dict()
@@ -222,11 +223,15 @@ def test_bdot10k_with_keep_raw_writes_the_gpkg_the_original_zip_and_the_lines(
     assert (raw.file.path, raw.file.status) == (out / "0262.zip", "written")
     assert raw.file.path.read_bytes() == body
     assert (lines.file.path, lines.file.status) == (out / "ATTRIBUTION.txt", "written")
-    # no sidecar names the package; one line G for the GeoPackage and its original
+    # no sidecar names the package; the original is unchanged, the GeoPackage is
+    # merged of its layers: a line for each
     assert listing(out) == ["0262.gpkg", "0262.zip", "ATTRIBUTION.txt"]
     assert attribution(out) == [
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, BDOT10k "
-        "(wytworzono b.d., pozyskano 2026-10-12); dane przetworzone"
+        "(wytworzono b.d., pozyskano 2026-10-12); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian",
+        "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, BDOT10k "
+        "(wytworzono b.d., pozyskano 2026-10-12); dane przetworzone",
     ]
     plan = manager.check(teryt="0262", keep_raw=True)
     assert [(i.name, i.action, i.reason) for i in plan.items] == [

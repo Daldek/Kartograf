@@ -102,7 +102,8 @@ def test_a_plain_write_in_its_own_process_lists_the_files_it_wrote(tmp_path):
     (line,) = report["attribution"]
     assert re.fullmatch(
         "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT "
-        r"\(wytworzono 2025, pozyskano \d{4}-\d{2}-\d{2}\); dane przetworzone",
+        r"\(wytworzono 2025, pozyskano \d{4}-\d{2}-\d{2}\); "
+        "pliki w postaci opublikowanej przez GUGiK, bez zmian",
         line,
     )
     lines = (out / "ATTRIBUTION.txt").read_bytes()

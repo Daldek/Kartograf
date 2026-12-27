@@ -225,6 +225,7 @@ def build_metadata(
     version: dict[str, Any] | None = None,
     product: str | None = None,
     lines: Sequence[str] | None = None,
+    published: bool = False,
 ) -> ResultMetadata:
     """Build metadata from the descriptor + the call context.
 
@@ -242,7 +243,9 @@ def build_metadata(
     ``terms_notice`` have the line of Nogat DEV §20 of a source that has one (G, SG, Z:
     `source_line`, filled from this metadata, ADR-064); ``lines`` are those of a file
     whose lines depend on it (the provider lines of a CAMELS-PL release, ADR-062);
-    default: the descriptor's text.
+    default: the descriptor's text. ``published``: the file is as its provider
+    publishes it, byte for byte (also one read unchanged out of a ZIP), so its line says
+    that nothing was changed; without it the line says that the data were processed.
     """
     if capability is not None:
         channel = _select_channel_by_capability(descriptor, capability)
@@ -298,7 +301,7 @@ def build_metadata(
         else:
             known = asdict(meta)
             del known["attribution"]  # not written yet: the line of the source
-            lines = file_lines(known)
+            lines = file_lines(known, published=published)
     attribution, terms = split_terms(lines)
     meta.attribution, meta.terms_notice = list(attribution), list(terms)
     meta.license = {
@@ -417,6 +420,7 @@ def emit_sidecar(
     exclusive: bool = False,
     product: str | None = None,
     lines: Sequence[str] | None = None,
+    published: bool = False,
 ) -> Path | None:
     """Write a best-effort result sidecar (it never aborts the download).
 
@@ -438,7 +442,7 @@ def emit_sidecar(
     ``exclusive=True`` (version sidecar, implies ``required``): published with
     ``os.link`` (``write_sidecar(exclusive=True)``); ``FileExistsError``
     PROPAGATES unchanged - another writer published the sidecar first.
-    ``digest``/``version``/``product``/``attribution`` as in ``build_metadata``.
+    ``digest``/``version``/``product``/``lines``/``published`` as in ``build_metadata``.
     A version must always have a sidecar, so without a descriptor a BARE one is
     written: only ``request``, ``extra``, ``sha256``, ``size_bytes``,
     ``downloaded_at``, ``kartograf_version``, ``producer`` and ``producer_version``
@@ -505,6 +509,7 @@ def emit_sidecar(
             version=version,
             product=product,
             lines=lines,
+            published=published,
         )
         return write_sidecar(data_path, meta, atomic=required, exclusive=exclusive)
     except Exception as e:  # noqa: BLE001 — failure policy in one place (D7)

@@ -253,6 +253,7 @@ def _fetch_sheet(
             digest=(digest.sha256, digest.size_bytes),
             version=version.to_extra(),
             exclusive=True,
+            published=True,
         )
 
     return fetch_version(
