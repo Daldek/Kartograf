@@ -5,15 +5,15 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.20.0] - 2026-12-29
 
 ### Changed
 
 - **The MCP server without `--allow-dir` no longer reads any path** ([USAGE 8.6](USAGE.md#86-mcp-server)). A call may name paths
   in the default store and in the directory the server was started in, which is the project for a client that works in one; the
-  home directory, one above it and `/` do not count. Any other path is `forbidden`. **What to do:** when a call is refused, start `kartograf-mcp` with the options its
-  `hint` gives, for example `--allow-dir /srv/maps --allow-dir /srv/data/kartograf`. A server that has `--allow-dir` works as
-  before.
+  home directory, one above it and `/` do not count. Any other path is `forbidden`. **What to do:** when a call is
+  refused, start `kartograf-mcp` with the options its `hint` gives, for example
+  `--allow-dir /srv/maps --allow-dir /srv/data/kartograf`. A server that has `--allow-dir` works as before.
 
 ### Security
 
@@ -27,8 +27,8 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     it replaced the file.
 
   A file of a line's own plan at an address that is not known is left out (`unknown_address`).
-- **A `.geojson` or `.json` area file is read as GeoJSON only.** A file of another format under that
-  name is refused before GDAL reads it in that format.
+- **A `.geojson` or `.json` area file is read as GeoJSON only.** A file of another format under that name is
+  refused before GDAL reads it in that format.
 - **The Kartograf script and the hint of a missing extra name the commit** Kartograf was installed from, in place of the
   release tag, which can be moved to other code. Without a recorded commit they name the tag, as before. `llms.txt` and
   [USAGE](USAGE.md) say that `kartograf` on PyPI is another project's.
@@ -6597,7 +6597,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Daldek/Kartograf/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Daldek/Kartograf/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Daldek/Kartograf/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Daldek/Kartograf/compare/v0.16.3...v0.17.0
