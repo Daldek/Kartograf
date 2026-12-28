@@ -163,7 +163,7 @@ def test_script_generate_direct_script_of_a_plan_is_the_envelope_of_cli_and_libr
     client, shell, tmp_path, capsys
 ):
     plan = _plan(
-        _item("a.asc", url="https://example.test/a.asc", size=24),
+        _item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc", size=24),
         _item("c.tif", fetch=False, fetch_reason="built"),
     )
     path = tmp_path / "plan.json"
@@ -188,6 +188,26 @@ def test_script_generate_direct_script_of_a_plan_is_the_envelope_of_cli_and_libr
         == json.loads(out)
         == json.loads(wrap("script generate", script).to_json())
     )
+
+
+def test_a_plan_outside_the_rules_of_a_direct_script_is_refused_over_rest(client):
+    good = "https://opendata.geoportal.gov.pl/a.asc"
+    for name, url, target, option in (
+        (".a.asc", good, "~/dem", "plan"),
+        ("a.asc", "https://example.test/a.asc", "~/dem", "plan"),
+        ("a.asc", "http://opendata.geoportal.gov.pl/a.asc", "~/dem", "plan"),
+        ("a.asc", good, "~", "target"),
+    ):
+        plan = json.loads(_plan(_item(name, url=url, size=24)).to_json())
+        body = {"shell": "bash", "direct": True, "plan": plan, "target": target}
+
+        answer = client.post(SCRIPT, json=body)
+
+        assert answer.status_code == 400, (name, url, target)
+        problem = answer.json()
+        assert problem["code"] == "validation_error"
+        assert problem["details"]["option"] == option
+        assert "text" not in problem
 
 
 def test_script_generate_plan_with_nothing_to_download_is_the_error_of_cli_and_library(

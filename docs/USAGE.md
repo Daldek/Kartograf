@@ -24,8 +24,8 @@ countries Kartograf serves, use another provider such as OpenTopography.
 
 **Install a release.** Python 3.12 or newer, Git and
 [uv](https://docs.astral.sh/uv/getting-started/installation/) are required.
-Kartograf is not published on PyPI. The core CLI, the library in an existing uv
-project, the MCP server and the HTTP server use these separate installs:
+Kartograf is not published on PyPI: the package `kartograf` there is another project's, so never install or run it by
+its name alone. The core CLI, the library in an existing uv project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
 uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
@@ -2364,9 +2364,10 @@ kartograf script generate --shell bash --direct --target ~/dem \
 kartograf script generate --shell powershell --direct --plan plan.json --target C:/data/dem > nmt.ps1
 ```
 
-**The Kartograf script** (`kind` `kartograf`) pins the running release, `kartograf @
-git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the address of uv's installation guide when
-`uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
+**The Kartograf script** (`kind` `kartograf`) pins the running release by its commit, `kartograf @
+git+https://github.com/Daldek/Kartograf.git@<commit>`: a tag can be moved to other code, a commit cannot. A release
+installed without a recorded commit has its tag `v<version>` there. The script stops with the address of uv's installation guide when
+`uv` is missing, installs the pinned release with `uv tool install` when `kartograf` is missing, runs the line with the
 installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
 it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
 exchange (the CORINE GeoTIFF of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
@@ -2386,10 +2387,18 @@ day the script runs (bash `date -u +%F`, PowerShell the UTC date in the invarian
 lacks is appended, so a rerun on the same day changes nothing, while a rerun on another day adds its own G or Z
 line instead of joining it with the earlier one. It has no retries, format checks, sidecars, store or versions, and
 no cutout, merge or reprojection. The plan of `--command` is its detached plan (`check_command(..., detached=True)`,
-the plain write into `.`), and the default target is the line's `-o` or `--root` as typed, else `.`. A saved plan
-is checked first: a plan of 0.9.0, which does not say where its files come from, a name that is no plain file name,
-a URL that is not `http` or `https`, or a SHA-256 that is not 64 hexadecimal digits is a `validation_error` of
-`plan`.
+the plain write into `.`), and the default target is the line's `-o` or `--root` as typed, else `.`.
+
+A saved plan is a document that may come from elsewhere, so it is checked first, on the command line, in the library, over MCP and by `kartograf server` alike. It is a
+`validation_error` of `plan` when it is a plan of 0.9.0, which does not say where its files come from, or has a file
+with a name that is no plain file name or starts with a dot, a URL that is not `https` or of no source Kartograf
+knows, or a SHA-256 that is not 64 hexadecimal digits. The home directory itself (`~`) is no target. The script holds
+to the same when it runs:
+
+- it stops in the home directory, however its path is written;
+- it leaves a file that is already there and says so. `bash nmt.sh --force`, or `./nmt.ps1 -Force`, replaces the
+  files; so a script that was interrupted is simply run again;
+- `curl` follows no redirect out of `https`.
 
 The header of a direct script lists the files it leaves out, each with why; `left_out` of the document names them
 with their `reason`:
@@ -2401,6 +2410,7 @@ with their `reason`:
 | `feed_not_cached` | its URL is in an ATOM feed the plain plan did not read (plan again where the metadata cache holds the feed) |
 | `no_url` | the plan names no URL of it (a PL sheet whose index record was missing when the plan was made) |
 | `check_failed` | its source could not be checked when the plan was made; a whole country of the plan (`failed`) is named by its code |
+| `unknown_address` | the index of its source gave a URL or a name that a script does not take (only in the plan of `--command`; a saved plan is refused) |
 | `duplicate_output_name`, `output_exists`, ... | a conflict of its target; two files of one name in a store plan are both left out |
 
 The plan's own `ATTRIBUTION.txt` is neither downloaded nor left out: the script writes its own. A plan none of whose
@@ -4223,9 +4233,9 @@ stays empty.
 `forbidden` and `missing_dependency` belong to the servers. In the MCP server `ForbiddenError` is a path
 outside the directories of `--allow-dir` (`details.option`, `details.path` and
 `details.allowed` name it) and `MissingDependencyError` is a missing `mcp` package
-(`details.extra` is `mcp`, the hint is the command that installs it from the release tag of
+(`details.extra` is `mcp`, the hint is the command that installs it from the commit of
 the running version,
-`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
+`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@<commit>"`;
 `kartograf-mcp` ends with exit code 6 and the document as the last line of stderr).
 `kartograf server` ends the same way without its extra (`server`), and answers `forbidden` with `403`
 (8.8). No other command of the CLI raises them.

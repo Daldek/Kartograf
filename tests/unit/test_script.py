@@ -446,6 +446,25 @@ def test_the_script_of_a_development_version_runs_its_commit_and_nothing_else(
     assert run.stdout.splitlines()[:4] == ["--from", pin, "kartograf", "elevation"]
 
 
+def test_the_script_of_a_release_pins_its_commit_and_uses_the_one_installed(
+    installed_from,
+):
+    """The commit names the code, a tag may be moved to another; the version still tells
+    whether the installed Kartograf is the same release."""
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    installed_from(f'{{"vcs_info": {{"commit_id": "{commit}"}}}}', "0.9.0")
+    pin = f"kartograf @ git+https://github.com/Daldek/Kartograf.git@{commit}"
+
+    bash = generate_script(shell="bash", command=LINE).text
+    powershell = generate_script(shell="powershell", command=LINE).text
+
+    assert {"version=0.9.0", f"pin='{pin}'"} <= set(bash.splitlines())
+    assert '  uv tool install "$pin"' in bash.splitlines()
+    assert _ps_line(powershell, "$pin = ") == f"'{pin}'"
+    assert _ps_line(powershell, "$version = ") == "'0.9.0'"
+    assert "@v0.9.0" not in bash + powershell
+
+
 @pytest.mark.parametrize("version", ["0.10.0.dev0", "0.9.0rc1", "0.9.0+abc"])
 @pytest.mark.parametrize("origin", [None, '{"dir_info": {"editable": true}}'])
 def test_a_development_version_of_no_known_commit_has_no_kartograf_script(
@@ -467,7 +486,7 @@ def test_a_development_version_of_no_known_commit_has_no_kartograf_script(
 
 
 def test_the_direct_script_classifies_every_position_of_a_plan():
-    url = "https://example.test/"
+    url = "https://opendata.geoportal.gov.pl/"
     plan = _plan(
         _item("a.asc", url=url + "a.asc", size=24, sha256="AB" * 32),
         _item(
@@ -516,7 +535,7 @@ def test_the_direct_script_classifies_every_position_of_a_plan():
 
 
 def test_two_files_of_one_name_in_a_store_plan_are_both_left_out():
-    url = "https://example.test/"
+    url = "https://opendata.geoportal.gov.pl/"
     plan = _plan(
         _item("x.zip", url=url + "1/x.zip", action=None, track="collection"),
         _item("x.zip", url=url + "2/x.zip", action=None, track="collection"),
@@ -556,13 +575,41 @@ def test_a_plan_with_nothing_to_download_has_no_direct_script():
     ("item", "said"),
     [
         (_item("a.asc", fetch=False, source=None), "does not say where a.asc"),
-        (_item("a/b.asc", url="https://example.test/b.asc"), "no plain file name"),
-        (_item("..", url="https://example.test/b.asc"), "no plain file name"),
-        (_item("b.asc", url="file:///etc/passwd"), "no http or https URL"),
-        (_item("b.asc", url="https://example.test/a b"), "no http or https URL"),
-        (_item("b.asc", url="https://x.test/b", sha256="12" * 31), "64 hexadecimal"),
+        (
+            _item("a/b.asc", url="https://opendata.geoportal.gov.pl/b.asc"),
+            "no plain file name",
+        ),
+        (
+            _item("..", url="https://opendata.geoportal.gov.pl/b.asc"),
+            "no plain file name",
+        ),
+        (
+            _item(".b.asc", url="https://opendata.geoportal.gov.pl/b"),
+            "no plain file name",
+        ),
+        (_item("b.asc", url="file:///etc/passwd"), "no https URL"),
+        (_item("b.asc", url="http://opendata.geoportal.gov.pl/b"), "no https URL"),
+        (
+            _item("b.asc", url="https://opendata.geoportal.gov.pl/a b"),
+            "no https URL",
+        ),
+        (_item("b.asc", url="https://example.test/b.asc"), "no address of a source"),
+        (
+            _item("b.asc", url="https://opendata.geoportal.gov.pl/b", sha256="12" * 31),
+            "64 hexadecimal",
+        ),
     ],
-    ids=["plan_0_9_0", "directory", "dot_dot", "file_url", "space", "short_sha256"],
+    ids=[
+        "plan_0_9_0",
+        "directory",
+        "dot_dot",
+        "hidden",
+        "file_url",
+        "http",
+        "space",
+        "other_host",
+        "short_sha256",
+    ],
 )
 def test_a_saved_plan_is_checked_before_a_script_is_written(item, said):
     with pytest.raises(ValidationError, match=said) as caught:
@@ -571,10 +618,50 @@ def test_a_saved_plan_is_checked_before_a_script_is_written(item, said):
     assert caught.value.option == "plan"
 
 
+@pytest.mark.parametrize(
+    "target", ["~", "~/", "~/.", "~//", "~/dem/..", "~/..", "~/../else", "~\\", "~\\."]
+)
+def test_the_home_directory_is_no_target_of_a_direct_script(monkeypatch, target):
+    plan = _plan(_item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc"))
+    monkeypatch.setattr("kartograf.script.check_command", lambda *a, **k: pytest.fail())
+
+    for request, option in (
+        ({"plan": plan, "target": target}, "target"),
+        ({"command": LINE, "target": target}, "target"),
+        ({"command": LINE.replace("~/dem", f"'{target}'")}, "command"),
+    ):
+        with pytest.raises(ValidationError, match="home directory") as caught:
+            generate_script(shell="bash", direct=True, **request)
+        assert caught.value.option == option
+
+
+def test_a_line_whose_plan_names_an_unknown_address_leaves_that_file_out(monkeypatch):
+    """An index of a source may name any address: the script has those Kartograf
+    knows, and says which file it lacks."""
+    plan = _plan(
+        _item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc"),
+        _item("b.asc", url="https://example.test/b.asc"),
+        _item(".c", url="https://opendata.geoportal.gov.pl/c"),
+    )
+    monkeypatch.setattr(
+        "kartograf.script.check_command", lambda *a, **k: SimpleNamespace(result=plan)
+    )
+
+    script = generate_script(shell="bash", command=LINE, direct=True)
+
+    assert [file.name for file in script.files] == ["a.asc"]
+    assert script.left_out == (
+        LeftOutFile("b.asc", "b", "unknown_address"),
+        LeftOutFile(".c", "", "unknown_address"),
+    )
+
+
 def test_the_direct_script_of_a_line_plans_it_detached_into_its_target(monkeypatch):
     """The line's ``-o`` is the default target, as typed; the plan's notices stay."""
     notice = Notice("info", "sheet_list", "1 sheet")
-    plan = _plan(_item("a.asc", url="https://example.test/a.asc"), notices=(notice,))
+    plan = _plan(
+        _item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc"), notices=(notice,)
+    )
     calls = []
 
     def check(command, options, **kwargs):
@@ -648,11 +735,11 @@ def _stub_date(env: dict[str, str]) -> dict[str, str]:
     return {**env, "DATE_LOG": str(Path(env["STUB_LOG"]).with_name("date.log"))}
 
 
-def _run(text: str, env: dict[str, str], tmp_path: Path):
+def _run(text: str, env: dict[str, str], tmp_path: Path, *arguments: str):
     script = tmp_path / "direct.sh"
     script.write_text(text, encoding="utf-8")
     return subprocess.run(
-        [BASH, str(script)],
+        [BASH, str(script), *arguments],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -688,12 +775,16 @@ def test_the_bash_direct_script_downloads_checks_and_attributes_once(tmp_path):
         tmp_path,
         _item(
             "N-34.asc",
-            url="https://example.test/pl/N-34.asc",
+            url="https://opendata.geoportal.gov.pl/pl/N-34.asc",
             size=len(ASC),
             sha256=hashlib.sha256(ASC).hexdigest().upper(),
         ),
-        _item(odd, url="https://example.test/pl/odd.asc", size=len(ASC)),
-        _item("CTES96.zip", url="https://example.test/cz/CTES96.zip", source=DMR5G),
+        _item(odd, url="https://opendata.geoportal.gov.pl/pl/odd.asc", size=len(ASC)),
+        _item(
+            "CTES96.zip",
+            url="https://opendata.geoportal.gov.pl/cz/CTES96.zip",
+            source=DMR5G,
+        ),
         _item("c.tif", fetch=False, fetch_reason="built"),
         _item("ATTRIBUTION.txt", fetch=False, fetch_reason="built"),
     )
@@ -708,7 +799,7 @@ def test_the_bash_direct_script_downloads_checks_and_attributes_once(tmp_path):
 
     first = _run(script.text, env, tmp_path)
     attribution = (target / "ATTRIBUTION.txt").read_text(encoding="utf-8")
-    second = _run(script.text, env, tmp_path)
+    second = _run(script.text, env, tmp_path, "--force")
 
     assert first.returncode == 0, first.stderr
     assert "target=~/'data dir'" in script.text.splitlines()
@@ -717,7 +808,9 @@ def test_the_bash_direct_script_downloads_checks_and_attributes_once(tmp_path):
     assert (target / "CTES96.zip").read_bytes() == ZIP
     assert attribution == f"own line\n{Z_DMR5G}\n{G_NMT}\n"
     home = _shell_home(env)
-    assert first.stdout.splitlines()[-1] == f"3 files downloaded into {home}/data dir"
+    assert first.stdout.splitlines()[-1] == (
+        f"Into {home}/data dir: 3 downloaded, 0 already there"
+    )
     assert second.returncode == 0, second.stderr
     assert (target / "ATTRIBUTION.txt").read_text(encoding="utf-8") == attribution
     assert sorted(p.name for p in target.iterdir()) == sorted(
@@ -725,17 +818,71 @@ def test_the_bash_direct_script_downloads_checks_and_attributes_once(tmp_path):
     )
     log = Path(env["STUB_LOG"]).read_text(encoding="utf-8").splitlines()
     assert log == 2 * [
-        "https://example.test/pl/N-34.asc",
-        "https://example.test/pl/odd.asc",
-        "https://example.test/cz/CTES96.zip",
+        "https://opendata.geoportal.gov.pl/pl/N-34.asc",
+        "https://opendata.geoportal.gov.pl/pl/odd.asc",
+        "https://opendata.geoportal.gov.pl/cz/CTES96.zip",
     ]
     dates = Path(env["DATE_LOG"]).read_text(encoding="utf-8").splitlines()
     assert dates == 2 * ["-u +%F"]
 
 
+def test_the_bash_direct_script_replaces_a_file_only_with_force(tmp_path):
+    names = ("a.asc", "b.asc", "c.asc")
+    host = "https://opendata.geoportal.gov.pl"
+    plan = _plan(*(_item(name, url=f"{host}/{name}") for name in names))
+    env = _stub_curl(tmp_path, dict.fromkeys(names, ASC))
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "a.asc").write_bytes(b"mine")
+    # a link that leads nowhere is there too
+    (out / "b.asc").symlink_to(tmp_path / "gone")
+    text = _direct(plan, target="out").text
+
+    kept = _run(text, env, tmp_path)
+
+    assert kept.returncode == 0, kept.stderr
+    assert (out / "a.asc").read_bytes() == b"mine"
+    assert (out / "b.asc").is_symlink() and not (tmp_path / "gone").exists()
+    assert (out / "c.asc").read_bytes() == ASC
+    assert "a.asc is already there and stays as it is" in kept.stdout.splitlines()
+    assert kept.stdout.splitlines()[-2:] == [
+        "Into out: 1 downloaded, 2 already there",
+        "To replace the files that were there, run this script with --force.",
+    ]
+    assert Path(env["STUB_LOG"]).read_text(encoding="utf-8") == f"{host}/c.asc\n"
+
+    wrong = _run(text, env, tmp_path, "--overwrite")
+    assert (wrong.returncode, wrong.stdout) == (2, "")
+
+    assert _run(text, env, tmp_path, "--force").returncode == 0
+    assert (out / "a.asc").read_bytes() == ASC
+    assert not (out / "b.asc").is_symlink() and not (tmp_path / "gone").exists()
+
+
+@pytest.mark.parametrize("target", [".", "../home", "link"])
+def test_the_bash_direct_script_stops_in_the_home_directory(tmp_path, target):
+    """However its path is written: nothing is downloaded, no file is made."""
+    plan = _plan(_item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc"))
+    env = _stub_curl(tmp_path, {"a.asc": ASC})
+    home = Path(env["HOME"])
+    home.mkdir()
+    (home / "link").symlink_to(home, target_is_directory=True)
+
+    done = _run(f"cd ~\n{_direct(plan, target=target).text}", env, tmp_path)
+
+    assert done.returncode == 1
+    assert "is your home directory" in done.stderr
+    assert [path.name for path in home.iterdir()] == ["link"]
+    assert not Path(env["STUB_LOG"]).exists()
+
+
 def test_the_direct_script_names_the_year_the_plan_knows_in_the_g_line():
     plan = _plan(
-        _item("a.asc", url="https://example.test/a.asc", signal={"date": "2022-05-01"})
+        _item(
+            "a.asc",
+            url="https://opendata.geoportal.gov.pl/a.asc",
+            signal={"date": "2022-05-01"},
+        )
     )
 
     script = _direct(plan)
@@ -759,8 +906,13 @@ def test_the_bash_direct_script_stops_on_a_file_that_differs(
     tmp_path, size, sha256, said
 ):
     plan = _plan(
-        _item("a.asc", url="https://example.test/a.asc", size=size, sha256=sha256),
-        _item("b.asc", url="https://example.test/b.asc"),
+        _item(
+            "a.asc",
+            url="https://opendata.geoportal.gov.pl/a.asc",
+            size=size,
+            sha256=sha256,
+        ),
+        _item("b.asc", url="https://opendata.geoportal.gov.pl/b.asc"),
     )
     env = _stub_curl(tmp_path, {"a.asc": ASC, "b.asc": ASC})
 
@@ -772,7 +924,7 @@ def test_the_bash_direct_script_stops_on_a_file_that_differs(
 
 
 def test_the_bash_direct_script_stops_when_a_download_fails(tmp_path):
-    plan = _plan(_item("a.asc", url="https://example.test/missing.asc"))
+    plan = _plan(_item("a.asc", url="https://opendata.geoportal.gov.pl/missing.asc"))
     env = _stub_curl(tmp_path, {})
 
     done = _run(_direct(plan, target="out").text, env, tmp_path)
@@ -784,13 +936,37 @@ def test_the_bash_direct_script_stops_when_a_download_fails(tmp_path):
 # --- the direct script of PowerShell -------------------------------------------------
 
 
+def test_the_powershell_direct_script_replaces_a_file_only_with_force():
+    """Read, not run: a machine without ``pwsh`` checks the guards by their place."""
+    plan = _plan(_item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc"))
+    rows = [
+        row.strip()
+        for row in _direct(plan, shell="powershell").text.splitlines()
+        if not row.startswith("#")
+    ]
+
+    # a parameter block is the first statement of a script
+    assert rows[:2] == ["[CmdletBinding()]", "param([switch]$Force)"]
+    guard = rows.index("if (-not $Force -and (Test-Path -LiteralPath $file)) {")
+    assert rows[guard + 3] == "return"
+    home = rows.index("if ($target.TrimEnd($ends) -eq $HOME.TrimEnd($ends)) {")
+    assert rows[home + 2] == "exit 1"
+    assert (
+        home
+        < guard
+        < rows.index(
+            "Get-PlanFile 'a.asc' 'https://opendata.geoportal.gov.pl/a.asc' $null ''"
+        )
+    )
+
+
 def test_the_powershell_direct_script_is_ascii_and_keeps_every_value():
     name = "Łąka 'a' $x `y 😀.asc"
-    url = "https://example.test/pl/a.asc?x='1'"
+    url = "https://opendata.geoportal.gov.pl/pl/a.asc?x='1'"
     sha256 = "ab" * 32
     plan = _plan(
         _item(name, url=url, size=24, sha256=sha256),
-        _item("b.zip", url="https://example.test/b.zip", source=DMR5G),
+        _item("b.zip", url="https://opendata.geoportal.gov.pl/b.zip", source=DMR5G),
     )
 
     script = _direct(plan, shell="powershell", target="~/dane/żółw")
@@ -804,7 +980,7 @@ def test_the_powershell_direct_script_is_ascii_and_keeps_every_value():
     first, second = (row.removeprefix("Get-PlanFile ") for row in calls)
     assert first.endswith(f" 24 '{sha256}'")
     assert _ps_values(first.replace(" 24 ", " ")) == [name, url, sha256]
-    assert second == "'b.zip' 'https://example.test/b.zip' $null ''"
+    assert second == "'b.zip' 'https://opendata.geoportal.gov.pl/b.zip' $null ''"
     lines = _ps_line(script.text, "foreach ($line in @(").removesuffix(")) {")
     assert _ps_line(script.text, "$day = ") == (
         "[DateTime]::UtcNow.ToString('yyyy-MM-dd', "
@@ -819,7 +995,7 @@ def test_the_powershell_direct_script_is_ascii_and_keeps_every_value():
 @pytest.mark.usefixtures("released")
 def test_a_header_value_that_is_not_ascii_is_an_escape_in_a_powershell_comment():
     script = _direct(
-        _plan(_item("Łąka.asc", url="https://example.test/a.asc")),
+        _plan(_item("Łąka.asc", url="https://opendata.geoportal.gov.pl/a.asc")),
         shell="powershell",
     )
 
@@ -833,7 +1009,13 @@ def test_pwsh_parses_every_powershell_script(tmp_path):
     texts = [
         generate_script(shell="powershell", command=CORINE).text,
         _direct(
-            _plan(_item("Łąka 'a'.asc", url="https://example.test/a.asc", size=1)),
+            _plan(
+                _item(
+                    "Łąka 'a'.asc",
+                    url="https://opendata.geoportal.gov.pl/a.asc",
+                    size=1,
+                )
+            ),
             shell="powershell",
             target="~/x",
         ).text,

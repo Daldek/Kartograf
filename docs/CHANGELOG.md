@@ -5,6 +5,26 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **`script generate` checks a saved plan more strictly, and its direct script replaces no file by itself**
+  ([USAGE 1.15](USAGE.md#115-scripts-for-another-machine-script-generate),
+  [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) erratum 6). **Update a `kartograf server` and an MCP
+  server to this version.** On the command line, in the library, over MCP and on the server alike:
+  - the files of a saved plan come over `https` from a source Kartograf knows, under names that do not start with a dot;
+  - the home directory itself is no target;
+  - the script leaves a file that is already there, unless the person runs it with `--force` (PowerShell: `-Force`). Before,
+    it replaced the file.
+
+  A file of a line's own plan at an address that is not known is left out (`unknown_address`).
+- **A `.geojson` or `.json` area file is read as GeoJSON only.** A file of another format under that
+  name is refused before GDAL reads it in that format.
+- **The Kartograf script and the hint of a missing extra name the commit** Kartograf was installed from, in place of the
+  release tag, which can be moved to other code. Without a recorded commit they name the tag, as before. `llms.txt` and
+  [USAGE](USAGE.md) say that `kartograf` on PyPI is another project's.
+
 ## [0.19.0] - 2026-12-27
 
 ### Added

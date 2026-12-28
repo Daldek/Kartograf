@@ -122,6 +122,12 @@ class _Installed:
     [
         ("1.2.0", "", f'uv add "kartograf[mcp] @ {ADDRESS}@v1.2.0"'),
         (
+            "1.2.0",
+            f'{{"vcs_info": {{"commit_id": "{COMMIT}", '
+            '"requested_revision": "v1.2.0"}}',
+            f'uv add "kartograf[mcp] @ {ADDRESS}@{COMMIT}"',
+        ),
+        (
             "1.3.0.dev0",
             f'{{"vcs_info": {{"commit_id": "{COMMIT}"}}}}',
             f'uv add "kartograf[mcp] @ {ADDRESS}@{COMMIT}"',
@@ -130,10 +136,10 @@ class _Installed:
         ("1.3.0.dev0", "", "uv sync --all-extras"),
     ],
 )
-def test_the_command_names_the_tag_the_commit_or_the_checkout(
+def test_the_command_names_the_commit_the_tag_or_the_checkout(
     monkeypatch: pytest.MonkeyPatch, version: str, origin: str, command: str
 ) -> None:
-    """A development version has no tag to install."""
+    """A tag may be moved, a commit may not; a development version has no tag."""
     monkeypatch.setattr(kartograf, "__version__", version)
     monkeypatch.setattr(
         "importlib.metadata.distribution", lambda name: _Installed(origin)

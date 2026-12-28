@@ -146,7 +146,7 @@ def _item(unit: str) -> PlanItem:
         action="write",
         path=Path(f"{unit}.asc"),
         source="pl.gugik.nmt_1m",
-        fetch=Fetch(f"https://example.test/nmt/{unit}.asc", 1024),
+        fetch=Fetch(f"https://opendata.geoportal.gov.pl/nmt/{unit}.asc", 1024),
     )
 
 
@@ -918,7 +918,7 @@ def test_script_generate_direct_of_a_plan_document_without_network(client, fake_
     result = response.json()["result"]
     assert result["kind"] == "direct"
     assert [file["url"] for file in result["files"]] == [
-        f"https://example.test/nmt/{SHEET}.asc"
+        f"https://opendata.geoportal.gov.pl/nmt/{SHEET}.asc"
     ]
     assert fake_check.calls == []
 
