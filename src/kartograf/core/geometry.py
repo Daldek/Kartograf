@@ -40,10 +40,10 @@ logger = logging.getLogger(__name__)
 # Supported file extensions; a GeoJSON file is ``.geojson`` or ``.json``
 _GEOJSON_EXTENSIONS = frozenset({".geojson", ".json"})
 _SUPPORTED_EXTENSIONS = {".shp", ".gpkg", *_GEOJSON_EXTENSIONS}
-# The GDAL driver of a GeoJSON file (RFC 7946: FeatureCollection, Feature or a
-# geometry); a ``.json`` file read by another driver (Esri JSON, TopoJSON) is
-# not an area file
-_GEOJSON_DRIVER = "GeoJSON"
+# Before the path of a GeoJSON file (RFC 7946: FeatureCollection, Feature or a
+# geometry): GDAL opens it with the driver of that name and with no other, so a
+# ``.json`` file of another kind (Esri JSON, TopoJSON) is not an area file
+_GEOJSON_ONLY = "GeoJSON:"
 # The CRS of GeoJSON (RFC 7946: WGS84 longitude, latitude) when GDAL names none
 _GEOJSON_CRS = "EPSG:4326"
 # metres: longest edge of a feature before it leaves the CRS of its file; the
@@ -702,6 +702,10 @@ def _geojson_info(filepath: Path) -> dict[str, Any]:
     ``transform.gpkg``: RFC 7946 coordinates are WGS84 longitude and latitude,
     a legacy ``crs`` member (GeoJSON 2008) names the CRS of the coordinates.
 
+    Only GDAL's GeoJSON driver gets the file (``_GEOJSON_ONLY``). Left to choose by
+    the content, GDAL would open a virtual dataset or a pipeline under this name, and
+    with it any other file or address it names, before its driver could be checked.
+
     Raises
     ------
     NotFoundError
@@ -716,14 +720,9 @@ def _geojson_info(filepath: Path) -> dict[str, Any]:
     from pyogrio.errors import DataLayerError, DataSourceError
 
     try:
-        info: dict[str, Any] = pyogrio.read_info(str(filepath))
+        info: dict[str, Any] = pyogrio.read_info(f"{_GEOJSON_ONLY}{filepath}")
     except (DataSourceError, DataLayerError) as e:
         raise ValidationError(message("core.not_geojson", filepath=filepath)) from e
-    driver = info.get("driver")
-    if driver != _GEOJSON_DRIVER:
-        raise ValidationError(
-            message("core.not_geojson_driver", filepath=filepath, driver=driver)
-        )
     return info
 
 
@@ -752,7 +751,7 @@ def _read_geojson_shapes(filepath: Path) -> tuple[CRS, list[Any]]:
     crs = _read_geojson_crs(filepath)
     try:
         _meta, _fids, geometries, _fields = pyogrio.raw.read(
-            str(filepath), columns=[], read_geometry=True
+            f"{_GEOJSON_ONLY}{filepath}", columns=[], read_geometry=True
         )
     except (DataSourceError, DataLayerError) as e:
         raise ValidationError(message("core.not_geojson", filepath=filepath)) from e

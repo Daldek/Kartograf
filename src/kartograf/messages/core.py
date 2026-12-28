@@ -97,12 +97,6 @@ MESSAGES = {
         "Not a GeoJSON FeatureCollection, Feature or geometry: {filepath}",
         "To nie jest GeoJSON (FeatureCollection, Feature ani geometria): {filepath}",
     ),
-    "not_geojson_driver": Text(
-        "Not a GeoJSON FeatureCollection, Feature or geometry: {filepath} (GDAL "
-        "reads it as {driver})",
-        "To nie jest GeoJSON (FeatureCollection, Feature ani geometria): {filepath} "
-        "(GDAL czyta go jako {driver})",
-    ),
     # ``core.parser_2000``.
     "sheet_code_must_be_string": Text(
         "The sheet code must be a string, got: {sheet_type}",
