@@ -7,6 +7,14 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The MCP server without `--allow-dir` no longer reads any path** ([USAGE 8.6](USAGE.md#86-mcp-server)). A call may name paths
+  in the default store and in the directory the server was started in, which is the project for a client that works in one; the
+  home directory, one above it and `/` do not count. Any other path is `forbidden`. **What to do:** when a call is refused, start `kartograf-mcp` with the options its
+  `hint` gives, for example `--allow-dir /srv/maps --allow-dir /srv/data/kartograf`. A server that has `--allow-dir` works as
+  before.
+
 ### Security
 
 - **`script generate` checks a saved plan more strictly, and its direct script replaces no file by itself**

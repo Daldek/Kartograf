@@ -79,6 +79,13 @@ PAGE_MAX = 20_000  # characters of a default page (DOC-1.7)
 FORBIDDEN_HINT = "--allow-writes"
 
 
+@pytest.fixture(autouse=True)
+def started_in_the_project(monkeypatch, tmp_path):
+    """The server is started in ``tmp_path``, as a client starts it in a project: the
+    paths below it are allowed without ``--allow-dir``."""
+    monkeypatch.chdir(tmp_path)
+
+
 def writing(root: Path, *more: Path) -> dict:
     """The arguments of a server that writes inside ``root`` (and ``more``)."""
     return {"allow_writes": True, "allow_dirs": [root, *more]}
@@ -188,7 +195,7 @@ def test_the_instructions_state_the_mode_of_the_server(tmp_path):
 
     assert reading == INSTRUCTIONS
     assert "does not write" in reading
-    assert "Paths must lie inside" not in reading
+    assert "Paths must lie inside the default store or the directory" in reading
     assert f"Paths must lie inside {tmp_path.as_posix()}" in allowed
     assert "Writes are enabled inside" in writes and tmp_path.as_posix() in writes
     assert "does not write" not in writes
@@ -1277,10 +1284,65 @@ def test_allow_dir_rejects_paths_outside_after_resolve(tmp_path):
 
 
 @needs_mcp
-def test_a_server_without_allow_dir_reads_any_absolute_path(tmp_path):
-    result = call("kartograf_store_overview", {"root": str(tmp_path)})
+def test_a_server_without_allow_dir_has_the_default_store_and_its_start_directory(
+    tmp_path, monkeypatch
+):
+    project, store, other = (tmp_path / name for name in ("project", "store", "a b"))
+    for directory in (project / "dem", store / "nmt", other):
+        directory.mkdir(parents=True)
+    (project / "link").symlink_to(other, target_is_directory=True)
+    monkeypatch.setenv("KARTOGRAF_ROOT", str(store))
+    monkeypatch.chdir(project)
 
-    assert result.is_error is False
+    for path in (project, project / "dem", store, store / "nmt"):
+        inside = call("kartograf_store_overview", {"root": str(path)})
+        assert inside.is_error is False, path
+
+    for tool, arguments, option, allow in (
+        ("kartograf_store_overview", {"root": str(other)}, "root", other),
+        ("kartograf_store_overview", {"root": str(project / "link")}, "root", other),
+        (
+            "kartograf_store_sidecar",
+            {"data_file": str(other / "a.meta.json")},
+            "data_file",
+            other,
+        ),
+        (
+            "kartograf_elevation_download",
+            {**PL_SHEET, "output_dir": str(other / "dem")},
+            "output_dir",
+            other / "dem",
+        ),
+    ):
+        report = error_of(
+            call(tool, arguments), code="forbidden", reason="outside_allowed_dirs"
+        )
+        assert report["details"]["option"] == option
+        assert report["details"]["allowed"] == [store.as_posix(), project.as_posix()]
+        # the exact options, with the store that --allow-dir would shut out
+        options = f"--allow-dir '{allow.as_posix()}' --allow-dir {store.as_posix()}."
+        assert options in report["hint"]
+
+
+@needs_mcp
+@pytest.mark.parametrize("start", ["/", "home", "above_home"])
+def test_the_home_directory_opens_nothing_to_a_server_started_in_it(
+    tmp_path, monkeypatch, start
+):
+    """Where a client without a project starts its servers."""
+    home = tmp_path / "people" / "me"
+    home.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("KARTOGRAF_ROOT", str(tmp_path / "store"))
+    monkeypatch.chdir({"home": home, "above_home": home.parent}.get(start, start))
+
+    report = error_of(
+        call("kartograf_store_overview", {"root": str(home / "letters")}),
+        code="forbidden",
+    )
+
+    assert report["details"]["allowed"] == [(tmp_path / "store").as_posix()]
 
 
 @needs_mcp

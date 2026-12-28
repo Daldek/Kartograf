@@ -140,8 +140,8 @@ of `nogat.toml` and `<data_dir>/kartograf` (`data_dir`: `KARTOGRAF_DATA_DIR`, `N
 `[kartograf] data_dir`, `[nogat] data_dir`, else the user data directory of `nogat`;
 `kartograf config show` names the root and where it comes from). The same holds for the library
 (`root=None`) and for `store overview` and `store list`. With `--allow-dir`, the MCP server accepts a call
-without `root` only when the default store lies inside one of its directories (`forbidden` otherwise). Nothing is written
-into the current directory.
+without `root` only when the default store lies inside one of its directories (`forbidden` otherwise); without
+`--allow-dir` the default store is always allowed. Nothing is written into the current directory.
 
 ---
 
@@ -4521,7 +4521,8 @@ to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
 `"args": ["-m", "kartograf.mcp_server", ...]`. The server prints one line on stderr when it
-starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none, tools all`); a
+starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none (paths in the default store or the
+start directory), tools all`); a
 failure to start prints `Error: ...` and the `kartograf-error/1` document as the last line.
 
 **Server options:**
@@ -4529,7 +4530,7 @@ failure to start prints `Error: ...` and the `kartograf-error/1` document as the
 | Option | Meaning |
 |---|---|
 | `--tools FAMILIES` | tool families, comma separated: `discovery`, `availability`, `data`, `store` and `core` (default: every tool). `core` is the ten tools of the main tasks (AGI-5.12) for clients that limit the number of tools or have no tool search; an unknown family stops the start (exit code 2) |
-| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `data_file`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it a call may read any absolute path |
+| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `data_file`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it the directories are the default store and the one the server was started in (a client that works in a project starts it there); the home directory, one above it and `/` do not count. The `hint` of a refusal then gives the exact options that allow the path. `--allow-dir` replaces these two, so name the store as well when you use it |
 | `--allow-writes` | the tools that write do write, inside `--allow-dir` (required with it: without a directory the start fails with a usage error, exit code 2). Without it the server reads and plans (see below) |
 | `--cache-file FILE` | file of the metadata cache; default `<cache_dir>/kartograf/metadata.db`, the same file as the CLI and the library (section 9); it does not depend on the working directory the client chose |
 | `--no-cache` | no metadata cache (exclusive with `--cache-file`; `--cache` is the default) |
@@ -4697,7 +4698,7 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability (also of imagery, landcover and models3d). Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
 Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, data_file) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt or ku, and whole_country is unsupported where a product is not offered for a whole country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. A call fetches what is missing, upgrade fetches newer content when the source signals it (store only), force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with upgrade and plan.
-This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
+This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download. Paths must lie inside the default store or the directory this server was started in (a project); --allow-dir DIR names others.
 Results. A result is the envelope kartograf-result/1: status (ok, partial, failed), result (the document of the command), items (one per unit; a failed one has code and reason) and notices. partial and failed are results (isError false): read items. An error (isError true) is kartograf-error/1 with code, message, hint and details; details.option names the argument to fix. forbidden is a path outside --allow-dir or a write on a server that only plans.
 ```
 <!-- end generated -->
