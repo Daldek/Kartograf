@@ -727,7 +727,7 @@ def _assign_crs(path: Path, crs: str) -> None:
     Write the CRS of its channel
     (georeferencing is in .tfw; SM5 EPSG:5514, ETRS89 tiles EPSG:3045).
 
-    Mirror of `_overwrite_crs` in client.py: the whole body in try/except,
+    Mirror of `_georeference` in client.py: the whole body in try/except,
     because a corrupt TIFF from a correctly extracted ZIP can make rasterio
     raise an unmapped exception (e.g. TypeError) instead of
     (DownloadError, ValidationError) — without catching it such an exception

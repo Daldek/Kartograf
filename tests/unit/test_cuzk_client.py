@@ -322,7 +322,7 @@ DMR5G = "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer"
 # correct AUTHORITY. Used in the TestExportImage fixtures instead of a plain
 # "EPSG:3045", so that the CRS-overwrite tests actually detect regressions: with a
 # hardcoded correct CRS the assertion `to_epsg() == 3045` passes even after
-# removing the _overwrite_crs call from export_image (reproduced standalone
+# removing the _georeference call from export_image (reproduced standalone
 # during the review).
 _UNRESOLVABLE_CRS_WKT = (
     'LOCAL_CS["S-JTSK / Krovak East North",'
@@ -373,10 +373,12 @@ class TestExportImage:
             captured["url"] = url
             # Fix 2 (reconnaissance): export_image overwrites the CRS unconditionally
             # after every export (rasterio "r+"), so the fixture must be a
-            # really openable GeoTIFF, not just a 4-byte header
+            # really openable GeoTIFF of the asked size, not just a 4-byte header
             # sniffed by magic number. The CRS is set to an unresolvable one
             # (like the real CUZK response) - see the assertion AFTER below.
-            _write_geotiff(Path(output_path), bbox, 2, 2, crs=_UNRESOLVABLE_CRS_WKT)
+            _write_geotiff(
+                Path(output_path), bbox, 1000, 1000, crs=_UNRESOLVABLE_CRS_WKT
+            )
             return Path(output_path)
 
         target = tmp_path / "out.tif"
@@ -406,7 +408,7 @@ class TestExportImage:
         # both SRs returned by CUZK).
         # The fixture BEFORE the overwrite had to_epsg()==None (_UNRESOLVABLE_CRS_WKT
         # sanity-checked above) - so this assertion really proves that
-        # _overwrite_crs worked, rather than just rewriting an already-correct CRS.
+        # _georeference worked, rather than just rewriting an already-correct CRS.
         with rasterio.open(target) as src:
             assert src.crs.to_epsg() == 3045
 
@@ -481,8 +483,8 @@ class TestExportImage:
             assert src.bounds == (0.0, 0.0, 16.0, 16.0)
             assert src.nodata == -9999.0
             # Every tile had to_epsg()==None (LOCAL_CS) before the mosaic/
-            # overwrite - this assertion proves that _overwrite_crs worked
-            # after mosaic_and_crop, rather than rewriting an already-correct CRS.
+            # overwrite - this assertion proves that _georeference worked
+            # on every tile, rather than rewriting an already-correct CRS.
             assert src.crs.to_epsg() == 3045
         # partial files cleaned up
         assert list(tmp_path.glob("*.part*.tif")) == []
@@ -555,8 +557,8 @@ class TestExportImage:
         assert list(tmp_path.glob("*.part*.tif")) == []
 
     def test_tiling_corrupted_tile_raises_download_error_and_cleans_up(self, tmp_path):
-        """A tile with a correct magic number but a truncated body: the mosaic
-        error must surface as DownloadError (not RasterioIOError) and leave
+        """A tile with a correct magic number but a truncated body: the error must
+        surface as DownloadError (not RasterioIOError) and leave
         neither a result nor partial files - as on the SM5 path (A3-3).
         """
         calls = []
@@ -590,7 +592,7 @@ class TestExportImage:
             patch.object(CuzkClient, "MAX_EXPORT_HEIGHT", 4),
             patch.object(CuzkClient, "MAX_EXPORT_PIXELS", 4_000_000),
             patch(_DOWNLOAD_TO_PATCH, side_effect=fake_download),
-            pytest.raises(DownloadError, match="mosaic"),
+            pytest.raises(DownloadError, match="exportImage"),
         ):
             client.export_image(
                 DMR5G,
@@ -602,6 +604,39 @@ class TestExportImage:
 
         assert not target.exists()
         assert list(tmp_path.glob("*.part*.tif")) == []
+
+    def test_noise_in_the_extent_of_the_answers_is_no_error(self, tmp_path):
+        """CUZK names the asked extent with noise in its last digits, another in every
+        answer: 5.0 and 5.0000000000000595 are one resolution."""
+        answers = 0
+
+        def fake_download(session, url, output_path, *, timeout, **kwargs):
+            nonlocal answers
+            answers += 1
+            params = parse_qs(urlparse(url).query)
+            west, south, east, north = (float(v) for v in params["bbox"][0].split(","))
+            w, h = (int(v) for v in params["size"][0].split(","))
+            noise = answers * 1e-12
+            box = BBox(west, south - noise, east + noise, north, "EPSG:5514")
+            _write_geotiff(Path(output_path), box, w, h, value=answers)
+            return Path(output_path)
+
+        target = tmp_path / "noise.tif"
+        with (
+            patch.object(CuzkClient, "MAX_EXPORT_PIXELS", 100),
+            patch(_DOWNLOAD_TO_PATCH, side_effect=fake_download),
+        ):
+            CuzkClient(session=Mock()).export_image(
+                DMR5G,
+                BBox(-100.4, 0.3, -0.4, 100.3, "EPSG:5514"),
+                pixel_size=5.0,
+                image_sr="EPSG:5514",
+                output_path=target,
+            )
+        assert answers == 4
+        with rasterio.open(target) as src:
+            assert src.res == (5.0, 5.0)
+            assert np.unique(src.read(1)).tolist() == [1, 2, 3, 4]
 
     def test_tiling_with_crs_mismatch_raises(self, tmp_path):
         bbox = BBox(0, 0, 16, 16, "EPSG:5514")
