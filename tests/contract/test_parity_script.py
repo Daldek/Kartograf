@@ -53,7 +53,7 @@ def test_the_direct_script_of_a_plan_file_is_the_text_of_the_library(
     shell, tmp_path, capsys
 ):
     plan = _plan(
-        _item("a.asc", url="https://example.test/a.asc", size=24),
+        _item("a.asc", url="https://opendata.geoportal.gov.pl/a.asc", size=24),
         _item("c.tif", fetch=False, fetch_reason="built"),
     )
     path = tmp_path / "plan.json"

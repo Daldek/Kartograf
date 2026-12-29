@@ -7,17 +7,17 @@ a path of the line or the target is text of the script, which the shell of the u
 machine reads (a leading ``~`` is the home directory there).
 
 - The *Kartograf script* (``kind`` ``kartograf``) of a command line runs the line with
-  the released Kartograf it pins (``kartograf @ git+<repository>@v<version>``): it
+  the released Kartograf it pins (``kartograf @ git+<repository>@<commit>``, the commit
+  this one was installed from; its tag where the installer recorded none): it
   stops with the address of uv's installation guide when ``uv`` is missing, installs
-  the pinned tag with ``uv tool install`` when ``kartograf`` is missing, runs the line
-  with ``uvx --from`` when another version is installed (which it leaves as it is) and
-  otherwise with ``kartograf``. Before that it stops, naming them, when a keyed source
-  of the command's product has no key file, no variable that names one and, on macOS,
-  no key in the Keychain (the Auth Proxy of Kartograf reads them). A development version
-  has no tag: its script pins the commit it was installed from and always runs the line
-  with ``uvx --from``, for the number an installed Kartograf prints does not tell its
-  commit; without a known commit (a checkout) it is ``unsupported``,
-  ``development_version``.
+  the pinned release with ``uv tool install`` when ``kartograf`` is missing, runs the
+  line with ``uvx --from`` when another version is installed (which it leaves as it
+  is) and otherwise with ``kartograf``. Before that it stops, naming them, when a keyed
+  source of the command's product has no key file, no variable that names one and, on
+  macOS, no key in the Keychain (the Auth Proxy of Kartograf reads them). A
+  development version always runs the line with ``uvx --from``, for the number an
+  installed Kartograf prints does not tell its commit; without a known commit (a
+  checkout) it is ``unsupported``, ``development_version``.
 - The *direct script* (``kind`` ``direct``) downloads every file of a plan that is the
   bytes of a URL (``fetch``) with ``curl`` or ``Invoke-WebRequest`` into the target
   under its plain name, checks the size the plan knows and the SHA-256 the registry
@@ -27,8 +27,13 @@ machine reads (a leading ``~`` is the home directory there).
   text of a source the table holds no row for (a rerun on another day adds its own G
   or Z line instead of joining it with the earlier one). The plan is the detached
   plan of the line (``check_command(..., detached=True)``: the only use of the
-  network) or a saved plan, whose names, URLs and SHA-256 are checked first. A file
-  no URL serves (``fetch_reason``, ``no_url``), one whose source could not be checked
+  network) or a saved plan. A saved plan may come from elsewhere, so it is
+  checked first: its files must have plain names that do not start with a dot
+  and come over https from a source Kartograf knows (``sources.addresses``). No script
+  downloads into the home directory itself, and none replaces a file that is there
+  unless the person runs it with ``--force`` (PowerShell: ``-Force``). A file
+  no URL serves (``fetch_reason``, ``no_url``), one of no source Kartograf knows
+  (``unknown_address``), one whose source could not be checked
   (``check_failed``) and one whose target is a conflict (its ``reason``; two files of
   one name in a store plan are ``duplicate_output_name``) are left out with their
   reason, in the header of the script and in ``left_out``; a plan whose every file is
@@ -39,6 +44,7 @@ script is ASCII: Windows PowerShell 5.1 reads a file without a byte order mark i
 code page of the system, so every other character of a value is written as its code.
 """
 
+import posixpath
 import re
 import shlex
 import textwrap
@@ -48,7 +54,7 @@ from dataclasses import dataclass
 from typing import Final, Literal, Protocol, get_args
 from urllib.parse import urlsplit
 
-from kartograf._install import installed_reference, requirement
+from kartograf._install import installed_reference, is_release, requirement
 from kartograf._version import build_version
 from kartograf.attribution import ATTRIBUTION_FILE, date_parts
 from kartograf.cache.metadata import MetadataCache
@@ -63,6 +69,7 @@ from kartograf.notices import Notice
 from kartograf.providers.corine import CorineProvider
 from kartograf.serialization import Document
 from kartograf.source_info import SOURCE_GROUPS, list_sources
+from kartograf.sources.addresses import is_source_address
 
 __all__ = [
     "SHELLS",
@@ -157,6 +164,7 @@ _WHY: Final[Mapping[str, str]] = {
     "feed_not_cached": "script.why_feed_not_cached",
     "check_failed": "script.why_check_failed",
     "no_url": "script.why_no_url",
+    "unknown_address": "script.why_unknown_address",
 }
 
 
@@ -185,8 +193,10 @@ class LeftOutFile:
     A part of the request the plan could not check (``failed`` of the plan) is one too:
     ``name`` and ``unit`` are that part (``CZ``) and the reason is ``check_failed``.
     ``reason`` is the ``fetch_reason`` of the position (``credentials``, ``built``,
-    ``feed_not_cached``), ``no_url`` (the plan names no URL of it), ``check_failed``
-    or the ``reason`` of a conflict of its target (``duplicate_output_name``, ...).
+    ``feed_not_cached``), ``no_url`` (the plan names no URL of it),
+    ``unknown_address`` (its URL or name is of no source Kartograf knows),
+    ``check_failed`` or the ``reason`` of a conflict of its target
+    (``duplicate_output_name``, ...).
     """
 
     name: str
@@ -243,7 +253,7 @@ def generate_script(
         plan) instead of the Kartograf script.
     target : str, optional
         The directory the direct script downloads into, as typed: by default the
-        target of ``command``, else ``.``.
+        target of ``command``, else ``.``. Not the home directory itself.
     cache : MetadataCache or bool
         As in the library functions: the plan of ``command`` reuses the index answers
         the cache holds (``check_command``).
@@ -261,10 +271,12 @@ def generate_script(
     ValidationError
         No or an unknown ``shell`` (``allowed`` the shells); neither or both of
         ``command`` and ``plan``; ``plan`` or ``target`` without ``direct``; an empty
-        ``target`` or one with a control character; a line ``parse_command`` refuses
+        ``target``, one with a control character or the home directory itself; a line
+        ``parse_command`` refuses
         (``UsageError``) or one of no data command (``option`` ``command``); a plan
         of 0.9.0 without the fields that say where its files come from, or with a
-        name that is no plain file name, a URL that is not ``http`` or ``https`` or a
+        name that is no plain file name or starts with a dot, a URL that is not
+        ``https`` or of no source Kartograf knows, or a
         SHA-256 that is not 64 hexadecimal digits (``option`` ``plan``); and the
         errors of ``check_command`` of the line.
     UnsupportedError
@@ -318,6 +330,8 @@ def generate_script(
         assert call is not None  # a Kartograf script needs the line (checked above)
         return _kartograf_script(writer, call)
     if call is not None:
+        named = target or call.run.get("output_dir") or call.run.get("root") or "."
+        _check_target(str(named), "target" if target else "command")
         planned = check_command(
             call.command,
             call.options,
@@ -326,16 +340,14 @@ def generate_script(
             on_notice=on_notice,
         ).result
         assert planned is not None  # a data command answers with its plan
-        default = call.run.get("output_dir") or call.run.get("root") or "."
         line: str | None = format_command(call.command, call.options, run=call.run)
         plan = planned
     else:
         assert plan is not None
+        named, line = target or ".", None
+        _check_target(str(named), "target")
         _check_plan(plan)
-        default, line = ".", None
-    return _direct_script(
-        writer, plan, line, target if target is not None else str(default)
-    )
+    return _direct_script(writer, plan, line, str(named))
 
 
 # --- the arguments --------------------------------------------------------------------
@@ -400,24 +412,49 @@ def _data_call(command: str) -> CommandCall:
     return call
 
 
+def _check_target(target: str, option: str) -> None:
+    """Refuse the home directory itself as the target of a direct script.
+
+    The shell reads a leading ``~``; a directory below the home directory is fine. The
+    script checks it again when it runs, for a path may reach it under another name.
+
+    Raises
+    ------
+    ValidationError
+        The home directory or one above it, written with ``~``.
+    """
+    path = target.replace("\\", "/")
+    if path != "~" and not path.startswith("~/"):
+        return
+    below = posixpath.normpath(path[1:].lstrip("/") or ".")
+    if below == "." or below.split("/")[0] == "..":
+        raise ValidationError(
+            message("script.home_target", target=target), option=option
+        )
+
+
 def _plain_name(name: str) -> bool:
-    """Say whether ``name`` is a file name of its own on every system (no directory)."""
+    """Say whether ``name`` is a file name of its own on every system (no directory).
+
+    A name that starts with a dot is none: it is a hidden file, and no source publishes
+    one.
+    """
     return (
         bool(name)
-        and name not in (".", "..")
+        and not name.startswith(".")
         and not any(char in _NOT_IN_NAMES or _control(char) for char in name)
     )
 
 
 def _web_url(url: str) -> bool:
-    """Say whether ``url`` is an ``http`` or ``https`` URL without spaces."""
+    """Say whether ``url`` is an ``https`` URL without spaces."""
     if any(char.isspace() or _control(char) for char in url):
         return False
     try:
         parts = urlsplit(url)
     except ValueError:
         return False
-    return parts.scheme in ("http", "https") and bool(parts.netloc)
+    return parts.scheme == "https" and bool(parts.netloc)
 
 
 def _check_plan(plan: UpdatePlan) -> None:
@@ -428,8 +465,8 @@ def _check_plan(plan: UpdatePlan) -> None:
     ValidationError
         A position of a plan of 0.9.0 (without ``source``, ``fetch`` and
         ``fetch_reason``), or a file to download whose name is no plain file name,
-        whose URL is not ``http`` or ``https`` or whose SHA-256 is not 64 hexadecimal
-        digits (``option`` ``plan``).
+        whose URL is not ``https`` or of no source Kartograf knows, or whose SHA-256
+        is not 64 hexadecimal digits (``option`` ``plan``).
     """
     for item in plan.items:
         if (
@@ -458,6 +495,11 @@ def _check_plan(plan: UpdatePlan) -> None:
                 message("script.plan_url", url=fetch.url, name=item.name),
                 option="plan",
             )
+        if not is_source_address(fetch.url):
+            raise ValidationError(
+                message("script.plan_address", url=fetch.url, name=item.name),
+                option="plan",
+            )
         if fetch.sha256 is not None and not _SHA256.fullmatch(fetch.sha256):
             raise ValidationError(
                 message("script.plan_sha256", sha256=fetch.sha256, name=item.name),
@@ -469,7 +511,7 @@ def _check_plan(plan: UpdatePlan) -> None:
 
 
 def _pinned() -> tuple[str, str]:
-    """Return the version of the running Kartograf and its tag or commit.
+    """Return the version of the running Kartograf and its commit or tag.
 
     Raises
     ------
@@ -521,7 +563,7 @@ def _keys(call: CommandCall) -> tuple[_Key, ...]:
 def _kartograf_script(writer: "_Writer", call: CommandCall) -> ScriptResult:
     """Return the Kartograf script of a call (decision 5 (b))."""
     version, reference = _pinned()
-    released = reference == f"v{version}"
+    released = is_release()
     line = format_command(call.command, call.options, run=call.run)
     keys = _keys(call)
     header = [
@@ -584,6 +626,9 @@ def _left_out(item: PlanItem) -> str | None:
         return item.reason or "conflict"
     if item.fetch is None or item.fetch.url is None:
         return item.fetch_reason or "no_url"
+    url = item.fetch.url
+    if not (is_source_address(url) and _web_url(url) and _plain_name(item.name)):
+        return "unknown_address"
     return None
 
 
@@ -688,7 +733,9 @@ def _direct_script(
                 version=plan.kartograf_version,
             )
         )
-    header += _wrapped(message("script.direct_does", tool=writer.tool))
+    header += _wrapped(
+        message("script.direct_does", tool=writer.tool, force=writer.force)
+    )
     header += _wrapped(message("script.direct_does_not"))
     if left_out:
         header += _wrapped(message("script.direct_left_out", count=len(left_out)))
@@ -726,6 +773,18 @@ def _wrapped(text: str, indent: str = "") -> list[str]:
 # --- the shells -----------------------------------------------------------------------
 
 
+def _downloaded() -> str:
+    """Return the last line of a direct script, with what it counts while it runs."""
+    return _said(
+        message(
+            "script.downloaded",
+            target="${target}",
+            fetched="${fetched}",
+            kept="${kept}",
+        )
+    )
+
+
 def _said(text: str) -> str:
     """Return a text a script prints when it runs, between double quotes.
 
@@ -741,6 +800,8 @@ class _Writer(Protocol):
 
     shell: Shell
     tool: str
+    force: str
+    """The argument of a direct script that replaces the files that are there."""
 
     def kartograf(
         self,
@@ -822,6 +883,7 @@ class _Bash:
 
     shell: Shell = "bash"
     tool = "curl"
+    force = "--force"
 
     def kartograf(
         self,
@@ -892,19 +954,40 @@ class _Bash:
             "set -euo pipefail",
             "",
             f"target={_bash_path(target)}",
+            "force=",
+            'case "${1:-}" in',
+            "  '') ;;",
+            f"  {self.force}) force=1 ;;",
+            "  *)",
+            f"    echo {_said(message('script.one_argument', flag=self.force))} >&2",
+            "    exit 2",
+            "    ;;",
+            "esac",
             "",
             "if ! command -v curl >/dev/null 2>&1; then",
             f"  echo {_said(message('script.curl_missing'))} >&2",
             "  exit 1",
             "fi",
             'mkdir -p -- "$target"',
+            'if [[ "$target" -ef "${HOME:-/}" ]]; then',
+            f"  echo {_said(message('script.target_is_home', target='${target}'))} >&2",
+            "  exit 1",
+            "fi",
             "",
+            "fetched=0",
+            "kept=0",
             "fetch() {",
             "  local name=$1 url=$2 size=$3 sha256=$4",
             '  local part="$target/$name.part"',
+            '  if [[ -z "$force" && ( -e "$target/$name" || -L "$target/$name" ) ]]; '
+            "then",
+            f"    echo {_said(message('script.already_there', name='${name}'))}",
+            "    kept=$((kept + 1))",
+            "    return",
+            "  fi",
             f"  echo {_said(message('script.downloading', name='${name}'))}",
-            "  if ! curl --fail --location --silent --show-error \\",
-            "      --proto '=http,https' --proto-redir '=http,https' \\",
+            "  if ! curl --fail --location --globoff --silent --show-error \\",
+            "      --proto '=https' --proto-redir '=https' \\",
             '      --output "$part" "$url"; then',
             '    rm -f -- "$part"',
             "    exit 1",
@@ -946,6 +1029,7 @@ class _Bash:
             "    fi",
             "  fi",
             '  mv -f -- "$part" "$target/$name"',
+            "  fetched=$((fetched + 1))",
             "}",
             "",
         ]
@@ -978,10 +1062,12 @@ class _Bash:
                 ),
                 "done",
             ]
-        script.append(
-            "echo "
-            + _said(message("script.downloaded", count=len(files), target="${target}"))
-        )
+        script += [
+            f"echo {_downloaded()}",
+            'if [ "$kept" -gt 0 ]; then',
+            f"  echo {_said(message('script.kept', flag=self.force))}",
+            "fi",
+        ]
         return "\n".join(script) + "\n"
 
 
@@ -1049,6 +1135,7 @@ class _PowerShell:
 
     shell: Shell = "powershell"
     tool = "Invoke-WebRequest"
+    force = "-Force"
 
     def kartograf(
         self,
@@ -1135,18 +1222,36 @@ class _PowerShell:
     ) -> str:
         script = [
             *(_ps_comment(row) for row in header),
+            "[CmdletBinding()]",
+            "param([switch]$Force)",
             "$ErrorActionPreference = 'Stop'",
             "$ProgressPreference = 'SilentlyContinue'",
             "",
             f"$target = {_ps_path(target)}",
             "$null = New-Item -ItemType Directory -Force -Path $target",
             "$target = (Resolve-Path -LiteralPath $target).ProviderPath",
+            "$ends = [char[]]'/\\'",
+            "if ($target.TrimEnd($ends) -eq $HOME.TrimEnd($ends)) {",
+            "    [Console]::Error.WriteLine("
+            + _said(message("script.target_is_home", target="${target}"))
+            + ")",
+            "    exit 1",
+            "}",
+            "$script:fetched = 0",
+            "$script:kept = 0",
             "",
             (
                 "function Get-PlanFile([string]$name, [string]$url, $size, "
                 "[string]$sha256) {"
             ),
-            "    $part = Join-Path $target ($name + '.part')",
+            "    $file = Join-Path $target $name",
+            "    $part = $file + '.part'",
+            "    if (-not $Force -and (Test-Path -LiteralPath $file)) {",
+            "        Write-Host "
+            + _said(message("script.already_there", name="${name}")),
+            "        $script:kept += 1",
+            "        return",
+            "    }",
             f"    Write-Host {_said(message('script.downloading', name='${name}'))}",
             "    try {",
             "        Invoke-WebRequest -Uri $url -OutFile $part -UseBasicParsing",
@@ -1189,10 +1294,8 @@ class _PowerShell:
             "            exit 1",
             "        }",
             "    }",
-            (
-                "    Move-Item -LiteralPath $part "
-                "-Destination (Join-Path $target $name) -Force"
-            ),
+            "    Move-Item -LiteralPath $part -Destination $file -Force",
+            "    $script:fetched += 1",
             "}",
             "",
         ]
@@ -1233,8 +1336,10 @@ class _PowerShell:
                 "    }",
                 "}",
             ]
-        script.append(
-            "Write-Host "
-            + _said(message("script.downloaded", count=len(files), target="${target}"))
-        )
+        script += [
+            f"Write-Host {_downloaded()}",
+            "if ($kept -gt 0) {",
+            f"    Write-Host {_said(message('script.kept', flag=self.force))}",
+            "}",
+        ]
         return "\n".join(script) + "\n"

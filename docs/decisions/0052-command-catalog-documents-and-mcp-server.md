@@ -5,7 +5,8 @@
 `check_updates`, `store init`); partly superseded by [ADR-057](0057-projects-move-to-archiwista.md) (decision 9: the family `project`, the
 hidden project tools and the paths nested in `project add`; erratum 3); erratum 1: the command layer
 drives every command (AGI-2.1, decision 6); erratum 2: every example is the line `format_command`
-writes; erratum 3: `project add` gives `add_project_task` the library arguments of its task.
+writes; erratum 3: `project add` gives `add_project_task` the library arguments of its task; amendment of 2026-12-29:
+a server without `--allow-dir` has the default store and its start directory.
 The catalog documents (decisions 1 to 8), the MCP rebuild (decision 9) and the guide for agents
 (decision 10) are implemented.
 
@@ -220,3 +221,10 @@ CLI, `tests/integration/test_mcp_server.py` the tool with `run_command`). Reject
 taking both forms (two forms of one argument), and the conversion in `convert_arguments` for the kind
 `options` (the generic conversion would have to know the project commands, and `validate_command`
 checks the carried command in the JSON form).
+
+**Amendment (2026-12-29, the paths of a server without `--allow-dir`):** such a server read any absolute path, which
+is more than its tasks need. Without the option the allowed directories are now the default store and the directory the server was started in; the
+home directory, one above it and `/` are none, for a client without a project starts its servers there. The refusal
+(`forbidden`, `outside_allowed_dirs`) gives the options that allow the path. `--allow-dir` still replaces both. Rejected: to
+refuse every path without the option, which breaks the default store that AGI-5.8 keeps, and the files of a project, which
+its agent reads anyway.

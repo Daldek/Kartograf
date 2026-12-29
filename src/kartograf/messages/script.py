@@ -85,8 +85,20 @@ MESSAGES = {
         "--plan: {name!r} nie jest prostą nazwą pliku",
     ),
     "plan_url": Text(
-        "--plan: the URL {url!r} of {name} is no http or https URL",
-        "--plan: URL {url!r} pliku {name} nie jest adresem http ani https",
+        "--plan: the URL {url!r} of {name} is no https URL",
+        "--plan: URL {url!r} pliku {name} nie jest adresem https",
+    ),
+    "plan_address": Text(
+        "--plan: {url!r} of {name} is no address of a source Kartograf knows; make the "
+        "plan with Kartograf (--check), or give the line (--command)",
+        "--plan: {url!r} pliku {name} nie jest adresem źródła, które Kartograf zna; "
+        "zrób plan Kartografem (--check) albo podaj linię (--command)",
+    ),
+    "home_target": Text(
+        "The target {target!r} is the home directory or one above it: name a "
+        "directory of its own for the files, for example ~/dem",
+        "Cel {target!r} to katalog domowy albo katalog nad nim: podaj osobny katalog "
+        "na pliki, na przykład ~/dem",
     ),
     "plan_sha256": Text(
         "--plan: the SHA-256 {sha256!r} of {name} is not 64 hexadecimal digits",
@@ -146,10 +158,13 @@ MESSAGES = {
         "Each file comes from its source with {tool} into the target directory "
         "under its plain name; its size is checked where the plan knows it and its "
         "SHA-256 where the registry pins it, and ATTRIBUTION.txt gets the lines of "
-        "the sources of the files.",
+        "the sources of the files. A file that is already there stays; run this script "
+        "with {force} to replace it.",
         "Każdy plik przychodzi ze swojego źródła przez {tool} do katalogu docelowego "
         "pod prostą nazwą; jego rozmiar jest sprawdzany, gdzie zna go plan, a SHA-256, "
-        "gdzie przypina je rejestr, a ATTRIBUTION.txt dostaje linie źródeł plików.",
+        "gdzie przypina je rejestr, a ATTRIBUTION.txt dostaje linie źródeł plików. "
+        "Plik, który już tam jest, zostaje; uruchom ten skrypt z {force}, aby go "
+        "zastąpić.",
     ),
     "direct_does_not": Text(
         "Unlike Kartograf it has no retries or backoff, no format checks, no "
@@ -185,6 +200,11 @@ MESSAGES = {
         "metadata cache holds the feed, or use the Kartograf script",
         "jego URL jest w kanale ATOM, którego plan nie czytał; zaplanuj ponownie tam, "
         "gdzie cache metadanych ma ten kanał, albo użyj skryptu Kartografa",
+    ),
+    "why_unknown_address": Text(
+        "its URL or its name is of no source Kartograf knows; use the Kartograf script",
+        "jego URL albo nazwa nie należy do źródła, które Kartograf zna; użyj skryptu "
+        "Kartografa",
     ),
     "why_check_failed": Text(
         "its source could not be checked when the plan was made; plan again",
@@ -227,8 +247,24 @@ MESSAGES = {
         "{name}: its SHA-256 is not the one the registry pins, {sha256}",
         "{name}: jego SHA-256 nie jest tym, które przypina rejestr, {sha256}",
     ),
+    "one_argument": Text(
+        "The only argument is {flag}: replace the files that are already there.",
+        "Jedynym argumentem jest {flag}: zastąp pliki, które już tam są.",
+    ),
+    "target_is_home": Text(
+        "{target} is your home directory: run this script in a directory of its own.",
+        "{target} to twój katalog domowy: uruchom ten skrypt w osobnym katalogu.",
+    ),
+    "already_there": Text(
+        "{name} is already there and stays as it is",
+        "{name} już tam jest i zostaje bez zmian",
+    ),
     "downloaded": Text(
-        "{count} {count:plural(file|files)} downloaded into {target}",
-        "Pobrano {count} {count:plural(plik|pliki|plików)} do {target}",
+        "Into {target}: {fetched} downloaded, {kept} already there",
+        "Do {target}: pobrano {fetched}, już było {kept}",
+    ),
+    "kept": Text(
+        "To replace the files that were there, run this script with {flag}.",
+        "Aby zastąpić pliki, które już były, uruchom ten skrypt z {flag}.",
     ),
 }

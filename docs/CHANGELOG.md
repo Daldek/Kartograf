@@ -5,6 +5,34 @@ All significant changes to the project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-29
+
+### Changed
+
+- **The MCP server without `--allow-dir` no longer reads any path** ([USAGE 8.6](USAGE.md#86-mcp-server)). A call may name paths
+  in the default store and in the directory the server was started in, which is the project for a client that works in one; the
+  home directory, one above it and `/` do not count. Any other path is `forbidden`. **What to do:** when a call is
+  refused, start `kartograf-mcp` with the options its `hint` gives, for example
+  `--allow-dir /srv/maps --allow-dir /srv/data/kartograf`. A server that has `--allow-dir` works as before.
+
+### Security
+
+- **`script generate` checks a saved plan more strictly, and its direct script replaces no file by itself**
+  ([USAGE 1.15](USAGE.md#115-scripts-for-another-machine-script-generate),
+  [ADR-063](decisions/0063-gui-plans-scripts-and-a-read-only-server.md) erratum 6). **Update a `kartograf server` and an MCP
+  server to this version.** On the command line, in the library, over MCP and on the server alike:
+  - the files of a saved plan come over `https` from a source Kartograf knows, under names that do not start with a dot;
+  - the home directory itself is no target;
+  - the script leaves a file that is already there, unless the person runs it with `--force` (PowerShell: `-Force`). Before,
+    it replaced the file.
+
+  A file of a line's own plan at an address that is not known is left out (`unknown_address`).
+- **A `.geojson` or `.json` area file is read as GeoJSON only.** A file of another format under that name is
+  refused before GDAL reads it in that format.
+- **The Kartograf script and the hint of a missing extra name the commit** Kartograf was installed from, in place of the
+  release tag, which can be moved to other code. Without a recorded commit they name the tag, as before. `llms.txt` and
+  [USAGE](USAGE.md) say that `kartograf` on PyPI is another project's.
+
 ## [0.19.0] - 2026-12-27
 
 ### Added
@@ -6569,7 +6597,8 @@ provider = CorineProvider(clms_credentials={...}, use_proxy=False)
 - Project structure follows src layout
 - Configured with black, flake8, pytest
 
-[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Daldek/Kartograf/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Daldek/Kartograf/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/Daldek/Kartograf/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Daldek/Kartograf/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Daldek/Kartograf/compare/v0.16.3...v0.17.0
