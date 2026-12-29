@@ -40,7 +40,7 @@ from kartograf.download.storage import bbox_slot
 from kartograf.download.versions import ContentDigest, VersionRef, read_version
 from kartograf.exceptions import ValidationError
 from kartograf.messages import message
-from kartograf.notices import ALL_NODATA, Notice, NoticeSink
+from kartograf.notices import ALL_NODATA, OLDER_COMPUTATION, Notice, NoticeSink
 from kartograf.output import plain_of, preflight, writing
 from kartograf.providers.cuzk.client import wkid
 from kartograf.providers.cuzk.raster import (
@@ -76,6 +76,29 @@ def emit_cz_all_nodata(
             "warning",
             ALL_NODATA,
             message("cutouts.cz_all_nodata", path=file.path),
+        )
+
+
+def image_extra(route: CzRasterRoute) -> dict[str, Any]:
+    """Return the version of an export for ``extra`` of its sidecar."""
+    if route.computation_version is None:
+        return {}
+    return {"computation_version": route.computation_version}
+
+
+def warn_older_image(
+    sink: NoticeSink, route: CzRasterRoute, file: VersionedFile | None
+) -> None:
+    """``OLDER_COMPUTATION`` for a local export with its cells beside their place."""
+    if route.computation_version is None or file is None or file.status != "local":
+        return
+    version = read_version(file.version_path.parent, file.version_path.name)
+    extra = version.meta.get("extra") if version is not None else None
+    if (extra or {}).get("computation_version") != route.computation_version:
+        sink.emit(
+            "warning",
+            OLDER_COMPUTATION,
+            message("cutouts.cz_older_image", path=file.path),
         )
 
 
@@ -269,7 +292,7 @@ def _run_cz_cutout(
     ) -> None:
         nodata = read_tif_nodata(data)
         empty = _all_nodata(data, nodata)
-        extra: dict[str, Any] = {"all_nodata": empty}
+        extra: dict[str, Any] = {"all_nodata": empty, **image_extra(route)}
         if parent_request:
             extra["parent_request"] = parent_request
         write_cz_sidecar(
@@ -446,5 +469,7 @@ def download_cz_cutout(
             parent_request=parent_request,
             on_download=on_download,
         )
+        route = provider.route()
     emit_cz_all_nodata(sink, result.file, result.all_nodata)
+    warn_older_image(sink, route, result.file)
     return replace(result, notices=sink.notices)

@@ -3271,6 +3271,9 @@ and stitches through `mosaic_and_crop` without resampling before the warp. CUZK
 behaviour is unchanged: the pixel is exactly the variant step (0.5 m DMP OK,
 2 m DMR 5G and DMP 1G, 5 m DMR 4G), E/S may deviate
 by <= 0.5 px (the file name and `request.bbox` carry the bbox from before the snap).
+The services of DMR 4G and DMP OK hold their cells beside their place: `cell_offset`
+reads by how much, each request is asked that much beside, and every answer gets the
+grid of its chunk (ADR-024 erratum 4).
 A cutout entirely of nodata gives `Warning:` and code 0, not apparent silence.
 
 The CZ bbox track is in the library (`download/cz_cutout.py`):

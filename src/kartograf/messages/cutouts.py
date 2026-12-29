@@ -102,6 +102,12 @@ MESSAGES = {
         "{path} jest w całości nodata - obszar poza pokryciem rastra CUZK (poza "
         "granicą CZ?)",
     ),
+    "cz_older_image": Text(
+        "{path} was made by an earlier Kartograf and lies beside its place: DMR 4G by "
+        "1.3 m, DMP OK by 0.2 m; --force makes it again",
+        "{path} zrobił wcześniejszy Kartograf i jest przesunięty: DMR 4G o 1,3 m, DMP "
+        "OK o 0,2 m; --force zrobi go na nowo",
+    ),
     "cz_cutout_requires_upgrade": Text(
         "The CZ cutout plan requires --upgrade",
         "Plan wycinka CZ wymaga --upgrade",

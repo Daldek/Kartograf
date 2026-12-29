@@ -55,7 +55,8 @@ AUTO_NARROWED_TO_CZ = "auto_narrowed_to_cz"
 AREA_OMITTED = "area_omitted"
 CLASSES_ABSENT = "classes_absent"
 # A stored derived raster that an older computation made (ADR-069): computed again, or
-# kept where a plan leaves its position out.
+# kept where a plan leaves its position out; a CZ cutout beside its place (ADR-024
+# erratum 4), kept until --force.
 OLDER_COMPUTATION = "older_computation"
 # A slow source announced with its measured answer time right before the
 # request (GUGiK PRNG OGC API Features; the WCS series of a PL cutout tells

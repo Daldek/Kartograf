@@ -1174,6 +1174,22 @@ and (f) now live in `transform/crs.py`, shared by the CZ track and the PL cutout
 `_WARP_MARGIN_PX` -> `WARP_MARGIN_PX` (still 4 px), `_HORIZONTAL_POLICY` ->
 `CONTENT_POLICY` (`min_accuracy_m=1.0`, no grids from the CDN).
 
+**Erratum 4 (2026-12-29, comparison with the sheet files):** the native answer is not always in its place either.
+1. **Finding.** The grid of the DMR 4G service starts at (−905000.645, −934001.119), that of DMP OK at
+   (−905000.145, −934000.119); the cells of CUZK's files of both lie on whole multiples of 5 m and 0.5 m. The services hold the
+   values of the files unchanged under the shifted positions. Asked that much beside, they equal the files bit for bit:
+   DMR 4G on nine sheets over all of Czechia, DMP OK on four of five (the fifth holds another state of the data). A request
+   on whole multiples got values interpolated 0.65 m and 1.12 m (0.15 m and 0.12 m) beside.
+2. **Decision.** For a model with raster files `CuzkClient.export_image` asks beside by `cell_offset` and writes the asked grid
+   into the answer. The offset is read from the service's `extent` before the first request, not kept as a constant, so a
+   service CUZK puts right needs no change. The native request of a warp is widened to whole cells. Such a file has
+   `extra.computation_version` 1 in its sidecar and the tag `COMPUTATION_VERSION`; a stored one without it is used as before,
+   with the warning `older_computation` ([ADR-069](decisions/0069-a-stored-derived-raster-names-its-computation.md)).
+3. **The others.** DMR 5G and DMP 1G have no raster files. Against the points of the models (two sheets each) their services
+   lie within 0.04 m and 0.08 m, and within 0.01 m. NMT 1 m of GUGiK in both height systems equals the sheet bit for bit.
+4. **Rejected:** aligning the request to the origin of the service, which gives exact values in the wrong place; cutouts
+   made of the TM33 files, which exist only in EVRF2007 and need tens of downloads for an area.
+
 ---
 
 ## ADR-025: Texture -> HSG mapping and the canonical USDA triangle (0.7.0 audit)

@@ -9,6 +9,25 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Cutouts of the Czech DMR 4G (5 m) and DMP OK (0.5 m) lie in the right place**
+  ([ADR-024](DECISIONS.md#adr-024-reprojection-of-cz-content-only-locally-no-imagesr--native) erratum 4). CUZK's image services
+  of the two models hold their cells beside their own place: DMR 4G 0.65 m to the west and 1.12 m to the south, DMP OK 0.15 m
+  and 0.12 m. Kartograf took the place from the service. Now a cutout in EPSG:5514 on whole cells equals CUZK's sheet files
+  bit for bit. DMR 5G, DMP 1G and the cutouts of GUGiK have no such displacement. **Files to renew**, made by any earlier
+  version; a download that uses one says so (`Warning:` `older_computation`):
+
+  | In the store | What |
+  |---|---|
+  | `nmt/cz_dmr4g_bpv/bbox/`, `nmt/cz_dmr4g_evrf2007/bbox/` | DMR 4G cutouts (`--cutout`), in every CRS |
+  | `nmpt/cz_dmpok_bpv/bbox/`, `nmpt/cz_dmpok_evrf2007/bbox/` | DMP OK cutouts, in every CRS |
+  | `nmt/cz_dmr4g_bpv/`, `nmpt/cz_dmpok_bpv/`: directories named by numbers, as `760/5518/` | TM33 tiles in Bpv |
+  | `nmt/cz_dmr4g_evrf2007/`: directories named by numbers | only TM33 tiles made before 0.8.0 (no `extra.http` in the sidecar) |
+
+  Run the command that made the file again with `--force`. The coordinates in the name of a cutout are its `--bbox` in the
+  CRS of the file: `kartograf elevation download --product nmt --country cz --cutout --bbox=<the four numbers, with commas>
+  --crs <CRS of the file> --horizontal-crs <the same> --vertical-crs EVRF2007 --resolution 5m --root ./data --force`. The new
+  file takes the place of the old one, which stays under `versions/`. Results made from such a file (a mosaic, a catchment)
+  need making again. **Not affected:** SM5 sheets (`CTES96`) and the other TM33 tiles in EVRF2007, which are CUZK's own files.
 - **A Czech cutout of several requests no longer fails when all of them have come** (`inconsistent input resolutions`): the
   service writes the extent of an answer with noise in its last digits, and Kartograf now writes the grid it asked for. An
   answer on another grid is an error.

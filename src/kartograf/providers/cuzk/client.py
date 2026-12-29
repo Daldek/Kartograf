@@ -6,6 +6,7 @@ parameterized by endpoint; the client knows no sheet codes, products or sidecars
 Retry/backoff and atomic write come from transport/http.py.
 """
 
+import math
 import os
 import threading
 import zipfile
@@ -58,6 +59,7 @@ class CuzkClient:
     def __init__(self, session: requests.Session | None = None, timeout: int = 60):
         self._session = session or make_session()
         self._timeout = timeout
+        self._offsets: dict[str, tuple[float, float]] = {}
 
     def query(
         self,
@@ -178,11 +180,15 @@ class CuzkClient:
         pixel_size: float,
         image_sr: str,
         no_data: float = -9999.0,
+        cells_on_multiples: bool = False,
         output_path: Path,
     ) -> Path:
         """float32 GeoTIFF from {endpoint}/exportImage; tiled above the limit.
 
         ``bbox`` is in ``image_sr``: a service never reprojects for Kartograf (ADR-024).
+        ``cells_on_multiples``: the cells of the model lie on whole multiples of the
+        pixel, so a service whose grid does not is displaced by the difference
+        (`cell_offset`); it is asked that much beside, and the answer is put back.
 
         no_data is NEVER omitted (the area outside CZ would be filled with
         unmarked zeros — research 2026-08-10/11, Task 1 step 4).
@@ -211,20 +217,72 @@ class CuzkClient:
                 )
             )
 
+        offset = (0.0, 0.0)
+        if cells_on_multiples:
+            offset = self.cell_offset(endpoint, pixel_size)
+
         def fetch(chunk: Chunk, path: Path) -> None:
-            self._export_single(
-                endpoint,
-                chunk.bbox,
-                chunk.width,
-                chunk.height,
-                image_sr,
-                no_data,
-                path,
+            asked = BBox(
+                chunk.bbox.min_x + offset[0],
+                chunk.bbox.min_y + offset[1],
+                chunk.bbox.max_x + offset[0],
+                chunk.bbox.max_y + offset[1],
+                chunk.bbox.crs,
             )
-            _georeference(path, chunk, chunk.bbox, pixel_size, image_sr)
+            self._export_single(
+                endpoint, asked, chunk.width, chunk.height, image_sr, no_data, path
+            )
+            _georeference(path, chunk, asked, pixel_size, image_sr)
 
         fetch_chunks(chunks, aligned, output_path, fetch, nodata=no_data)
         return output_path
+
+    def cell_offset(self, endpoint: str, pixel_size: float) -> tuple[float, float]:
+        """How far the grid of a service lies from whole multiples of the pixel [m].
+
+        CUZK publishes the cells of DMR 4G and DMP OK on whole multiples of the pixel.
+        Their image services hold the same values, each under a position beside its own:
+        0.645 m west and 1.119 m south for DMR 4G, 0.145 m and 0.119 m for DMP OK
+        (2026-12-29: asked that much beside, they equal the sheet files bit for bit).
+        The origin is read from the service (``extent``), so a service CUZK puts right
+        needs no change here.
+        """
+        if endpoint not in self._offsets:
+            try:
+                response = get_with_retry(
+                    self._session,
+                    endpoint,
+                    timeout=self._timeout,
+                    params={"f": "json"},
+                    description=message("providers.query_description", url=endpoint),
+                )
+                data = response.json()
+                if isinstance(data.get("error"), dict):
+                    if data["error"].get("code") == _GONE:
+                        raise DownloadError("", status_code=_GONE)
+                    raise DownloadError(
+                        message(
+                            "providers.arcgis_error",
+                            url=endpoint,
+                            data_error=data["error"],
+                        )
+                    )
+                extent = data["extent"]
+                self._offsets[endpoint] = (
+                    math.remainder(float(extent["xmin"]), pixel_size),
+                    math.remainder(float(extent["ymax"]), pixel_size),
+                )
+            except DownloadError as e:
+                if e.status_code != _GONE:
+                    raise
+                raise DownloadError(
+                    message("providers.service_gone", url=endpoint), status_code=_GONE
+                ) from e
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                raise DownloadError(
+                    message("providers.query_failed", url=endpoint, error=reason(e))
+                ) from e
+        return self._offsets[endpoint]
 
     def _export_single(
         self,
