@@ -24,14 +24,14 @@ countries Kartograf serves, use another provider such as OpenTopography.
 
 **Install a release.** Python 3.12 or newer, Git and
 [uv](https://docs.astral.sh/uv/getting-started/installation/) are required.
-Kartograf is not published on PyPI. The core CLI, the library in an existing uv
-project, the MCP server and the HTTP server use these separate installs:
+Kartograf is not published on PyPI: the package `kartograf` there is another project's, so never install or run it by
+its name alone. The core CLI, the library in an existing uv project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
-uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -140,8 +140,8 @@ of `nogat.toml` and `<data_dir>/kartograf` (`data_dir`: `KARTOGRAF_DATA_DIR`, `N
 `[kartograf] data_dir`, `[nogat] data_dir`, else the user data directory of `nogat`;
 `kartograf config show` names the root and where it comes from). The same holds for the library
 (`root=None`) and for `store overview` and `store list`. With `--allow-dir`, the MCP server accepts a call
-without `root` only when the default store lies inside one of its directories (`forbidden` otherwise). Nothing is written
-into the current directory.
+without `root` only when the default store lies inside one of its directories (`forbidden` otherwise); without
+`--allow-dir` the default store is always allowed. Nothing is written into the current directory.
 
 ---
 
@@ -2364,9 +2364,10 @@ kartograf script generate --shell bash --direct --target ~/dem \
 kartograf script generate --shell powershell --direct --plan plan.json --target C:/data/dem > nmt.ps1
 ```
 
-**The Kartograf script** (`kind` `kartograf`) pins the running release, `kartograf @
-git+https://github.com/Daldek/Kartograf.git@v<version>`. It stops with the address of uv's installation guide when
-`uv` is missing, installs the pinned tag with `uv tool install` when `kartograf` is missing, runs the line with the
+**The Kartograf script** (`kind` `kartograf`) pins the running release by its commit, `kartograf @
+git+https://github.com/Daldek/Kartograf.git@<commit>`: a tag can be moved to other code, a commit cannot. A release
+installed without a recorded commit has its tag `v<version>` there. The script stops with the address of uv's installation guide when
+`uv` is missing, installs the pinned release with `uv tool install` when `kartograf` is missing, runs the line with the
 installed `kartograf` when its version is the pinned one and otherwise with `uvx --from` (the other version stays as
 it is). Kartograf's retries, checks, sidecars, store and `ATTRIBUTION.txt` apply. A line of a source with a key
 exchange (the CORINE GeoTIFF of CLMS) first checks that the key file `keys/kartograf-clms-credentials.key` is there, that
@@ -2386,10 +2387,18 @@ day the script runs (bash `date -u +%F`, PowerShell the UTC date in the invarian
 lacks is appended, so a rerun on the same day changes nothing, while a rerun on another day adds its own G or Z
 line instead of joining it with the earlier one. It has no retries, format checks, sidecars, store or versions, and
 no cutout, merge or reprojection. The plan of `--command` is its detached plan (`check_command(..., detached=True)`,
-the plain write into `.`), and the default target is the line's `-o` or `--root` as typed, else `.`. A saved plan
-is checked first: a plan of 0.9.0, which does not say where its files come from, a name that is no plain file name,
-a URL that is not `http` or `https`, or a SHA-256 that is not 64 hexadecimal digits is a `validation_error` of
-`plan`.
+the plain write into `.`), and the default target is the line's `-o` or `--root` as typed, else `.`.
+
+A saved plan is a document that may come from elsewhere, so it is checked first, on the command line, in the library, over MCP and by `kartograf server` alike. It is a
+`validation_error` of `plan` when it is a plan of 0.9.0, which does not say where its files come from, or has a file
+with a name that is no plain file name or starts with a dot, a URL that is not `https` or of no source Kartograf
+knows, or a SHA-256 that is not 64 hexadecimal digits. The home directory itself (`~`) is no target. The script holds
+to the same when it runs:
+
+- it stops in the home directory, however its path is written;
+- it leaves a file that is already there and says so. `bash nmt.sh --force`, or `./nmt.ps1 -Force`, replaces the
+  files; so a script that was interrupted is simply run again;
+- `curl` follows no redirect out of `https`.
 
 The header of a direct script lists the files it leaves out, each with why; `left_out` of the document names them
 with their `reason`:
@@ -2401,6 +2410,7 @@ with their `reason`:
 | `feed_not_cached` | its URL is in an ATOM feed the plain plan did not read (plan again where the metadata cache holds the feed) |
 | `no_url` | the plan names no URL of it (a PL sheet whose index record was missing when the plan was made) |
 | `check_failed` | its source could not be checked when the plan was made; a whole country of the plan (`failed`) is named by its code |
+| `unknown_address` | the index of its source gave a URL or a name that a script does not take (only in the plan of `--command`; a saved plan is refused) |
 | `duplicate_output_name`, `output_exists`, ... | a conflict of its target; two files of one name in a store plan are both left out |
 
 The plan's own `ATTRIBUTION.txt` is neither downloaded nor left out: the script writes its own. A plan none of whose
@@ -4223,9 +4233,9 @@ stays empty.
 `forbidden` and `missing_dependency` belong to the servers. In the MCP server `ForbiddenError` is a path
 outside the directories of `--allow-dir` (`details.option`, `details.path` and
 `details.allowed` name it) and `MissingDependencyError` is a missing `mcp` package
-(`details.extra` is `mcp`, the hint is the command that installs it from the release tag of
+(`details.extra` is `mcp`, the hint is the command that installs it from the commit of
 the running version,
-`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v<version>"`;
+`uv add "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@<commit>"`;
 `kartograf-mcp` ends with exit code 6 and the document as the last line of stderr).
 `kartograf server` ends the same way without its extra (`server`), and answers `forbidden` with `403`
 (8.8). No other command of the CLI raises them.
@@ -4466,7 +4476,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4486,8 +4496,8 @@ claude mcp add kartograf -- kartograf mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4506,12 +4516,13 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.19.0", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
 `"args": ["-m", "kartograf.mcp_server", ...]`. The server prints one line on stderr when it
-starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none, tools all`); a
+starts (`kartograf-mcp <version>: stdio, writes off, allow-dir none (paths in the default store or the
+start directory), tools all`); a
 failure to start prints `Error: ...` and the `kartograf-error/1` document as the last line.
 
 **Server options:**
@@ -4519,7 +4530,7 @@ failure to start prints `Error: ...` and the `kartograf-error/1` document as the
 | Option | Meaning |
 |---|---|
 | `--tools FAMILIES` | tool families, comma separated: `discovery`, `availability`, `data`, `store` and `core` (default: every tool). `core` is the ten tools of the main tasks (AGI-5.12) for clients that limit the number of tools or have no tool search; an unknown family stops the start (exit code 2) |
-| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `data_file`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it a call may read any absolute path |
+| `--allow-dir DIR` | repeatable; an absolute directory (or with `~`; a relative one stops the start with a usage error, exit code 2: it would depend on the working directory the client chose). When given, every path argument (`root`, `output_dir`, `geometry`, `data_file`) must lie, after `Path.resolve()`, inside one of the directories, else the call is `forbidden` (exit code 12) with `details.option`, `details.path`, `details.allowed` and a `hint`. Without it the directories are the default store and the one the server was started in (a client that works in a project starts it there); the home directory, one above it and `/` do not count. The `hint` of a refusal then gives the exact options that allow the path. `--allow-dir` replaces these two, so name the store as well when you use it |
 | `--allow-writes` | the tools that write do write, inside `--allow-dir` (required with it: without a directory the start fails with a usage error, exit code 2). Without it the server reads and plans (see below) |
 | `--cache-file FILE` | file of the metadata cache; default `<cache_dir>/kartograf/metadata.db`, the same file as the CLI and the library (section 9); it does not depend on the working directory the client chose |
 | `--no-cache` | no metadata cache (exclusive with `--cache-file`; `--cache` is the default) |
@@ -4687,7 +4698,7 @@ in the default state (`kartograf.mcp_server.INSTRUCTIONS`); a test compares it:
 Kartograf downloads spatial data of Poland and Czechia (GUGiK, CUZK, Copernicus, ISRIC) and the state territories of Estonia, Finland, Lithuania, Latvia and Slovakia from their registers into a versioned store (root: one directory per product, versions never overwritten) or, with output_dir, as plain files named as in the store. Order: discover, check, run, read. Discover with kartograf_commands_list (groups, products and commands) and kartograf_commands_schema(command="elevation download") (the options of one command, its allowed values with their meanings, rules, examples and errors). What years, grids and CRSs an area has: kartograf_elevation_availability (also of imagery, landcover and models3d). Read the store: kartograf_store_overview, kartograf_store_list, kartograf_store_sidecar; the sidecar of a file has its CRS, source and licence.
 Shared arguments. Target of a write: output_dir (plain files), root (the store) or neither (the default store), never both. Paths (root, output_dir, geometry, data_file) are absolute. Area: sheet (a sheet code, for example N-34-130-D-d-2-4), bbox ([min_x, min_y, max_x, max_y] in crs, which is required: there is no default) or geometry (a SHP, GPKG or GeoJSON file; layer is its GPKG layer), exactly one; some commands also take teryt or ku, and whole_country is unsupported where a product is not offered for a whole country. country is pl, cz or auto: required with bbox and geometry, implied by a sheet code; boundaries admin also takes ee, fi, lt, lv and sk, with whole_country only. Select data explicitly (product, resolution, vertical_crs, ...): nothing is guessed. A value per country is a string or {"pl": ..., "cz": ...}.
 Updates. A call fetches what is missing, upgrade fetches newer content when the source signals it (store only), force fetches again: a store never overwrites a version, plain files are replaced and an existing one is otherwise a conflict. check=true plans without fetching (with output_dir each target is write, replace or conflict): a store plan (the result of the envelope, kartograf-plan/1) runs later with upgrade and plan.
-This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download.
+This server does not write: a command that writes only plans (check is true; upgrade, force, plan, workers and summary are forbidden). Start kartograf-mcp with --allow-writes and --allow-dir DIR to download. Paths must lie inside the default store or the directory this server was started in (a project); --allow-dir DIR names others.
 Results. A result is the envelope kartograf-result/1: status (ok, partial, failed), result (the document of the command), items (one per unit; a failed one has code and reason) and notices. partial and failed are results (isError false): read items. An error (isError true) is kartograf-error/1 with code, message, hint and details; details.option names the argument to fix. forbidden is a path outside --allow-dir or a write on a server that only plans.
 ```
 <!-- end generated -->

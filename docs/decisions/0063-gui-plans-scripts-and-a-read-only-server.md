@@ -9,7 +9,8 @@ erratum 2: a plain or detached plan names the file of an ATOM feed from the meta
 `feed_not_cached`; amendment 1: each notice of a JSON document carries its Polish text in `i18n`; erratum 3: the
 regulamin is served at `terms.html`, and `regulamin.html` answers `308` to it; erratum 4: the start page carries the
 Open Graph tags, `og:url` and `og:image` filled from Kartograf's address in `[nogat.gui]`; erratum 5: a development
-version pins its commit. Decisions 1 to 9
+version pins its commit; erratum 6: a direct script takes files of known sources only, under plain names, and replaces
+none. Decisions 1 to 9
 are implemented on `develop` and documented; the live run of the scripts is open.
 **Standard:** Nogat `develop` `f5f6e67` (kit 1.3.0, ECO-093 to ECO-095): DEV-17.4, HUB-5.2, AGI-2.1 to AGI-2.4,
 AGI §6 (AGI-6.1 to AGI-6.10), DEV-12.4 to DEV-12.9, DEV-13.1, DEV §15 (DEV-15.1 to DEV-15.11, DEV-15.15,
@@ -292,3 +293,13 @@ not known, such as a checkout of the repository.
 `availability_limit` per `plan_window` (60 per 600 s), over it `rate_limited` with the reason `availability_limit`. A form
 asks for a report at every change of an area, and 20 of them left no plan. A report still has `plan_max_requests` requests and
 its answers come through the index cache, so the load on a source is bounded as before.
+
+**Erratum 6 (2026-12-29, decision 5 (c)):** a saved plan may come from elsewhere, so decision 5 (c) checks more of it. A direct script now takes a
+file only over `https` from a source Kartograf knows (`kartograf.sources.addresses`, checked against the registry by a test)
+and under a name that does not start with a dot; the home directory itself is no target, when the script is made and when it
+runs; and the script leaves a file that is there unless the person runs it with `--force` (`-Force`). The rule is in the library,
+so it is the same on the command line, over MCP and on the server. The document `plan` stays an input of the server, for the
+page of Latarnik sends the plan it shows. Rejected: a new option of `script generate` that replaces files; the
+person who runs the script decides. The Kartograf script of a release pins the commit it was
+installed from, as erratum 5 says of a development version, for a tag can be moved; it still installs the release and uses
+an installed one of the same number.

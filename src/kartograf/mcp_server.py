@@ -13,8 +13,9 @@ The server starts read only. Without ``--allow-writes`` a command that writes an
 a check only plans (``check`` is true, the options of a run are refused with
 ``forbidden``) and a command that writes without a check answers ``forbidden``;
 ``--allow-writes`` needs ``--allow-dir``. With ``--allow-dir`` every path of a call
-must lie inside one of the directories (``forbidden`` otherwise); without it any
-absolute path can be read. The module is the only one that touches the MCP SDK, and
+must lie inside one of the directories (``forbidden`` otherwise); without it inside the
+default store or the directory the server was started in, which is none when it is the
+home directory or one above it. The module is the only one that touches the MCP SDK, and
 it imports the SDK lazily: ``import kartograf.mcp_server`` works without the ``mcp``
 package, ``create_server`` and ``main`` report its absence as ``missing_dependency``.
 
@@ -39,6 +40,7 @@ import difflib
 import functools
 import inspect
 import logging
+import shlex
 import sys
 import threading
 from collections.abc import AsyncGenerator, Callable, Iterable, Mapping, Sequence
@@ -101,6 +103,7 @@ INSTRUCTIONS_MAX = 4096
 MAX_NETWORK_CALLS = 4
 
 _PATH_HINT = "Give an absolute path, for example /srv/data/kartograf."
+_NO_DIR = "none (paths in the default store or the start directory)"
 _WRITES_HINT = (
     "Start kartograf-mcp with --allow-writes and --allow-dir DIR to run and write; "
     "check=true plans without writing."
@@ -186,8 +189,12 @@ def build_instructions(
             "forbidden). Start kartograf-mcp with "
             "--allow-writes and --allow-dir DIR to download."
         )
-        if directories:
-            state += f" Paths must lie inside {directories}."
+        state += (
+            f" Paths must lie inside {directories}."
+            if directories
+            else " Paths must lie inside the default store or the directory this "
+            "server was started in (a project); --allow-dir DIR names others."
+        )
     results = (
         "Results. A result is the envelope kartograf-result/1: status (ok, partial, "
         "failed), result (the document of the command), items (one per unit; a failed "
@@ -453,6 +460,15 @@ class _Toolbox:
         }
         self._cache = cache
         self._allow_dirs = tuple(allow_dirs)
+        self._start_dirs = () if allow_dirs else _start_directories()
+
+    def _directories(self) -> tuple[Path, ...]:
+        """Return the directories the paths of a call must lie in, resolved.
+
+        Those of ``--allow-dir``; without it the default store and the directory the
+        server was started in (``_start_directories``).
+        """
+        return self._allow_dirs or (store_root().root.resolve(), *self._start_dirs)
 
     def refusal(self, name: str) -> ForbiddenError | None:
         """Return the error of a tool that exists but is not offered (or ``None``)."""
@@ -514,9 +530,8 @@ class _Toolbox:
     ) -> None:
         """Check that every path is absolute and inside an allowed directory.
 
-        With ``--allow-dir``, inside one of the directories (after
-        ``Path.resolve()``); every role is confined: the server reads and writes only
-        there.
+        Inside one of ``_directories`` (after ``Path.resolve()``); every role is
+        confined: the server reads and writes only there.
         """
         for option, value in values.items():
             if option not in paths or not isinstance(value, str):
@@ -529,25 +544,30 @@ class _Toolbox:
                     hint=_PATH_HINT,
                 )
             resolved = path.resolve()
-            if self._allow_dirs and not any(
-                resolved.is_relative_to(directory) for directory in self._allow_dirs
-            ):
-                directories = [directory.as_posix() for directory in self._allow_dirs]
-                raise ForbiddenError(
-                    f"argument {option}: the path {value!r} lies outside the "
-                    "directories this server allows (--allow-dir)",
-                    option=option,
-                    path=resolved,
-                    allowed=directories,
-                    hint=f"Allowed directories: {', '.join(directories)}.",
-                    reason="outside_allowed_dirs",
-                )
+            allowed = self._directories()
+            if any(resolved.is_relative_to(directory) for directory in allowed):
+                continue
+            directories = [directory.as_posix() for directory in allowed]
+            hint = (  # an error report cuts a long hint: one of the two
+                f"Allowed directories: {', '.join(directories)}."
+                if self._allow_dirs
+                else _allow_hint(resolved, paths[option], allowed[0])
+            )
+            raise ForbiddenError(
+                f"argument {option}: the path {value!r} lies outside the "
+                "directories this server allows (--allow-dir)",
+                option=option,
+                path=resolved,
+                allowed=directories,
+                hint=hint,
+                reason="outside_allowed_dirs",
+            )
 
     def _check_planned_line(self, spec: ToolSpec, arguments: Mapping[str, Any]) -> None:
         """Check the input paths of the command line a call plans (``PLANNED_LINES``).
 
-        As the paths of the call itself: absolute, inside ``--allow-dir``. A line the
-        parser refuses is the library's to report.
+        As the paths of the call itself: absolute, inside an allowed directory. A line
+        the parser refuses is the library's to report.
         """
         planned = PLANNED_LINES.get(spec.command)
         if planned is None or arguments.get(planned[1]) is not True:
@@ -785,9 +805,10 @@ def create_server(
         (the server closes the cache it opened), ``False`` for none; by default
         ``default_cache_file()``.
     allow_dirs : sequence of path, optional
-        Absolute directories (``~`` allowed); when given, every path of a tool
-        call must lie in one of them (after ``Path.resolve()``), else the call is
-        ``forbidden``.
+        Absolute directories (``~`` allowed): every path of a tool call must lie in
+        one of them (after ``Path.resolve()``), else the call is ``forbidden``. By
+        default the default store and the working directory of the process, unless
+        that is the home directory or one above it.
     allow_writes : bool, optional
         Let the tools that write write (inside ``allow_dirs``, which they need).
         By default a command that writes and has a check only plans and the
@@ -894,6 +915,35 @@ def create_server(
     )
 
 
+def _start_directories() -> tuple[Path, ...]:
+    """Return the directory the server was started in, when it may read there.
+
+    A client that works in a project starts the server in its directory. One that has
+    none starts it in the home directory or in ``/``, which hold far more than its
+    work needs, so it counts as no directory.
+    """
+    try:
+        start = Path.cwd().resolve()
+        home = Path.home().resolve()
+    except (OSError, RuntimeError):  # the directory is gone, or there is no home
+        return ()
+    if start == start.parent or home.is_relative_to(start):
+        return ()
+    return (start,)
+
+
+def _allow_hint(path: Path, role: PathRole, store: Path) -> str:
+    """Return the options that would allow a path, with the default store.
+
+    ``--allow-dir`` replaces what a server allows by itself, so the store is named too.
+    """
+    directory = path.parent if role == "input" else path
+    options = " ".join(
+        f"--allow-dir {shlex.quote(one.as_posix())}" for one in (directory, store)
+    )
+    return f"To allow it, the person starts kartograf-mcp with {options}."
+
+
 def _allowed_directory(directory: str | Path) -> Path:
     """Return a directory of ``--allow-dir`` as an absolute path (``~`` expanded).
 
@@ -965,7 +1015,8 @@ def _parser(prog: str = "kartograf-mcp") -> argparse.ArgumentParser:
         metavar="DIRECTORY",
         help="absolute directory (or starting with ~) that the paths of the tools "
         "must lie in (repeatable; a path outside it is forbidden; without "
-        "this flag: any absolute path for reading)",
+        "this flag: the default store and the directory the server is started in, "
+        "unless that is the home directory or one above it)",
     )
     parser.add_argument(
         "--allow-writes",
@@ -1036,7 +1087,7 @@ def _start_line(args: argparse.Namespace) -> str:
     return (
         f"kartograf-mcp {kartograf.__version__}: stdio, "
         f"writes {'on' if args.allow_writes else 'off'}, "
-        f"allow-dir {', '.join(d.as_posix() for d in args.allow_dir) or 'none'}, "
+        f"allow-dir {', '.join(d.as_posix() for d in args.allow_dir) or _NO_DIR}, "
         f"tools {','.join(args.tools) if args.tools else 'all'}"
     )
 

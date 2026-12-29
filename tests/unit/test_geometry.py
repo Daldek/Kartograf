@@ -9,6 +9,8 @@ import json
 import math
 import sqlite3
 import struct
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1501,7 +1503,7 @@ class TestGeoJsonFiles:
                     "spatialReference": {"wkid": 4326},
                     "features": [{"attributes": {}, "geometry": {"x": 19.9, "y": 50}}],
                 },
-                "GDAL reads it as ESRIJSON",
+                "Not a GeoJSON FeatureCollection",
             ),
             ("plain.json", {"area": 1}, "Not a GeoJSON FeatureCollection"),
             ("empty.geojson", {}, "Not a GeoJSON FeatureCollection"),
@@ -1515,6 +1517,46 @@ class TestGeoJsonFiles:
             read_feature_bboxes(path)
         with pytest.raises(ValidationError, match=match):
             find_sheets_for_geometry(path, "1:10000", sheet_system="1992")
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "<OGRVRTDataSource><OGRVRTLayer name='a'><SrcDataSource>/vsicurl/{url}"
+            "</SrcDataSource></OGRVRTLayer></OGRVRTDataSource>",
+            '{{"type": "gdal_streamed_alg", "command_line": "gdal vector pipeline ! '
+            'read /vsicurl/{url} ! write --output-format stream streamed_dataset"}}',
+        ],
+        ids=["virtual_dataset", "pipeline"],
+    )
+    def test_a_file_that_names_an_address_makes_gdal_ask_for_nothing(
+        self, tmp_path, content
+    ):
+        """Other formats of GDAL under the name of a GeoJSON file, one of them JSON:
+        they are refused before anything they name is opened."""
+        asked = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(self.path)
+                self.send_error(404)
+
+            do_HEAD = do_GET
+
+            def log_message(self, *arguments):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            path = tmp_path / "area.geojson"
+            path.write_text(
+                content.format(url=f"http://127.0.0.1:{server.server_port}/a.csv"),
+                encoding="utf-8",
+            )
+            with pytest.raises(ValidationError, match="Not a GeoJSON"):
+                read_feature_bboxes(path)
+            server.shutdown()
+
+        assert asked == []
 
     def test_without_features_is_refused_like_an_empty_layer(
         self, tmp_path, gpkg_no_features_geom
