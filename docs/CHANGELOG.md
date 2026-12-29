@@ -31,6 +31,9 @@ the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A Czech cutout of several requests no longer fails when all of them have come** (`inconsistent input resolutions`): the
   service writes the extent of an answer with noise in its last digits, and Kartograf now writes the grid it asked for. An
   answer on another grid is an error.
+- **An area of vector features that failed goes on where it stopped.** One refused page of a large ZABAGED area lost all pages
+  before it. They are kept for 24 hours, as the parts of a cutout are, and the same command asks only for the rest
+  (`cutout_parts`). This holds for every area read page by page from a WFS or an ArcGIS service; `--force` asks for all.
 
 ## [0.20.0] - 2026-12-29
 

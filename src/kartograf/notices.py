@@ -29,8 +29,8 @@ INCOMPLETE_CAMPAIGN = "incomplete_campaign"
 SKIPPED_INCOMPLETE = "skipped_incomplete"
 FULL_SHEET_REDUNDANT = "full_sheet_redundant"
 CUTOUT_SIZE = "cutout_size"
-# Parts of a PL cutout that came before a failure: kept for its next run, or taken by
-# it.
+# Parts of a PL cutout or of the features of an area that came before a failure: kept
+# for the next run, or taken by it.
 CUTOUT_PARTS = "cutout_parts"
 CUTOUT_GAP_ZEROS = "cutout_gap_zeros"
 # Plan of a PL cutout of heights: by the kept answer of the sheet index the newest

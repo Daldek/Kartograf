@@ -619,7 +619,7 @@ kartograf/
 │   │                    # directory, required members, extraction of one member; 404 = NoCoverageError)
 │   ├── feature_bbox.py  # Area feature engine (ADR-042 D3/D4): WFS 2.0, ArcGIS REST and OGC API
 │   │                    # Features — fresh metadata, feature count, pages by position (OGC API:
-│   │                    # `next` links), completeness;
+│   │                    # `next` links), completeness; pages of a failed run kept (parts.py);
 │   │                    # count_features, fetch_features -> FeaturePages (pages on disk)
 │   ├── atom.py          # atom_files engine (ADR-042 D12): the service feed index (in
 │   │                    # cache with ETag), resolve_atom_file (dataset feed -> file, release

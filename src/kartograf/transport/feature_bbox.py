@@ -65,6 +65,11 @@ HTML answer, XML whose root is not the expected document
 ``transport.http.get_with_retry``. Every page is written to
 ``pages_dir/<layer.name>/<start>.gml|.json`` (OGC API: ``<k>.json``, k =
 page number from 0) as it arrives (one page in memory at a time).
+
+A large area is hundreds of pages, so the WFS and ArcGIS pages that came before a
+failure are kept for the next run of the same request (``transport.parts``). A page is
+known by its request and N: another N asks for all of them again. Pages that do not
+agree with one another are not kept, and those of an earlier run are dropped then.
 """
 
 import json
@@ -76,7 +81,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeGuard
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 import requests
 
@@ -85,6 +90,7 @@ from kartograf.exceptions import DownloadError, NoCoverageError
 from kartograf.messages import message, reason
 from kartograf.sources.descriptor import FeatureBBoxParams, FeatureLayer
 from kartograf.transport.http import get_with_retry
+from kartograf.transport.parts import KeptParts
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +131,59 @@ _DEFAULT_PORTS = {"http": 80, "https": 443}
 _Page = tuple[Path, int, list[Hashable]]
 # One OGC API page: numberMatched, the ids of its features, its ``next`` href.
 _OgcapiPage = tuple[int, list[Hashable], str | None]
+
+
+class _PagesDisagreeError(DownloadError):
+    """The pages of a layer do not make its N features: the data changed."""
+
+
+class _Pages:
+    """Where the pages of a request come from: an earlier run or the service."""
+
+    def __init__(self, session: requests.Session, parts: KeptParts | None) -> None:
+        self._session = session
+        self._parts = parts
+        self._finished: dict[str, Path] = {}
+
+    def save(
+        self,
+        url: str,
+        query: dict[str, str],
+        total: int,
+        target: Path,
+        context: str,
+        timeout: float,
+    ) -> str:
+        """Write the page of a request to ``target``; return its media type."""
+        if self._parts is not None and self._parts.take(
+            _page_key(url, query, total), target
+        ):
+            return ""
+        response = get_with_retry(
+            self._session, url, timeout=timeout, description=context, params=query
+        )
+        target.write_bytes(response.content)
+        return _content_type(response)
+
+    def finished(
+        self, url: str, query: dict[str, str], total: int, target: Path
+    ) -> None:
+        """Note a page that was read without a fault."""
+        self._finished[_page_key(url, query, total)] = target
+
+    def keep(self) -> None:
+        """Keep the pages read so far for the next run."""
+        if self._parts is not None:
+            self._parts.keep(self._finished)
+
+    def drop(self) -> None:
+        """Delete the pages this run took from an earlier one."""
+        if self._parts is not None:
+            self._parts.done()
+
+
+def _page_key(url: str, query: dict[str, str], total: int) -> str:
+    return f"{url}?{urlencode(query)}#{total}"
 
 
 @dataclass(frozen=True)
@@ -198,11 +257,13 @@ def fetch_features(
     pages_dir: Path,
     *,
     timeout: float,
+    parts: KeptParts | None = None,
 ) -> FeaturePages:
     """Fetch every feature of ``layers`` intersecting ``bbox`` into ``pages_dir``.
 
     Creates ``pages_dir/<layer.name>/`` with the pages and the schema; the
-    caller owns (and removes) ``pages_dir``.
+    caller owns (and removes) ``pages_dir``. ``parts`` gives the WFS and ArcGIS pages an
+    earlier run left and takes those of a run that fails; OGC API pages are not kept.
 
     Raises
     ------
@@ -245,35 +306,56 @@ def fetch_features(
     ]
     if not any(matched):
         raise _no_coverage(params, endpoint, layers)
+    if parts is not None:
+        parts.total = sum(math.ceil(total / params.page_size) for total in matched)
+    source = _Pages(session, parts)
     result = []
-    for index, (layer, total) in enumerate(zip(layers, matched, strict=True)):
-        layer_dir = Path(pages_dir) / layer.name
-        layer_dir.mkdir(parents=True, exist_ok=True)
-        context = f"{_service(params, endpoint)} ({layer.source})"
-        if params.protocol == "wfs":
-            pages = _wfs_layer(
-                session, endpoint, params, layer, total, bbox, code, layer_dir, timeout
-            )
-        else:
-            pages = _arcgis_layer_pages(
-                session,
-                endpoint,
-                params,
-                layer,
-                total,
-                infos[index],
-                bbox,
-                code,
-                layer_dir,
-                timeout,
-            )
-        logger.info(f"{context}: {total} features, {len(pages.pages)} pages")
-        result.append(pages)
+    try:
+        for index, (layer, total) in enumerate(zip(layers, matched, strict=True)):
+            layer_dir = Path(pages_dir) / layer.name
+            layer_dir.mkdir(parents=True, exist_ok=True)
+            context = f"{_service(params, endpoint)} ({layer.source})"
+            if params.protocol == "wfs":
+                pages = _wfs_layer(
+                    session,
+                    source,
+                    endpoint,
+                    params,
+                    layer,
+                    total,
+                    bbox,
+                    code,
+                    layer_dir,
+                    timeout,
+                )
+            else:
+                pages = _arcgis_layer_pages(
+                    source,
+                    endpoint,
+                    params,
+                    layer,
+                    total,
+                    infos[index],
+                    bbox,
+                    code,
+                    layer_dir,
+                    timeout,
+                )
+            logger.info(f"{context}: {total} features, {len(pages.pages)} pages")
+            result.append(pages)
+    except _PagesDisagreeError:
+        source.drop()
+        raise
+    except BaseException:  # also an interruption
+        source.keep()
+        raise
+    source.drop()
     return FeaturePages(tuple(result))
 
 
 def _wfs_layer(
     session: requests.Session,
+    source: _Pages,
     endpoint: str,
     params: FeatureBBoxParams,
     layer: FeatureLayer,
@@ -288,7 +370,16 @@ def _wfs_layer(
 
     def fetch(start: int) -> _Page:
         return _wfs_page(
-            session, endpoint, params, layer, bbox, code, start, layer_dir, timeout
+            source,
+            endpoint,
+            params,
+            layer,
+            total,
+            bbox,
+            code,
+            start,
+            layer_dir,
+            timeout,
         )
 
     context = f"WFS {endpoint} ({layer.source})"
@@ -297,7 +388,7 @@ def _wfs_layer(
 
 
 def _arcgis_layer_pages(
-    session: requests.Session,
+    source: _Pages,
     endpoint: str,
     params: FeatureBBoxParams,
     layer: FeatureLayer,
@@ -317,7 +408,16 @@ def _arcgis_layer_pages(
 
     def fetch(start: int) -> _Page:
         return _arcgis_page(
-            session, endpoint, params, layer, bbox, code, start, layer_dir, timeout
+            source,
+            endpoint,
+            params,
+            layer,
+            total,
+            bbox,
+            code,
+            start,
+            layer_dir,
+            timeout,
         )
 
     context = f"ArcGIS {_layer_url(endpoint, layer)}"
@@ -338,7 +438,7 @@ def _page_loop(
         before = len(seen)
         seen.update(ids)
         if len(seen) > total:
-            raise DownloadError(
+            raise _PagesDisagreeError(
                 message(
                     "transport.pages_count_mismatch",
                     context=context,
@@ -350,7 +450,7 @@ def _page_loop(
             return tuple(pages)
         start += page_size
         if rows < page_size or (start >= total and len(seen) == before):
-            raise DownloadError(
+            raise _PagesDisagreeError(
                 message(
                     "transport.incomplete_response",
                     context=context,
@@ -635,10 +735,11 @@ def _wfs_hits(
 
 
 def _wfs_page(
-    session: requests.Session,
+    source: _Pages,
     endpoint: str,
     params: FeatureBBoxParams,
     layer: FeatureLayer,
+    total: int,
     bbox: BBox,
     code: str,
     start: int,
@@ -646,20 +747,15 @@ def _wfs_page(
     timeout: float,
 ) -> _Page:
     context = f"WFS {endpoint} ({layer.source}, STARTINDEX={start})"
-    response = get_with_retry(
-        session,
-        endpoint,
-        timeout=timeout,
-        description=context,
-        params={
-            **_wfs_query(params, layer, bbox, code),
-            "COUNT": str(params.page_size),
-            "STARTINDEX": str(start),
-        },
-    )
+    query = {
+        **_wfs_query(params, layer, bbox, code),
+        "COUNT": str(params.page_size),
+        "STARTINDEX": str(start),
+    }
     target = layer_dir / f"{start}.gml"
-    target.write_bytes(response.content)
-    rows, ids = _scan_page(target, layer.id_field, context, _content_type(response))
+    media = source.save(endpoint, query, total, target, context, timeout)
+    rows, ids = _scan_page(target, layer.id_field, context, media)
+    source.finished(endpoint, query, total, target)
     return target, rows, ids
 
 
@@ -749,20 +845,26 @@ def _layer_url(endpoint: str, layer: FeatureLayer) -> str:
 def _service_json(
     response: requests.Response, context: str, service: str
 ) -> dict[str, Any]:
-    """Return the JSON object of an ArcGIS or OGC API answer.
+    """Return the JSON object of an ArcGIS or OGC API answer (`_json_object`)."""
+    return _json_object(response.content, _content_type(response), context, service)
 
-    JSON object of an ArcGIS or OGC API answer; ``error`` (also at HTTP 200; both
-    services put a ``message`` in it) or anything that is not a JSON object is a
-    ``DownloadError``.
+
+def _json_object(
+    content: bytes, content_type: str, context: str, service: str
+) -> dict[str, Any]:
+    """Return the JSON object in ``content``.
+
+    ``error`` (also at HTTP 200; both services put a ``message`` in it) or anything that
+    is not a JSON object is a ``DownloadError``.
     """
     try:
-        payload = json.loads(response.content)
+        payload = json.loads(content)
     except (ValueError, UnicodeDecodeError) as e:
         raise DownloadError(
             message(
                 "transport.response_not_json",
                 context=context,
-                content_type=_content_type(response),
+                content_type=content_type,
                 error=reason(e),
             )
         ) from e
@@ -891,10 +993,11 @@ def _arcgis_count(
 
 
 def _arcgis_page(
-    session: requests.Session,
+    source: _Pages,
     endpoint: str,
     params: FeatureBBoxParams,
     layer: FeatureLayer,
+    total: int,
     bbox: BBox,
     code: str,
     start: int,
@@ -903,25 +1006,19 @@ def _arcgis_page(
 ) -> _Page:
     url = f"{_layer_url(endpoint, layer)}/query"
     context = f"ArcGIS {url} (resultOffset={start})"
-    response = get_with_retry(
-        session,
-        url,
-        timeout=timeout,
-        description=context,
-        params={
-            **_arcgis_filter(bbox, code),
-            "outSR": code,
-            "outFields": "*",
-            "orderByFields": str(params.order_field),
-            "resultOffset": str(start),
-            "resultRecordCount": str(params.page_size),
-            "returnGeometry": "true",
-            "f": "geojson",
-        },
-    )
+    query = {
+        **_arcgis_filter(bbox, code),
+        "outSR": code,
+        "outFields": "*",
+        "orderByFields": str(params.order_field),
+        "resultOffset": str(start),
+        "resultRecordCount": str(params.page_size),
+        "returnGeometry": "true",
+        "f": "geojson",
+    }
     target = layer_dir / f"{start}.json"
-    target.write_bytes(response.content)
-    payload = _service_json(response, context, "ArcGIS")
+    media = source.save(url, query, total, target, context, timeout)
+    payload = _json_object(target.read_bytes(), media, context, "ArcGIS")
     features = payload.get("features")
     if payload.get("type") != "FeatureCollection" or not isinstance(features, list):
         raise DownloadError(message("transport.response_not_geojson", context=context))
@@ -939,6 +1036,7 @@ def _arcgis_page(
                 )
             )
         ids.append(value)
+    source.finished(url, query, total, target)
     return target, len(features), ids
 
 

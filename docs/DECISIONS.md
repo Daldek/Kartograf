@@ -3846,6 +3846,11 @@ no units in all countries is a single `NoCoverageError`/
 response) is in `index_area_cache` (TTL 7 days; `--force`, `--upgrade`
 and `--check-updates` query the service).
 
+**Erratum 8 (2026-12-29, D3):** the WFS and ArcGIS pages that came before a failure outlive the run, in
+`<cache_dir>/kartograf/parts` with the parts of the PL cutouts (`transport/parts.py`, 24 hours). A page is known by its request
+and by N, which every run asks for anew. Pages that do not make N features are deleted, so a run after a change of the data
+starts from zero. OGC API pages follow `next` links and are not kept.
+
 ---
 
 ## ADR-043: Plan E: unit, sheet and national products on engines C/D

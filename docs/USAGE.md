@@ -1680,6 +1680,9 @@ CUZK national file 1:1, and its size appears as a `Warning:` before the
 transfer. A sheet code as the area and `--teryt` apply to PL only — give a CZ area
 as a rectangle or a geometry file. EPSG:5514 coordinates are
 negative in Czechia: `--bbox -460000,...` and `--bbox=-460000,...` work the same.
+A large area comes in pages. When one fails for good, those before it are kept for 24
+hours (`Warning:` `cutout_parts`) and the same command asks only for the rest; `--force`
+asks for all of them. The same holds for the PL areas of section 1.8 from a WFS.
 
 ```bash
 # ZABAGED (landcover): 22 land cover and water layers of the area, EPSG:5514
@@ -3123,7 +3126,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
-| `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
+| `cutout_parts` | warning, info | PL cutout, vector features of an area (WFS, ArcGIS): the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (sections 1.3 and 1.9) | `--cutout` (PL), area downloads of vector data |
 | `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
