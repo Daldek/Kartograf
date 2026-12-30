@@ -21,6 +21,7 @@ URL. Sidecars are written by the download tracks (``download/cz_sheets.py``,
 
 import dataclasses
 import logging
+import math
 import os
 import shutil
 import threading
@@ -73,6 +74,12 @@ logger = logging.getLogger(__name__)
 
 CUZK_NODATA = -9999.0
 
+# Version of the cutouts and tiles Kartograf makes of an image service of a model with
+# sheet files (``extra.computation_version`` and the tag ``COMPUTATION_VERSION``). None:
+# the cells lie where the service puts them, up to 1.3 m beside. 1: in the place of the
+# sheet files (ADR-024 erratum 4).
+IMAGE_VERSION = 1
+
 # The CRS in which CUZK STORES the raster data. The server receives requests
 # only in it: imageSR=2180 loses the datum transformation (135 m error,
 # ADR-024). The former 1.25 m for 3045 came from the difference between the
@@ -124,13 +131,15 @@ class CzRasterRoute:
     file; ``horizontal``: the pinned operation of the local warp (``None``:
     the result is in the CRS of the channel); ``vertical``: the pinned
     Bpv->EVRF2007 operation when the requested heights are not native to the
-    channel. The sidecar of the result describes exactly these operations.
+    channel; ``computation_version``: ``IMAGE_VERSION`` of an export of a model with
+    sheet files. The sidecar of the result describes exactly these operations.
     """
 
     channel: AccessChannel
     horizontal_crs: str
     horizontal: PinnedTransform | None
     vertical: PinnedTransform | None
+    computation_version: int | None = None
 
     @property
     def files(self) -> bool:
@@ -203,6 +212,14 @@ class CuzkRasterProvider(BaseProvider):
         self._sheet_index = SheetIndex(session=self._session, cache=cache)
         self._transforms: dict[tuple[str, str], PinnedTransform] = {}
         self._image = channel_for(self.descriptor_key, TransportKind.ARCGIS_IMAGE)
+        # A model with sheet files has its cells on whole multiples of the pixel; its
+        # image service has not (CuzkClient.cell_offset). DMR 5G and DMP 1G have no
+        # raster files; their services agree with the points of the model (2026-12-29:
+        # 0.08 m at most, 0.01 m).
+        self._has_files = any(
+            channel.transport is TransportKind.DIRECT_FILES
+            for channel in get_source(self.descriptor_key).channels
+        )
         # Fail-fast: when the user requested a CRS other than native, the lack
         # of a safe operation must abort before the transfer.
         if horizontal_crs is not None:
@@ -281,13 +298,7 @@ class CuzkRasterProvider(BaseProvider):
             No safe pinned operation of the route.
         """
         if sheet is None:
-            target = self._target_crs or NATIVE_CRS
-            return CzRasterRoute(
-                self._image,
-                target,
-                self.horizontal_transform(target),
-                self._vertical_for(self._image),
-            )
+            return self._image_route(self._target_crs or NATIVE_CRS)
         sheet = sheet.strip()
         system = cz_sheet_system(sheet)
         if system == "tm33":
@@ -306,12 +317,16 @@ class CuzkRasterProvider(BaseProvider):
             return CzRasterRoute(
                 channel, channel.horizontal_crs, None, self._vertical_for(channel)
             )
-        tile_crs = CZ_SYSTEM_CRS["tm33"]
+        return self._image_route(CZ_SYSTEM_CRS["tm33"])
+
+    def _image_route(self, target_crs: str) -> CzRasterRoute:
+        """Return the route of an export of the image service in ``target_crs``."""
         return CzRasterRoute(
             self._image,
-            tile_crs,
-            self.horizontal_transform(tile_crs),
+            target_crs,
+            self.horizontal_transform(target_crs),
             self._vertical_for(self._image),
+            IMAGE_VERSION if self._has_files else None,
         )
 
     def _vertical_for(self, channel: AccessChannel) -> PinnedTransform | None:
@@ -399,6 +414,10 @@ class CuzkRasterProvider(BaseProvider):
             self._vertical_crs, route.channel.vertical_crs_options
         )
         with_heights(path, route.horizontal_crs, vertical)
+        if route.computation_version is not None:
+            # in the file too: a version of the store is its content
+            with rasterio.open(path, "r+") as raster:
+                raster.update_tags(COMPUTATION_VERSION=route.computation_version)
 
     def _export_raster(
         self,
@@ -472,6 +491,7 @@ class CuzkRasterProvider(BaseProvider):
                 pixel_size=self._pixel_size,
                 image_sr=NATIVE_CRS,
                 no_data=CUZK_NODATA,
+                cells_on_multiples=self._has_files,
                 output_path=output_path,
             )
         except DownloadError as e:
@@ -479,10 +499,7 @@ class CuzkRasterProvider(BaseProvider):
                 raise
             key = self.descriptor_key
             assert key is not None  # set by __init__
-            if any(
-                channel.transport is TransportKind.DIRECT_FILES
-                for channel in get_source(key).channels
-            ):
+            if self._has_files:
                 text = message("providers.service_gone_files", error=reason(e))
             else:
                 model = key.rsplit(".", 1)[1]
@@ -492,16 +509,21 @@ class CuzkRasterProvider(BaseProvider):
             raise DownloadError(text, status_code=e.status_code) from e
 
     def _native_request_bbox(self, bbox: BBox) -> BBox:
-        """Native request envelope: the target converted to 5514 plus a margin."""
+        """Native request envelope: the target converted to 5514 plus a margin.
+
+        For a model with sheet files it is widened to whole multiples of the pixel, so
+        the warp starts from the cells of the files and interpolates once.
+        """
         native = self._bbox_to_crs(bbox, NATIVE_CRS)
-        margin = WARP_MARGIN_PX * self._pixel_size
-        return BBox(
-            native.min_x - margin,
-            native.min_y - margin,
-            native.max_x + margin,
-            native.max_y + margin,
-            NATIVE_CRS,
-        )
+        pixel = self._pixel_size
+        margin = WARP_MARGIN_PX * pixel
+        west, south = native.min_x - margin, native.min_y - margin
+        east, north = native.max_x + margin, native.max_y + margin
+        if self._has_files:
+            west, south = math.floor(west / pixel), math.floor(south / pixel)
+            east, north = math.ceil(east / pixel), math.ceil(north / pixel)
+            west, south, east, north = (v * pixel for v in (west, south, east, north))
+        return BBox(west, south, east, north, NATIVE_CRS)
 
     def file_url(self, sheet: str) -> str:
         """Openzu URL of the CUZK file of a sheet (its route is a file).
@@ -727,7 +749,7 @@ def _assign_crs(path: Path, crs: str) -> None:
     Write the CRS of its channel
     (georeferencing is in .tfw; SM5 EPSG:5514, ETRS89 tiles EPSG:3045).
 
-    Mirror of `_overwrite_crs` in client.py: the whole body in try/except,
+    Mirror of `_georeference` in client.py: the whole body in try/except,
     because a corrupt TIFF from a correctly extracted ZIP can make rasterio
     raise an unmapped exception (e.g. TypeError) instead of
     (DownloadError, ValidationError) — without catching it such an exception

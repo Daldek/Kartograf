@@ -595,6 +595,34 @@ class TestHorizontalReprojection:
         assert sent.max_x == pytest.approx(native.max_x + 8.0)
         assert sent.max_y == pytest.approx(native.max_y + 8.0)
 
+    @pytest.mark.parametrize(
+        ("product", "resolution", "on_cells"),
+        [
+            ("nmt", "5m", True),
+            ("nmpt", "0.5m", True),
+            ("nmt", "2m", False),
+            ("nmpt", "2m", False),
+        ],
+    )
+    def test_a_model_with_files_is_asked_by_its_own_cells(
+        self, product, resolution, on_cells, tmp_path
+    ):
+        """DMR 4G and DMP OK: whole multiples of the pixel, and the client is told."""
+        bbox = BBox(530000.3, 382000.7, 530200.3, 382200.7, "EPSG:2180")
+        with patch(_CLIENT_PATCH) as client_cls:
+            export = client_cls.return_value.export_image
+            export.side_effect = _server_emulator()
+            CuzkRasterProvider(
+                product,
+                resolution=resolution,
+                horizontal_crs="EPSG:2180",
+                vertical_crs="Bpv",
+            ).download_bbox(bbox, tmp_path / "a.tif")
+        assert export.call_args.kwargs["cells_on_multiples"] is on_cells
+        sent, pixel = export.call_args.args[1], export.call_args.kwargs["pixel_size"]
+        edges = (sent.min_x, sent.min_y, sent.max_x, sent.max_y)
+        assert all(edge % pixel == 0 for edge in edges) is on_cells
+
     def test_nodata_does_not_bleed_into_interpolation(self, tmp_path):
         """Nodata pixels must neither dilute neighbours' values nor vanish.
 

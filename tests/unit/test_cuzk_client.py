@@ -322,7 +322,7 @@ DMR5G = "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer"
 # correct AUTHORITY. Used in the TestExportImage fixtures instead of a plain
 # "EPSG:3045", so that the CRS-overwrite tests actually detect regressions: with a
 # hardcoded correct CRS the assertion `to_epsg() == 3045` passes even after
-# removing the _overwrite_crs call from export_image (reproduced standalone
+# removing the _georeference call from export_image (reproduced standalone
 # during the review).
 _UNRESOLVABLE_CRS_WKT = (
     'LOCAL_CS["S-JTSK / Krovak East North",'
@@ -373,10 +373,12 @@ class TestExportImage:
             captured["url"] = url
             # Fix 2 (reconnaissance): export_image overwrites the CRS unconditionally
             # after every export (rasterio "r+"), so the fixture must be a
-            # really openable GeoTIFF, not just a 4-byte header
+            # really openable GeoTIFF of the asked size, not just a 4-byte header
             # sniffed by magic number. The CRS is set to an unresolvable one
             # (like the real CUZK response) - see the assertion AFTER below.
-            _write_geotiff(Path(output_path), bbox, 2, 2, crs=_UNRESOLVABLE_CRS_WKT)
+            _write_geotiff(
+                Path(output_path), bbox, 1000, 1000, crs=_UNRESOLVABLE_CRS_WKT
+            )
             return Path(output_path)
 
         target = tmp_path / "out.tif"
@@ -406,7 +408,7 @@ class TestExportImage:
         # both SRs returned by CUZK).
         # The fixture BEFORE the overwrite had to_epsg()==None (_UNRESOLVABLE_CRS_WKT
         # sanity-checked above) - so this assertion really proves that
-        # _overwrite_crs worked, rather than just rewriting an already-correct CRS.
+        # _georeference worked, rather than just rewriting an already-correct CRS.
         with rasterio.open(target) as src:
             assert src.crs.to_epsg() == 3045
 
@@ -481,8 +483,8 @@ class TestExportImage:
             assert src.bounds == (0.0, 0.0, 16.0, 16.0)
             assert src.nodata == -9999.0
             # Every tile had to_epsg()==None (LOCAL_CS) before the mosaic/
-            # overwrite - this assertion proves that _overwrite_crs worked
-            # after mosaic_and_crop, rather than rewriting an already-correct CRS.
+            # overwrite - this assertion proves that _georeference worked
+            # on every tile, rather than rewriting an already-correct CRS.
             assert src.crs.to_epsg() == 3045
         # partial files cleaned up
         assert list(tmp_path.glob("*.part*.tif")) == []
@@ -555,8 +557,8 @@ class TestExportImage:
         assert list(tmp_path.glob("*.part*.tif")) == []
 
     def test_tiling_corrupted_tile_raises_download_error_and_cleans_up(self, tmp_path):
-        """A tile with a correct magic number but a truncated body: the mosaic
-        error must surface as DownloadError (not RasterioIOError) and leave
+        """A tile with a correct magic number but a truncated body: the error must
+        surface as DownloadError (not RasterioIOError) and leave
         neither a result nor partial files - as on the SM5 path (A3-3).
         """
         calls = []
@@ -590,7 +592,7 @@ class TestExportImage:
             patch.object(CuzkClient, "MAX_EXPORT_HEIGHT", 4),
             patch.object(CuzkClient, "MAX_EXPORT_PIXELS", 4_000_000),
             patch(_DOWNLOAD_TO_PATCH, side_effect=fake_download),
-            pytest.raises(DownloadError, match="mosaic"),
+            pytest.raises(DownloadError, match="exportImage"),
         ):
             client.export_image(
                 DMR5G,
@@ -602,6 +604,39 @@ class TestExportImage:
 
         assert not target.exists()
         assert list(tmp_path.glob("*.part*.tif")) == []
+
+    def test_noise_in_the_extent_of_the_answers_is_no_error(self, tmp_path):
+        """CUZK names the asked extent with noise in its last digits, another in every
+        answer: 5.0 and 5.0000000000000595 are one resolution."""
+        answers = 0
+
+        def fake_download(session, url, output_path, *, timeout, **kwargs):
+            nonlocal answers
+            answers += 1
+            params = parse_qs(urlparse(url).query)
+            west, south, east, north = (float(v) for v in params["bbox"][0].split(","))
+            w, h = (int(v) for v in params["size"][0].split(","))
+            noise = answers * 1e-12
+            box = BBox(west, south - noise, east + noise, north, "EPSG:5514")
+            _write_geotiff(Path(output_path), box, w, h, value=answers)
+            return Path(output_path)
+
+        target = tmp_path / "noise.tif"
+        with (
+            patch.object(CuzkClient, "MAX_EXPORT_PIXELS", 100),
+            patch(_DOWNLOAD_TO_PATCH, side_effect=fake_download),
+        ):
+            CuzkClient(session=Mock()).export_image(
+                DMR5G,
+                BBox(-100.4, 0.3, -0.4, 100.3, "EPSG:5514"),
+                pixel_size=5.0,
+                image_sr="EPSG:5514",
+                output_path=target,
+            )
+        assert answers == 4
+        with rasterio.open(target) as src:
+            assert src.res == (5.0, 5.0)
+            assert np.unique(src.read(1)).tolist() == [1, 2, 3, 4]
 
     def test_tiling_with_crs_mismatch_raises(self, tmp_path):
         bbox = BBox(0, 0, 16, 16, "EPSG:5514")
@@ -732,6 +767,121 @@ class TestExportPixelGrid:
             assert single.transform == tiled.transform
             assert single.shape == tiled.shape == (91, 500)
             np.testing.assert_array_equal(single.read(1), tiled.read(1))
+
+
+class _ImageServer:
+    """An image service whose grid starts at ``origin``: metadata, then exports.
+
+    The cells of the model lie on whole multiples of 5 m; the service holds each of them
+    as far beside as ``origin`` is. Every value names the true place of its cell. The
+    extent of an answer has noise, as CUZK's has.
+    """
+
+    def __init__(self, origin: tuple[float, float]) -> None:
+        self.origin = origin
+        self.asked: list[tuple[list[float], tuple[int, int]]] = []
+
+    def session(self) -> Mock:
+        answer = Mock(status_code=200, headers={})
+        answer.json.return_value = {
+            "extent": {"xmin": self.origin[0], "ymax": self.origin[1]}
+        }
+        session = Mock()
+        session.get.return_value = answer
+        return session
+
+    def export(self, session, url, output_path, *, timeout, **kwargs):
+        from rasterio.transform import from_origin
+
+        params = parse_qs(urlparse(url).query)
+        box = [float(v) for v in params["bbox"][0].split(",")]
+        w, h = (int(v) for v in params["size"][0].split(","))
+        self.asked.append((box, (w, h)))
+        true_west = -905000.0 + round((box[0] - self.origin[0]) / 5) * 5
+        true_north = -934000.0 - round((self.origin[1] - box[3]) / 5) * 5
+        cols, rows = np.meshgrid(np.arange(w), np.arange(h))
+        data = (true_west + cols * 5 + 1e6) * 1000 + (
+            true_north - rows * 5 + 1e6
+        ) / 1000
+        noise = 1 + len(self.asked) * 1e-14
+        with rasterio.open(
+            output_path,
+            "w",
+            driver="GTiff",
+            width=w,
+            height=h,
+            count=1,
+            dtype="float64",
+            crs=_UNRESOLVABLE_CRS_WKT,
+            transform=from_origin(box[0], box[3], 5 * noise, 5 * noise),
+            nodata=-9999.0,
+        ) as dst:
+            dst.write(data, 1)
+        return Path(output_path)
+
+
+class TestDisplacedService:
+    BOX = BBox(-549000, -1077100, -548900, -1077000, "EPSG:5514")  # 20 x 20 cells
+
+    def _export(self, server: _ImageServer, target: Path, pixels: int) -> None:
+        with (
+            patch.object(CuzkClient, "MAX_EXPORT_PIXELS", pixels),
+            patch(_DOWNLOAD_TO_PATCH, side_effect=server.export),
+        ):
+            CuzkClient(session=server.session()).export_image(
+                "https://ags.cuzk.gov.cz/x/ImageServer",
+                self.BOX,
+                pixel_size=5.0,
+                image_sr="EPSG:5514",
+                cells_on_multiples=True,
+                output_path=target,
+            )
+
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            (-905000.6452635676, -934001.1189173013),  # DMR 4G, 2026-12-29
+            (-905000.0, -934000.0),  # the same service once CUZK puts it right
+        ],
+    )
+    @pytest.mark.parametrize("pixels", [400, 100])  # one request, several
+    def test_each_cell_gets_its_own_value(self, origin, pixels, tmp_path):
+        server = _ImageServer(origin)
+        target = tmp_path / "a.tif"
+        self._export(server, target, pixels)
+        assert len(server.asked) == 400 // pixels
+        with rasterio.open(target) as src:
+            assert src.res == (5.0, 5.0)
+            assert tuple(src.bounds) == (-549000, -1077100, -548900, -1077000)
+            assert src.crs.to_epsg() == 5514
+            data = src.read(1)
+            cols, rows = np.meshgrid(np.arange(20), np.arange(20))
+        west, north = -549000 + cols * 5, -1077000 - rows * 5
+        np.testing.assert_allclose(
+            data, (west + 1e6) * 1000 + (north + 1e6) / 1000, rtol=0, atol=1e-6
+        )
+
+    def test_an_answer_on_another_grid_is_refused(self, tmp_path):
+        server = _ImageServer((-905000.0, -934000.0))
+        real = server.export
+
+        def beside(session, url, output_path, *, timeout, **kwargs):
+            path = real(session, url, output_path, timeout=timeout)
+            with rasterio.open(path, "r+") as ds:
+                ds.transform = ds.transform.translation(0.5, 0) * ds.transform
+            return path
+
+        server.export = beside  # type: ignore[method-assign]
+        with pytest.raises(DownloadError, match="another grid"):
+            self._export(server, tmp_path / "a.tif", 400)
+        assert not list(tmp_path.iterdir())
+
+    def test_a_service_without_an_extent_is_an_error(self, tmp_path):
+        server = _ImageServer((0.0, 0.0))
+        session = server.session()
+        session.get.return_value.json.return_value = {"name": "x"}
+        with pytest.raises(DownloadError, match="extent"):
+            CuzkClient(session=session).cell_offset("https://x/ImageServer", 5.0)
 
 
 def test_default_budget_is_below_measured_server_limit():

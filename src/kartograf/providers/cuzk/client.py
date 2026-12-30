@@ -6,6 +6,7 @@ parameterized by endpoint; the client knows no sheet codes, products or sidecars
 Retry/backoff and atomic write come from transport/http.py.
 """
 
+import math
 import os
 import threading
 import zipfile
@@ -17,6 +18,7 @@ from urllib.parse import urlencode
 import rasterio
 import requests
 from rasterio.crs import CRS
+from rasterio.transform import from_origin
 
 from kartograf.core.bbox import BBox
 from kartograf.exceptions import DownloadError, ValidationError
@@ -34,6 +36,9 @@ _TIFF_MAGIC = (b"II*\x00", b"MM\x00*")
 # ArcGIS answers a service it does not have with 404 ("Service not found"): the HTTP
 # status of an image, the ``error.code`` of a JSON answer sent with HTTP 200.
 _GONE = 404
+# How far the grid of an answer may lie from the grid asked for, in pixels. The service
+# answers with the asked extent to about 1e-13 of a pixel.
+_ANSWER_TOL_PX = 0.01
 
 
 def wkid(crs: str) -> str:
@@ -54,6 +59,7 @@ class CuzkClient:
     def __init__(self, session: requests.Session | None = None, timeout: int = 60):
         self._session = session or make_session()
         self._timeout = timeout
+        self._offsets: dict[str, tuple[float, float]] = {}
 
     def query(
         self,
@@ -174,9 +180,15 @@ class CuzkClient:
         pixel_size: float,
         image_sr: str,
         no_data: float = -9999.0,
+        cells_on_multiples: bool = False,
         output_path: Path,
     ) -> Path:
         """float32 GeoTIFF from {endpoint}/exportImage; tiled above the limit.
+
+        ``bbox`` is in ``image_sr``: a service never reprojects for Kartograf (ADR-024).
+        ``cells_on_multiples``: the cells of the model lie on whole multiples of the
+        pixel, so a service whose grid does not is displaced by the difference
+        (`cell_offset`); it is asked that much beside, and the answer is put back.
 
         no_data is NEVER omitted (the area outside CZ would be filled with
         unmarked zeros — research 2026-08-10/11, Task 1 step 4).
@@ -184,9 +196,8 @@ class CuzkClient:
         The CRS returned by exportImage is useless for reprojection
         (`to_epsg()` gives None both for 5514 — LOCAL_CS, and for 3045 — a
         mismatched PROJCS with "(N-E)" axes vs the E-N declaration;
-        reconnaissance Task 1, steps 4-5), so after every export (single or
-        mosaic) the CRS is overwritten unconditionally with the declared
-        image_sr.
+        reconnaissance Task 1, steps 4-5), so every answer gets the declared
+        image_sr and the exact grid that was asked for (``_georeference``).
         """
         output_path = Path(output_path)
         # NW anchor and an integer pixel count, shared by a single export,
@@ -197,7 +208,7 @@ class CuzkClient:
             self.MAX_EXPORT_WIDTH, self.MAX_EXPORT_HEIGHT, self.MAX_EXPORT_PIXELS
         )
         chunks = plan_chunks(aligned, width_px, height_px, pixel_size, limits)
-        if len(chunks) > 1 and wkid(aligned.crs) != wkid(image_sr):
+        if wkid(aligned.crs) != wkid(image_sr):
             raise ValidationError(
                 message(
                     "providers.export_tiling_crs_mismatch",
@@ -206,20 +217,72 @@ class CuzkClient:
                 )
             )
 
+        offset = (0.0, 0.0)
+        if cells_on_multiples:
+            offset = self.cell_offset(endpoint, pixel_size)
+
         def fetch(chunk: Chunk, path: Path) -> None:
-            self._export_single(
-                endpoint,
-                chunk.bbox,
-                chunk.width,
-                chunk.height,
-                image_sr,
-                no_data,
-                path,
+            asked = BBox(
+                chunk.bbox.min_x + offset[0],
+                chunk.bbox.min_y + offset[1],
+                chunk.bbox.max_x + offset[0],
+                chunk.bbox.max_y + offset[1],
+                chunk.bbox.crs,
             )
+            self._export_single(
+                endpoint, asked, chunk.width, chunk.height, image_sr, no_data, path
+            )
+            _georeference(path, chunk, asked, pixel_size, image_sr)
 
         fetch_chunks(chunks, aligned, output_path, fetch, nodata=no_data)
-        _overwrite_crs(output_path, image_sr)
         return output_path
+
+    def cell_offset(self, endpoint: str, pixel_size: float) -> tuple[float, float]:
+        """How far the grid of a service lies from whole multiples of the pixel [m].
+
+        CUZK publishes the cells of DMR 4G and DMP OK on whole multiples of the pixel.
+        Their image services hold the same values, each under a position beside its own:
+        0.645 m west and 1.119 m south for DMR 4G, 0.145 m and 0.119 m for DMP OK
+        (2026-12-29: asked that much beside, they equal the sheet files bit for bit).
+        The origin is read from the service (``extent``), so a service CUZK puts right
+        needs no change here.
+        """
+        if endpoint not in self._offsets:
+            try:
+                response = get_with_retry(
+                    self._session,
+                    endpoint,
+                    timeout=self._timeout,
+                    params={"f": "json"},
+                    description=message("providers.query_description", url=endpoint),
+                )
+                data = response.json()
+                if isinstance(data.get("error"), dict):
+                    if data["error"].get("code") == _GONE:
+                        raise DownloadError("", status_code=_GONE)
+                    raise DownloadError(
+                        message(
+                            "providers.arcgis_error",
+                            url=endpoint,
+                            data_error=data["error"],
+                        )
+                    )
+                extent = data["extent"]
+                self._offsets[endpoint] = (
+                    math.remainder(float(extent["xmin"]), pixel_size),
+                    math.remainder(float(extent["ymax"]), pixel_size),
+                )
+            except DownloadError as e:
+                if e.status_code != _GONE:
+                    raise
+                raise DownloadError(
+                    message("providers.service_gone", url=endpoint), status_code=_GONE
+                ) from e
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                raise DownloadError(
+                    message("providers.query_failed", url=endpoint, error=reason(e))
+                ) from e
+        return self._offsets[endpoint]
 
     def _export_single(
         self,
@@ -236,7 +299,7 @@ class CuzkClient:
             "format": "tiff",
             "pixelType": "F32",
             "bbox": ",".join(
-                format(v, ".10g")
+                format(v, ".12g")
                 for v in (bbox.min_x, bbox.min_y, bbox.max_x, bbox.max_y)
             ),
             "bboxSR": wkid(bbox.crs),
@@ -265,8 +328,14 @@ class CuzkClient:
             )
 
 
-def _overwrite_crs(output_path: Path, image_sr: str) -> None:
-    """Overwrite the file's CRS with the request's declared image_sr (rasterio "r+").
+def _georeference(
+    output_path: Path, chunk: Chunk, asked: BBox, pixel_size: float, image_sr: str
+) -> None:
+    """Write the grid of ``chunk`` and the declared image_sr into an answer.
+
+    The service names the extent it was asked for with noise in the last digits, so the
+    pixels of two answers differ by about 1e-13 and could not be stitched. An answer on
+    another grid than ``asked`` is an error, not a raster in the wrong place.
 
     The CUZK exportImage returns a GeoTIFF whose CRS is useless for
     reprojection by GDAL/rasterio: `to_epsg()` gives None both for
@@ -279,7 +348,23 @@ def _overwrite_crs(output_path: Path, image_sr: str) -> None:
     """
     try:
         with rasterio.open(output_path, "r+") as ds:
+            got = (ds.width, ds.height, *ds.bounds)
+            sides = (asked.min_x, asked.min_y, asked.max_x, asked.max_y)
+            wanted = (chunk.width, chunk.height, *sides)
+            if any(
+                abs(a - b) > _ANSWER_TOL_PX * pixel_size
+                for a, b in zip(got, wanted, strict=True)
+            ):
+                raise DownloadError(
+                    message("providers.export_other_grid", got=got, wanted=wanted)
+                )
+            ds.transform = from_origin(
+                chunk.bbox.min_x, chunk.bbox.max_y, pixel_size, pixel_size
+            )
             ds.crs = CRS.from_epsg(int(wkid(image_sr)))
+    except DownloadError:
+        output_path.unlink(missing_ok=True)
+        raise
     except Exception as e:
         output_path.unlink(missing_ok=True)
         raise DownloadError(

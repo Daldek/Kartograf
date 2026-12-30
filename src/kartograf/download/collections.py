@@ -95,6 +95,7 @@ from kartograf.download.countries import (
     country_bbox,
     outside_country,
 )
+from kartograf.download.cutout import kept_parts
 from kartograf.download.data import (
     DOWNLOAD_FILL,
     DOWNLOAD_KEYS,
@@ -238,6 +239,7 @@ from kartograf.transport.atom import (
 )
 from kartograf.transport.http import SessionPerThread, head_signal
 from kartograf.transport.index_records import IndexRecord, gfi_records, wfs_records
+from kartograf.transport.parts import KeptParts
 from kartograf.transport.unit_package import (
     choice_keys,
     fetch_package,
@@ -3709,6 +3711,7 @@ def _fetch_features(
     source: _Source,
     session: requests.Session,
     timeout: int,
+    parts: KeptParts,
 ) -> None:
     # lazy: GDAL vector (pyogrio) only for area results
     from kartograf.transform.gpkg import write_gpkg
@@ -3726,6 +3729,7 @@ def _fetch_features(
             job.bbox,
             work,
             timeout=timeout,
+            parts=parts,
         )
         result = work / "result.gpkg"
         summary = write_gpkg(result, pages, params=params)
@@ -3830,7 +3834,8 @@ def run_job(
                     f"{job.descriptor.product}: {params.response_note}",
                 )
             pages = params.timeout or SERVICE_TIMEOUT
-            _fetch_features(job, staged, source, _http(session), pages)
+            with kept_parts(update, sink) as parts:
+                _fetch_features(job, staged, source, _http(session), pages, parts)
             return None
         if atom is not None:
             return _fetch_atom(

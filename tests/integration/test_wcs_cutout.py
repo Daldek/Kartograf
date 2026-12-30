@@ -782,7 +782,7 @@ def test_a_cutout_that_failed_asks_only_for_the_rest_in_its_next_run(tmp_path):
         _in_four_parts(_breaking_session(3), tmp_path / "a", on_notice=notices.append)
     kept = notices[-1]
     assert (kept.level, kept.code) == ("warning", CUTOUT_PARTS)
-    assert kept.message.startswith("2 of 4 parts of the cutout came and are kept")
+    assert kept.message.startswith("2 of 4 parts of the area came and are kept")
 
     done: list[tuple[int, int]] = []
     session = _breaking_session(None)

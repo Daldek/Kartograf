@@ -385,3 +385,47 @@ def test_cz_cutout_legacy_plain_file_replaced_by_link(tmp_path):
     assert legacy.read_bytes() != b"legacy"
     assert os.path.samefile(legacy, result.file.version_path)
     provider.download_bbox.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("source", "resolution", "told"),
+    [("cz.cuzk.dmr4g", "5m", True), ("cz.cuzk.dmr5g", "2m", False)],
+)
+def test_a_stored_cutout_beside_its_place_is_named_until_it_is_made_again(
+    source, resolution, told, tmp_path, monkeypatch
+):
+    """DMR 4G: a version without ``computation_version`` was made of cells 1.3 m beside;
+    it is used, with a warning. DMR 5G has no such cells and no version."""
+    provider = _provider(300.0)
+    provider.descriptor_key, provider.resolution = source, resolution
+    monkeypatch.setattr(
+        "kartograf.download.cz_cutout._cz_provider", lambda **kwargs: provider
+    )
+    today = provider.route.side_effect
+
+    def download(update=None):
+        return download_cz_cutout(
+            bbox=B,
+            root=tmp_path,
+            product="nmt",
+            horizontal_crs="EPSG:2180",
+            vertical_crs="EVRF2007",
+            resolution=resolution,
+            update=update,
+            cache=False,
+        )
+
+    provider.route.side_effect = lambda sheet=None: replace(
+        today(sheet), computation_version=None
+    )
+    assert download().notices == ()
+
+    provider.route.side_effect = today
+    old = download()
+    codes = [(notice.level, notice.code) for notice in old.notices]
+    assert codes == ([("warning", "older_computation")] if told else [])
+
+    provider.download_bbox.side_effect = _provider(301.0).download_bbox.side_effect
+    assert download("force").file.status == "new"
+    again = download()
+    assert again.file.status == "local" and again.notices == ()

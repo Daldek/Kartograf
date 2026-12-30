@@ -202,9 +202,9 @@ MESSAGES = {
         "{error}. Ten sam model jest w chmurze punktów: --product laz --model {model}",
     ),
     "export_tiling_crs_mismatch": Text(
-        "exportImage tiling requires bbox.crs == image_sr (bbox: {crs}, image_sr: "
+        "exportImage requires bbox.crs == image_sr (bbox: {crs}, image_sr: "
         "{image_sr}) - normalise the bbox to the output CRS before export",
-        "Kafelkowanie exportImage wymaga bbox.crs == image_sr (bbox: {crs}, image_sr: "
+        "exportImage wymaga bbox.crs == image_sr (bbox: {crs}, image_sr: "
         "{image_sr}) - znormalizuj bbox do układu wyjściowego przed eksportem",
     ),
     "export_not_tiff": Text(
@@ -212,10 +212,16 @@ MESSAGES = {
         "exportImage nie zwrócił TIFF (początek odpowiedzi: {snippet!r}) [{url}]",
     ),
     "crs_overwrite_failed": Text(
-        "exportImage: failed to overwrite CRS with {image_sr} in {output_path}: "
+        "exportImage: failed to write the position and {image_sr} in {output_path}: "
         "{error}",
-        "exportImage: nie udało się nadpisać CRS na {image_sr} w {output_path}: "
+        "exportImage: nie udało się zapisać położenia i {image_sr} w {output_path}: "
         "{error}",
+    ),
+    "export_other_grid": Text(
+        "exportImage answered with another grid than asked for (width, height, "
+        "bounds): {got} instead of {wanted}",
+        "exportImage odpowiedział inną siatką niż zamówiona (szerokość, wysokość, "
+        "granice): {got} zamiast {wanted}",
     ),
     "zip_unexpected_file_count": Text(
         "ZIP {url}: expected exactly 1 file '{unzip_single}', found {names_count}",

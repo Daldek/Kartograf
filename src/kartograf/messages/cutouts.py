@@ -59,14 +59,14 @@ MESSAGES = {
     ),
     "part_progress": Text("part of the cutout", "część wycinka"),
     "parts_kept": Text(
-        "{kept} of {total} parts of the cutout came and are kept for 24 hours: run the "
+        "{kept} of {total} parts of the area came and are kept for 24 hours: run the "
         "same command again and it asks for the rest",
-        "Przyszło {kept} z {total} części wycinka i zostają na 24 godziny: uruchom to "
+        "Przyszło {kept} z {total} części obszaru i zostają na 24 godziny: uruchom to "
         "samo polecenie ponownie, a pobierze tylko resztę",
     ),
     "parts_taken": Text(
-        "{taken} of {total} parts of the cutout were kept by an earlier run",
-        "{taken} z {total} części wycinka zostało z wcześniejszego przebiegu",
+        "{taken} of {total} parts of the area were kept by an earlier run",
+        "{taken} z {total} części obszaru zostało z wcześniejszego przebiegu",
     ),
     "cutout_description": Text(
         "cutout {product} {vertical_crs} "
@@ -101,6 +101,12 @@ MESSAGES = {
         "the CZ boundary?)",
         "{path} jest w całości nodata - obszar poza pokryciem rastra CUZK (poza "
         "granicą CZ?)",
+    ),
+    "cz_older_image": Text(
+        "{path} was made by an earlier Kartograf and lies beside its place: DMR 4G by "
+        "1.3 m, DMP OK by 0.2 m; --force makes it again",
+        "{path} zrobił wcześniejszy Kartograf i jest przesunięty: DMR 4G o 1,3 m, DMP "
+        "OK o 0,2 m; --force zrobi go na nowo",
     ),
     "cz_cutout_requires_upgrade": Text(
         "The CZ cutout plan requires --upgrade",
