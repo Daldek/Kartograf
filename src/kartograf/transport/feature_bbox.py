@@ -133,10 +133,6 @@ _Page = tuple[Path, int, list[Hashable]]
 _OgcapiPage = tuple[int, list[Hashable], str | None]
 
 
-class _PagesDisagreeError(DownloadError):
-    """The pages of a layer do not make its N features: the data changed."""
-
-
 class _Pages:
     """Where the pages of a request come from: an earlier run or the service."""
 
@@ -177,7 +173,8 @@ class _Pages:
             self._parts.keep(self._finished)
 
     def drop(self) -> None:
-        """Delete the pages this run took from an earlier one."""
+        """Delete the pages this run took from an earlier one, and keep none."""
+        self._finished.clear()
         if self._parts is not None:
             self._parts.done()
 
@@ -343,9 +340,6 @@ def fetch_features(
                 )
             logger.info(f"{context}: {total} features, {len(pages.pages)} pages")
             result.append(pages)
-    except _PagesDisagreeError:
-        source.drop()
-        raise
     except BaseException:  # also an interruption
         source.keep()
         raise
@@ -383,7 +377,7 @@ def _wfs_layer(
         )
 
     context = f"WFS {endpoint} ({layer.source})"
-    pages = _page_loop(fetch, total, params.page_size, context)
+    pages = _page_loop(source, fetch, total, params.page_size, context)
     return LayerPages(layer, total, pages, schema, ())
 
 
@@ -421,14 +415,21 @@ def _arcgis_layer_pages(
         )
 
     context = f"ArcGIS {_layer_url(endpoint, layer)}"
-    pages = _page_loop(fetch, total, params.page_size, context) if total else ()
+    pages = _page_loop(source, fetch, total, params.page_size, context) if total else ()
     return LayerPages(layer, total, pages, schema, fields)
 
 
 def _page_loop(
-    fetch: Callable[[int], _Page], total: int, page_size: int, context: str
+    source: _Pages,
+    fetch: Callable[[int], _Page],
+    total: int,
+    page_size: int,
+    context: str,
 ) -> tuple[Path, ...]:
-    """Pages from position 0 until the unique ids reach ``total`` (module doc)."""
+    """Pages from position 0 until the unique ids reach ``total`` (module doc).
+
+    Pages that do not make the N features drop out of ``source``: the data changed.
+    """
     pages: list[Path] = []
     seen: set[Hashable] = set()
     start = 0
@@ -438,7 +439,8 @@ def _page_loop(
         before = len(seen)
         seen.update(ids)
         if len(seen) > total:
-            raise _PagesDisagreeError(
+            source.drop()
+            raise DownloadError(
                 message(
                     "transport.pages_count_mismatch",
                     context=context,
@@ -450,7 +452,8 @@ def _page_loop(
             return tuple(pages)
         start += page_size
         if rows < page_size or (start >= total and len(seen) == before):
-            raise _PagesDisagreeError(
+            source.drop()
+            raise DownloadError(
                 message(
                     "transport.incomplete_response",
                     context=context,
