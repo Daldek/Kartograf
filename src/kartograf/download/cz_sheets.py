@@ -24,7 +24,9 @@ from kartograf.core.parser_tm33 import ParserTM33
 from kartograf.download.cz_cutout import (
     _all_nodata,
     emit_cz_all_nodata,
+    image_extra,
     read_tif_nodata,
+    warn_older_image,
 )
 from kartograf.download.fetch import (
     FileSlot,
@@ -249,7 +251,7 @@ def _run_cz_sheet(
         nonlocal empty
         nodata = read_tif_nodata(data)
         empty = _all_nodata(data, nodata)
-        extra: dict[str, Any] = {"all_nodata": empty}
+        extra: dict[str, Any] = {"all_nodata": empty, **image_extra(route)}
         if http is not None:
             extra["http"] = http
         if cz_sheet_system(sheet) == "sm5":
@@ -441,7 +443,9 @@ def download_cz_sheet(
             plan=plan,
             on_download=on_download,
         )
+        route = provider.route(sheet)
     for notice in result.notices:
         sink.add(notice)
     emit_cz_all_nodata(sink, result.file, result.all_nodata)
+    warn_older_image(sink, route, result.file)
     return replace(result, notices=sink.notices)

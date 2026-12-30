@@ -515,12 +515,16 @@ class _FirstRequest(Exception):
 
 
 class _StopSession(CuzkSession):
-    """The recorded sheet index answers; the first file or ``exportImage``
-    request is recorded and stops the download."""
+    """The recorded sheet index and the extent of a service answer; the first file or
+    ``exportImage`` request is recorded and stops the download."""
 
     def get(self, url, timeout=None, params=None, stream=False, **kwargs):
         if url.startswith(KLADY):
             return super().get(url, timeout=timeout, params=params, stream=stream)
+        if url.endswith("/ImageServer"):
+            answer = MagicMock(status_code=200, headers={})
+            answer.json.return_value = {"extent": {"xmin": -905000, "ymax": -934000}}
+            return answer
         self._record("GET", url.split("?")[0])
         raise _FirstRequest(url)
 

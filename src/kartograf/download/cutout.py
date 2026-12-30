@@ -124,7 +124,7 @@ def wcs_time_text(requests: int) -> str:
 def kept_parts(
     update: UpdateMode | None, sink: NoticeSink | None
 ) -> Iterator[KeptParts]:
-    """Give the parts of a WCS cutout that outlive a failure, and tell of them.
+    """Give the parts of an area request that outlive a failure, and tell of them.
 
     ``update="force"`` fetches every part again. The notice ``CUTOUT_PARTS`` says how
     many parts an earlier run had left, or how many this one leaves when it fails.

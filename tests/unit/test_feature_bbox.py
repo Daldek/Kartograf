@@ -29,6 +29,7 @@ from kartograf.sources.descriptor import FeatureBBoxParams, FeatureLayer
 from kartograf.sources.registry import get_source
 from kartograf.transform.gpkg import write_gpkg
 from kartograf.transport.feature_bbox import count_features, fetch_features
+from kartograf.transport.parts import KeptParts, parts_dir
 from tests.conftest import recorded_response
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "pl" / "feature_bbox"
@@ -598,6 +599,97 @@ def test_arcgis_pages_use_offset_and_order(tmp_path):
     assert summary.features == {"Obec": 4}
     _, _, _, fields = pyogrio.raw.read(tmp_path / "result.gpkg", columns=["objectid"])
     assert list(fields[0]) == [6169, 6189, 12391, 13310]
+
+
+def _broken(route: Callable[[str, dict], Any], key: str, value: str):
+    """``route`` whose page ``value`` (query parameter ``key``) is refused."""
+
+    def broken(url, params):
+        if params.get(key) == value:
+            return answer("ruian_l12_count.json", status=400)
+        return route(url, params)
+
+    return broken
+
+
+_RESUMED = {
+    "arcgis": (ruian(), RUIAN_ENDPOINT, RUIAN, OBEC, RUIAN_BBOX, "resultOffset", "2"),
+    "wfs": (
+        wfs("prg_capabilities.xml", {A06.source: PRG_A06}),
+        PRG_ENDPOINT,
+        PRG,
+        A06,
+        PRG_BBOX,
+        "STARTINDEX",
+        "4",
+    ),
+}
+
+
+@pytest.mark.parametrize("protocol", _RESUMED)
+def test_a_failed_area_asks_only_for_the_rest_in_its_next_run(protocol, tmp_path):
+    route, endpoint, params, layer, bbox, key, last = _RESUMED[protocol]
+
+    def fetch(service: Any, name: str, parts: KeptParts | None = None):
+        return fetch_features(
+            service,
+            endpoint,
+            params,
+            [layer],
+            bbox,
+            tmp_path / name,
+            timeout=5,
+            parts=parts,
+        )
+
+    whole = fetch(FakeService(route), "whole")
+    starts = [page.stem for page in whole.layers[0].pages]
+    assert starts[-1] == last
+
+    first = KeptParts()
+    with pytest.raises(DownloadError):
+        fetch(FakeService(_broken(route, key, last)), "first", first)
+    assert first.kept == len(starts) - 1
+
+    service, second = FakeService(route), KeptParts()
+    resumed = fetch(service, "second", second)
+
+    assert service.requests(key) == [last]
+    assert second.taken == len(starts) - 1
+    assert [page.read_bytes() for page in resumed.layers[0].pages] == [
+        page.read_bytes() for page in whole.layers[0].pages
+    ]
+    assert list(parts_dir().iterdir()) == []
+
+
+def test_kept_pages_that_no_longer_agree_are_dropped(tmp_path):
+    """The count is the same, but a feature moved to another page: the next run must
+    not meet the old page again."""
+
+    def fetch(route, name: str, parts: KeptParts):
+        service: Any = FakeService(route)
+        return fetch_features(
+            service,
+            RUIAN_ENDPOINT,
+            RUIAN,
+            [OBEC],
+            RUIAN_BBOX,
+            tmp_path / name,
+            timeout=5,
+            parts=parts,
+        )
+
+    with pytest.raises(DownloadError):
+        fetch(_broken(ruian(), "resultOffset", "2"), "first", KeptParts())
+
+    def changed(url, params):  # the second page repeats the first one
+        return ruian()(url, {**params, "resultOffset": "0"})
+
+    with pytest.raises(DownloadError):
+        fetch(changed, "second", KeptParts())
+    third = KeptParts()
+    assert fetch(ruian(), "third", third).layers[0].matched == 4
+    assert third.taken == 0
 
 
 def _fetch_prng(service: FakeService, pages_dir: Path, bbox: BBox = PRNG_BBOX):

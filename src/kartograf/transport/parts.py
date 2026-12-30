@@ -1,10 +1,11 @@
 """Finished parts of an area request that failed, kept for its next run.
 
-A cutout of an area is many requests to a slow service, one after another. When one of
-them fails for good, the parts that came are moved into ``<cache_dir>/kartograf/parts``
-and the next run of the same cutout takes them instead of asking again. A part is known
-by the address of its request, so a cutout of another area, coverage or grid never takes
-it. Parts are taken for `KEPT_FOR_S` and deleted once a cutout is made of them.
+A cutout of an area, or its vector features, is many requests to a slow service, one
+after another. When one of them fails for good, the parts that came are moved into
+``<cache_dir>/kartograf/parts`` and the next run of the same request takes them instead
+of asking again. A part is known by the address of its request, so another area,
+coverage, layer or grid never takes it. Parts are taken for `KEPT_FOR_S` and deleted
+once the result is made of them.
 """
 
 import hashlib
@@ -26,7 +27,7 @@ def parts_dir() -> Path:
 
 
 class KeptParts:
-    """The parts of one cutout that an earlier run left, and those this run leaves.
+    """The parts of one result that an earlier run left, and those this run leaves.
 
     Parameters
     ----------
@@ -37,7 +38,7 @@ class KeptParts:
     Attributes
     ----------
     total : int
-        The number of parts of the cutout, known once it is planned.
+        The number of parts of the result, known once it is planned.
     taken, kept : int
         How many parts came from an earlier run, and how many this run left behind.
     """
@@ -52,7 +53,7 @@ class KeptParts:
         self._drop_old()
 
     def _path(self, url: str) -> Path:
-        return self._directory / f"{hashlib.sha256(url.encode()).hexdigest()}.tif"
+        return self._directory / f"{hashlib.sha256(url.encode()).hexdigest()}.part"
 
     def take(self, url: str, path: Path) -> bool:
         """Copy the kept part of ``url`` to ``path``; ``False`` when there is none."""
@@ -84,7 +85,7 @@ class KeptParts:
             return
 
     def done(self) -> None:
-        """Delete the parts this run took: the cutout holds them now."""
+        """Delete the parts this run took: the result holds them now."""
         for path in self._used:
             path.unlink(missing_ok=True)
 

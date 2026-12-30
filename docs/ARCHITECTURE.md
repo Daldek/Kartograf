@@ -619,7 +619,7 @@ kartograf/
 │   │                    # directory, required members, extraction of one member; 404 = NoCoverageError)
 │   ├── feature_bbox.py  # Area feature engine (ADR-042 D3/D4): WFS 2.0, ArcGIS REST and OGC API
 │   │                    # Features — fresh metadata, feature count, pages by position (OGC API:
-│   │                    # `next` links), completeness;
+│   │                    # `next` links), completeness; pages of a failed run kept (parts.py);
 │   │                    # count_features, fetch_features -> FeaturePages (pages on disk)
 │   ├── atom.py          # atom_files engine (ADR-042 D12): the service feed index (in
 │   │                    # cache with ETag), resolve_atom_file (dataset feed -> file, release
@@ -3271,6 +3271,9 @@ and stitches through `mosaic_and_crop` without resampling before the warp. CUZK
 behaviour is unchanged: the pixel is exactly the variant step (0.5 m DMP OK,
 2 m DMR 5G and DMP 1G, 5 m DMR 4G), E/S may deviate
 by <= 0.5 px (the file name and `request.bbox` carry the bbox from before the snap).
+The services of DMR 4G and DMP OK hold their cells beside their place: `cell_offset`
+reads by how much, each request is asked that much beside, and every answer gets the
+grid of its chunk (ADR-024 erratum 4).
 A cutout entirely of nodata gives `Warning:` and code 0, not apparent silence.
 
 The CZ bbox track is in the library (`download/cz_cutout.py`):

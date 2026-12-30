@@ -28,10 +28,10 @@ Kartograf is not published on PyPI: the package `kartograf` there is another pro
 its name alone. The core CLI, the library in an existing uv project, the MCP server and the HTTP server use these separate installs:
 
 ```bash
-uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
-uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
-uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
-uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
+uv tool install "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.1"
+uv add "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.20.1"
+uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1" kartograf-mcp
+uv tool install "kartograf[server] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1"
 ```
 
 `kartograf --version` checks the installation (it prints `kartograf` and the version).
@@ -1680,6 +1680,9 @@ CUZK national file 1:1, and its size appears as a `Warning:` before the
 transfer. A sheet code as the area and `--teryt` apply to PL only — give a CZ area
 as a rectangle or a geometry file. EPSG:5514 coordinates are
 negative in Czechia: `--bbox -460000,...` and `--bbox=-460000,...` work the same.
+A large area comes in pages. When one fails for good, those before it are kept for 24
+hours (`Warning:` `cutout_parts`) and the same command asks only for the rest; `--force`
+asks for all of them. The same holds for the PL areas of section 1.8 from a WFS.
 
 ```bash
 # ZABAGED (landcover): 22 land cover and water layers of the area, EPSG:5514
@@ -3123,7 +3126,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `skipped_incomplete` | warning | `--output-dir`: PL sheets without a full flight within the year range are not written (section 1.12) | `elevation`, `imagery download` |
 | `full_sheet_redundant` | info | `--full-sheet` with `--output-dir` has no effect: a plain write takes the newest full flight anyway | `elevation`, `imagery download` |
 | `cutout_size` | info | PL cutout: many WCS requests or at least 1 GiB, with an estimated time (25–40 s per request); a `sea` cutout: its cells and estimated size, always (section 1.17) | `--cutout` (PL), `sea download` |
-| `cutout_parts` | warning, info | PL cutout: the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (section 1.3) | `--cutout` (PL) |
+| `cutout_parts` | warning, info | PL cutout, vector features of an area (WFS, ArcGIS): the parts that came before a failure and are kept for 24 hours (`warning`); parts of an earlier run that were taken (`info`) (sections 1.3 and 1.9) | `--cutout` (PL), area downloads of vector data |
 | `cutout_coarser_edition` | warning | plan of an NMT/NMPT cutout, PL: by the kept answer of the sheet index the newest flight has a coarser grid than 1 m, so the download will most likely be refused (section 1.3) | `--cutout --check` (PL) |
 | `cutout_gap_zeros` | warning | NMT/NMPT cutout, PL: cells of 0.0 between ground over 10 m, gaps of GUGiK's WCS, written as nodata (section 1.3) | `--cutout` (PL) |
 | `all_nodata` | warning | NMT/NMPT cutout or CZ sheet or cutout without data, a PL sheet of NMT or NMPT without a single height (nodata only; a PL cutout entirely outside land and an image cutout entirely 0,0,0 are an `Error:`); a SoilGrids raster of zeros only and an HSG raster without any group (section 7) | `elevation download`, `soil download`, `soil hsg` |
@@ -3136,7 +3139,7 @@ default pyproj. Cost, threads and layout variants: [ARCHITECTURE 3.3.1](ARCHITEC
 | `newer_release` | info | the record of the concept DOI names a release newer than every one Kartograf knows; it is not read until a Kartograf release adds it | `hydro --product camels` |
 | `area_omitted` | info | the area result deliberately omits source layers that are in the country file (PRG special boundaries, HY-NET, ZABAGED, the 34 attribute tables of PGW) | `boundaries`, `hydro`, `landcover download` |
 | `classes_absent` | info | the package has no file for one of the `--layers` classes (no such objects) | `landcover --product bdot10k` and `bdoo` |
-| `older_computation` | info, warning | the stored HSG raster of these inputs is of an older computation, or of one that recorded no version: it is computed again (`info`); a plan leaves it out, so it is kept (`warning`) (section 5) | `soil hsg` |
+| `older_computation` | info, warning | the stored HSG raster of these inputs is of an older computation, or of one that recorded no version: it is computed again (`info`); a plan leaves it out, so it is kept (`warning`) (section 5). A stored cutout or TM33 tile of the Czech DMR 4G or DMP OK was made by an earlier version and lies beside its place: `--force` makes it again (`warning`) | `soil hsg`, `elevation download` (CZ) |
 | `corine_preview` | info | CORINE with `--format PNG` or of 1990: a WMS preview, not data | `landcover --product corine` |
 | `cache_disabled` | warning | metadata cache not usable (e.g. read-only directory); the download continues | all |
 | `index_unsupported`, `cz_service_only` | info | index records that Kartograf does not download; CZ models without sheet files (DMR 5G, DMP 1G) | `elevation availability` |
@@ -4476,7 +4479,7 @@ says (instructions, descriptions, its own messages) is English (AGI-9.2).
 dependency:
 
 ```bash
-pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0"
+pip install "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1"
 ```
 
 (a release by its tag; without one the default branch `main`, which need not be a release; a development
@@ -4496,8 +4499,8 @@ claude mcp add kartograf -- kartograf mcp --allow-writes --allow-dir /srv/data/k
 To let a client run the pinned release without a prior tool install:
 
 ```bash
-claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
-codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0" kartograf-mcp
+claude mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1" kartograf-mcp
+codex mcp add kartograf -- uvx --from "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1" kartograf-mcp
 ```
 
 Other clients (a file with the key `mcpServers`; the options of the server are `args`):
@@ -4516,7 +4519,7 @@ Other clients (a file with the key `mcpServers`; the options of the server are `
 Cursor uses `.cursor/mcp.json` with the `mcpServers` key above; VS Code uses
 `.vscode/mcp.json` with a `servers` key instead. For either client, `command` may
 be `uvx` and `args` may be
-`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.0", "kartograf-mcp"]`
+`["--from", "kartograf[mcp] @ git+https://github.com/Daldek/Kartograf.git@v0.20.1", "kartograf-mcp"]`
 to start the pinned release in read-and-plan mode.
 
 Where the scripts directory is not on `PATH` (a worktree, `uvx`) use `"command": "python"` and
